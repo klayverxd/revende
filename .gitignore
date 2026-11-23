@@ -45,3 +45,10 @@ next-env.d.ts
 
 # Temporarios do teste de contrato de tipos
 /src/.contrato-*/
+
+# Backups do banco: contêm dados de clientes (nomes, telefones, e-mails).
+# O repositório é público — um backup aqui dentro nunca pode ir para o git.
+# Prefira salvar fora da pasta do projeto; isto é só a rede de proteção.
+backup-*.sql
+*.dump
+*.backup

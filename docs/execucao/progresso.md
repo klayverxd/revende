@@ -39,8 +39,8 @@ Legenda: ⬜ pendente · 🔄 em andamento · ✅ concluída · ⏭️ pulada (v
 
 | # | Etapa | Estado | Commit | verify |
 |---|---|---|---|---|
-| 3.0 | Branch `refactor/layout-sistema` | ⬜ | | |
-| 3.1 | Base: tokens, componentes em `src/components/ui/`, tabela, navegação, motion | ⬜ | | |
+| 3.0 | Branch `refactor/layout-sistema` | ✅ | — | — |
+| 3.1 | Base: tokens, componentes em `src/components/ui/`, tabela, navegação, motion | ✅ | `8e585bf` | verde |
 | 3.2 | Tela: Hoje | ⬜ | | |
 | 3.3 | Tela: Pedidos/produção | ⬜ | | |
 | 3.4 | Tela: Produtos e estoque | ⬜ | | |
@@ -106,3 +106,16 @@ Legenda: ⬜ pendente · 🔄 em andamento · ✅ concluída · ⏭️ pulada (v
 - **2.3** `85d3f51` — bug das placas corrigido com `crypto.randomUUID()` num
   módulo testável, mais `normalizarPlacas` para sanear o localStorage já
   corrompido. Conferido que o teste pega o bug. `verify` verde.
+
+- **3.0–3.1** `8e585bf` — a identidade nova entrou **dentro** de
+  `src/components/ui/`, preservando a API, então as 48 telas mudaram de
+  aparência sem nenhuma reescrita de import (ver D3). `src/components/oficina/`
+  deixou de existir. Entraram `DataTable`, `EmptyState`, `Stat` e `PageHeading`;
+  a casca (barra lateral, superior e menu do celular) foi refeita e a navegação,
+  reagrupada por módulo. A raiz, o login, o OAuth e o middleware passaram a
+  abrir `/hoje`, e `/dashboard` virou item de menu (D5). Criados `error.tsx` e
+  `loading.tsx`, que não existiam em lugar nenhum. Conferido no navegador em
+  1440px e 390px. `verify` verde.
+  - Durante a conferência, o menu do celular parecia não abrir. Não era bug:
+    o `.next` tinha ficado com o build de produção do `verify` e o `next dev`
+    servia chunks 404, então nada hidratava. Com `.next` limpo, abre.

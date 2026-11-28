@@ -46,3 +46,64 @@ diz "se possível", então a ausência do screenshot não trava a etapa.
 e build, mas **nem todas foram vistas renderizadas**. Vale abrir cada uma no
 navegador antes de mesclar.
 
+---
+
+## D3 — A identidade nova entrou *dentro* de `src/components/ui/`
+
+**Situação.** O roteiro e a skill mandam extrair os componentes da calculadora
+para `src/components/ui/`. Mas essa pasta já existia, com os componentes
+antigos, importados por **48 arquivos**. Havia dois caminhos:
+
+1. Pôr os novos lá com outros nomes e reescrever os 48 imports de uma vez —
+   um *big bang* como o que o `CLAUDE.md` evita no wire do `Database`.
+2. **Trocar a implementação por dentro**, mantendo a API que as telas já usam.
+
+**Decisão.** O caminho 2. `src/components/oficina/` deixou de existir.
+
+**Por quê.** O sistema inteiro muda de aparência num commit, sem tocar em
+nenhuma tela, e cada tela pode ser refinada depois no seu ritmo. Também é
+reversível: um `git revert` desse commit devolve o visual antigo.
+
+**O que precisou de cuidado.** Os componentes novos ganharam o que só existia
+na versão antiga — `tooltip` e asterisco de obrigatório, `size="lg"`, `dropUp` —
+e o `secondary` do `Button` **continua sendo o botão de contorno**. Na identidade
+nova esse nome é do botão cinza, mas as telas antigas chamavam de `secondary` o
+branco com borda; respeitar a identidade ao pé da letra deixaria dezenas de
+botões cinzas de uma vez.
+
+**Confirmar:** se preferir o `secondary` cinza da skill, é uma linha em
+`src/components/ui/button-classes.ts` — depois de conferir os botões afetados.
+
+---
+
+## D4 — O menu continua dizendo "Revendedores", não "Lojas"
+
+**Situação.** A skill `design-sistema` especifica o grupo "Consignado: Lojas,
+Conferências, Acertos". O sistema inteiro — rotas, tabelas, textos de tela e o
+tipo no banco — usa `revendedor`.
+
+**Decisão.** Manter "Revendedores" no menu, com "Lojas parceiras" na descrição
+da busca global.
+
+**Por quê.** Trocar só o rótulo do menu deixaria o menu falando uma língua e as
+30 telas, outra. Trocar em todo lugar é uma mudança de vocabulário do produto,
+que é decisão sua, não de layout.
+
+---
+
+## D5 — `/dashboard` entrou no menu em vez de sumir
+
+**Situação.** A raiz, o login, o OAuth e o middleware levavam a `/dashboard`,
+que **não estava no menu**: quem saísse da tela não conseguia voltar. O
+`CLAUDE.md` já registrava que a raiz deveria abrir `/hoje`.
+
+**Decisão.** Os quatro pontos de entrada passam a abrir `/hoje`, e `/dashboard`
+virou o item "Visão geral", no grupo Financeiro.
+
+**Por quê.** Apagar uma tela de 435 linhas que você talvez use é irreversível
+numa execução sem você; dar um endereço a ela não é.
+
+**Efeito colateral tratado:** `tests/e2e/global.setup.ts` esperava cair em
+`/dashboard` depois do login e agora espera `/hoje`. Os testes E2E **não foram
+executados** (precisam de credenciais).
+

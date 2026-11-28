@@ -1,0 +1,85 @@
+# Progresso da execução autônoma
+
+Roteiro: `docs/prompts/execucao-autonoma.md`. Atualizado ao fim de cada etapa.
+Se o contexto for compactado, retome a partir daqui.
+
+**Início:** 2026-11-28 · **Branch inicial:** `refactor/sistema-v2` (criada da `main`)
+
+Legenda: ⬜ pendente · 🔄 em andamento · ✅ concluída · ⏭️ pulada (ver
+`decisoes-pendentes.md`)
+
+---
+
+## Fase 0 — Preparação
+
+| # | Etapa | Estado | Commit | verify |
+|---|---|---|---|---|
+| 0.1 | Ler fontes da verdade e skills | ✅ | — | — |
+| 0.2 | Criar branch `refactor/sistema-v2` e `docs/execucao/` | ✅ | — | — |
+
+## Fase 1 — Arquivos de base (fonte da verdade)
+
+| # | Etapa | Estado | Commit | verify |
+|---|---|---|---|---|
+| 1.0 | Commitar o layout novo da calculadora (trabalho pendente na árvore) | ⬜ | | |
+| 1.1 | Remover `.claude/skills/imprimimos3d-design/` | ⬜ | | |
+| 1.2 | Preservar no `CLAUDE.md` o que a versão anterior documentava | ⬜ | | |
+| 1.3 | Conferir coerência entre documentos e skills | ⬜ | | |
+| 1.4 | Commit `docs: atualiza fonte da verdade e skills do projeto` | ⬜ | | |
+
+## Fase 2 — Varredura de alinhamento
+
+| # | Etapa | Estado | Commit | verify |
+|---|---|---|---|---|
+| 2.1 | Varredura de todas as rotas/componentes → `docs/execucao/varredura.md` | ⬜ | | |
+| 2.2 | Renomeação para "imprimimos" (código e textos) | ⬜ | | |
+| 2.3 | Bug de IDs de placa duplicados + teste | ⬜ | | |
+
+## Fase 3 — Layout novo em todo o sistema
+
+| # | Etapa | Estado | Commit | verify |
+|---|---|---|---|---|
+| 3.0 | Branch `refactor/layout-sistema` | ⬜ | | |
+| 3.1 | Base: tokens, componentes em `src/components/ui/`, tabela, navegação, motion | ⬜ | | |
+| 3.2 | Tela: Hoje | ⬜ | | |
+| 3.3 | Tela: Pedidos/produção | ⬜ | | |
+| 3.4 | Tela: Produtos e estoque | ⬜ | | |
+| 3.5 | Tela: Venda direta | ⬜ | | |
+| 3.6 | Telas: Consignado (só layout) | ⬜ | | |
+| 3.7 | Tela: Financeiro | ⬜ | | |
+| 3.8 | Tela: Configurações | ⬜ | | |
+| 3.9 | Telas: Login e cadastro | ⬜ | | |
+| 3.10 | Tela: extrato público `/r/[token]` | ⬜ | | |
+
+## Fase 4 — Monorepo e init da Vitrine
+
+| # | Etapa | Estado | Commit | verify |
+|---|---|---|---|---|
+| 4.0 | Branch `chore/monorepo-vitrine` | ⬜ | | |
+| 4.1 | Monorepo npm workspaces (`apps/sistema`) | ⬜ | | |
+| 4.2 | `packages/tokens` | ⬜ | | |
+| 4.3 | `apps/vitrine` (Next 15 + TS + Tailwind 4 + motion) | ⬜ | | |
+| 4.4 | Amostra brutalista | ⬜ | | |
+| 4.5 | Amostra retropop | ⬜ | | |
+| 4.6 | Amostra orgânica | ⬜ | | |
+| 4.7 | `docs/vitrine/amostras.md` + recomendação | ⬜ | | |
+| 4.8 | Atualizar `CLAUDE.md` e `fluxo-git-deploy` | ⬜ | | |
+
+## Relatório final
+
+| # | Etapa | Estado |
+|---|---|---|
+| 5.1 | `docs/execucao/relatorio.md` | ⬜ |
+
+---
+
+## Diário
+
+### 2026-11-28
+
+- **0.1** Lidas: `CLAUDE.md`, `PRODUCT.md`, roteiro, skills `design-sistema`,
+  `design-vitrine`, `fluxo-git-deploy`, `regras-calculadora`; índice de
+  `docs/requisitos-ecossistema.md`.
+- **0.2** A branch `refactor/sistema-v2` não existia e a sessão estava na `main`
+  com a árvore suja. Criada a branch a partir da `main` levando as alterações
+  pendentes. Ver `decisoes-pendentes.md` (D1).

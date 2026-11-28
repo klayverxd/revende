@@ -1,18 +1,59 @@
-# Imprimimos — contexto do projeto para o Claude Code
+# Imprimimos 3D — contexto do projeto para o Claude Code
 
 ## O que é este projeto
 
-Sistema de gestão de uma **empresa de impressão 3D**. Cobre a cadeia inteira:
-orçamento → cálculo de custo → produção → acabamento → entrega → financeiro,
-mais o módulo de **consignação** (revendedores, envios, conferências, acertos).
+Sistema de gestão da **Imprimimos 3D**, empresa de impressão 3D FDM. Cobre a cadeia
+inteira: orçamento → cálculo de custo → produção → acabamento → entrega → financeiro,
+mais o **consignado** (lojas parceiras, envios, conferências, acertos) e o controle
+de **insumos** (principalmente filamentos). O repositório está virando um **monorepo**
+com dois apps: o **sistema** interno (este app) e a **Vitrine** (site de vendas). O
+**portal do consignatário** (link por token) fica no sistema.
 
-O projeto nasceu como "Revendê", focado só em consignação, e está em
-refatoração modular para o escopo maior. O `package.json` e a interface já se
-chamam Imprimimos; o diretório e o repositório no GitHub ainda são `revende`.
+O projeto nasceu como "Revendê" (só consignação). Está sendo renomeado para
+**imprimimos**; ver "Pendências".
 
-> **Plano da refatoração:** `~/.claude/plans/ideias-quero-novo-nome-ancient-panda.md`
-> Fases: 0 fundação · 1 esteira · 2 catálogo/calculadora · 3 insumos ·
-> 4 consignado · 5 painéis.
+---
+
+## Fonte da verdade e skills
+
+- **Requisitos:** `docs/requisitos-ecossistema.md`. Ele **substitui** o plano antigo
+  (`~/.claude/plans/ideias-quero-novo-nome-ancient-panda.md`) e as decisões de escopo
+  que existiam em versões anteriores deste arquivo. Em conflito, vale o documento.
+  Leia a seção do módulo que for mexer; não precisa ler o documento inteiro a cada tarefa.
+- **Produto (para o Impeccable):** `PRODUCT.md`.
+- **Decisões de design já tomadas:** `docs/design-decisoes.md`.
+
+Skills do projeto (`.claude/skills/`):
+
+| Skill | Use quando |
+|---|---|
+| `design-sistema` | qualquer tela, componente, estilo, documento ou PDF do **sistema** e do portal |
+| `design-vitrine` | qualquer coisa do **site de vendas** (`apps/vitrine`), amostras e temas sazonais |
+| `regras-calculadora` | qualquer coisa de custo, preço, calculadora, placas, margens, canais |
+| `regras-consignado` | lojas, envios, devoluções, conferências, acertos, comissão, portal do lojista |
+| `regras-filamentos` | módulo de filamentos: rolos, marcas, compras a caminho, acabados, alertas |
+| `fluxo-git-deploy` | branches, commits, migrations, deploy, tags, backups |
+| `auditoria-seguranca` | somente quando o usuário pedir uma auditoria de segurança |
+
+A skill **`impeccable`** (`/impeccable critique`, `audit`, `polish`, `animate`) existe,
+mas está instalada no perfil do usuário (`~/.claude/skills/`), não no repositório.
+
+---
+
+## Regras de trabalho (sempre)
+
+1. **Nunca trabalhe direto na `main`.** Merge na `main` = deploy em produção (Vercel).
+   Cada mudança em branch própria; detalhes na skill `fluxo-git-deploy`.
+2. **Planeje antes de refatorações grandes:** descreva o plano, as migrations e os
+   riscos e espere aprovação antes de alterar código.
+3. **Rode `npm run verify` antes de cada commit.**
+4. **Migrations:** só compatíveis com o código anterior (adicionar, nunca remover algo
+   em uso no mesmo passo). Nunca aplique migration em produção sem o usuário pedir.
+5. **Nunca leia, exiba ou copie arquivos `.env*`** nem chaves. Se precisar de uma
+   variável, peça ao usuário para conferir o valor; não peça o valor.
+6. **Mensagens de commit em português**, no padrão já usado:
+   `tipo(escopo): descrição` (ex.: `fix(calculadora): ...`, `feat(consignado): ...`).
+7. Respostas e textos de interface em **português do Brasil**.
 
 ---
 
@@ -21,15 +62,20 @@ chamam Imprimimos; o diretório e o repositório no GitHub ainda são `revende`.
 - **Next.js 15.5** com App Router e TypeScript 5.9 (`strict: true`)
 - **React 19.2** (versão exata fixada, sem `^`)
 - **Tailwind CSS 4.2** via `@tailwindcss/postcss` — **não existe `tailwind.config`**;
-  a configuração vive em `src/app/globals.css`
+  a configuração vive em `src/app/globals.css` (tokens na skill de design)
 - **Supabase** (PostgreSQL) com `@supabase/ssr` 0.10 — nunca `auth-helpers`
 - **zod 4** + `react-hook-form` 7
 - **recharts** 3 para gráficos
 - **Playwright** para E2E, `node --test` para unitários
+- Fonte **Geist** já carregada via `next/font` (`--font-geist-sans`)
 - Hospedagem: Vercel + Supabase Cloud
-- PWA: manifest existe; **não há service worker** — não há suporte offline real
+- PWA: manifest existe; **não há service worker** — sem suporte offline real
 
-Paleta primária azul (#0C447C, #185FA5, #378ADD) e branco.
+Identidade visual do sistema: skill `design-sistema` (estilo neutro tipo shadcn/ui com o
+azul `#1E56D6` da Imprimimos como cor principal). **A tela da calculadora já está no
+layout novo e é a implementação de referência** para as demais telas. A paleta antiga
+(#0C447C, #185FA5, #378ADD) está sendo substituída. A Vitrine tem regras próprias
+(skill `design-vitrine`).
 
 ---
 
@@ -37,23 +83,24 @@ Paleta primária azul (#0C447C, #185FA5, #378ADD) e branco.
 
 **Regra de ouro: `src/modules/**` não importa Supabase, React nem Next.**
 Recebe dados, devolve números. É o que torna o cálculo testável e impede que a
-mesma fórmula reapareça em cinco telas (foi exatamente o que aconteceu com o
-estoque).
+mesma fórmula reapareça em várias telas.
 
 ```
 src/
   app/
     (auth)/          login, register
-    (app)/           rotas autenticadas (+ error.tsx, loading.tsx)
+    (app)/           sistema interno, rotas autenticadas (+ error.tsx, loading.tsx)
     (public)/
-      r/[token]/     extrato do revendedor — única rota sem sessão
+      r/[token]/     extrato/portal do consignatário — acesso por token, sem sessão
     auth/callback/   OAuth
   modules/           DOMÍNIO PURO, com testes
     acerto/          calcular.ts — COMISSAO e VALOR_MINIMO
-    envio/           fechamento.ts — quando um envio encerra
+    envio/           fechamento.ts — quando um envio encerra (modelo atual)
     estoque/         calcular.ts — disponibilidade canônica
     pedido/          status.ts — estados e colunas da esteira
                      financeiro.ts — receita, custo e lucro do pedido
+    preco/           canais.ts — preço na Shopee e no consignado a partir do líquido
+    custo/           [A CRIAR] motor único de custo — ver regras-calculadora
   lib/
     format.ts        fmtBRL, fmtData, parseNum, parseTempo, clamp, arredondar
     validacao.ts     primitivas zod + validar() para Server Actions
@@ -61,249 +108,210 @@ src/
     db/
       types.ts       GERADO das migrations — não editar (npm run db:types)
       contrato.ts    asserções de tipo: schema × payloads do código
-    queries/         I/O que alimenta os modules (estoque, modelo,
-                     esteira, card, hoje)
+    queries/         I/O que alimenta os modules (estoque, modelo, esteira,
+                     card, hoje) + erro.ts — exigirSemErro()
     supabase/        client.ts, server.ts, admin.ts
     utils/preco.ts   resolverPreco — hierarquia de preços
   components/
     ui/              Button, Input, Select, SearchableSelect, Modal, Badge,
-                     Toast, BulkActionBar, RowActionsMenu, FotoUpload
+                     Toast, BulkActionBar, RowActionsMenu, FotoUpload,
+                     Markdown, EditorMarkdown
+                     (paleta antiga — serão substituídos pelos de `oficina/`)
+    oficina/         identidade nova: Button, Card, Input, Select, Combobox,
+                     SegmentedControl, AnimatedNumber (usados pela calculadora)
     layout/          AppShell, Sidebar, Topbar, BottomNav, nav-config
 middleware.ts        proteção de rotas — raiz do projeto
 ```
 
-**Não existem** (apesar de versões antigas deste arquivo afirmarem que sim):
-`components/forms/`, `components/tables/`, `DataTable`. O `DataTable` é da
-Fase 1 — hoje há 28 `<table>` montadas à mão.
+### Monorepo (decisão tomada; substitui "Vitrine no mesmo app")
+
+Estrutura alvo, com **npm workspaces** (sem ferramentas extras por enquanto):
+
+```
+/                     package.json raiz com "workspaces": ["apps/*", "packages/*"]
+  apps/
+    sistema/          o app atual (movido com `git mv`, preservando histórico)
+    vitrine/          site de vendas (Next.js 15 + Tailwind 4 + Motion)
+  packages/
+    tokens/           tokens de marca compartilhados (azul, nome, fontes base)
+  supabase/           migrations continuam na raiz (um banco para os dois apps)
+  docs/               requisitos, decisões, referências
+  .claude/            skills e configurações
+```
+
+- A Vitrine lê apenas uma *view* pública (ex.: `catalogo_publico`) com RLS de leitura
+  para anônimos, com só campos de cliente de produtos visíveis no site. Custos, margens
+  e dados internos nunca entram nela. A Vitrine usa só a anon key.
+- Na Vercel, cada app é um projeto com **Root Directory** próprio (`apps/sistema`,
+  `apps/vitrine`). **Antes de mesclar o monorepo na `main`, o projeto atual da Vercel
+  precisa ter o Root Directory alterado para `apps/sistema`**, senão o deploy de
+  produção quebra.
+- Módulos de domínio compartilhados (ex.: preço) podem migrar para `packages/` quando a
+  Vitrine precisar deles; até lá ficam em `apps/sistema/src/modules/`.
 
 ### Fontes únicas — não recrie estas coisas
 
 | Precisa de | Use | Nunca |
 |---|---|---|
-| Formatar moeda/data/percentual | `@/lib/format` | escrever `fmtCurrency` local (havia 24) |
+| Formatar moeda/data/percentual | `@/lib/format` | escrever `fmtCurrency` local |
 | Ler texto numérico do usuário | `parseNum`, `parseTempo` | `parseFloat(x.replace(",", "."))` |
 | Arredondar dinheiro | `arredondar(v, 2)` | `Number(v.toFixed(2))` |
-| Estoque disponível | `@/lib/queries/estoque` | reimplementar a fórmula (havia 5 cópias) |
-| Saber se um envio encerrou | `@/modules/envio/fechamento` | repetir o `every(...)` (havia 4 cópias) |
+| Calcular custo de produção | `@/modules/custo` (quando existir) | calcular dentro de componente |
+| Estoque disponível | `@/lib/queries/estoque` | reimplementar a fórmula |
+| Saber se um envio encerrou | `@/modules/envio/fechamento` | repetir o `every(...)` |
 | Calcular acerto | `@/modules/acerto/calcular` | inline na action |
-| Código de produto novo | `gerarCodigoModelo()` | `.order("codigo").limit(1)` (havia 3 cópias) |
+| Código de produto novo | `gerarCodigoModelo()` | `.order("codigo").limit(1)` |
 | Validar input de action | `@/lib/validacao` | confiar no formulário do cliente |
 | Rota pública / link por token | `@/lib/tokens` | lista inline no middleware |
+| IDs gerados no cliente | `crypto.randomUUID()` | contador em variável de módulo |
 
 ---
 
 ## Banco de dados
 
-Migrations em `supabase/migrations/`, aplicadas **à mão, uma por vez, no SQL
-Editor do Supabase**, em ordem de nome de arquivo. Não há tabela de controle
-de migrations: saber o que já rodou em produção exige conferir.
+Migrations em `supabase/migrations/`, aplicadas **à mão, uma por vez, no SQL Editor
+do Supabase**, em ordem de nome de arquivo. `010b_pedido_tables.sql` tem esse nome de
+propósito (cria `pedido`/`pedido_item` entre a 010 e a 011, que já fazem `ALTER TABLE`
+nelas). O CI valida que um Postgres limpo aceita todas as migrations.
 
 ### O repositório descreve a produção — conferido, não suposto
 
-Parte do banco de produção foi criada à mão no painel. Em 2026-11 a produção
-foi comparada coluna a coluna com o que as migrations produzem, e as
-divergências foram levadas **para o repositório** (nunca o contrário):
+Parte do banco de produção foi criada à mão no painel. Em 2026-11 a produção foi
+comparada coluna a coluna com o que as migrations produzem, e as divergências foram
+levadas **para o repositório** (nunca o contrário):
 
-- **`010b_pedido_tables.sql`** cria `pedido`/`pedido_item` *como existem em
-  produção*: `status`, `canal`, `prioridade`, `status_pagamento`,
-  `forma_pagamento` e `tipo` são **TEXT** (não enum), `data_pedido` e as datas
-  de produção são **TIMESTAMPTZ**, `numero_pedido` tem `UNIQUE` global. O "b"
-  é para rodar entre a 010 e a 011, que já fazem `ALTER TABLE` nelas.
-- **`017b`** e **`024`** reconciliam o resto: colunas que faltavam,
-  trigger duplicado, enums órfãos, uma coluna feita à mão (`modelo.is_coringa`,
-  sem uso no código) e uma função feita à mão.
-- **`022`** valida os valores de pedido com **CHECK**, que produção nunca
-  teve. A lista é a de `src/modules/pedido/status.ts`, e o teste confere que
-  as duas são idênticas.
+- **`010b`** cria `pedido`/`pedido_item` *como existem em produção*: `status`, `canal`,
+  `prioridade`, `status_pagamento`, `forma_pagamento` e `tipo` são **TEXT** (não enum),
+  as datas são **TIMESTAMPTZ**, `numero_pedido` tem `UNIQUE` global.
+- **`017b`** e **`024`** reconciliam o resto: colunas que faltavam, trigger duplicado,
+  enums órfãos, uma coluna feita à mão (`modelo.is_coringa`, sem uso no código).
+- **`022`** valida os valores de pedido com **CHECK**, que produção nunca teve. A lista
+  é a de `src/modules/pedido/status.ts`, e o teste confere que as duas são idênticas.
 
 Para conferir de novo: `supabase/consultas/conferir_producao_estrutura.sql` e
-`conferir_producao_regras.sql` (só leem; uma linha por tabela, para caber
-numa colagem). Rode as mesmas consultas localmente contra as migrations e
-compare.
+`conferir_producao_regras.sql` (só leem). `tests/integration/producao.test.ts` simula o
+caminho que a produção percorreu — inclusive a versão antiga da 010b que chegou a rodar
+lá — e prova que as migrations seguintes aplicam por cima.
 
-**Migrations com trava de segurança** (`019`, `022`): se encontram dado sujo,
-não criam o índice/CHECK e emitem `WARNING` — que o editor do Supabase pode
-não exibir. Depois de rodar, confira pela consulta se foram criados.
+**Migrations com trava de segurança** (`019`, `022`): se encontram dado sujo, não criam
+o índice/CHECK e emitem `WARNING` — que o editor do Supabase pode não exibir. Depois de
+rodar, confira pela consulta se foram criados.
 
 ### Estado da produção
 
 **Todas aplicadas, até a `024`** — conferido em 2026-11-02 com
-`supabase/consultas/conferir_migrations_aplicadas.sql` (12 de 12). Use essa
-consulta para saber o que está aplicado: o histórico do Supabase não serve.
+`supabase/consultas/conferir_migrations_aplicadas.sql` (12 de 12). Use essa consulta
+para saber o que está aplicado: o histórico do Supabase não serve.
 
-A ordem é sempre **migration primeiro, deploy depois**. A Vercel publica a
-`main` sozinha a cada push; se o código chegar antes da migration, as telas
-que dependem dela quebram.
+A ordem é sempre **migration primeiro, deploy depois**. A Vercel publica a `main` a cada
+push; se o código chegar antes da migration, as telas que dependem dela quebram.
 
 ### Integração Supabase ↔ GitHub — cuidado
 
-Ela está ligada e tenta aplicar `supabase/migrations/` na produção **a cada
-push na `main`**. Hoje falha sempre na `008` e desfaz tudo (sem estrago,
-mas o check "Supabase Preview" fica vermelho). Três razões pelas quais ela
-não serve como está:
+Ela está ligada e tenta aplicar `supabase/migrations/` na produção **a cada push na
+`main`**. Hoje falha sempre na `008` e desfaz tudo (sem estrago, mas o check "Supabase
+Preview" fica vermelho). Três razões pelas quais ela não serve como está:
 
-1. A produção não tem histórico, então a integração recomeça da `001` — e a
-   `001`–`007` **não são seguras para reaplicar**: a `003` troca o escopo de
-   workspace para "por usuário" em 15 tabelas (membros perderiam acesso).
-2. O CLI do Supabase só aceita arquivos `^([0-9]+)_(.*)\.sql$` — confirmado
-   no binário — e **pula** a `010b` e a `017b`.
-3. A tabela `supabase_migrations.schema_migrations` existe em produção, mas
-   foi criada por essa tentativa que falhou: não reflete o que está aplicado.
+1. A produção não tem histórico, então a integração recomeça da `001` — e a `001`–`007`
+   **não são seguras para reaplicar**: a `003` troca o escopo de workspace para "por
+   usuário" em 15 tabelas (membros perderiam acesso).
+2. O CLI do Supabase só aceita arquivos `^([0-9]+)_(.*)\.sql$` e **pula** a `010b` e a `017b`.
+3. A tabela `supabase_migrations.schema_migrations` existe em produção, mas foi criada
+   por essa tentativa que falhou: não reflete o que está aplicado.
 
-Para usá-la de verdade: renomear as migrations para o padrão do CLI e
-registrar no histórico o que já está aplicado. Até lá, desligar a aplicação
-automática ou conviver com o check vermelho.
+Para usá-la de verdade: renomear as migrations para o padrão do CLI e registrar no
+histórico o que já está aplicado. Até lá, desligar a aplicação automática ou conviver
+com o check vermelho.
 
-### Entidades
+### Entidades atuais
 
 ```sql
--- Catálogo
-modelo (modelo_id, codigo, nome, descricao, custo_producao,
-        estoque_minimo, foto_url, ativo)
-modelo_preco (preco_id, modelo_id, rotulo, quantidade_minima, preco,
-              eh_promocao, ativo)
+-- Catálogo (será evoluído: variações, peças, mesas, categorias — ver requisitos 5.2)
+modelo (modelo_id, codigo, nome, descricao, custo_producao, estoque_minimo, foto_url, ativo)
+modelo_preco (preco_id, modelo_id, rotulo, quantidade_minima, preco, eh_promocao, ativo)
 
--- Consignação
-revendedor (revendedor_id, nome, telefone, email, endereco,
-            modelo_acerto,          -- COMISSAO | VALOR_MINIMO
-            comissao_fixa, comissao_pct, valor_minimo_padrao,
-            extrato_token,          -- endereço do link público /r/<token>
-            extrato_ativo, ativo)
-revendedor_modelo_preco (rev_preco_id, revendedor_id, modelo_id, rotulo,
-                         quantidade_minima, preco, valor_minimo,
-                         eh_promocao, ativo)
+-- Consignação (modelo atual centrado no envio; alvo na skill regras-consignado)
+revendedor (..., modelo_acerto, comissao_fixa, comissao_pct, valor_minimo_padrao,
+            extrato_token, extrato_ativo, ativo)
+revendedor_modelo_preco (...)
 envio (envio_id, revendedor_id, data_envio, status, observacao)
-envio_item (envio_item_id, envio_id, modelo_id, modelo_acerto, qtd_enviada,
-            preco_unitario, preco_2mais, valor_minimo_unit, preco_origem,
-            qtd_vendida, qtd_devolvida, valor_total_venda, valor_a_receber,
-            preco_cliente, modo_valor)
-acerto (acerto_id, revendedor_id, envio_id, modelo_acerto,
-        comissao_calculada, valor_liquido, valor_a_receber, valor_repassado,
-        status, data_conferencia, data_recebimento, observacao)
+envio_item (..., qtd_enviada, preco_unitario, ..., qtd_vendida, qtd_devolvida, ...)
+acerto (..., envio_id, comissao_calculada, valor_liquido, valor_a_receber, status, ...)
 envio_draft (rascunho de envio, 1 por usuário, jsonb)
 
 -- Produção e vendas
-producao (producao_id, modelo_id, quantidade, custo_unitario,
-          data_producao, observacao)
-pedido (pedido_id, numero_pedido, data_pedido, canal, status, prioridade,
-        cliente_nome, cliente_telefone, cliente_email, cliente_referencia,
-        data_prazo, forma_pagamento, status_pagamento, valor_sinal,
-        desconto_valor, taxa_marketplace_pct, custo_envio, outros_encargos,
-        data_inicio_producao, data_conclusao_producao, data_entrega,
-        cliente_id,
-        -- card da esteira (023):
-        titulo, descricao_md, responsavel_id, capa_url, prazo_concluido,
-        ordem_esteira,
-        observacao)   -- DEPRECIADO: a 023 copia para descricao_md
-pedido_item (item_id, pedido_id, tipo, modelo_id, descricao_custom,
-             tempo_impressao_min, peso_g, num_placas, quantidade,
-             preco_venda_unit, custo_unit, observacao,
-             produto_*_snapshot, custo_unit_snapshot,   -- de produção, sem uso
-             equipamento_id, materia_prima_id)          -- de produção, sem uso
+producao, pedido, pedido_item, venda_direta (+ venda_direta_item)
 
--- Card da esteira (023)
+-- Card da esteira, estilo Trello (migration 023)
+pedido.titulo, descricao_md, responsavel_id, capa_url, prazo_concluido, ordem_esteira
 pedido_checklist (+ pedido_checklist_item), etiqueta (+ pedido_etiqueta),
 pedido_comentario, pedido_anexo
-venda_direta (+ venda_direta_item, com descricao_livre para item sem catálogo)
+-- pedido.observacao está DEPRECIADO: a 023 copiou o conteúdo para descricao_md
 
 -- Calculadora
-config_equipamento (nome, potencia_watts, depreciacao_hora,
-                    valor_maquina, tempo_meses, horas_por_dia, dias_por_mes)
-config_materia_prima (nome, preco_por_unidade, unidade_medida)
-config_energia (preco_kwh, pct_falhas)   -- um registro por workspace
-config_custo_extra (nome, valor)
-calculo_custo (snapshot completo de um cálculo, salvo_em_modelo_id)
+config_equipamento, config_materia_prima, config_energia (preco_kwh, pct_falhas),
+config_custo_extra, calculo_custo (snapshot)
 
 -- Equipe
 membro_equipe (dono_id, membro_id, email_convidado)
-cliente (existe desde a migration 013 e está DORMENTE — decisão de produto:
-         cliente fica desnormalizado no pedido, sem cadastro separado)
+cliente (existe desde a 013; será reativado como cadastro leve — requisitos 5.7)
 ```
 
 **Convenções:**
 - `created_at` / `updated_at` com trigger `set_updated_at()`
 - **Soft delete** via `deleted_at` — nunca `DELETE` em movimentação
-- Snapshots em `envio_item` são imutáveis: mudança de preço não retroage
-- `user_id` guarda o **dono do workspace** (`DEFAULT workspace_owner_id()`),
-  não a pessoa; `criado_por` guarda quem lançou (`DEFAULT auth.uid()`)
+- **Snapshots imutáveis:** mudança de preço não retroage
+- `user_id` guarda o **dono do workspace** (`DEFAULT workspace_owner_id()`);
+  `criado_por` guarda quem lançou (`DEFAULT auth.uid()`)
+- Toda tabela nova: RLS habilitado no mesmo arquivo da migration, com políticas
+  por workspace. Nunca `using (true)` em tabela interna.
 
-### Multi-usuário — está no escopo
+### Multi-usuário e papéis
 
-`membro_equipe` + `workspace_owner_id()` (migration 014) fazem todos os
-membros de um workspace verem os mesmos dados. **Não há papéis nem telas de
-permissão, por decisão de produto:** todos veem tudo, e `criado_por` registra
-a autoria.
+`membro_equipe` + `workspace_owner_id()` (migration 014) fazem os membros de um
+workspace verem os mesmos dados. **Papéis agora estão no escopo** (requisitos §4):
+administrador (tudo), operador (sem custos, margens e financeiro) e consignatário
+(só o portal da própria loja, por link). A restrição deve ficar **no banco (RLS)**,
+com dados sensíveis em tabelas/views separadas — nunca só escondida na interface.
 
 ---
 
 ## Regras de negócio
 
-### Hierarquia de preços
+As regras completas e as decisões pendentes estão nas skills `regras-calculadora`
+e `regras-consignado`. Resumo do que existe hoje:
 
-```typescript
-// src/lib/utils/preco.ts
-resolverPreco(modeloId, revendedorId)   // NÃO recebe quantidade
-// 1) revendedor_modelo_preco  (quantidade_minima = 1)
-// 2) modelo_preco             (quantidade_minima = 1)
-// 3) null → entrada manual
-```
-
-Só a faixa `quantidade_minima = 1` é lida. As outras faixas de `modelo_preco`
-hoje servem apenas para exibição no catálogo.
-
-### Acerto
-
-```typescript
-// src/modules/acerto/calcular.ts — comissaoPct é FRAÇÃO (0,3 = 30%)
-comissao      = comissao_fixa + valor_total_venda * comissao_pct
-valor_liquido = valor_total_venda - comissao
-
-valor_a_receber = valor_minimo_unit * qtd_vendida   // VALOR_MINIMO
-```
-
-### Estoque disponível
-
-```
-disponivel = SUM(producao.quantidade)
-           − saídas de envio
-           − SUM(venda_direta_item.quantidade)
-
-saídas de envio, por status:
-  ABERTO                 → qtd_enviada
-  CONFERIDO / ENCERRADO  → qtd_enviada − qtd_devolvida
-```
-
-Só a **devolução física** volta ao estoque: o que continua com o revendedor
-segue fora. Alertas: `<= 0` SEM_ESTOQUE · `< minimo` REPOR ·
-`<= minimo * 1.5` ATENCAO.
-
-### Status
-
-```
-envio:   ABERTO → CONFERIDO → ENCERRADO
-pedido:  IDEIA → ORCAMENTO → NOVO → EM_MODELAGEM → AGUARDANDO_IMPRESSAO
-         → IMPRIMINDO → EM_ACABAMENTO → MIDIA → PRONTO → ENVIADO → ENTREGUE
-         (ou CANCELADO). Fonte: src/modules/pedido/status.ts, que também
-         define as colunas da esteira (várias por status).
-```
+- **Hierarquia de preços** (`src/lib/utils/preco.ts`): `resolverPreco(modeloId, revendedorId)`
+  → `revendedor_modelo_preco` (qtd mínima 1) → `modelo_preco` (qtd mínima 1) → manual.
+- **Acerto** (`src/modules/acerto/calcular.ts`, `comissaoPct` é FRAÇÃO):
+  `comissao = comissao_fixa + valor_total_venda * comissao_pct`;
+  `valor_liquido = valor_total_venda - comissao`;
+  `VALOR_MINIMO: valor_a_receber = valor_minimo_unit * qtd_vendida`.
+- **Estoque disponível:** produção − saídas de envio − venda direta. Só a devolução
+  física volta ao estoque.
+- **Status:** envio `ABERTO → CONFERIDO → ENCERRADO`; pedido
+  `IDEIA → ORCAMENTO → NOVO → EM_MODELAGEM → AGUARDANDO_IMPRESSAO → IMPRIMINDO
+  → EM_ACABAMENTO → MIDIA → PRONTO → ENVIADO → ENTREGUE` (ou `CANCELADO`).
+  Fonte única: `src/modules/pedido/status.ts`, que também define as colunas da
+  esteira (uma coluna pode agrupar vários status). A lista precisa ser idêntica
+  à do CHECK `pedido_status_check` (migration 022) — há teste que confere.
 
 ---
 
-## Autenticação
+## Autenticação e segurança
 
 - Supabase Auth: e-mail/senha + Google OAuth
 - `createClient()` de `@/lib/supabase/server` em Server Components e Actions
 - `createBrowserClient` só em login, register e upload de foto
-- `createAdminClient()` **bypassa RLS** — usar exclusivamente na rota pública
-  `/r/[token]`, com query de escopo estrito
+- `createAdminClient()` **bypassa RLS** — usar exclusivamente no servidor, na rota
+  pública por token, com query de escopo estrito. Nunca em código de cliente.
 - `middleware.ts` protege tudo; as rotas públicas vêm de `ehRotaPublica()`
-
-### Links públicos
-
-Endereçar por **token opaco**, nunca pela chave primária. O extrato do
-revendedor usa `revendedor.extrato_token`, validado como UUID **antes** de
-tocar o banco, e falha sempre em `notFound()` — nunca `redirect`, porque um
-redirect para o login já confirmaria que o token existe.
+- **Links públicos por token opaco**, nunca pela chave primária; token validado como
+  UUID **antes** de tocar o banco; falha sempre com `notFound()`, nunca `redirect`.
+- **Consignatário não usa e-mail:** acesso por link exclusivo (revogável), PIN
+  opcional, só leitura.
+- Server Action é **endpoint HTTP**: valide com `validar()` na primeira linha e
+  recalcule no servidor qualquer valor de dinheiro vindo do cliente.
 
 ---
 
@@ -325,35 +333,28 @@ export async function minhaAction(input: MeuInput) {
 }
 ```
 
-Server Action é **endpoint HTTP**: validação no navegador não protege nada.
+Arquivos `"use server"` só exportam **funções async**. Constantes e enums vão para
+`@/modules/...`.
 
-Arquivos `"use server"` só podem exportar **funções async**. Constantes e
-enums vão para `@/modules/...` (foi por isso que `PEDIDO_STATUS` mora em
-`src/modules/pedido/status.ts`).
+### Leitura, formulários e seleção
 
-### Leitura
-
-Preferir Server Components. Query pesada e reutilizada vai para
-`src/lib/queries/`, que carrega os dados e delega o cálculo a `src/modules/`.
-
-### Formulários
-
-`react-hook-form` + `zod` no cliente, `validar()` no servidor. Toast de
-sucesso/erro via `useToast()`.
-
-### Seleção múltipla
-
-Estado local `Set<string>`; `BulkActionBar` aparece quando há seleção; modal
-de confirmação antes de excluir; soft delete.
+- Preferir Server Components. Query pesada e reutilizada vai para `src/lib/queries/`,
+  que carrega os dados e delega o cálculo a `src/modules/`.
+- `react-hook-form` + `zod` no cliente, `validar()` no servidor. Toast via `useToast()`.
+- Seleção múltipla: `Set<string>` local; `BulkActionBar`; confirmação antes de excluir;
+  soft delete.
+- Componentes de tela grandes (> ~400 linhas) devem ser divididos; cálculo nunca
+  fica dentro do componente.
 
 ---
 
 ## Layout
 
-- **Desktop (≥768px):** sidebar fixa de 196px + área principal
-- **Mobile (<768px):** bottom nav com 5 ícones + botão "Mais"
-- **Topbar:** título (não breadcrumb) + ação principal, via
-  `page-header-context`
+Seguir a skill `design-sistema`, usando a calculadora como implementação de referência:
+- **Desktop (≥768px):** barra lateral clara separada por módulos (Hoje, Produção,
+  Catálogo, Geradores, Insumos, Consignado, Financeiro, Configurações) + área principal
+- **Mobile (<768px):** bottom nav com 5 ícones + "Mais"
+- **Topbar:** breadcrumb, busca global (Ctrl K) e ação principal
 - Navegação em `src/components/layout/nav-config.ts` — fonte única
 
 ---
@@ -365,8 +366,7 @@ npm run dev             # localhost:3000
 npm run typecheck       # tsc --noEmit
 npm run lint            # eslint
 npm run test            # unitários (node --test, com resolução do alias @/)
-npm run test:db         # migrations num Postgres real (PGlite/WASM, sem Docker),
-                        # num banco limpo E no caminho da produção
+npm run test:db         # migrations num Postgres real (PGlite/WASM, sem Docker)
 npm run test:e2e        # Playwright (precisa TEST_USER_EMAIL / TEST_USER_PASSWORD)
 npm run db:types        # regera src/lib/db/types.ts das migrations
 npm run db:types:check  # falha se os tipos divergirem das migrations
@@ -374,76 +374,73 @@ npm run build
 npm run verify          # tudo acima — rode antes de commitar
 ```
 
-Os testes **importam do fonte** via `tests/alias-hook.mjs`, que resolve `@/`.
-Nunca copie lógica para dentro do teste: a suíte antiga fazia isso e passava
-enquanto a produção divergia.
+Os testes **importam do fonte** via `tests/alias-hook.mjs`. Nunca copie lógica para
+dentro do teste. Mexeu numa migration? Rode `npm run db:types`.
 
-### Tipos do banco
+`src/lib/db/types.ts` é gerado aplicando as migrations num PostgreSQL real (PGlite,
+WASM, dentro do npm) e introspeccionando o catálogo. **Não precisa de conta Supabase,
+Docker ou rede.** Vantagem sobre o `supabase gen types --linked`: os tipos refletem as
+migrations do repositório, não o estado de um banco que alguém pode ter editado à mão.
 
-`src/lib/db/types.ts` é gerado aplicando as migrations num PostgreSQL real
-(PGlite, WASM, dentro do npm) e introspeccionando o catálogo. **Não precisa de
-conta Supabase, Docker ou rede.** Vantagem sobre o `supabase gen types
---linked`: os tipos refletem as migrations do repositório, não o estado de um
-banco que alguém pode ter editado à mão no painel.
-
-Mexeu numa migration? Rode `npm run db:types`. O CI roda `db:types:check` e
-falha se você esquecer.
-
-`src/lib/db/contrato.ts` confronta o schema com os payloads que as Server
-Actions escrevem, em tempo de compilação. **Ao mexer nele, cuidado:** a
-primeira versão usava só `A extends B ? true : false`, que é vacuoso — a
-tipagem estrutural aceita propriedades a mais, então uma coluna inexistente
-passava batido. `tests/integration/contrato.test.ts` sabota o payload de
-propósito para garantir que as asserções ainda quebram.
+`src/lib/db/contrato.ts` confronta schema e payloads em tempo de compilação;
+`tests/integration/contrato.test.ts` sabota o payload de propósito para garantir
+que as asserções ainda quebram. **Ao mexer nele, cuidado:** a primeira versão usava só
+`A extends B ? true : false`, que é vacuoso — a tipagem estrutural aceita propriedades
+a mais, então uma coluna inexistente passava batido.
 
 ---
 
-## Estado atual e pendências conhecidas
+## Estado atual
 
-**Fase 0 concluída e validada.** Migrations completas, extrato público seguro
-por token, domínio em `src/modules/`, formatação e validação centralizadas,
-tipos do banco gerados das migrations com detecção de drift, lint e CI.
+**Fase 0 concluída e validada.** Migrations completas, extrato público seguro por token,
+domínio em `src/modules/`, formatação e validação centralizadas, tipos do banco gerados
+das migrations com detecção de drift, lint e CI. Banco conferido contra produção (2026-11).
 
-**Banco conferido contra produção** (2026-11): o repositório reproduz o
-schema real. `tests/integration/producao.test.ts` simula o caminho que a
-produção percorreu — inclusive a versão antiga da 010b que chegou a rodar lá
-(`tests/integration/fixtures/`) — e prova que as migrations seguintes aplicam
-por cima.
+**Fase 1 em andamento.** Feitos, com typecheck e testes:
 
-**Fase 1 em andamento.** Feitos, com typecheck e testes, mas **nunca abertos
-no navegador**: esteira kanban (`/producao`), card estilo Trello
-(`/producao/[id]`, com Markdown, checklists, etiquetas, comentários) e a tela
-"Hoje" (`/hoje`). Faltam: raiz do site abrir em `/hoje` (ainda abre em
-`/dashboard`), upload de anexos e capa, mensagens de WhatsApp, `DataTable` e
-busca Ctrl+K.
+- **Esteira de produção** em kanban (`/producao`), com arrastar e soltar e `useOptimistic`;
+- **Card estilo Trello** (`/producao/[id]`): Markdown, checklists, etiquetas, comentários;
+- **Tela "Hoje"** (`/hoje`): entregas do dia, pedidos em risco, alertas;
+- **Calculadora** (`/calculadora`) refeita na identidade nova — **implementação de
+  referência** do layout do sistema.
 
-**Pendente:**
-- **Wire do `Database` nos clients Supabase.** O arquivo de tipos existe, mas
-  `createClient()` ainda não recebe o genérico — ligar isso faz o construtor de
-  query inferir os tipos dos `select("a, rel:tabela(...)")`, e as ~200
-  conversões `as string` viram erros a resolver. É trabalho incremental, feito
-  módulo a módulo conforme cada fase toca os arquivos, não num big bang.
-- **Nada foi verificado contra o banco de produção.** As migrations foram
-  validadas contra um Postgres limpo e o DDL confere com o que o código
-  escreve; se a tabela em produção divergiu do código em algum detalhe, só
-  comparar com produção revela. A query de conferência está no cabeçalho de
-  `010b_pedido_tables.sql`.
-- Bugs mapeados e agendados para a Fase 4: botão de devolução com condição
-  invertida (`envios/[id]/page.tsx`), `modo_valor` sempre `"MANUAL"`,
-  `/envios/novo?revendedor=` ignorado.
-- Calculadora tem **dois motores de custo** divergentes e `custo_extra` com
-  semântica contraditória (Fase 2).
-- `DataTable` não existe; 28 tabelas montadas à mão.
-- Sem service worker: o app é instalável mas não funciona offline.
+Faltam da Fase 1: a raiz do site abrir em `/hoje` (ainda abre em `/dashboard`), upload de
+anexos e capa no card, mensagens prontas de WhatsApp, tabela reutilizável e busca Ctrl+K.
 
 ---
 
-## Fora de escopo
+## Pendências conhecidas
 
-- Controle de saldo de filamento por bobina (só as compras serão registradas)
-- Cadastro de cliente separado (fica desnormalizado no pedido)
-- Papéis e permissões por módulo (todos veem tudo)
-- Importar G-code/3MF para preencher a calculadora — avaliado e descartado:
-  para dois números que já se digitam rápido, subir arquivo é mais trabalho
-- Integração com PIX
-- Notificações por WhatsApp (há apenas mensagens prontas para copiar)
+- **Renomear para "imprimimos":** `package.json`/`package-lock.json`, `public/manifest.json`,
+  `src/app/layout.tsx`, `Sidebar.tsx`, `login/page.tsx`, `register/page.tsx`,
+  `nav-config.ts`, `supabase/config.toml`, `tests/e2e/dashboard.spec.ts`, `README.md`.
+  Renomear o projeto na Vercel exige atualizar URLs no Supabase Auth e no Google OAuth.
+- **Calculadora:** bug de IDs de placa duplicados (contador `_placaIdSeq` reinicia ao
+  recarregar; placas restauradas do localStorage colidem) → `crypto.randomUUID()`;
+  **dois motores de custo** divergentes; `custo_extra` com semântica contraditória.
+  Ver `regras-calculadora`.
+- **Consignado:** modelo centrado no envio exige conferência por envio e não permite
+  devolução isolada → remodelar para saldo por loja. Bugs conhecidos: botão de
+  devolução com condição invertida (`envios/[id]/page.tsx`), `modo_valor` sempre
+  `"MANUAL"`, `/envios/novo?revendedor=` ignorado. Ver `regras-consignado`.
+- **Wire do `Database` nos clients Supabase** (incremental, módulo a módulo).
+- **Conferência com produção:** ver o commit de reconciliação das migrations no
+  `git log`; repetir a conferência antes de migrations grandes.
+- `DataTable` não existe; tabelas montadas à mão.
+- Sem service worker (necessário para a contagem offline do consignado).
+- **Filamentos:** hoje controlados numa planilha (`docs/referencias/filamentos-planilha-base.xlsx`);
+  o módulo novo e a importação estão descritos em `regras-filamentos`.
+- **Vitrine:** em fase de amostras de direção visual; nada definitivo antes da escolha do usuário.
+- A chave `service_role` precisa ser trocada (foi exposta fora do projeto).
+
+---
+
+## Escopo
+
+**Agora no escopo** (antes eram "fora de escopo"): papéis e permissões; controle de
+filamento por rolo numerado (gramas aproximadas, alertas, compras a caminho, acabados); cadastro leve de cliente;
+importação opcional de .3mf/.gcode na calculadora; Pix copia e cola (BR Code, sem
+intermediador).
+
+**Continua fora de escopo:** notificações por WhatsApp via API (só links `wa.me`
+com mensagem pronta); SuperFrete e Instagram (outro projeto); e-mail para lojistas.

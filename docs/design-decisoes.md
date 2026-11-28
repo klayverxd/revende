@@ -1,0 +1,35 @@
+# Decisões de design
+
+Registro das decisões visuais tomadas, para manter consistência entre sessões.
+As regras completas estão em `.claude/skills/design-sistema/SKILL.md` (sistema) e `.claude/skills/design-vitrine/SKILL.md` (Vitrine).
+
+| Data | Decisão | Motivo |
+|---|---|---|
+| 2026-11 | Base visual do sistema no estilo neutro do shadcn/ui (canvas `#f5f5f5`, cards brancos com borda `#e5e5e5`, raios 18/24px, Geist). | Referência escolhida pelo usuário: limpa, moderna, adequada a telas de dados. |
+| 2026-11 | Azul `#1E56D6` como única cor de marca no sistema (botão principal, item ativo, foco, seleção). | Identidade azul e branco da Imprimimos 3D; contraste 6,25:1 com texto branco. |
+| 2026-11 | Verde e laranja só em pontos/badges de status, sempre com texto; vermelho só em erro e ação destrutiva. | O sistema precisa de status (pago, pendente, atrasado) sem perder a base neutra. |
+| 2026-11 | Barra lateral clara (`#fafafa`) com item ativo em azul suave, no lugar da barra azul-escura. | Alinhado à referência; mais leve e moderno. |
+| 2026-11 | Rótulos em frase normal, sem CAIXA ALTA espaçada. | Evitar padrão genérico; mais legível. |
+| 2026-11 | Sistema fluido com animações curtas (Motion), sempre com `prefers-reduced-motion`. | Pedido do usuário: sistema moderno e fluido sem atrasar o trabalho. |
+| 2026-11 | ~~Site de vendas no mesmo app, com Bricolage Grotesque e amarelo.~~ Substituída pela decisão abaixo. | — |
+| 2026-11 | Regras de design separadas: `design-sistema` e `design-vitrine`. A Vitrine terá template e layout próprios, com microinterações. | Sistema precisa de clareza; vitrine precisa encantar e vender. |
+| 2026-11 | Vitrine em exploração: amostras de neo-brutalismo divertido, retropop e formas orgânicas antes de construir o site completo. Precisa ser coringa para todas as datas, com seções e capas divisórias (estilo Shopee). | Escolher a direção vendo amostras reais. |
+| 2026-11 | A tela da calculadora é a implementação de referência do layout novo do sistema. | Já implementada e aprovada pelo usuário. |
+| 2026-11 | Repositório em monorepo (npm workspaces): `apps/sistema`, `apps/vitrine`, `packages/tokens`. | Vitrine com deploy e template próprios, compartilhando banco e tokens. |
+| 2026-11 | Filamentos com interface interativa (cartões, chips, ações diretas) em vez de tabela, baseada na planilha atual. | Manipulação frequente e rápida, inclusive no celular. |
+| 2026-11 | Ferramenta de revisão visual: skill Impeccable (`/impeccable critique`, `audit`, `polish`, `animate`). | Diagnóstico e refinamento tela a tela. |
+| 2026-11 | **Prioridade máxima da Vitrine: layout mobile.** Tudo é desenhado, construído e avaliado primeiro em 390px; desktop é adaptação. | A maioria dos clientes chega pelo Instagram e WhatsApp, no celular. |
+
+## Ajustes concretos feitos na implementação
+
+Decisões tomadas ao construir a calculadora, que **se afastam da letra da skill**.
+Valem para todas as telas; a skill continua sendo a referência no resto.
+
+| Data | Decisão | Motivo |
+|---|---|---|
+| 2026-11-28 | **Foco de botão com contorno azul sólido** de 2px afastado 2px, em vez do anel translúcido `--color-primary-ring`. Os campos de texto mantêm o anel da skill. | O anel a 35% de opacidade fica em 1,8:1 sobre o branco — abaixo dos 3:1 que um indicador de foco precisa. No campo de texto o fundo muda e o cursor aparece, então ali o anel basta. |
+| 2026-11-28 | **Texto secundário sobre `canvas` usa `ink` a 60–65%**, não `mid-gray`. Sobre branco, `mid-gray` continua valendo. | `#737373` sobre `#f5f5f5` dá 4,35:1, abaixo do mínimo de 4,5:1. Sobre branco dá 4,74:1 e passa. |
+| 2026-11-28 | **Campos com 16px no celular** e 14px a partir de 640px. | Abaixo de 16px o Safari do iPhone dá zoom na página ao focar o campo. |
+| 2026-11-28 | **Lista de opções do `<select>` estilizada com `appearance: base-select`** (Chrome/Edge 135+), mantendo o `<select>` nativo. Firefox e Safari seguem com a lista do sistema. | A lista nativa é desenhada pelo navegador e ignorava CSS: ficava quadrada ao lado do Combobox arredondado. O select nativo preserva teclado, formulário e leitor de tela de graça. CSS em `.campo-select`, no `globals.css`, porque o Tailwind não tem utilitário para `::picker(select)`. |
+| 2026-11-28 | **Uma tabela "Preço por canal"** (linha = lucro, coluna = canal) no lugar de três tabelas repetidas, com o ganho por peça mostrado uma vez só. | É a regra da skill `regras-calculadora` ("uma única tabela de markup com os canais em colunas"). O ganho é igual em todos os canais por construção — a taxa e a comissão são somadas ao preço — e há teste que prova a invariante. |
+| 2026-11-28 | Componentes novos em **`src/components/oficina/`**, convivendo com `src/components/ui/`. Serão unificados em `src/components/ui/` na refatoração do sistema. | Permite migrar tela a tela sem quebrar as 30+ telas que ainda usam a paleta antiga. |

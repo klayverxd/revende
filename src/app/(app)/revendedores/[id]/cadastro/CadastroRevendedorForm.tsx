@@ -4,7 +4,8 @@ import { useEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Button, Input, useToast } from "@/components/ui";
+import { Button, Card, Input, SegmentedControl, useToast } from "@/components/ui";
+import { fmtBRL } from "@/lib/format";
 import { atualizarRevendedor, aplicarValorMinimoPadrao } from "../../actions";
 
 const schema = z.object({
@@ -31,10 +32,6 @@ export interface RevendedorCadastro {
 	comissao_fixa: number | null;
 	comissao_pct: number | null;
 	valor_minimo_padrao: number | null;
-}
-
-function fmtBRL(n: number) {
-	return n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
 export default function CadastroRevendedorForm({ revendedor }: { revendedor: RevendedorCadastro }) {
@@ -126,19 +123,15 @@ export default function CadastroRevendedorForm({ revendedor }: { revendedor: Rev
 	});
 
 	return (
-		<form onSubmit={onSubmit} className="flex flex-col gap-6 max-w-lg">
-			{/* Dados básicos */}
-			<section className="flex flex-col gap-4">
-				<p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-					Dados básicos
-				</p>
+		<form onSubmit={onSubmit} className="flex max-w-lg flex-col gap-4">
+			<Card title="Dados básicos" className="flex flex-col gap-4">
 				<Input
 					label="Nome"
 					required
 					error={errors.nome?.message}
 					{...register("nome")}
 				/>
-				<div className="grid grid-cols-2 gap-3">
+				<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 					<Input
 						label="Telefone"
 						placeholder="(11) 99999-9999"
@@ -157,42 +150,23 @@ export default function CadastroRevendedorForm({ revendedor }: { revendedor: Rev
 					placeholder="Rua, número, bairro..."
 					{...register("endereco")}
 				/>
-			</section>
+			</Card>
 
-			{/* Modelo de acerto */}
-			<section className="flex flex-col gap-4">
-				<p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-					Modelo de acerto
-				</p>
-
-				<div className="flex rounded-lg border border-[#B5D4F4] overflow-hidden">
-					<button
-						type="button"
-						onClick={() => setValue("modelo_acerto", "COMISSAO", { shouldDirty: true })}
-						className={`flex-1 py-2 text-sm font-medium transition-colors ${
-							modeloAcerto === "COMISSAO"
-								? "bg-[#185FA5] text-white"
-								: "bg-white text-gray-600 hover:bg-[#E6F1FB]"
-						}`}
-					>
-						Comissão
-					</button>
-					<button
-						type="button"
-						onClick={() => setValue("modelo_acerto", "VALOR_MINIMO", { shouldDirty: true })}
-						className={`flex-1 py-2 text-sm font-medium transition-colors ${
-							modeloAcerto === "VALOR_MINIMO"
-								? "bg-[#185FA5] text-white"
-								: "bg-white text-gray-600 hover:bg-[#E6F1FB]"
-						}`}
-					>
-						Valor por produto
-					</button>
-				</div>
+			<Card title="Modelo de acerto" className="flex flex-col gap-4">
+				<SegmentedControl<"COMISSAO" | "VALOR_MINIMO">
+					label="Modelo de acerto"
+					value={modeloAcerto}
+					onChange={valor => setValue("modelo_acerto", valor, { shouldDirty: true })}
+					className="w-full"
+					options={[
+						{ value: "COMISSAO", label: "Comissão" },
+						{ value: "VALOR_MINIMO", label: "Valor por produto" },
+					]}
+				/>
 
 				{modeloAcerto === "COMISSAO" ? (
 					<div className="flex flex-col gap-3">
-						<div className="grid grid-cols-2 gap-3">
+						<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 							<Input
 								label="Comissão fixa (R$)"
 								type="number"
@@ -211,14 +185,14 @@ export default function CadastroRevendedorForm({ revendedor }: { revendedor: Rev
 								{...register("comissao_pct")}
 							/>
 						</div>
-						<div className="bg-[#E6F1FB] border border-[#B5D4F4] rounded-lg px-3 py-2 text-sm text-[#0C447C]">
+						<p className="rounded-nested bg-canvas px-3 py-2 text-sm text-ink/75">
 							Em uma venda de{" "}
-							<span className="font-semibold">{fmtBRL(exemploVenda)}</span> →
+							<span className="font-semibold text-ink">{fmtBRL(exemploVenda)}</span>, o
 							revendedor recebe{" "}
-							<span className="font-semibold">{fmtBRL(comissaoCalc)}</span> ·
-							você recebe{" "}
-							<span className="font-semibold">{fmtBRL(Math.max(0, voceRecebe))}</span>
-						</div>
+							<span className="font-semibold text-ink">{fmtBRL(comissaoCalc)}</span> e você
+							recebe{" "}
+							<span className="font-semibold text-ink">{fmtBRL(Math.max(0, voceRecebe))}</span>
+						</p>
 					</div>
 				) : (
 					<div className="flex flex-col gap-3">
@@ -232,20 +206,20 @@ export default function CadastroRevendedorForm({ revendedor }: { revendedor: Rev
 							{...register("valor_minimo_padrao")}
 						/>
 						{valorMinimoPadrao && (
-							<div className="flex flex-col gap-2 bg-[#E6F1FB] border border-[#B5D4F4] rounded-lg px-3 py-2">
-								<label className="flex items-center gap-2 text-sm text-[#0C447C] cursor-pointer">
+							<div className="flex flex-col gap-2 rounded-nested bg-canvas px-3 py-2">
+								<label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-ink/75">
 									<input
 										type="checkbox"
-										className="rounded border-gray-300"
+										className="size-4 rounded-sm border-hairline accent-primary"
 										{...register("aplicar_todos")}
 									/>
 									Aplicar este valor a todos os produtos agora
 								</label>
 								{aplicarTodos && (
-									<label className="flex items-center gap-2 text-sm text-amber-700 cursor-pointer ml-5">
+									<label className="ml-6 flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-ink/75">
 										<input
 											type="checkbox"
-											className="rounded border-amber-300"
+											className="size-4 rounded-sm border-hairline accent-primary"
 											{...register("sobrescrever")}
 										/>
 										Sobrescrever preços já personalizados
@@ -255,15 +229,10 @@ export default function CadastroRevendedorForm({ revendedor }: { revendedor: Rev
 						)}
 					</div>
 				)}
-			</section>
+			</Card>
 
-			<div className="flex justify-end pt-2 border-t border-[#B5D4F4]">
-				<Button
-					type="submit"
-					variant="primary"
-					loading={isSubmitting}
-					disabled={!isDirty}
-				>
+			<div className="flex justify-end">
+				<Button type="submit" loading={isSubmitting} disabled={!isDirty}>
 					Salvar alterações
 				</Button>
 			</div>

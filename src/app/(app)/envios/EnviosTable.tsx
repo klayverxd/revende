@@ -1,7 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Badge, RowActionsMenu } from "@/components/ui";
+import {
+	Badge,
+	Card,
+	DataTable,
+	Input,
+	RowActionsMenu,
+	SegmentedControl,
+	type ColunaTabela,
+} from "@/components/ui";
+import { fmtData } from "@/lib/format";
 
 export interface EnvioRow {
 	envio_id: string;
@@ -20,15 +29,80 @@ interface Props {
 	readonly envios: EnvioRow[];
 }
 
-function fmtDate(date: string) {
-	return new Date(`${date}T00:00:00`).toLocaleDateString("pt-BR");
-}
-
 function getSituacao(e: EnvioRow): "com_itens" | "ag_pagamento" | "encerrado" {
 	if (e.total_restante > 0) return "com_itens";
 	if (e.status === "ENCERRADO") return "encerrado";
 	return "ag_pagamento";
 }
+
+const COLUNAS: ColunaTabela<EnvioRow>[] = [
+	{
+		id: "revendedor",
+		cabecalho: "Revendedor",
+		ordenarPor: e => e.revendedor_nome,
+		celula: e => <span className="font-medium text-ink">{e.revendedor_nome}</span>,
+	},
+	{
+		id: "data",
+		cabecalho: "Data",
+		larguraClasse: "w-28",
+		ordenarPor: e => e.data_envio,
+		celula: e => <span className="text-ink/75 tabular-nums">{fmtData(e.data_envio)}</span>,
+	},
+	{
+		id: "itens",
+		cabecalho: "Itens",
+		alinhamento: "direita",
+		soDesktop: true,
+		ordenarPor: e => e.total_unidades,
+		celula: e => (
+			<span className="text-ink/75">
+				{e.total_itens} prod. · {e.total_unidades} un.
+			</span>
+		),
+	},
+	{
+		id: "situacao",
+		cabecalho: "Situação",
+		ordenarPor: e => getSituacao(e),
+		celula: e => {
+			const situacao = getSituacao(e);
+			if (situacao === "com_itens") {
+				return <Badge variant="warning">{e.total_restante} un. com revendedor</Badge>;
+			}
+			if (situacao === "ag_pagamento") {
+				return <Badge variant="info">Aguardando pagamento</Badge>;
+			}
+			return <Badge variant="success">Encerrado</Badge>;
+		},
+	},
+	{
+		id: "acoes",
+		cabecalho: <span className="sr-only">Ações</span>,
+		alinhamento: "direita",
+		larguraClasse: "w-12",
+		celula: e => {
+			const situacao = getSituacao(e);
+			return (
+				<RowActionsMenu
+					label={`Envio ${e.envio_id.slice(0, 8)}`}
+					actions={[
+						{ label: "Ver detalhes", href: `/envios/${e.envio_id}` },
+						...(e.total_restante > 0
+							? [{ label: "Conferir", href: `/conferencias/revendedor/${e.revendedor_id}` }]
+							: []),
+						...(situacao === "com_itens"
+							? []
+							: [
+									{ label: "Registrar devolução", href: `/envios/${e.envio_id}/devolucao` },
+									{ label: "Ver acerto", href: `/financeiro` },
+								]),
+					]}
+				/>
+			);
+		},
+	},
+];
 
 export default function EnviosTable({ envios }: Props) {
 	const [filtro, setFiltro] = useState<Filtro>("TODOS");
@@ -52,114 +126,43 @@ export default function EnviosTable({ envios }: Props) {
 		encerrado: envios.filter(e => e.status === "ENCERRADO").length,
 	}), [envios]);
 
-	const tabs: { key: Filtro; label: string; count?: number }[] = [
-		{ key: "TODOS", label: "Todos", count: envios.length },
-		{ key: "COM_ITENS", label: "Com itens", count: counts.com_itens },
-		{ key: "AG_PAGAMENTO", label: "Ag. pagamento", count: counts.ag_pagamento },
-		{ key: "ENCERRADO", label: "Encerrado", count: counts.encerrado },
+	const abas: { value: Filtro; label: string }[] = [
+		{ value: "TODOS", label: `Todos (${envios.length})` },
+		{ value: "COM_ITENS", label: `Com itens (${counts.com_itens})` },
+		{ value: "AG_PAGAMENTO", label: `Ag. pagamento (${counts.ag_pagamento})` },
+		{ value: "ENCERRADO", label: `Encerrados (${counts.encerrado})` },
 	];
 
 	return (
 		<div className="flex flex-col gap-4">
-			<div className="flex flex-wrap items-center gap-2">
-				<div className="inline-flex w-fit rounded-lg border border-[#B5D4F4] bg-white p-1 gap-0.5 flex-wrap">
-					{tabs.map(t => (
-						<button
-							key={t.key}
-							type="button"
-							onClick={() => setFiltro(t.key)}
-							className={[
-								"rounded-md px-3 py-1.5 text-sm font-medium transition-colors flex items-center gap-1.5",
-								filtro === t.key
-									? "bg-[#185FA5] text-white"
-									: "text-gray-600 hover:bg-[#E6F1FB]",
-							].join(" ")}
-						>
-							{t.label}
-							{t.count !== undefined && t.count > 0 && (
-								<span className={[
-									"inline-flex items-center justify-center w-5 h-5 rounded-full text-xs font-semibold",
-									filtro === t.key ? "bg-white/20 text-white" : "bg-[#E6F1FB] text-[#185FA5]",
-								].join(" ")}>
-									{t.count}
-								</span>
-							)}
-						</button>
-					))}
+			<div className="flex flex-wrap items-center gap-3">
+				<div className="-mx-4 min-w-0 max-w-full overflow-x-auto px-4 sm:mx-0 sm:px-0">
+					<SegmentedControl
+						label="Filtrar envios por situação"
+						options={abas}
+						value={filtro}
+						onChange={setFiltro}
+					/>
 				</div>
-				<input
+				<Input
 					type="search"
+					aria-label="Buscar por revendedor"
 					placeholder="Buscar por revendedor..."
 					value={search}
 					onChange={e => setSearch(e.target.value)}
-					className="h-9 w-56 rounded-md border border-[#B5D4F4] px-3 text-sm text-gray-900 bg-white placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:border-[#185FA5] focus:ring-[#185FA5]"
+					className="w-full sm:w-56"
 				/>
 			</div>
 
-			<div className="bg-white rounded-xl border border-[#B5D4F4] overflow-x-auto">
-				<table className="w-full text-sm">
-					<thead>
-						<tr className="border-b border-[#B5D4F4] bg-[#F4F8FD]">
-							<th className="px-3 py-2.5 text-left font-medium text-gray-600">Revendedor</th>
-							<th className="px-3 py-2.5 text-left font-medium text-gray-600">Data</th>
-							<th className="px-3 py-2.5 text-right font-medium text-gray-600">Itens</th>
-							<th className="px-3 py-2.5 text-left font-medium text-gray-600">Situação</th>
-							<th className="px-3 py-2.5 text-right font-medium text-gray-600">Ações</th>
-						</tr>
-					</thead>
-					<tbody>
-						{filtered.length === 0 && (
-							<tr>
-								<td colSpan={5} className="px-3 py-10 text-center text-gray-600">
-									Nenhum envio encontrado.
-								</td>
-							</tr>
-						)}
-						{filtered.map(e => {
-							const situacao = getSituacao(e);
-							return (
-								<tr key={e.envio_id} className="border-b border-[#B5D4F4] last:border-0">
-									<td className="px-3 py-2.5 font-medium text-gray-900">{e.revendedor_nome}</td>
-									<td className="px-3 py-2.5 text-gray-700">{fmtDate(e.data_envio)}</td>
-									<td className="px-3 py-2.5 text-right text-gray-700">
-										{e.total_itens} prod. · {e.total_unidades} un.
-									</td>
-									<td className="px-3 py-2.5">
-										{situacao === "com_itens" && (
-											<Badge variant="warning">
-												{e.total_restante} un. com revendedor
-											</Badge>
-										)}
-										{situacao === "ag_pagamento" && (
-											<Badge variant="info">Aguardando pagamento</Badge>
-										)}
-										{situacao === "encerrado" && (
-											<Badge variant="success">Encerrado</Badge>
-										)}
-									</td>
-									<td className="px-3 py-2.5 text-right">
-										<RowActionsMenu
-											label={`Envio ${e.envio_id.slice(0, 8)}`}
-											actions={[
-												{ label: "Ver detalhes", href: `/envios/${e.envio_id}` },
-												...(e.total_restante > 0
-													? [{ label: "Conferir", href: `/conferencias/revendedor/${e.revendedor_id}` }]
-													: []),
-												...(situacao === "com_itens"
-													? []
-													: [
-															{ label: "Registrar devolução", href: `/envios/${e.envio_id}/devolucao` },
-															{ label: "Ver acerto", href: `/financeiro` },
-														]),
-											]}
-										/>
-									</td>
-								</tr>
-							);
-						})}
-					</tbody>
-				</table>
-			</div>
+			<Card>
+				<DataTable
+					titulo="Envios para revendedores"
+					colunas={COLUNAS}
+					linhas={filtered}
+					chave={e => e.envio_id}
+					vazio="Nenhum envio encontrado. Registre o primeiro envio para uma loja."
+				/>
+			</Card>
 		</div>
 	);
 }

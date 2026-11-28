@@ -5,7 +5,8 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useRouter } from "next/navigation";
-import { Button, Input, Modal, useToast } from "@/components/ui";
+import { Button, Input, Modal, SegmentedControl, useToast } from "@/components/ui";
+import { fmtBRL } from "@/lib/format";
 import {
 	criarRevendedor,
 	atualizarRevendedor,
@@ -42,10 +43,6 @@ interface Props {
 	readonly open: boolean;
 	readonly onClose: () => void;
 	readonly revendedor?: RevendedorParaEditar | null;
-}
-
-function fmtBRL(n: number) {
-	return n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
 export default function RevendedorModal({ open, onClose, revendedor }: Props) {
@@ -197,15 +194,10 @@ export default function RevendedorModal({ open, onClose, revendedor }: Props) {
 			title={isEdit ? "Editar revendedor" : "Novo revendedor"}
 			footer={
 				<>
-					<Button variant="ghost" onClick={onClose} disabled={isSubmitting}>
+					<Button variant="outline" onClick={onClose} disabled={isSubmitting}>
 						Cancelar
 					</Button>
-					<Button
-						variant="primary"
-						type="submit"
-						form="revendedor-form"
-						loading={isSubmitting}
-					>
+					<Button type="submit" form="revendedor-form" loading={isSubmitting}>
 						{isEdit ? "Salvar" : "Criar revendedor"}
 					</Button>
 				</>
@@ -217,17 +209,17 @@ export default function RevendedorModal({ open, onClose, revendedor }: Props) {
 				className="flex flex-col gap-4"
 			>
 				{/* Dados básicos */}
-				<div className="flex flex-col gap-3">
-					<p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+				<fieldset className="flex flex-col gap-3">
+					<legend className="mb-1 text-xs font-semibold tracking-wide text-mid-gray uppercase">
 						Dados básicos
-					</p>
+					</legend>
 					<Input
 						label="Nome"
 						required
 						error={errors.nome?.message}
 						{...register("nome")}
 					/>
-					<div className="grid grid-cols-2 gap-3">
+					<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 						<Input
 							label="Telefone"
 							placeholder="(11) 99999-9999"
@@ -246,42 +238,28 @@ export default function RevendedorModal({ open, onClose, revendedor }: Props) {
 						placeholder="Rua, número, bairro..."
 						{...register("endereco")}
 					/>
-				</div>
+				</fieldset>
 
 				{/* Modelo de acerto */}
-				<div className="flex flex-col gap-3">
-					<p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+				<fieldset className="flex flex-col gap-3">
+					<legend className="mb-1 text-xs font-semibold tracking-wide text-mid-gray uppercase">
 						Modelo de acerto
-					</p>
+					</legend>
 
-					<div className="flex rounded-lg border border-[#B5D4F4] overflow-hidden">
-						<button
-							type="button"
-							onClick={() => setValue("modelo_acerto", "COMISSAO")}
-							className={`flex-1 py-2 text-sm font-medium transition-colors ${
-								modeloAcerto === "COMISSAO"
-									? "bg-[#185FA5] text-white"
-									: "bg-white text-gray-600 hover:bg-[#E6F1FB]"
-							}`}
-						>
-							Comissão
-						</button>
-						<button
-							type="button"
-							onClick={() => setValue("modelo_acerto", "VALOR_MINIMO")}
-							className={`flex-1 py-2 text-sm font-medium transition-colors ${
-								modeloAcerto === "VALOR_MINIMO"
-									? "bg-[#185FA5] text-white"
-									: "bg-white text-gray-600 hover:bg-[#E6F1FB]"
-							}`}
-						>
-							Valor por produto
-						</button>
-					</div>
+					<SegmentedControl<"COMISSAO" | "VALOR_MINIMO">
+						label="Modelo de acerto"
+						value={modeloAcerto}
+						onChange={valor => setValue("modelo_acerto", valor)}
+						className="w-full"
+						options={[
+							{ value: "COMISSAO", label: "Comissão" },
+							{ value: "VALOR_MINIMO", label: "Valor por produto" },
+						]}
+					/>
 
 					{modeloAcerto === "COMISSAO" ? (
 						<div className="flex flex-col gap-3">
-							<div className="grid grid-cols-2 gap-3">
+							<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 								<Input
 									label="Comissão fixa (R$)"
 									type="number"
@@ -300,16 +278,16 @@ export default function RevendedorModal({ open, onClose, revendedor }: Props) {
 									{...register("comissao_pct")}
 								/>
 							</div>
-							<div className="bg-[#E6F1FB] border border-[#B5D4F4] rounded-lg px-3 py-2 text-sm text-[#0C447C]">
+							<p className="rounded-nested bg-canvas px-3 py-2 text-sm text-ink/75">
 								Em uma venda de{" "}
-								<span className="font-semibold">{fmtBRL(exemploVenda)}</span> →
+								<span className="font-semibold text-ink">{fmtBRL(exemploVenda)}</span>, o
 								revendedor recebe{" "}
-								<span className="font-semibold">{fmtBRL(comissaoCalc)}</span> ·
+								<span className="font-semibold text-ink">{fmtBRL(comissaoCalc)}</span> e
 								você recebe{" "}
-								<span className="font-semibold">
+								<span className="font-semibold text-ink">
 									{fmtBRL(Math.max(0, voceRecebe))}
 								</span>
-							</div>
+							</p>
 						</div>
 					) : (
 						<div className="flex flex-col gap-3">
@@ -323,20 +301,20 @@ export default function RevendedorModal({ open, onClose, revendedor }: Props) {
 								{...register("valor_minimo_padrao")}
 							/>
 							{valorMinimoPadrao && (
-								<div className="flex flex-col gap-2 bg-[#E6F1FB] border border-[#B5D4F4] rounded-lg px-3 py-2">
-									<label className="flex items-center gap-2 text-sm text-[#0C447C] cursor-pointer">
+								<div className="flex flex-col gap-2 rounded-nested bg-canvas px-3 py-2">
+									<label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-ink/75">
 										<input
 											type="checkbox"
-											className="rounded border-gray-300"
+											className="size-4 rounded-sm border-hairline accent-primary"
 											{...register("aplicar_todos")}
 										/>
 										Aplicar este valor a todos os produtos agora
 									</label>
 									{aplicarTodos && isEdit && (
-										<label className="flex items-center gap-2 text-sm text-amber-700 cursor-pointer ml-5">
+										<label className="ml-6 flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-ink/75">
 											<input
 												type="checkbox"
-												className="rounded border-amber-300"
+												className="size-4 rounded-sm border-hairline accent-primary"
 												{...register("sobrescrever")}
 											/>
 											Sobrescrever preços já personalizados
@@ -345,14 +323,14 @@ export default function RevendedorModal({ open, onClose, revendedor }: Props) {
 								</div>
 							)}
 							{!valorMinimoPadrao && (
-								<p className="text-xs text-gray-500">
+								<p className="text-xs text-mid-gray">
 									Deixe em branco para configurar individualmente na aba Preços
 									de cada produto.
 								</p>
 							)}
 						</div>
 					)}
-				</div>
+				</fieldset>
 			</form>
 		</Modal>
 	);

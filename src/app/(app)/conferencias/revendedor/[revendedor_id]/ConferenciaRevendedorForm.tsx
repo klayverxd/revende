@@ -2,7 +2,17 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Badge, Button, Input, useToast } from "@/components/ui";
+import { Minus, Pencil, Plus, TriangleAlert } from "lucide-react";
+import {
+	Badge,
+	Button,
+	Card,
+	DataTable,
+	Input,
+	useToast,
+	type ColunaTabela,
+} from "@/components/ui";
+import { clamp, fmtBRL, fmtData, hojeISO, parseNum } from "@/lib/format";
 import { confirmarConferenciaRevendedor, salvarPrecoNoCadastro, editarDataEnvio, editarDataConferencia } from "../../actions";
 import type { RevendedorResumo } from "../../types";
 
@@ -59,21 +69,11 @@ interface Props {
 	readonly historicoEnvios: HistoricoEnvio[];
 }
 
-function fmtDate(d: string) {
-	return new Date(`${d}T00:00:00`).toLocaleDateString("pt-BR");
-}
-
-function fmtCurrency(v: number) {
-	return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
-
-function toNumber(v: string) {
-	const n = Number.parseFloat(v.replace(",", "."));
-	return Number.isFinite(n) ? n : 0;
-}
-
-function clamp(v: number, min: number, max: number) {
-	return Math.max(min, Math.min(max, v));
+interface LinhaVendida {
+	nome: string;
+	qtd: number;
+	valor: number;
+	semPreco: boolean;
 }
 
 function qtdRestante(item: ConferenciaItemMulti) {
@@ -118,12 +118,12 @@ function distribuirQuantidades(
 		{};
 	for (const m of mergedItems) {
 		const contadaTotal = clamp(
-			Math.floor(toNumber(contadaState[m.modelo_id] ?? "0")),
+			Math.floor(parseNum(contadaState[m.modelo_id] ?? "0")),
 			0,
 			m.total_restante
 		);
 		const devolvidaTotal = clamp(
-			Math.floor(toNumber(devolvidaState[m.modelo_id] ?? "0")),
+			Math.floor(parseNum(devolvidaState[m.modelo_id] ?? "0")),
 			0,
 			m.total_restante - contadaTotal
 		);
@@ -144,6 +144,106 @@ function distribuirQuantidades(
 	return result;
 }
 
+/** 44px de alvo: a contagem é feita em pé, dentro da loja, com o polegar. */
+const BOTAO_QTD = [
+	"grid size-11 shrink-0 cursor-pointer place-items-center rounded-control",
+	"border border-hairline bg-paper text-ink transition-colors",
+	"not-disabled:hover:bg-surface-alt disabled:cursor-not-allowed disabled:opacity-40",
+	"outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+].join(" ");
+
+/**
+ * Quantidade com dois botões grandes e teclado numérico — digitar número no
+ * celular, em pé, segurando uma peça na outra mão, não funciona.
+ */
+function CampoQuantidade({
+	id,
+	label,
+	valor,
+	max,
+	aoDigitar,
+	aoSair,
+	aoAjustar,
+}: Readonly<{
+	id: string;
+	label: string;
+	valor: string;
+	max: number;
+	aoDigitar: (texto: string) => void;
+	aoSair: (texto: string) => void;
+	aoAjustar: (novo: number) => void;
+}>) {
+	const atual = clamp(Math.floor(parseNum(valor)), 0, max);
+
+	return (
+		<div className="flex flex-col gap-1.5">
+			<label htmlFor={id} className="text-sm font-medium text-ink">
+				{label}
+			</label>
+			<div className="flex items-center gap-2">
+				<button
+					type="button"
+					onClick={() => aoAjustar(atual - 1)}
+					disabled={atual <= 0}
+					aria-label={`Diminuir ${label.toLowerCase()}`}
+					className={BOTAO_QTD}
+				>
+					<Minus className="size-4" aria-hidden />
+				</button>
+				<Input
+					id={id}
+					type="number"
+					placeholder="0"
+					min={0}
+					max={max}
+					step={1}
+					className="min-w-0 flex-1"
+					style={{ textAlign: "center" }}
+					value={valor}
+					onChange={e => aoDigitar(e.target.value)}
+					onBlur={e => aoSair(e.target.value)}
+				/>
+				<button
+					type="button"
+					onClick={() => aoAjustar(atual + 1)}
+					disabled={atual >= max}
+					aria-label={`Aumentar ${label.toLowerCase()}`}
+					className={BOTAO_QTD}
+				>
+					<Plus className="size-4" aria-hidden />
+				</button>
+			</div>
+		</div>
+	);
+}
+
+const COLUNAS_VENDIDAS: ColunaTabela<LinhaVendida>[] = [
+	{
+		id: "nome",
+		cabecalho: "Produto",
+		celula: l => (
+			<span className="flex items-center gap-1.5">
+				<span className="min-w-0 truncate text-ink">{l.nome}</span>
+				{l.semPreco && (
+					<TriangleAlert aria-label="Sem preço" className="size-3.5 shrink-0 text-warning" />
+				)}
+			</span>
+		),
+	},
+	{
+		id: "qtd",
+		cabecalho: "Qtd.",
+		alinhamento: "direita",
+		celula: l => `${l.qtd} un.`,
+	},
+	{
+		id: "valor",
+		cabecalho: "Valor",
+		alinhamento: "direita",
+		celula: l => <span className="font-medium text-ink">{fmtBRL(l.valor)}</span>,
+	},
+];
+
 export default function ConferenciaRevendedorForm({
 	revendedor,
 	envios,
@@ -154,7 +254,7 @@ export default function ConferenciaRevendedorForm({
 	const [saving, setSaving] = useState(false);
 	const [usarValorManual, setUsarValorManual] = useState(false);
 	const [valorManual, setValorManual] = useState("");
-	const [dataConferencia, setDataConferencia] = useState(() => new Date().toISOString().slice(0, 10));
+	const [dataConferencia, setDataConferencia] = useState(() => hojeISO());
 	const [editingEnvioId, setEditingEnvioId] = useState<string | null>(null);
 	const [editingData, setEditingData] = useState("");
 	const [editingConferenciaId, setEditingConferenciaId] = useState<string | null>(null);
@@ -258,16 +358,16 @@ export default function ConferenciaRevendedorForm({
 		let totalDevolvida = 0;
 		let totalReceberValorMinimo = 0;
 		let totalSugeridoComissao = 0;
-		const linhas: { nome: string; qtd: number; valor: number; semPreco: boolean }[] = [];
+		const linhas: LinhaVendida[] = [];
 
 		for (const m of mergedItems) {
 			const contada = clamp(
-				Math.floor(toNumber(state[m.modelo_id] ?? "0")),
+				Math.floor(parseNum(state[m.modelo_id] ?? "0")),
 				0,
 				m.total_restante
 			);
 			const devolvida = clamp(
-				Math.floor(toNumber(devolvidaState[m.modelo_id] ?? "0")),
+				Math.floor(parseNum(devolvidaState[m.modelo_id] ?? "0")),
 				0,
 				m.total_restante - contada
 			);
@@ -276,7 +376,7 @@ export default function ConferenciaRevendedorForm({
 			totalContada += contada;
 			totalDevolvida += devolvida;
 
-			const precoUnit = toNumber(precoState[m.modelo_id] ?? "0");
+			const precoUnit = parseNum(precoState[m.modelo_id] ?? "0");
 			let valorItem = 0;
 			if (revendedor.modelo_acerto === "VALOR_MINIMO") {
 				valorItem = vendida * precoUnit;
@@ -388,21 +488,21 @@ export default function ConferenciaRevendedorForm({
 
 		const globalManual =
 			revendedor.modelo_acerto === "COMISSAO" && usarValorManual
-				? Math.max(0, toNumber(valorManual))
+				? Math.max(0, parseNum(valorManual))
 				: undefined;
 
 		const perItem = distribuirQuantidades(mergedItems, state, devolvidaState);
 		const precoMap = Object.fromEntries(
-			mergedItems.map(m => [m.modelo_id, toNumber(precoState[m.modelo_id] ?? "0")])
+			mergedItems.map(m => [m.modelo_id, parseNum(precoState[m.modelo_id] ?? "0")])
 		);
 		const enviosInput = buildEnviosInput(globalManual, perItem, precoMap);
 
 		const itensSalvar = mergedItems
-			.filter(m => salvarPrecoState[m.modelo_id] && toNumber(precoState[m.modelo_id] ?? "0") > 0)
+			.filter(m => salvarPrecoState[m.modelo_id] && parseNum(precoState[m.modelo_id] ?? "0") > 0)
 			.map(m => ({
 				modelo_id: m.modelo_id,
 				revendedor_id: revendedor.revendedor_id,
-				preco: toNumber(precoState[m.modelo_id] ?? "0"),
+				preco: parseNum(precoState[m.modelo_id] ?? "0"),
 				tipo: revendedor.modelo_acerto,
 			}));
 
@@ -428,7 +528,7 @@ export default function ConferenciaRevendedorForm({
 			} else if (resumoGlobal.hasRemanentes) {
 				toastMsg = `Conferencia parcial salva — ${resumoGlobal.totalVendida} un. vendidas`;
 			} else {
-				toastMsg = `Conferencia concluida — ${fmtCurrency(valorFinal)} a receber de ${revendedor.nome}`;
+				toastMsg = `Conferencia concluida — ${fmtBRL(valorFinal)} a receber de ${revendedor.nome}`;
 			}
 			showToast(toastMsg, "success");
 			router.push("/conferencias");
@@ -447,14 +547,14 @@ export default function ConferenciaRevendedorForm({
 
 	return (
 		<div className="flex flex-col gap-4">
-			{/* Header */}
-			<header className="sticky top-0 z-10 bg-[#F4F8FD] pb-2">
-				<div className="rounded-xl border border-[#B5D4F4] bg-white px-4 py-3 flex items-center justify-between gap-3">
-					<div>
-						<p className="text-sm font-semibold text-gray-900">
+			{/* Cabeçalho que acompanha a rolagem */}
+			<header className="sticky top-0 z-10 bg-canvas pb-2">
+				<div className="flex items-center justify-between gap-3 rounded-card border border-hairline bg-paper px-4 py-3 shadow-card">
+					<div className="min-w-0">
+						<p className="truncate text-sm font-semibold text-ink">
 							{revendedor.nome}
 						</p>
-						<p className="text-xs text-gray-700">
+						<p className="text-xs text-mid-gray">
 							{envios.length === 1 ? "1 envio" : `${envios.length} envios`} em
 							aberto
 							{" · "}
@@ -474,147 +574,134 @@ export default function ConferenciaRevendedorForm({
 			</header>
 
 			{/* Estoque atual com o revendedor */}
-			<div className="rounded-xl border border-[#B5D4F4] bg-white overflow-hidden">
-				<div className="px-4 py-2.5 bg-[#F4F8FD] border-b border-[#B5D4F4] flex items-center justify-between">
-					<p className="text-xs font-semibold text-[#0C447C] uppercase tracking-wide">Em consignação agora</p>
-					<span className="text-xs text-gray-500">
-						{itensPendentes.reduce((s, m) => s + m.total_restante, 0)} un. · {itensPendentes.length} produto(s)
-					</span>
-				</div>
-				<div className="divide-y divide-[#E6F1FB]">
+			<Card
+				title="Em consignação agora"
+				description={`${itensPendentes.reduce((s, m) => s + m.total_restante, 0)} un. · ${itensPendentes.length} produto(s)`}
+			>
+				<ul className="-mx-4 divide-y divide-hairline sm:-mx-5">
 					{itensPendentes.map(m => {
 						const fontes = m.envio_items.filter(i => qtdRestante(i) > 0);
 						return (
-							<div key={m.modelo_id} className="px-4 py-3">
+							<li key={m.modelo_id} className="px-4 py-3 sm:px-5">
 								<div className="flex items-center justify-between gap-2">
-									<span className="text-sm text-gray-900 font-medium truncate">
-										{m.modelo_codigo && <span className="text-gray-400 font-normal mr-1">{m.modelo_codigo} —</span>}
+									<span className="min-w-0 truncate text-sm font-medium text-ink">
+										{m.modelo_codigo && (
+											<span className="mr-1 font-normal text-ink/60">{m.modelo_codigo} —</span>
+										)}
 										{m.modelo_nome}
 									</span>
-									<span className="text-sm font-bold text-[#185FA5] shrink-0">{m.total_restante} un.</span>
+									<span className="shrink-0 text-sm font-semibold text-ink tabular-nums">
+										{m.total_restante} un.
+									</span>
 								</div>
 								{fontes.length > 1 && (
-									<div className="mt-1 flex flex-wrap gap-1">
+									<div className="mt-1.5 flex flex-wrap gap-1">
 										{fontes.map(i => (
-											<span key={i.envio_item_id} className="text-xs bg-[#E6F1FB] text-[#185FA5] rounded px-2 py-0.5">
-												env. {fmtDate(envioDateMap[i.envio_id] ?? "")} — {qtdRestante(i)} un.
-											</span>
+											<Badge key={i.envio_item_id} variant="info">
+												env. {fmtData(envioDateMap[i.envio_id])} — {qtdRestante(i)} un.
+											</Badge>
 										))}
 									</div>
 								)}
-							</div>
+							</li>
 						);
 					})}
-				</div>
-			</div>
+				</ul>
+			</Card>
 
-			{/* One card per merged model */}
+			{/* Um card por produto agrupado */}
 			{itensPendentes.map(m => {
 				const qtd = state[m.modelo_id] ?? "";
 				const devolvidaStr = devolvidaState[m.modelo_id] ?? "0";
 				const contada =
 					qtd === ""
 						? 0
-						: clamp(Math.floor(toNumber(qtd)), 0, m.total_restante);
+						: clamp(Math.floor(parseNum(qtd)), 0, m.total_restante);
 				const devolvida = clamp(
-					Math.floor(toNumber(devolvidaStr)),
+					Math.floor(parseNum(devolvidaStr)),
 					0,
 					m.total_restante - contada
 				);
 				const vendida = m.total_restante - contada - devolvida;
+				const maxDevolvida = m.total_restante - contada;
 
 				return (
-					<div
-						key={m.modelo_id}
-						className="rounded-xl border border-[#B5D4F4] bg-white p-4 flex flex-col gap-3"
-					>
+					<Card key={m.modelo_id} className="flex flex-col gap-4">
 						<div>
-							<p className="text-sm font-semibold text-gray-900">
+							<p className="text-sm font-semibold text-ink">
 								{m.modelo_codigo ? `${m.modelo_codigo} - ` : ""}
 								{m.modelo_nome}
 							</p>
-							<p className="text-xs text-gray-500 mt-0.5">
+							<p className="mt-0.5 text-xs text-mid-gray">
 								{m.total_restante} un. para conferir
 								{m.envio_items.length > 1 && ` · ${m.envio_items.length} envios`}
 							</p>
 						</div>
 
-						{toNumber(precoState[m.modelo_id] ?? "0") === 0 && (
-							<p className="text-xs text-amber-700 font-medium bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+						{parseNum(precoState[m.modelo_id] ?? "0") === 0 && (
+							<p className="flex items-start gap-2 rounded-nested bg-canvas px-3 py-2 text-xs text-ink/75">
+								<TriangleAlert aria-hidden className="mt-px size-4 shrink-0 text-warning" />
 								Preço não registrado no envio — informe abaixo para calcular o valor
 							</p>
 						)}
 
-						<div className="grid grid-cols-2 gap-3">
-							<Input
-								id={`qtd-${m.modelo_id}`}
-								label="Ainda com revendedor"
-								type="number"
-								placeholder="0"
-								min={0}
-								max={m.total_restante}
-								step={1}
-								value={qtd}
-								onChange={e => setQtd(m.modelo_id, e.target.value)}
-								onBlur={e => {
-									if (e.target.value === "") return;
-									setQtd(
-										m.modelo_id,
-										String(
-											clamp(
-												Math.floor(toNumber(e.target.value)),
-												0,
-												m.total_restante
-											)
-										)
-									);
-								}}
-							/>
-							<Input
-								id={`dev-${m.modelo_id}`}
-								label="Devolver ao estoque"
-								type="number"
-								placeholder="0"
-								min={0}
-								max={m.total_restante - contada}
-								step={1}
-								value={devolvidaStr}
-								onChange={e => setDevolvida(m.modelo_id, e.target.value)}
-								onBlur={e => {
-									const v =
-										e.target.value === ""
-											? 0
-											: Math.floor(toNumber(e.target.value));
-									setDevolvida(
-										m.modelo_id,
-										String(clamp(v, 0, m.total_restante - contada))
-									);
-								}}
-							/>
-							<div className="rounded-md border border-[#B5D4F4] bg-[#F4F8FD] px-3 py-2 flex flex-col justify-center">
-								<span className="text-xs text-gray-700">Vendido</span>
-								<span className="text-lg font-semibold text-[#185FA5]">
-									{vendida} un.
-								</span>
-							</div>
-							<Input
-								id={`preco-${m.modelo_id}`}
-								label={revendedor.modelo_acerto === "VALOR_MINIMO" ? "Valor mínimo / un." : "Preço / un."}
-								type="number"
-								step="0.01"
-								min={0}
-								placeholder="0,00"
-								value={precoState[m.modelo_id] ?? ""}
-								onChange={e => setPreco(m.modelo_id, e.target.value)}
-								onBlur={e => {
-									if (e.target.value !== "" && toNumber(e.target.value) < 0)
-										setPreco(m.modelo_id, "0");
-								}}
-							/>
+						<CampoQuantidade
+							id={`qtd-${m.modelo_id}`}
+							label="Ainda com revendedor"
+							valor={qtd}
+							max={m.total_restante}
+							aoDigitar={v => setQtd(m.modelo_id, v)}
+							aoSair={texto => {
+								if (texto === "") return;
+								setQtd(
+									m.modelo_id,
+									String(clamp(Math.floor(parseNum(texto)), 0, m.total_restante))
+								);
+							}}
+							aoAjustar={novo =>
+								setQtd(m.modelo_id, String(clamp(novo, 0, m.total_restante)))
+							}
+						/>
+
+						<CampoQuantidade
+							id={`dev-${m.modelo_id}`}
+							label="Devolver ao estoque"
+							valor={devolvidaStr}
+							max={maxDevolvida}
+							aoDigitar={v => setDevolvida(m.modelo_id, v)}
+							aoSair={texto => {
+								const v = texto === "" ? 0 : Math.floor(parseNum(texto));
+								setDevolvida(m.modelo_id, String(clamp(v, 0, maxDevolvida)));
+							}}
+							aoAjustar={novo =>
+								setDevolvida(m.modelo_id, String(clamp(novo, 0, maxDevolvida)))
+							}
+						/>
+
+						<div className="flex items-center justify-between gap-3 rounded-nested bg-canvas px-3 py-2.5">
+							<span className="text-sm text-ink/70">Vendido</span>
+							<output className="text-lg font-semibold text-ink tabular-nums">
+								{vendida} un.
+							</output>
 						</div>
 
-						{toNumber(precoState[m.modelo_id] ?? "0") > 0 && (
-							<label className="flex items-center gap-2 cursor-pointer select-none">
+						<Input
+							id={`preco-${m.modelo_id}`}
+							label={revendedor.modelo_acerto === "VALOR_MINIMO" ? "Valor mínimo / un." : "Preço / un."}
+							type="number"
+							step="0.01"
+							min={0}
+							placeholder="0,00"
+							value={precoState[m.modelo_id] ?? ""}
+							onChange={e => setPreco(m.modelo_id, e.target.value)}
+							onBlur={e => {
+								if (e.target.value !== "" && parseNum(e.target.value) < 0)
+									setPreco(m.modelo_id, "0");
+							}}
+						/>
+
+						{parseNum(precoState[m.modelo_id] ?? "0") > 0 && (
+							<label className="-my-2 flex min-h-11 cursor-pointer items-center gap-2.5 select-none">
 								<input
 									type="checkbox"
 									checked={salvarPrecoState[m.modelo_id] ?? false}
@@ -624,66 +711,78 @@ export default function ConferenciaRevendedorForm({
 											[m.modelo_id]: e.target.checked,
 										}))
 									}
-									className="w-4 h-4 rounded border-[#B5D4F4] accent-[#185FA5]"
+									className="size-4 rounded-sm border-hairline accent-primary"
 								/>
-								<span className="text-xs text-gray-600">Salvar preço no cadastro</span>
+								<span className="text-sm text-ink/70">Salvar preço no cadastro</span>
 							</label>
 						)}
-					</div>
+					</Card>
 				);
 			})}
 
-			{/* Tabela em tempo real */}
+			{/* Resumo em tempo real */}
 			{resumoGlobal.linhas.length > 0 && (
-				<div className="rounded-xl border border-[#B5D4F4] bg-white overflow-hidden">
-					<div className="px-4 py-2 bg-[#F4F8FD] border-b border-[#B5D4F4]">
-						<p className="text-xs font-semibold text-[#0C447C] uppercase tracking-wide">Vendidos</p>
-					</div>
-					<div className="text-xs">
-						{resumoGlobal.linhas.map(l => (
-							<div key={l.nome} className="flex items-center justify-between px-4 py-2.5 border-b border-[#E6F1FB]">
-								<span className="text-gray-800 flex-1 truncate">{l.nome}</span>
-								<span className="text-gray-500 mx-3">{l.qtd} un.</span>
-								<span className="font-medium text-[#185FA5]">{fmtCurrency(l.valor)}</span>
-							</div>
-						))}
+				<Card title="Vendidos">
+					<DataTable
+						titulo="Produtos vendidos nesta conferência"
+						colunas={COLUNAS_VENDIDAS}
+						linhas={resumoGlobal.linhas}
+						chave={l => l.nome}
+					/>
+					<dl className="mt-4 flex flex-col gap-2 border-t border-hairline pt-4 text-sm">
 						{revendedor.modelo_acerto === "COMISSAO" ? (
 							<>
-								<div className="flex items-center justify-between px-4 py-2 bg-[#F4F8FD]">
-									<span className="text-gray-600">Total vendas</span>
-									<span className="mx-3 text-gray-500">{resumoGlobal.totalVendida} un.</span>
-									<span className="font-medium text-gray-800">{fmtCurrency(resumoGlobal.totalSugeridoComissao)}</span>
+								<div className="flex items-baseline justify-between gap-3">
+									<dt className="text-ink/70">
+										Total de vendas
+										<span className="ml-1.5 text-xs text-mid-gray">
+											{resumoGlobal.totalVendida} un.
+										</span>
+									</dt>
+									<dd className="font-medium text-ink tabular-nums">
+										{fmtBRL(resumoGlobal.totalSugeridoComissao)}
+									</dd>
 								</div>
-								<div className="flex items-center justify-between px-4 py-2 bg-[#F4F8FD] border-t border-[#E6F1FB]">
-									<span className="text-gray-600">Comissão</span>
-									<span className="mx-3" />
-									<span className="text-amber-700">− {fmtCurrency(resumoGlobal.comissaoTotal)}</span>
+								<div className="flex items-baseline justify-between gap-3">
+									<dt className="text-ink/70">Comissão</dt>
+									<dd className="text-ink tabular-nums">
+										− {fmtBRL(resumoGlobal.comissaoTotal)}
+									</dd>
 								</div>
-								<div className="flex items-center justify-between px-4 py-2.5 bg-[#E6F1FB] font-semibold text-[#0C447C] border-t border-[#B5D4F4]">
-									<span>Líquido a receber</span>
-									<span className="mx-3" />
-									<span>{fmtCurrency(resumoGlobal.liquidoTotal)}</span>
+								<div className="flex items-baseline justify-between gap-3 border-t border-hairline pt-2 text-base font-semibold">
+									<dt className="text-ink">Líquido a receber</dt>
+									<dd className="text-ink tabular-nums">
+										{fmtBRL(resumoGlobal.liquidoTotal)}
+									</dd>
 								</div>
 							</>
 						) : (
-							<div className="flex items-center justify-between px-4 py-2.5 bg-[#E6F1FB] font-semibold text-[#0C447C]">
-								<span>Total a receber</span>
-								<span className="mx-3">{resumoGlobal.totalVendida} un.</span>
-								<span>{fmtCurrency(resumoGlobal.totalReceberValorMinimo)}</span>
+							<div className="flex items-baseline justify-between gap-3 text-base font-semibold">
+								<dt className="text-ink">
+									Total a receber
+									<span className="ml-1.5 text-xs font-normal text-mid-gray">
+										{resumoGlobal.totalVendida} un.
+									</span>
+								</dt>
+								<dd className="text-ink tabular-nums">
+									{fmtBRL(resumoGlobal.totalReceberValorMinimo)}
+								</dd>
 							</div>
 						)}
-					</div>
-				</div>
+					</dl>
+				</Card>
 			)}
 
-			{/* Confirmation panel — VALOR_MINIMO */}
+			{/* Confirmação — VALOR_MINIMO */}
 			{allFilled && revendedor.modelo_acerto === "VALOR_MINIMO" && (
-				<div className="rounded-xl border border-[#B5D4F4] bg-[#E6F1FB] p-4 flex flex-col gap-2">
-					<p className="text-sm text-[#0C447C]">
+				<Card className="flex flex-col gap-3">
+					<p className="text-sm text-ink/70">
 						A receber nesta conferencia:{" "}
-						<strong>{fmtCurrency(resumoGlobal.totalReceberValorMinimo)}</strong>
+						<strong className="text-base text-ink tabular-nums">
+							{fmtBRL(resumoGlobal.totalReceberValorMinimo)}
+						</strong>
 					</p>
-					<p className="text-xs text-[#185FA5]">
+					<p className="text-xs text-mid-gray">
 						{resumoGlobal.totalVendida} un. vendidas.
 						{resumoGlobal.totalDevolvida > 0 &&
 							` · ${resumoGlobal.totalDevolvida} un. devolvidas.`}
@@ -696,23 +795,25 @@ export default function ConferenciaRevendedorForm({
 						value={dataConferencia}
 						onChange={e => setDataConferencia(e.target.value)}
 					/>
-					<Button onClick={onConfirmar} loading={saving}>
+					<Button size="lg" onClick={onConfirmar} loading={saving}>
 						{resumoGlobal.hasRemanentes
 							? "Registrar conferencia parcial"
 							: "Finalizar conferencia"}
 					</Button>
-				</div>
+				</Card>
 			)}
 
-			{/* Confirmation panel — COMISSAO */}
+			{/* Confirmação — COMISSAO */}
 			{allFilled && revendedor.modelo_acerto === "COMISSAO" && (
-				<div className="rounded-xl border border-[#B5D4F4] bg-[#E6F1FB] p-4 flex flex-col gap-3">
-					<p className="text-sm text-[#0C447C]">
+				<Card className="flex flex-col gap-3">
+					<p className="text-sm text-ink/70">
 						Valor sugerido nesta conferencia:{" "}
-						<strong>{fmtCurrency(resumoGlobal.totalSugeridoComissao)}</strong>
+						<strong className="text-base text-ink tabular-nums">
+							{fmtBRL(resumoGlobal.totalSugeridoComissao)}
+						</strong>
 					</p>
 					{resumoGlobal.hasRemanentes && (
-						<p className="text-xs text-[#185FA5]">
+						<p className="text-xs text-mid-gray">
 							{resumoGlobal.totalContada} un. ainda com o revendedor.
 						</p>
 					)}
@@ -722,7 +823,7 @@ export default function ConferenciaRevendedorForm({
 						value={dataConferencia}
 						onChange={e => setDataConferencia(e.target.value)}
 					/>
-					<Button variant="ghost" onClick={() => setUsarValorManual(v => !v)}>
+					<Button variant="outline" onClick={() => setUsarValorManual(v => !v)}>
 						{usarValorManual
 							? "Usar valor calculado"
 							: "Informar valor manualmente"}
@@ -737,25 +838,25 @@ export default function ConferenciaRevendedorForm({
 							value={valorManual}
 							onChange={e => setValorManual(e.target.value)}
 							onBlur={e => {
-								if (e.target.value !== "" && toNumber(e.target.value) < 0)
+								if (e.target.value !== "" && parseNum(e.target.value) < 0)
 									setValorManual("0");
 							}}
 						/>
 					)}
-					<Button onClick={onConfirmar} loading={saving}>
+					<Button size="lg" onClick={onConfirmar} loading={saving}>
 						{resumoGlobal.hasRemanentes
 							? "Registrar conferencia parcial"
 							: "Confirmar conferencia"}
 					</Button>
-				</div>
+				</Card>
 			)}
 
 			{/* Histórico de envios */}
 			{historicoEnvios.length > 0 && (
-				<div className="flex flex-col gap-3 pt-2">
-					<p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+				<section className="flex flex-col gap-3 pt-2">
+					<h2 className="text-xs font-semibold tracking-wide text-mid-gray uppercase">
 						Histórico de envios
-					</p>
+					</h2>
 					{historicoEnvios.map(e => {
 						const totalEnviado = e.itens.reduce((s, i) => s + i.qtd_enviada, 0);
 						const totalVendido = e.itens.reduce((s, i) => s + i.qtd_vendida, 0);
@@ -770,83 +871,133 @@ export default function ConferenciaRevendedorForm({
 						const isEditingEnvio = editingEnvioId === e.envio_id;
 						const isEditingConf = editingConferenciaId === e.acerto_id;
 						return (
-							<div key={e.envio_id} className="rounded-xl border border-[#B5D4F4] bg-white overflow-hidden">
-								{/* Header do envio */}
-								<div className="px-4 py-2.5 flex items-center justify-between gap-2 border-b border-[#E6F1FB]">
+							<Card key={e.envio_id} className="flex flex-col gap-3">
+								{/* Cabeçalho do envio */}
+								<div className="flex flex-wrap items-center justify-between gap-2">
 									{isEditingEnvio ? (
-										<div className="flex items-center gap-2 flex-1">
-											<input
+										<div className="flex min-w-0 flex-wrap items-center gap-2">
+											<Input
 												type="date"
+												aria-label="Data do envio"
 												value={editingData}
 												onChange={ev => setEditingData(ev.target.value)}
-												className="rounded border border-[#B5D4F4] px-2 py-1 text-sm focus:outline-none focus:border-[#185FA5]"
+												className="w-40"
 											/>
-											<button type="button" onClick={() => salvarDataEnvio(e.envio_id)} disabled={editingSaving} className="text-xs text-[#185FA5] hover:underline disabled:opacity-50">Salvar</button>
-											<button type="button" onClick={() => setEditingEnvioId(null)} className="text-xs text-gray-400 hover:underline">Cancelar</button>
+											<Button
+												size="sm"
+												onClick={() => salvarDataEnvio(e.envio_id)}
+												loading={editingSaving}
+											>
+												Salvar
+											</Button>
+											<Button size="sm" variant="ghost" onClick={() => setEditingEnvioId(null)}>
+												Cancelar
+											</Button>
 										</div>
 									) : (
-										<div className="flex items-center gap-2">
-											<p className="text-sm font-semibold text-gray-900">Envio de {fmtDate(e.data_envio)}</p>
-											<button type="button" onClick={() => { setEditingEnvioId(e.envio_id); setEditingData(e.data_envio); }} className="text-xs text-gray-400 hover:text-[#185FA5]">Editar</button>
+										<div className="flex min-w-0 items-center gap-1.5">
+											<p className="truncate text-sm font-semibold text-ink">
+												Envio de {fmtData(e.data_envio)}
+											</p>
+											<Button
+												size="sm"
+												variant="ghost"
+												aria-label={`Editar data do envio de ${fmtData(e.data_envio)}`}
+												onClick={() => {
+													setEditingEnvioId(e.envio_id);
+													setEditingData(e.data_envio);
+												}}
+											>
+												<Pencil aria-hidden />
+											</Button>
 										</div>
 									)}
 									<Badge variant={variant}>{label}</Badge>
 								</div>
 
 								{/* Itens */}
-								<div className="divide-y divide-[#E6F1FB]">
+								<ul className="-mx-4 divide-y divide-hairline border-y border-hairline sm:-mx-5">
 									{e.itens.map(i => {
 										const restante = i.qtd_enviada - i.qtd_vendida - i.qtd_devolvida;
 										return (
-											<div key={`${e.envio_id}-${i.modelo_nome}`} className="px-4 py-2 flex items-start justify-between gap-3 text-xs">
-												<span className="text-gray-700 truncate">
+											<li
+												key={`${e.envio_id}-${i.modelo_nome}`}
+												className="flex items-start justify-between gap-3 px-4 py-2 text-xs sm:px-5"
+											>
+												<span className="min-w-0 truncate text-ink/75">
 													{i.modelo_codigo ? `${i.modelo_codigo} — ` : ""}{i.modelo_nome}
 												</span>
-												<span className="text-right text-gray-500 shrink-0 whitespace-nowrap">
+												<span className="shrink-0 text-right text-mid-gray tabular-nums">
 													{i.qtd_enviada} env.
-													{i.qtd_vendida > 0 && <> · <span className="text-gray-800">{i.qtd_vendida} vend.</span></>}
+													{i.qtd_vendida > 0 && <> · <span className="text-ink">{i.qtd_vendida} vend.</span></>}
 													{i.qtd_devolvida > 0 && <> · {i.qtd_devolvida} dev.</>}
-													{restante > 0 && <> · <span className="text-[#185FA5] font-semibold">{restante} restam</span></>}
+													{restante > 0 && <> · <span className="font-semibold text-ink">{restante} restam</span></>}
 												</span>
-											</div>
+											</li>
 										);
 									})}
-								</div>
+								</ul>
 
-								{/* Rodapé de totais */}
-								<div className="px-4 py-2.5 bg-[#F4F8FD] border-t border-[#B5D4F4] flex items-center justify-between text-xs text-gray-600">
+								{/* Totais do envio */}
+								<div className="flex flex-wrap items-center justify-between gap-2 text-xs text-mid-gray">
 									<span>
 										{totalVendido > 0 && `${totalVendido} vendidos`}
 										{totalDevolvido > 0 && ` · ${totalDevolvido} devolvidos`}
 										{totalVendido === 0 && totalDevolvido === 0 && `${totalEnviado} enviados`}
 									</span>
-									{totalRestante > 0
-										? <span className="font-semibold text-[#185FA5]">{totalRestante} com revendedor</span>
-										: <span className="text-green-700 font-medium">Todos conferidos</span>
-									}
+									{totalRestante > 0 ? (
+										<span className="font-semibold text-ink tabular-nums">
+											{totalRestante} com revendedor
+										</span>
+									) : (
+										<Badge variant="success">Todos conferidos</Badge>
+									)}
 								</div>
 
 								{/* Data da conferência */}
 								{e.acerto_id && (
-									<div className="px-4 py-2 border-t border-[#E6F1FB] flex items-center justify-between text-xs">
-										<span className="text-gray-500">Data da conferência</span>
+									<div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 text-xs">
+										<span className="text-mid-gray">Data da conferência</span>
 										{isEditingConf ? (
-											<div className="flex items-center gap-2">
-												<input
+											<div className="flex flex-wrap items-center gap-2">
+												<Input
 													type="date"
+													aria-label="Data da conferência"
 													value={editingConferenciaData}
 													onChange={ev => setEditingConferenciaData(ev.target.value)}
-													className="rounded border border-[#B5D4F4] px-2 py-1 text-xs focus:outline-none focus:border-[#185FA5]"
+													className="w-40"
 												/>
-												<button type="button" onClick={() => salvarDataConferencia(e.acerto_id!)} disabled={editingSaving} className="text-[#185FA5] hover:underline disabled:opacity-50">Salvar</button>
-												<button type="button" onClick={() => setEditingConferenciaId(null)} className="text-gray-400 hover:underline">Cancelar</button>
+												<Button
+													size="sm"
+													onClick={() => salvarDataConferencia(e.acerto_id!)}
+													loading={editingSaving}
+												>
+													Salvar
+												</Button>
+												<Button
+													size="sm"
+													variant="ghost"
+													onClick={() => setEditingConferenciaId(null)}
+												>
+													Cancelar
+												</Button>
 											</div>
 										) : (
-											<div className="flex items-center gap-2">
-												<span className="font-medium text-gray-800">
-													{e.data_conferencia ? fmtDate(e.data_conferencia) : <span className="text-gray-400 italic">não registrada</span>}
+											<div className="flex items-center gap-1.5">
+												<span className="font-medium text-ink">
+													{e.data_conferencia ? fmtData(e.data_conferencia) : <span className="text-mid-gray italic">não registrada</span>}
 												</span>
-												<button type="button" onClick={() => { setEditingConferenciaId(e.acerto_id); setEditingConferenciaData(e.data_conferencia ?? new Date().toISOString().slice(0, 10)); }} className="text-gray-400 hover:text-[#185FA5]">Editar</button>
+												<Button
+													size="sm"
+													variant="ghost"
+													aria-label="Editar data da conferência"
+													onClick={() => {
+														setEditingConferenciaId(e.acerto_id);
+														setEditingConferenciaData(e.data_conferencia ?? hojeISO());
+													}}
+												>
+													<Pencil aria-hidden />
+												</Button>
 											</div>
 										)}
 									</div>
@@ -854,19 +1005,19 @@ export default function ConferenciaRevendedorForm({
 
 								{/* Valor do acerto */}
 								{e.acerto_valor !== null && (
-									<div className="px-4 py-2 border-t border-[#E6F1FB] flex items-center justify-between text-xs">
-										<span className="text-gray-500">
+									<div className="flex items-center justify-between gap-2 border-t border-hairline pt-3 text-xs">
+										<span className="text-mid-gray">
 											{e.acerto_status === "RECEBIDO" ? "Valor recebido" : "Valor a receber"}
 										</span>
-										<span className={`font-semibold ${e.acerto_status === "RECEBIDO" ? "text-green-700" : "text-[#0C447C]"}`}>
-											{fmtCurrency(e.acerto_valor)}
+										<span className="font-semibold text-ink tabular-nums">
+											{fmtBRL(e.acerto_valor)}
 										</span>
 									</div>
 								)}
-							</div>
+							</Card>
 						);
 					})}
-				</div>
+				</section>
 			)}
 		</div>
 	);

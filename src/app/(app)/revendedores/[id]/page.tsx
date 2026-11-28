@@ -1,31 +1,15 @@
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { Badge, Button } from "@/components/ui";
+import { Plus } from "lucide-react";
+import { Card, Stat } from "@/components/ui";
+import { buttonClasses } from "@/components/ui/button-classes";
+import { fmtBRL } from "@/lib/format";
 import { CopiarLinkExtrato } from "./CopiarLinkExtrato";
+import UltimosEnviosTable, { type UltimoEnvioRow } from "./UltimosEnviosTable";
 
 interface Props {
 	readonly params: Promise<{ id: string }>;
-}
-
-function fmtBRL(v: number) {
-	return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
-
-function fmtDate(d: string) {
-	return new Date(d).toLocaleDateString("pt-BR");
-}
-
-function statusVariant(s: string) {
-	if (s === "ABERTO") return "info" as const;
-	if (s === "CONFERIDO") return "warning" as const;
-	return "success" as const;
-}
-
-function statusLabel(s: string) {
-	if (s === "ABERTO") return "Aberto";
-	if (s === "CONFERIDO") return "Conferido";
-	return "Encerrado";
 }
 
 export default async function RevendedorVisaoGeralPage({ params }: Props) {
@@ -95,39 +79,49 @@ export default async function RevendedorVisaoGeralPage({ params }: Props) {
 	const email = (revendedor.email as string | null) ?? null;
 
 	// Últimos 5 envios
-	const ultimos5 = (enviosRaw ?? []).slice(0, 5);
+	const ultimos5: UltimoEnvioRow[] = (enviosRaw ?? []).slice(0, 5).map(envio => {
+		const items = envio.envio_item as Array<{
+			qtd_enviada: number;
+			qtd_vendida: number | null;
+		}>;
+		return {
+			envio_id: envio.envio_id as string,
+			data_envio: envio.data_envio as string,
+			status: envio.status as string,
+			enviado: items.reduce((acc, i) => acc + (i.qtd_enviada ?? 0), 0),
+			vendido: items.reduce((acc, i) => acc + (i.qtd_vendida ?? 0), 0),
+			vendidoVisivel: ["CONFERIDO", "ENCERRADO"].includes(envio.status as string),
+		};
+	});
 
 	const kpis = [
 		{ label: "Total enviado", value: `${totalEnviado} un.` },
 		{ label: "Total vendido", value: `${totalVendido} un.` },
 		{ label: "Giro", value: `${giro}%` },
 		{ label: "Receita gerada", value: fmtBRL(receitaGerada) },
-		{
-			label: "Acertos pendentes",
-			value: fmtBRL(acertosPendentes),
-			alert: acertosPendentes > 0,
-		},
+		{ label: "Acertos pendentes", value: fmtBRL(acertosPendentes) },
 	];
 
 	return (
 		<div className="flex flex-col gap-6">
-			{/* Contact + action header */}
-			<div className="flex items-start justify-between gap-3">
-				<div className="flex flex-col gap-0.5">
+			{/* Contato e ações */}
+			<div className="flex flex-wrap items-start justify-between gap-3">
+				<div className="flex min-w-0 flex-col gap-0.5">
 					{telefone && (
-						<p className="text-sm text-gray-600">
-							<span className="font-medium">Tel:</span> {telefone}
+						<p className="text-sm text-ink/70">
+							<span className="font-medium text-ink">Tel:</span> {telefone}
 						</p>
 					)}
 					{email && (
-						<p className="text-sm text-gray-600">
-							<span className="font-medium">E-mail:</span> {email}
+						<p className="truncate text-sm text-ink/70">
+							<span className="font-medium text-ink">E-mail:</span> {email}
 						</p>
 					)}
 				</div>
 				<div className="flex flex-wrap items-center gap-2">
-					<Link href={`/envios/novo?revendedor=${id}`}>
-						<Button size="sm">+ Novo envio</Button>
+					<Link href={`/envios/novo?revendedor=${id}`} className={buttonClasses()}>
+						<Plus aria-hidden />
+						Novo envio
 					</Link>
 					<CopiarLinkExtrato
 						revendedorId={id}
@@ -137,115 +131,33 @@ export default async function RevendedorVisaoGeralPage({ params }: Props) {
 				</div>
 			</div>
 
-			{/* KPI Cards */}
-			<div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-				{kpis.map(kpi => (
-					<div
-						key={kpi.label}
-						className="bg-white rounded-xl border border-[#B5D4F4] px-4 py-3"
-					>
-						<p className="text-xs text-gray-500 mb-1">{kpi.label}</p>
-						<p
-							className={`text-lg font-semibold ${
-								kpi.alert ? "text-amber-700" : "text-gray-900"
-							}`}
-						>
-							{kpi.value}
-						</p>
-					</div>
-				))}
-			</div>
+			{/* Indicadores */}
+			<Card>
+				<div className="grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-5">
+					{kpis.map(kpi => (
+						<Stat
+							key={kpi.label}
+							rotulo={kpi.label}
+							valor={<span className="text-lg sm:text-2xl">{kpi.value}</span>}
+						/>
+					))}
+				</div>
+			</Card>
 
 			{/* Últimos envios */}
-			<div className="flex flex-col gap-3">
-				<div className="flex items-center justify-between">
-					<h2 className="text-base font-semibold text-gray-900">
-						Últimos envios
-					</h2>
+			<Card
+				title="Últimos envios"
+				action={
 					<Link
 						href={`/envios?revendedor=${id}`}
-						className="text-sm text-[#378ADD] hover:underline"
+						className={buttonClasses({ variant: "outline", size: "sm" })}
 					>
 						Ver todos
 					</Link>
-				</div>
-
-				{ultimos5.length === 0 ? (
-					<div className="bg-white rounded-xl border border-[#B5D4F4] px-4 py-8 text-center text-gray-400 text-sm">
-						Nenhum envio registrado ainda.
-					</div>
-				) : (
-					<div className="bg-white rounded-xl border border-[#B5D4F4] overflow-x-auto">
-						<table className="w-full text-sm">
-							<thead>
-								<tr className="border-b border-[#B5D4F4] bg-[#F4F8FD]">
-									<th className="px-4 py-2.5 text-left font-medium text-gray-600">
-										Data
-									</th>
-									<th className="px-4 py-2.5 text-right font-medium text-gray-600">
-										Itens enviados
-									</th>
-									<th className="px-4 py-2.5 text-right font-medium text-gray-600">
-										Itens vendidos
-									</th>
-									<th className="px-4 py-2.5 text-center font-medium text-gray-600">
-										Status
-									</th>
-									<th className="px-4 py-2.5" />
-								</tr>
-							</thead>
-							<tbody>
-								{ultimos5.map(envio => {
-									const items = envio.envio_item as Array<{
-										qtd_enviada: number;
-										qtd_vendida: number | null;
-									}>;
-									const enviado = items.reduce(
-										(acc, i) => acc + (i.qtd_enviada ?? 0),
-										0
-									);
-									const vendido = items.reduce(
-										(acc, i) => acc + (i.qtd_vendida ?? 0),
-										0
-									);
-									return (
-										<tr
-											key={envio.envio_id as string}
-											className="border-b border-[#B5D4F4] last:border-0 hover:bg-[#F4F8FD]"
-										>
-											<td className="px-4 py-2.5 text-gray-700">
-												{fmtDate(envio.data_envio as string)}
-											</td>
-											<td className="px-4 py-2.5 text-right text-gray-700">
-												{enviado}
-											</td>
-											<td className="px-4 py-2.5 text-right text-gray-700">
-												{["CONFERIDO", "ENCERRADO"].includes(
-													envio.status as string
-												)
-													? vendido
-													: "—"}
-											</td>
-											<td className="px-4 py-2.5 text-center">
-												<Badge variant={statusVariant(envio.status as string)}>
-													{statusLabel(envio.status as string)}
-												</Badge>
-											</td>
-											<td className="px-4 py-2.5 text-right">
-												<Link href={`/envios/${envio.envio_id as string}`}>
-													<Button variant="ghost" size="sm">
-														Ver
-													</Button>
-												</Link>
-											</td>
-										</tr>
-									);
-								})}
-							</tbody>
-						</table>
-					</div>
-				)}
-			</div>
+				}
+			>
+				<UltimosEnviosTable envios={ultimos5} />
+			</Card>
 		</div>
 	);
 }

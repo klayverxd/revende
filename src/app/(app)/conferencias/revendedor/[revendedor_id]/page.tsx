@@ -1,5 +1,9 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { PageHeading } from "@/components/ui";
+import { buttonClasses } from "@/components/ui/button-classes";
 import ConferenciaRevendedorForm, {
 	type EnvioComItens,
 	type ConferenciaItemMulti,
@@ -142,17 +146,21 @@ export default async function ConferenciaRevendedorPage({
 	};
 
 	return (
-		<div className="flex flex-col gap-4">
-			<div>
-				<h1 className="text-xl font-semibold text-gray-900">
-					Conferencia — {rev.nome}
-				</h1>
-				<p className="text-sm text-gray-600 mt-0.5">
-					{envios.length === 1
+		<div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+			<PageHeading
+				titulo={`Conferência — ${rev.nome}`}
+				descricao={
+					envios.length === 1
 						? "1 envio em aberto"
-						: `${envios.length} envios em aberto`}
-				</p>
-			</div>
+						: `${envios.length} envios em aberto`
+				}
+				acao={
+					<Link href="/conferencias" className={buttonClasses({ variant: "outline", size: "sm" })}>
+						<ArrowLeft aria-hidden />
+						Voltar
+					</Link>
+				}
+			/>
 			<ConferenciaRevendedorForm
 				revendedor={rev}
 				envios={envios}

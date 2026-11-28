@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { PageHeading } from "@/components/ui";
 import ConferenciasView, {
 	type RevendedorConferencia,
 	type AcertoPendenteCard,
@@ -164,13 +165,11 @@ export default async function ConferenciasPage() {
 	}));
 
 	return (
-		<div className="flex flex-col gap-6">
-			<div>
-				<h1 className="text-xl font-semibold text-gray-900">Conferencias</h1>
-				<p className="text-sm text-gray-600 mt-0.5">
-					Confira envios, registre recebimentos e consulte o historico.
-				</p>
-			</div>
+		<div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+			<PageHeading
+				titulo="Conferências"
+				descricao="Confira envios, registre recebimentos e consulte o histórico."
+			/>
 
 			<ConferenciasView
 				revendedoresComEnvios={revendedoresComEnvios}

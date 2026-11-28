@@ -2,7 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Input } from "@/components/ui";
+import { TriangleAlert } from "lucide-react";
+import { Button, Card, Input } from "@/components/ui";
+import { clamp } from "@/lib/format";
 import { registrarDevolucao } from "../../actions";
 
 export interface DevolucaoItem {
@@ -35,23 +37,22 @@ export default function DevolucaoForm({
 	);
 	const [error, setError] = useState<string | null>(null);
 
-	const totalDevolvendo = itens.reduce((sum, item) => {
-		const val = Math.min(
-			Math.max(0, Math.floor(Number(qtds[item.envio_item_id] ?? "0"))),
+	function devolvendo(item: DevolucaoItem) {
+		return clamp(
+			Math.floor(Number(qtds[item.envio_item_id] ?? "0")),
+			0,
 			item.qtd_com_revendedor
 		);
-		return sum + val;
-	}, 0);
+	}
+
+	const totalDevolvendo = itens.reduce((sum, item) => sum + devolvendo(item), 0);
 
 	function handleSubmit() {
 		setError(null);
 		const payload = itens
 			.map(item => ({
 				envioItemId: item.envio_item_id,
-				qtdDevolvida: Math.min(
-					Math.max(0, Math.floor(Number(qtds[item.envio_item_id] ?? "0"))),
-					item.qtd_com_revendedor
-				),
+				qtdDevolvida: devolvendo(item),
 			}))
 			.filter(i => i.qtdDevolvida > 0);
 
@@ -73,83 +74,69 @@ export default function DevolucaoForm({
 	}
 
 	return (
-		<div className="flex flex-col gap-6 max-w-lg">
+		<div className="flex max-w-lg flex-col gap-4">
 			<div>
-				<p className="text-sm text-gray-600">
+				<p className="text-sm text-ink/70">
 					Revendedor:{" "}
-					<span className="font-medium text-gray-900">{revendedorNome}</span>
+					<span className="font-medium text-ink">{revendedorNome}</span>
 				</p>
-				<p className="text-xs text-gray-500 mt-1">
+				<p className="mt-1 text-xs text-mid-gray">
 					Informe quantas unidades estão sendo fisicamente devolvidas agora.
 					Apenas os itens ainda com o revendedor aparecem abaixo.
 				</p>
 			</div>
 
-			<div className="flex flex-col gap-3">
-				{itens.map(item => (
-					<div
-						key={item.envio_item_id}
-						className="rounded-xl border border-[#B5D4F4] bg-white p-4 flex flex-col gap-3"
-					>
-						<div>
-							<p className="text-sm font-semibold text-gray-900">
-								{item.modelo_codigo ? `${item.modelo_codigo} - ` : ""}
-								{item.modelo_nome}
-							</p>
-							<p className="text-xs text-gray-500 mt-0.5">
-								Com o revendedor:{" "}
-								<span className="font-medium text-gray-700">
-									{item.qtd_com_revendedor} un.
-								</span>
-							</p>
-						</div>
-						<div className="grid grid-cols-2 gap-3 items-end">
-							<Input
-								label="Devolvendo agora"
-								type="number"
-								min={0}
-								max={item.qtd_com_revendedor}
-								value={qtds[item.envio_item_id] ?? ""}
-								onChange={e =>
-									setQtds(prev => ({
-										...prev,
-										[item.envio_item_id]: e.target.value,
-									}))
-								}
-							/>
-							<div className="rounded-md border border-[#B5D4F4] bg-[#F4F8FD] px-3 py-2 flex flex-col justify-center">
-								<span className="text-xs text-gray-500">
-									Fica com o revendedor
-								</span>
-								<span className="text-base font-semibold text-[#185FA5]">
-									{Math.max(
-										0,
-										item.qtd_com_revendedor -
-											Math.min(
-												Math.max(
-													0,
-													Math.floor(Number(qtds[item.envio_item_id] ?? "0"))
-												),
-												item.qtd_com_revendedor
-											)
-									)}{" "}
-									un.
-								</span>
-							</div>
+			{itens.map(item => (
+				<Card key={item.envio_item_id} className="flex flex-col gap-4">
+					<div>
+						<p className="text-sm font-semibold text-ink">
+							{item.modelo_codigo ? `${item.modelo_codigo} - ` : ""}
+							{item.modelo_nome}
+						</p>
+						<p className="mt-0.5 text-xs text-mid-gray">
+							Com o revendedor:{" "}
+							<span className="font-medium text-ink">
+								{item.qtd_com_revendedor} un.
+							</span>
+						</p>
+					</div>
+					<div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
+						<Input
+							label="Devolvendo agora"
+							type="number"
+							min={0}
+							max={item.qtd_com_revendedor}
+							step={1}
+							value={qtds[item.envio_item_id] ?? ""}
+							onChange={e =>
+								setQtds(prev => ({
+									...prev,
+									[item.envio_item_id]: e.target.value,
+								}))
+							}
+						/>
+						<div className="flex items-center justify-between gap-3 rounded-nested bg-canvas px-3 py-2.5">
+							<span className="text-xs text-ink/70">Fica com o revendedor</span>
+							<output className="text-base font-semibold text-ink tabular-nums">
+								{Math.max(0, item.qtd_com_revendedor - devolvendo(item))} un.
+							</output>
 						</div>
 					</div>
-				))}
-			</div>
+				</Card>
+			))}
 
 			{error && (
-				<p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+				<p
+					role="alert"
+					className="flex items-start gap-2 rounded-nested bg-danger/10 px-3 py-2 text-sm text-danger"
+				>
+					<TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
 					{error}
 				</p>
 			)}
 
-			<div className="flex gap-3">
+			<div className="flex flex-wrap gap-3">
 				<Button
-					variant="primary"
 					onClick={handleSubmit}
 					loading={isPending}
 					disabled={totalDevolvendo === 0}

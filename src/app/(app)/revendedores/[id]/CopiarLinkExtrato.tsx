@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Check, Copy, Eye, EyeOff, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui";
 import { useToast } from "@/components/ui";
 import { urlExtrato } from "@/lib/tokens";
@@ -65,30 +66,22 @@ export function CopiarLinkExtrato({ revendedorId, token, ativo }: Props) {
 	return (
 		<div className="flex flex-wrap items-center gap-2">
 			<Button
-				variant="secondary"
-				size="sm"
+				variant="outline"
 				onClick={handleCopy}
 				disabled={!ativo}
 				title={
 					ativo ? undefined : "Reative o extrato para compartilhar o link"
 				}
 			>
+				{copied ? <Check aria-hidden /> : <Copy aria-hidden />}
 				{copied ? "Link copiado!" : "Copiar link do extrato"}
 			</Button>
-			<Button
-				variant="ghost"
-				size="sm"
-				onClick={handleRegenerar}
-				loading={pendente}
-			>
+			<Button variant="ghost" onClick={handleRegenerar} loading={pendente}>
+				<RefreshCw aria-hidden />
 				Gerar link novo
 			</Button>
-			<Button
-				variant="ghost"
-				size="sm"
-				onClick={handleToggle}
-				loading={pendente}
-			>
+			<Button variant="ghost" onClick={handleToggle} loading={pendente}>
+				{ativo ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
 				{ativo ? "Desativar extrato" : "Reativar extrato"}
 			</Button>
 		</div>

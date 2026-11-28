@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { Button } from "@/components/ui";
+import { PageHeading } from "@/components/ui";
+import { buttonClasses } from "@/components/ui/button-classes";
 import { buscarEstoque } from "@/app/(app)/estoque/actions";
 import NovoEnvioStepper, {
 	type ProdutoDisponivel,
@@ -49,20 +51,17 @@ export default async function NovoEnvioPage() {
 	}));
 
 	return (
-		<div className="flex flex-col gap-6">
-			<div className="flex items-start justify-between gap-3">
-				<div>
-					<h1 className="text-xl font-semibold text-gray-900">Novo envio</h1>
-					<p className="text-sm text-gray-600 mt-0.5">
-						Fluxo em 3 passos para enviar itens com precificacao automatica.
-					</p>
-				</div>
-				<Link href="/envios">
-					<Button variant="secondary" size="sm">
+		<div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+			<PageHeading
+				titulo="Novo envio"
+				descricao="Fluxo em 3 passos para enviar itens com precificação automática."
+				acao={
+					<Link href="/envios" className={buttonClasses({ variant: "outline" })}>
+						<ArrowLeft aria-hidden />
 						Voltar
-					</Button>
-				</Link>
-			</div>
+					</Link>
+				}
+			/>
 
 			<NovoEnvioStepper
 				revendedores={revendedoresAtivos}

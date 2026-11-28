@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
+import { Badge, PageHeading } from "@/components/ui";
 import RevendedorTabs from "./RevendedorTabs";
 
 interface Props {
@@ -21,26 +22,20 @@ export default async function RevendedorLayout({ params, children }: Props) {
 	if (!revendedor) notFound();
 
 	return (
-		<div className="flex flex-col gap-4">
-			{/* Header */}
-			<div className="flex items-start justify-between">
-				<div>
-					<h1 className="text-xl font-semibold text-gray-900">
-						{revendedor.nome as string}
-					</h1>
-					<p className="text-sm text-gray-500 mt-0.5">
-						{revendedor.modelo_acerto === "VALOR_MINIMO"
-							? "Modelo: Valor por produto"
-							: "Modelo: Comissão"}{" "}
-						·{" "}
-						<span
-							className={revendedor.ativo ? "text-green-700" : "text-red-600"}
-						>
-							{revendedor.ativo ? "Ativo" : "Inativo"}
-						</span>
-					</p>
-				</div>
-			</div>
+		<div className="mx-auto flex w-full max-w-7xl flex-col gap-5">
+			<PageHeading
+				titulo={revendedor.nome as string}
+				descricao={
+					revendedor.modelo_acerto === "VALOR_MINIMO"
+						? "Modelo: Valor por produto"
+						: "Modelo: Comissão"
+				}
+				acao={
+					<Badge variant={revendedor.ativo ? "success" : "neutral"}>
+						{revendedor.ativo ? "Ativo" : "Inativo"}
+					</Badge>
+				}
+			/>
 
 			<RevendedorTabs revendedorId={id} />
 

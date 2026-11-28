@@ -2,14 +2,21 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
+import { Plus, TriangleAlert } from "lucide-react";
 import {
 	Badge,
 	BulkActionBar,
 	Button,
+	Card,
+	DataTable,
+	Input,
 	Modal,
+	PageHeading,
 	RowActionsMenu,
 	useToast,
+	type ColunaTabela,
 } from "@/components/ui";
+import { fmtBRL } from "@/lib/format";
 import RevendedorModal, { type RevendedorParaEditar } from "./RevendedorModal";
 import {
 	deletarRevendedores,
@@ -34,13 +41,15 @@ export interface RevendedorRow {
 	valor_minimo_padrao?: number | null;
 }
 
-function fmtBRL(v: number) {
-	return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
-
 function giro(enviado: number, vendido: number) {
 	if (enviado === 0) return 0;
 	return Math.round((vendido / enviado) * 100);
+}
+
+function variantGiro(g: number) {
+	if (g >= 70) return "success" as const;
+	if (g >= 40) return "warning" as const;
+	return "neutral" as const;
 }
 
 interface Props {
@@ -142,31 +151,170 @@ export default function RevendedoresTable({ revendedores }: Props) {
 		}
 	}
 
-	return (
-		<div className="flex flex-col gap-4">
-			{/* Toolbar */}
-			<div className="flex items-center gap-3">
+	async function alternarAtivo(r: RevendedorRow) {
+		setLoading(true);
+		try {
+			if (r.ativo) await desativarRevendedores([r.revendedor_id]);
+			else await ativarRevendedores([r.revendedor_id]);
+			showToast(
+				r.ativo ? "Revendedor desativado" : "Revendedor ativado",
+				"success"
+			);
+		} catch {
+			showToast("Erro ao alterar status", "error");
+		} finally {
+			setLoading(false);
+		}
+	}
+
+	const colunas: ColunaTabela<RevendedorRow>[] = [
+		{
+			id: "selecao",
+			larguraClasse: "w-10",
+			cabecalho: (
 				<input
-					type="search"
-					placeholder="Buscar revendedor..."
-					value={search}
-					onChange={e => {
-						setSearch(e.target.value);
-						setPage(1);
-					}}
-					className="flex-1 max-w-sm h-9 rounded-md border border-[#B5D4F4] px-3 text-sm focus:outline-none focus:ring-1 focus:border-[#185FA5] focus:ring-[#185FA5]"
+					type="checkbox"
+					aria-label="Selecionar todos os revendedores da página"
+					checked={paginated.length > 0 && selected.size === paginated.length}
+					onChange={toggleAll}
+					className="size-4 rounded-sm border-hairline accent-primary"
 				/>
-				<Button
-					variant="primary"
-					size="sm"
-					onClick={() => {
-						setEditando(null);
-						setModalOpen(true);
-					}}
+			),
+			celula: r => (
+				<input
+					type="checkbox"
+					aria-label={`Selecionar ${r.nome}`}
+					checked={selected.has(r.revendedor_id)}
+					onChange={() => toggleOne(r.revendedor_id)}
+					className="size-4 rounded-sm border-hairline accent-primary"
+				/>
+			),
+		},
+		{
+			id: "nome",
+			cabecalho: "Nome",
+			ordenarPor: r => r.nome,
+			celula: r => (
+				<Link
+					href={`/revendedores/${r.revendedor_id}`}
+					className="font-medium text-ink hover:text-primary hover:underline"
 				>
-					+ Novo revendedor
-				</Button>
-			</div>
+					{r.nome}
+				</Link>
+			),
+		},
+		{
+			id: "acerto",
+			cabecalho: "Acerto",
+			soDesktop: true,
+			ordenarPor: r => r.modelo_acerto,
+			celula: r => (
+				<Badge variant={r.modelo_acerto === "VALOR_MINIMO" ? "success" : "neutral"}>
+					{r.modelo_acerto === "VALOR_MINIMO" ? "Valor por produto" : "Comissão"}
+				</Badge>
+			),
+		},
+		{
+			id: "enviado",
+			cabecalho: "Enviado",
+			alinhamento: "direita",
+			soDesktop: true,
+			ordenarPor: r => r.total_enviado,
+			celula: r => <span className="text-ink/75">{r.total_enviado}</span>,
+		},
+		{
+			id: "vendido",
+			cabecalho: "Vendido",
+			alinhamento: "direita",
+			soDesktop: true,
+			ordenarPor: r => r.total_vendido,
+			celula: r => <span className="text-ink/75">{r.total_vendido}</span>,
+		},
+		{
+			id: "giro",
+			cabecalho: "Giro",
+			alinhamento: "direita",
+			ordenarPor: r => giro(r.total_enviado, r.total_vendido),
+			celula: r => {
+				const g = giro(r.total_enviado, r.total_vendido);
+				return <Badge variant={variantGiro(g)}>{g}%</Badge>;
+			},
+		},
+		{
+			id: "pendente",
+			cabecalho: "Pendente",
+			alinhamento: "direita",
+			ordenarPor: r => r.comissao_pendente,
+			celula: r =>
+				r.comissao_pendente > 0 ? (
+					<span className="font-medium text-ink">{fmtBRL(r.comissao_pendente)}</span>
+				) : (
+					<span className="text-mid-gray">—</span>
+				),
+		},
+		{
+			id: "status",
+			cabecalho: "Status",
+			soDesktop: true,
+			ordenarPor: r => (r.ativo ? 1 : 0),
+			celula: r => (
+				<Badge variant={r.ativo ? "success" : "neutral"}>
+					{r.ativo ? "Ativo" : "Inativo"}
+				</Badge>
+			),
+		},
+		{
+			id: "acoes",
+			cabecalho: <span className="sr-only">Ações</span>,
+			alinhamento: "direita",
+			larguraClasse: "w-12",
+			celula: r => (
+				<RowActionsMenu
+					label={r.nome}
+					actions={[
+						{ label: "Editar", onClick: () => openEdit(r) },
+						{ label: "Ver perfil", href: `/revendedores/${r.revendedor_id}` },
+						{ label: "Ver preços", href: `/revendedores/${r.revendedor_id}/precos` },
+						{
+							label: r.ativo ? "Desativar" : "Ativar",
+							variant: r.ativo ? "danger" : "default",
+							onClick: () => void alternarAtivo(r),
+						},
+					]}
+				/>
+			),
+		},
+	];
+
+	return (
+		<div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+			<PageHeading
+				titulo="Revendedores"
+				descricao="Lojas parceiras, giro de consignação e valores a receber."
+				acao={
+					<Button
+						onClick={() => {
+							setEditando(null);
+							setModalOpen(true);
+						}}
+					>
+						<Plus aria-hidden />
+						Novo revendedor
+					</Button>
+				}
+			/>
+
+			<Input
+				type="search"
+				aria-label="Buscar revendedor"
+				placeholder="Buscar revendedor..."
+				value={search}
+				onChange={e => {
+					setSearch(e.target.value);
+					setPage(1);
+				}}
+				className="w-full sm:max-w-sm"
+			/>
 
 			<BulkActionBar
 				selectedCount={selected.size}
@@ -176,178 +324,25 @@ export default function RevendedoresTable({ revendedores }: Props) {
 				onClear={() => setSelected(new Set())}
 			/>
 
-			{/* Table */}
-			<div className="bg-white rounded-xl border border-[#B5D4F4] overflow-x-auto">
-				<table className="w-full text-sm">
-					<thead>
-						<tr className="border-b border-[#B5D4F4] bg-[#F4F8FD]">
-							<th className="w-10 px-3 py-2.5 text-left">
-								<input
-									type="checkbox"
-									checked={
-										paginated.length > 0 && selected.size === paginated.length
-									}
-									onChange={toggleAll}
-									className="rounded border-gray-300"
-								/>
-							</th>
-							<th className="px-3 py-2.5 text-left font-medium text-gray-600">
-								Nome
-							</th>
-							<th className="px-3 py-2.5 text-center font-medium text-gray-600">
-								Acerto
-							</th>
-							<th className="px-3 py-2.5 text-right font-medium text-gray-600">
-								Enviado
-							</th>
-							<th className="px-3 py-2.5 text-right font-medium text-gray-600">
-								Vendido
-							</th>
-							<th className="px-3 py-2.5 text-right font-medium text-gray-600">
-								Giro %
-							</th>
-							<th className="px-3 py-2.5 text-right font-medium text-gray-600">
-								Pendente
-							</th>
-							<th className="px-3 py-2.5 text-center font-medium text-gray-600">
-								Status
-							</th>
-							<th className="px-3 py-2.5 text-right font-medium text-gray-600">
-								Ações
-							</th>
-						</tr>
-					</thead>
-					<tbody>
-						{paginated.length === 0 && (
-							<tr>
-								<td colSpan={9} className="px-3 py-8 text-center text-gray-400">
-									Nenhum revendedor encontrado.
-								</td>
-							</tr>
-						)}
-						{paginated.map(r => {
-							const g = giro(r.total_enviado, r.total_vendido);
-							return (
-								<tr
-									key={r.revendedor_id}
-									className="border-b border-[#B5D4F4] last:border-0 hover:bg-[#F4F8FD] transition-colors"
-								>
-									<td className="px-3 py-2.5">
-										<input
-											type="checkbox"
-											checked={selected.has(r.revendedor_id)}
-											onChange={() => toggleOne(r.revendedor_id)}
-											className="rounded border-gray-300"
-										/>
-									</td>
-									<td className="px-3 py-2.5 font-medium text-gray-900">
-										<Link
-											href={`/revendedores/${r.revendedor_id}`}
-											className="hover:text-[#185FA5] hover:underline"
-										>
-											{r.nome}
-										</Link>
-									</td>
-									<td className="px-3 py-2.5 text-center">
-										<Badge
-											variant={
-												r.modelo_acerto === "VALOR_MINIMO"
-													? "success"
-													: "neutral"
-											}
-										>
-											{r.modelo_acerto === "VALOR_MINIMO"
-												? "Valor por produto"
-												: "Comissão"}
-										</Badge>
-									</td>
-									<td className="px-3 py-2.5 text-right text-gray-700">
-										{r.total_enviado}
-									</td>
-									<td className="px-3 py-2.5 text-right text-gray-700">
-										{r.total_vendido}
-									</td>
-									<td className="px-3 py-2.5 text-right text-gray-700">
-										<span
-											className={
-												g >= 70
-													? "text-green-700 font-medium"
-													: g >= 40
-														? "text-amber-700"
-														: "text-red-600"
-											}
-										>
-											{g}%
-										</span>
-									</td>
-									<td className="px-3 py-2.5 text-right text-gray-700">
-										{r.comissao_pendente > 0 ? (
-											<span className="text-amber-700 font-medium">
-												{fmtBRL(r.comissao_pendente)}
-											</span>
-										) : (
-											"—"
-										)}
-									</td>
-									<td className="px-3 py-2.5 text-center">
-										<Badge variant={r.ativo ? "success" : "neutral"}>
-											{r.ativo ? "Ativo" : "Inativo"}
-										</Badge>
-									</td>
-									<td className="px-3 py-2.5 text-right">
-										<RowActionsMenu
-											label={r.nome}
-											actions={[
-												{ label: "Editar", onClick: () => openEdit(r) },
-												{
-													label: "Ver perfil",
-													href: `/revendedores/${r.revendedor_id}`,
-												},
-												{
-													label: "Ver preços",
-													href: `/revendedores/${r.revendedor_id}/precos`,
-												},
-												{
-													label: r.ativo ? "Desativar" : "Ativar",
-													variant: r.ativo ? "danger" : "default",
-													onClick: async () => {
-														setLoading(true);
-														try {
-															if (r.ativo)
-																await desativarRevendedores([r.revendedor_id]);
-															else await ativarRevendedores([r.revendedor_id]);
-															showToast(
-																r.ativo
-																	? "Revendedor desativado"
-																	: "Revendedor ativado",
-																"success"
-															);
-														} catch {
-															showToast("Erro ao alterar status", "error");
-														} finally {
-															setLoading(false);
-														}
-													},
-												},
-											]}
-										/>
-									</td>
-								</tr>
-							);
-						})}
-					</tbody>
-				</table>
-			</div>
+			<Card>
+				<DataTable
+					titulo="Revendedores cadastrados"
+					colunas={colunas}
+					linhas={paginated}
+					chave={r => r.revendedor_id}
+					linhaSelecionada={r => selected.has(r.revendedor_id)}
+					vazio="Nenhum revendedor encontrado. Cadastre a primeira loja parceira."
+				/>
+			</Card>
 
-			{/* Pagination */}
 			{totalPages > 1 && (
-				<div className="flex items-center justify-between text-sm text-gray-500">
+				<div className="flex flex-wrap items-center justify-between gap-3 text-sm text-ink/70">
 					<span>
 						{filtered.length} revendedor(es) · página {page} de {totalPages}
 					</span>
 					<div className="flex gap-2">
 						<Button
-							variant="secondary"
+							variant="outline"
 							size="sm"
 							disabled={page <= 1}
 							onClick={() => setPage(p => p - 1)}
@@ -355,7 +350,7 @@ export default function RevendedoresTable({ revendedores }: Props) {
 							Anterior
 						</Button>
 						<Button
-							variant="secondary"
+							variant="outline"
 							size="sm"
 							disabled={page >= totalPages}
 							onClick={() => setPage(p => p + 1)}
@@ -380,7 +375,7 @@ export default function RevendedoresTable({ revendedores }: Props) {
 				title="Confirmar exclusão"
 				footer={
 					<>
-						<Button variant="ghost" onClick={() => setConfirmDeleteOpen(false)}>
+						<Button variant="outline" onClick={() => setConfirmDeleteOpen(false)}>
 							Cancelar
 						</Button>
 						<Button variant="danger" onClick={handleDelete} loading={loading}>
@@ -389,13 +384,16 @@ export default function RevendedoresTable({ revendedores }: Props) {
 					</>
 				}
 			>
-				<p className="text-sm text-gray-600">
+				<p className="text-sm text-ink/75">
 					Você está prestes a remover{" "}
-					<strong>{selected.size} revendedor(es)</strong>.
+					<strong className="text-ink">{selected.size} revendedor(es)</strong>.
 				</p>
-				<p className="text-sm text-amber-700 mt-2 bg-amber-50 border border-amber-200 rounded px-3 py-2">
-					Revendedores com envios em aberto <strong>não podem</strong> ser
-					removidos. Revendedores com histórico serão apenas desativados.
+				<p className="mt-3 flex items-start gap-2 rounded-nested bg-canvas px-3 py-2 text-sm text-ink/75">
+					<TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
+					<span>
+						Revendedores com envios em aberto <strong className="text-ink">não podem</strong> ser
+						removidos. Revendedores com histórico serão apenas desativados.
+					</span>
 				</p>
 			</Modal>
 		</div>

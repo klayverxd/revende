@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Pencil, TriangleAlert } from "lucide-react";
 import { Button, Input, Modal, Select, useToast } from "@/components/ui";
 import { editarEnvio, trocarRevendedor } from "../actions";
 
@@ -62,7 +63,8 @@ export default function EditarEnvioButton({
 
 	return (
 		<>
-			<Button variant="secondary" size="sm" onClick={handleOpen}>
+			<Button variant="outline" onClick={handleOpen}>
+				<Pencil aria-hidden />
 				Editar envio
 			</Button>
 
@@ -73,7 +75,7 @@ export default function EditarEnvioButton({
 				footer={
 					<>
 						<Button
-							variant="ghost"
+							variant="outline"
 							onClick={() => setOpen(false)}
 							disabled={salvando}
 						>
@@ -93,7 +95,8 @@ export default function EditarEnvioButton({
 						onChange={e => setRevendedorId(e.target.value)}
 					/>
 					{revendedorId !== revendedorAtualId && (
-						<p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
+						<p className="flex items-start gap-2 rounded-nested bg-canvas px-3 py-2 text-xs text-ink/75">
+							<TriangleAlert aria-hidden className="mt-px size-4 shrink-0 text-warning" />
 							Os preços dos itens serão re-calculados com base nas tabelas do
 							novo revendedor.
 						</p>
@@ -104,14 +107,14 @@ export default function EditarEnvioButton({
 						value={dataEnvio}
 						onChange={e => setDataEnvio(e.target.value)}
 					/>
-					<div className="flex flex-col gap-1">
-						<label htmlFor="observacao" className="text-[13px] text-gray-600 font-medium">
+					<div className="flex flex-col gap-1.5">
+						<label htmlFor="observacao" className="text-sm font-medium text-ink">
 							Observação
 						</label>
 						<textarea
 							id="observacao"
 							rows={3}
-							className="w-full rounded-md border border-[#B5D4F4] px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-1 focus:border-[#185FA5] focus:ring-[#185FA5]"
+							className="w-full rounded-control border border-transparent bg-canvas px-3 py-2 text-base text-ink outline-none transition-[background-color,border-color,box-shadow] duration-150 placeholder:text-ink/60 focus:border-hairline focus:bg-paper focus:ring-[3px] focus:ring-primary-ring sm:text-sm"
 							placeholder="Opcional"
 							value={observacao}
 							onChange={e => setObservacao(e.target.value)}

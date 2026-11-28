@@ -1,16 +1,20 @@
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { Badge } from "@/components/ui";
-import { fmtData } from "@/lib/utils/data";
+import { Check, ChevronRight } from "lucide-react";
+import { Badge, Card, EmptyState, Stat } from "@/components/ui";
+import { fmtBRL, fmtData } from "@/lib/format";
+import {
+	TabelaAcertos,
+	TabelaConsignacao,
+	TabelaProdutos,
+	type LinhaAcerto,
+	type LinhaConsignacao,
+	type LinhaProduto,
+} from "./HistoricoTabelas";
 
 interface Props {
 	readonly params: Promise<{ id: string }>;
-}
-
-function fmtBRL(v: number | null | undefined) {
-	if (v == null) return "—";
-	return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
 function pct(num: number, den: number) {
@@ -162,126 +166,114 @@ export default async function RevendedorHistoricoPage({ params }: Props) {
 		return "Encerrado";
 	}
 
+	// ── Linhas das tabelas (o DataTable é cliente, então vai pronto daqui) ───
+	const linhasConsignacao: LinhaConsignacao[] = comRestante.flatMap(envio =>
+		envio.itens
+			.filter(item => itemRestante(item) > 0)
+			.map(item => ({
+				envio_item_id: item.envio_item_id,
+				envio_id: envio.envio_id,
+				data_envio: envio.data_envio,
+				produto_nome: item.modelo?.nome ?? null,
+				restante: itemRestante(item),
+			}))
+	);
+
+	const linhasProdutos: LinhaProduto[] = ranking;
+
+	const linhasAcertos: LinhaAcerto[] = acertos.map(acerto => {
+		const envio = acerto.envio_id
+			? envios.find(e => e.envio_id === acerto.envio_id)
+			: null;
+		return {
+			acerto_id: acerto.acerto_id,
+			envio_id: acerto.envio_id,
+			data: acerto.data_recebimento ?? acerto.created_at,
+			data_envio: envio?.data_envio ?? null,
+			modelo_acerto: acerto.modelo_acerto,
+			valor:
+				acerto.modelo_acerto === "COMISSAO"
+					? acerto.valor_liquido
+					: acerto.valor_a_receber,
+			repassado: acerto.valor_repassado,
+			recebido: acerto.status === "RECEBIDO",
+		};
+	});
+
+	const pendenteValor = acertos
+		.filter(a => a.status === "PENDENTE")
+		.reduce(
+			(s, a) =>
+				s +
+				(a.modelo_acerto === "COMISSAO"
+					? (a.valor_liquido ?? 0)
+					: (a.valor_a_receber ?? 0)),
+			0
+		);
+	const recebidoValor = acertos
+		.filter(a => a.status === "RECEBIDO")
+		.reduce((s, a) => s + (a.valor_repassado ?? 0), 0);
+	const totalValor = acertos.reduce(
+		(s, a) =>
+			s +
+			(a.modelo_acerto === "COMISSAO"
+				? (a.valor_liquido ?? 0)
+				: (a.valor_a_receber ?? 0)),
+		0
+	);
+
 	return (
-		<div className="flex flex-col gap-8">
+		<div className="flex flex-col gap-6">
 
 			{/* ── Visão geral ── */}
-			<section className="flex flex-col gap-3">
-				<h2 className="text-base font-semibold text-gray-900">Visão geral</h2>
-				<div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-					<KpiCard label="Total enviado" value={String(totalEnviado)} sub={ultimoEnvio ? `Último: ${fmtData(ultimoEnvio)}` : undefined} />
-					<KpiCard label="Total vendido" value={String(totalVendido)} sub={`Taxa: ${pct(totalVendido, totalEnviado - emConsignacao)}`} />
-					<KpiCard label="Em consignação" value={String(emConsignacao)} alert={emConsignacao > 0} sub={emConsignacao > 0 ? `${comRestante.length} envio${comRestante.length > 1 ? "s" : ""} com itens` : undefined} />
-					<KpiCard label="Tempo médio retorno" value={tempoMedio != null ? `${tempoMedio} dias` : "—"} sub={temposRetorno.length ? `${temposRetorno.length} acerto${temposRetorno.length > 1 ? "s" : ""}` : undefined} />
+			<Card title="Visão geral">
+				<div className="grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-4">
+					<Kpi rotulo="Total enviado" valor={String(totalEnviado)} nota={ultimoEnvio ? `Último: ${fmtData(ultimoEnvio)}` : undefined} />
+					<Kpi rotulo="Total vendido" valor={String(totalVendido)} nota={`Taxa: ${pct(totalVendido, totalEnviado - emConsignacao)}`} />
+					<Kpi rotulo="Em consignação" valor={String(emConsignacao)} nota={emConsignacao > 0 ? `${comRestante.length} envio${comRestante.length > 1 ? "s" : ""} com itens` : undefined} />
+					<Kpi rotulo="Tempo médio retorno" valor={tempoMedio != null ? `${tempoMedio} dias` : "—"} nota={temposRetorno.length ? `${temposRetorno.length} acerto${temposRetorno.length > 1 ? "s" : ""}` : undefined} />
+					<Kpi rotulo="Devolvido" valor={String(totalDevolvido)} />
+					<Kpi rotulo="Acertos" valor={String(totalAcertos)} nota={pendentes > 0 ? `${pendentes} pendente${pendentes > 1 ? "s" : ""}` : undefined} />
+					<Kpi rotulo="Modelo de acerto" valor={(revendedor as { modelo_acerto: string }).modelo_acerto === "COMISSAO" ? "Comissão" : "Valor mínimo"} />
+					<Kpi rotulo="Situação" valor={(revendedor as { ativo: boolean }).ativo ? "Ativo" : "Inativo"} />
 				</div>
-				<div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-					<KpiCard label="Devolvido" value={String(totalDevolvido)} />
-					<KpiCard label="Acertos" value={String(totalAcertos)} sub={pendentes > 0 ? `${pendentes} pendente${pendentes > 1 ? "s" : ""}` : undefined} alert={pendentes > 0} />
-					<KpiCard label="Modelo acerto" value={(revendedor as { modelo_acerto: string }).modelo_acerto === "COMISSAO" ? "Comissão" : "Valor mínimo"} />
-					<KpiCard label="Situação" value={(revendedor as { ativo: boolean }).ativo ? "Ativo" : "Inativo"} />
-				</div>
-			</section>
+			</Card>
 
 			{/* ── Estoque em consignação ── */}
 			{comRestante.length > 0 && (
-				<section className="flex flex-col gap-3">
-					<h2 className="text-base font-semibold text-gray-900">Em consignação agora</h2>
-					<div className="bg-white rounded-xl border border-[#B5D4F4] overflow-x-auto">
-						<table className="w-full text-sm">
-							<thead>
-								<tr className="border-b border-[#B5D4F4] bg-[#F4F8FD] text-xs text-gray-500 uppercase tracking-wide">
-									<th className="px-4 py-2.5 text-left font-medium">Envio</th>
-									<th className="px-4 py-2.5 text-left font-medium">Produto</th>
-									<th className="px-4 py-2.5 text-right font-medium">Restante</th>
-									<th className="px-4 py-2.5 text-right font-medium">Ver</th>
-								</tr>
-							</thead>
-							<tbody>
-								{comRestante.flatMap(envio =>
-									envio.itens
-										.filter(item => itemRestante(item) > 0)
-										.map(item => (
-											<tr key={item.envio_item_id} className="border-b border-[#E6F1FB] last:border-0 hover:bg-[#F4F8FD]">
-												<td className="px-4 py-2.5 text-gray-500 whitespace-nowrap text-xs">
-													{fmtData(envio.data_envio)}
-												</td>
-												<td className="px-4 py-2.5">
-													{item.modelo ? (
-														<span className="font-medium text-gray-900 uppercase">{item.modelo.nome}</span>
-													) : (
-														<span className="text-gray-400">—</span>
-													)}
-												</td>
-												<td className="px-4 py-2.5 text-right font-semibold text-amber-700">
-													{itemRestante(item)}
-												</td>
-												<td className="px-4 py-2.5 text-right">
-													<Link
-														href={`/envios/${envio.envio_id}`}
-														className="text-xs text-[#378ADD] hover:underline"
-													>
-														Abrir
-													</Link>
-												</td>
-											</tr>
-										))
-								)}
-							</tbody>
-						</table>
-					</div>
-				</section>
+				<Card title="Em consignação agora">
+					<TabelaConsignacao linhas={linhasConsignacao} />
+				</Card>
 			)}
 
 			{/* ── Produtos mais vendidos ── */}
 			{ranking.length > 0 && (
-				<section className="flex flex-col gap-3">
-					<h2 className="text-base font-semibold text-gray-900">Produtos</h2>
-					<div className="bg-white rounded-xl border border-[#B5D4F4] overflow-x-auto">
-						<table className="w-full text-sm">
-							<thead>
-								<tr className="border-b border-[#B5D4F4] bg-[#F4F8FD] text-xs text-gray-500 uppercase tracking-wide">
-									<th className="px-4 py-2.5 text-left font-medium">Produto</th>
-									<th className="px-4 py-2.5 text-right font-medium">Enviado</th>
-									<th className="px-4 py-2.5 text-right font-medium">Vendido</th>
-									<th className="px-4 py-2.5 text-right font-medium">Taxa</th>
-								</tr>
-							</thead>
-							<tbody>
-								{ranking.map(p => (
-									<tr key={p.codigo} className="border-b border-[#E6F1FB] last:border-0 hover:bg-[#F4F8FD]">
-										<td className="px-4 py-2.5">
-											<span className="font-medium text-gray-900 uppercase">{p.nome}</span>
-											<span className="text-xs text-gray-400 ml-1 font-mono">{p.codigo}</span>
-										</td>
-										<td className="px-4 py-2.5 text-right text-gray-700">{p.enviado}</td>
-										<td className="px-4 py-2.5 text-right text-gray-700">{p.vendido}</td>
-										<td className="px-4 py-2.5 text-right font-medium text-gray-900">
-											{pct(p.vendido, p.enviado)}
-										</td>
-									</tr>
-								))}
-							</tbody>
-						</table>
-					</div>
-				</section>
+				<Card title="Produtos">
+					<TabelaProdutos linhas={linhasProdutos} />
+				</Card>
 			)}
 
 			{/* ── Histórico de envios ── */}
-			<section className="flex flex-col gap-3">
-				<h2 className="text-base font-semibold text-gray-900">Histórico de envios</h2>
+			<Card title="Histórico de envios">
 				{envios.length === 0 ? (
-					<Empty msg="Nenhum envio registrado." />
+					<EmptyState
+						titulo="Nenhum envio registrado"
+						descricao="Registre o primeiro envio para esta loja."
+					/>
 				) : (
-					<div className="bg-white rounded-xl border border-[#B5D4F4] overflow-x-auto">
+					<div className="-mx-4 overflow-x-auto sm:-mx-5">
 						<table className="w-full text-sm">
+							<caption className="sr-only">
+								Envios desta loja, agrupados por data, com o resultado de cada item
+							</caption>
 							<thead>
-								<tr className="border-b border-[#B5D4F4] bg-[#F4F8FD] text-xs text-gray-500 uppercase tracking-wide">
-									<th className="px-4 py-2.5 text-left font-medium">Produto</th>
-									<th className="px-4 py-2.5 text-right font-medium">Env.</th>
-									<th className="px-4 py-2.5 text-right font-medium">Vend.</th>
-									<th className="px-4 py-2.5 text-right font-medium">Dev.</th>
-									<th className="px-4 py-2.5 text-right font-medium">Restam</th>
-									<th className="px-4 py-2.5 text-right font-medium">Valor</th>
+								<tr className="border-b border-hairline text-xs text-mid-gray">
+									<th scope="col" className="py-2 pr-2 pl-4 text-left font-medium sm:pl-5">Produto</th>
+									<th scope="col" className="py-2 px-2 text-right font-medium">Env.</th>
+									<th scope="col" className="py-2 px-2 text-right font-medium">Vend.</th>
+									<th scope="col" className="py-2 px-2 text-right font-medium">Dev.</th>
+									<th scope="col" className="py-2 px-2 text-right font-medium">Restam</th>
+									<th scope="col" className="py-2 pr-4 pl-2 text-right font-medium sm:pr-5">Valor</th>
 								</tr>
 							</thead>
 							{envios.map(envio => {
@@ -291,25 +283,28 @@ export default async function RevendedorHistoricoPage({ params }: Props) {
 									return (
 										<tbody key={envio.envio_id}>
 											{/* Linha separadora por envio */}
-											<tr className="bg-[#F4F8FD] border-t border-[#B5D4F4]">
-												<td colSpan={6} className="px-4 py-2 flex items-center gap-2 flex-wrap">
-													<span className="text-xs font-semibold text-gray-700">
-														{fmtData(envio.data_envio)}
-													</span>
-													<Badge variant={statusEnvioVariant(envio.status)}>
-														{statusEnvioLabel(envio.status)}
-													</Badge>
-													{restante > 0 && (
-														<span className="text-xs text-amber-700 font-medium">
-															{restante} un. com revendedor
+											<tr className="border-t border-hairline bg-canvas">
+												<td colSpan={6} className="px-4 py-2 sm:px-5">
+													<span className="flex flex-wrap items-center gap-2">
+														<span className="text-xs font-semibold text-ink tabular-nums">
+															{fmtData(envio.data_envio)}
 														</span>
-													)}
-													<Link
-														href={`/envios/${envio.envio_id}`}
-														className="text-xs text-[#378ADD] hover:underline ml-auto"
-													>
-														Ver envio →
-													</Link>
+														<Badge variant={statusEnvioVariant(envio.status)}>
+															{statusEnvioLabel(envio.status)}
+														</Badge>
+														{restante > 0 && (
+															<span className="text-xs font-medium text-ink/70">
+																{restante} un. com revendedor
+															</span>
+														)}
+														<Link
+															href={`/envios/${envio.envio_id}`}
+															className="ml-auto inline-flex items-center gap-1 text-xs text-primary hover:underline"
+														>
+															Ver envio
+															<ChevronRight aria-hidden className="size-3.5" />
+														</Link>
+													</span>
 												</td>
 											</tr>
 											{/* Linhas por item */}
@@ -317,32 +312,32 @@ export default async function RevendedorHistoricoPage({ params }: Props) {
 												const valor = item.valor_total_venda ?? item.valor_a_receber ?? null;
 												const rest = itemRestante(item);
 												return (
-													<tr key={item.envio_item_id} className="border-t border-[#E6F1FB] hover:bg-[#F4F8FD]">
-														<td className="px-4 py-2.5">
+													<tr key={item.envio_item_id} className="border-t border-hairline">
+														<td className="py-2.5 pr-2 pl-4 sm:pl-5">
 															{item.modelo ? (
 																<>
-																	<span className="font-medium text-gray-900 uppercase">{item.modelo.nome}</span>
-																	<span className="text-xs text-gray-400 ml-1 font-mono">{item.modelo.codigo}</span>
+																	<span className="font-medium text-ink uppercase">{item.modelo.nome}</span>
+																	<span className="ml-1 font-mono text-xs text-mid-gray">{item.modelo.codigo}</span>
 																</>
 															) : (
-																<span className="text-gray-400">—</span>
+																<span className="text-mid-gray">—</span>
 															)}
 														</td>
-														<td className="px-4 py-2.5 text-right text-gray-600">{item.qtd_enviada}</td>
-														<td className="px-4 py-2.5 text-right text-gray-700 font-medium">
-															{(item.qtd_vendida ?? 0) > 0 ? item.qtd_vendida : <span className="text-gray-300">—</span>}
+														<td className="px-2 py-2.5 text-right text-ink/70 tabular-nums">{item.qtd_enviada}</td>
+														<td className="px-2 py-2.5 text-right font-medium text-ink tabular-nums">
+															{(item.qtd_vendida ?? 0) > 0 ? item.qtd_vendida : <span className="text-mid-gray">—</span>}
 														</td>
-														<td className="px-4 py-2.5 text-right text-gray-600">
-															{(item.qtd_devolvida ?? 0) > 0 ? item.qtd_devolvida : <span className="text-gray-300">—</span>}
+														<td className="px-2 py-2.5 text-right text-ink/70 tabular-nums">
+															{(item.qtd_devolvida ?? 0) > 0 ? item.qtd_devolvida : <span className="text-mid-gray">—</span>}
 														</td>
-														<td className="px-4 py-2.5 text-right">
+														<td className="px-2 py-2.5 text-right tabular-nums">
 															{rest > 0
-																? <span className="text-amber-700 font-semibold">{rest}</span>
-																: <span className="text-green-700 text-xs">✓</span>
+																? <span className="font-semibold text-ink">{rest}</span>
+																: <Check aria-label="Tudo conferido" className="ml-auto size-3.5 text-success" />
 															}
 														</td>
-														<td className="px-4 py-2.5 text-right font-medium text-gray-900">
-															{valor != null ? fmtBRL(valor) : <span className="text-gray-300">—</span>}
+														<td className="py-2.5 pr-4 pl-2 text-right font-medium text-ink tabular-nums sm:pr-5">
+															{valor != null ? fmtBRL(valor) : <span className="text-mid-gray">—</span>}
 														</td>
 													</tr>
 												);
@@ -353,131 +348,44 @@ export default async function RevendedorHistoricoPage({ params }: Props) {
 						</table>
 					</div>
 				)}
-			</section>
+			</Card>
 
 			{/* ── Financeiro ── */}
-			<section className="flex flex-col gap-3">
-				<h2 className="text-base font-semibold text-gray-900">Financeiro</h2>
+			<Card title="Financeiro">
 				{acertos.length === 0 ? (
-					<Empty msg="Nenhum acerto registrado." />
+					<EmptyState
+						titulo="Nenhum acerto registrado"
+						descricao="Os acertos aparecem aqui depois da primeira conferência."
+					/>
 				) : (
-					<>
-						{/* Resumo */}
-						<div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-							{(() => {
-								const pendente = acertos
-									.filter(a => a.status === "PENDENTE")
-									.reduce((s, a) => s + (a.modelo_acerto === "COMISSAO"
-										? (a.valor_liquido ?? 0)
-										: (a.valor_a_receber ?? 0)), 0);
-								const recebido = acertos
-									.filter(a => a.status === "RECEBIDO")
-									.reduce((s, a) => s + (a.valor_repassado ?? 0), 0);
-								const total = acertos.reduce((s, a) => s + (a.modelo_acerto === "COMISSAO"
-									? (a.valor_liquido ?? 0)
-									: (a.valor_a_receber ?? 0)), 0);
-								return (
-									<>
-										<KpiCard label="Total a receber" value={fmtBRL(total)} />
-										<KpiCard label="Pendente" value={fmtBRL(pendente)} alert={pendente > 0} />
-										<KpiCard label="Recebido" value={fmtBRL(recebido)} />
-									</>
-								);
-							})()}
+					<div className="flex flex-col gap-5">
+						<div className="grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-3">
+							<Kpi rotulo="Total a receber" valor={fmtBRL(totalValor)} />
+							<Kpi rotulo="Pendente" valor={fmtBRL(pendenteValor)} />
+							<Kpi rotulo="Recebido" valor={fmtBRL(recebidoValor)} />
 						</div>
-
-						{/* Tabela */}
-						<div className="bg-white rounded-xl border border-[#B5D4F4] overflow-x-auto">
-							<table className="w-full text-sm">
-								<thead>
-									<tr className="border-b border-[#B5D4F4] bg-[#F4F8FD] text-xs text-gray-500 uppercase tracking-wide">
-										<th className="px-4 py-2.5 text-left font-medium">Data</th>
-										<th className="px-4 py-2.5 text-left font-medium">Modelo</th>
-										<th className="px-4 py-2.5 text-right font-medium">Valor</th>
-										<th className="px-4 py-2.5 text-right font-medium">Repassado</th>
-										<th className="px-4 py-2.5 text-center font-medium">Status</th>
-										<th className="px-4 py-2.5 text-left font-medium">Envio</th>
-									</tr>
-								</thead>
-								<tbody>
-									{acertos.map(acerto => {
-										const valor = acerto.modelo_acerto === "COMISSAO"
-											? acerto.valor_liquido
-											: acerto.valor_a_receber;
-										const envio = acerto.envio_id
-											? enviosRaw?.find(e => e.envio_id === acerto.envio_id)
-											: null;
-										const dataEnvio = envio
-											? (envio as { data_envio: string }).data_envio
-											: null;
-										return (
-											<tr key={acerto.acerto_id} className="border-b border-[#E6F1FB] last:border-0 hover:bg-[#F4F8FD]">
-												<td className="px-4 py-2.5 text-gray-700 whitespace-nowrap">
-													{fmtData(acerto.data_recebimento ?? acerto.created_at)}
-												</td>
-												<td className="px-4 py-2.5 text-xs text-gray-500">
-													{acerto.modelo_acerto === "COMISSAO" ? "Comissão" : "Valor mínimo"}
-												</td>
-												<td className="px-4 py-2.5 text-right font-medium text-gray-900">
-													{fmtBRL(valor)}
-												</td>
-												<td className="px-4 py-2.5 text-right text-gray-700">
-													{fmtBRL(acerto.valor_repassado)}
-												</td>
-												<td className="px-4 py-2.5 text-center">
-													<Badge variant={acerto.status === "RECEBIDO" ? "success" : "warning"}>
-														{acerto.status === "RECEBIDO" ? "Recebido" : "Pendente"}
-													</Badge>
-												</td>
-												<td className="px-4 py-2.5 text-gray-500 text-xs">
-													{dataEnvio ? (
-														<Link
-															href={`/envios/${acerto.envio_id}`}
-															className="text-[#378ADD] hover:underline"
-														>
-															{fmtData(dataEnvio)}
-														</Link>
-													) : "—"}
-												</td>
-											</tr>
-										);
-									})}
-								</tbody>
-							</table>
-						</div>
-					</>
+						<TabelaAcertos linhas={linhasAcertos} />
+					</div>
 				)}
-			</section>
+			</Card>
 		</div>
 	);
 }
 
-function Empty({ msg }: { readonly msg: string }) {
-	return (
-		<div className="bg-white rounded-xl border border-[#B5D4F4] px-4 py-8 text-center text-gray-400 text-sm">
-			{msg}
-		</div>
-	);
-}
-
-function KpiCard({
-	label,
-	value,
-	alert,
-	sub,
+function Kpi({
+	rotulo,
+	valor,
+	nota,
 }: {
-	readonly label: string;
-	readonly value: string;
-	readonly alert?: boolean;
-	readonly sub?: string;
+	readonly rotulo: string;
+	readonly valor: string;
+	readonly nota?: string;
 }) {
 	return (
-		<div className="bg-white rounded-xl border border-[#B5D4F4] px-4 py-3">
-			<p className="text-xs text-gray-500 mb-1">{label}</p>
-			<p className={`text-lg font-semibold ${alert ? "text-amber-700" : "text-gray-900"}`}>
-				{value}
-			</p>
-			{sub && <p className="text-xs text-gray-400 mt-0.5">{sub}</p>}
-		</div>
+		<Stat
+			rotulo={rotulo}
+			valor={<span className="text-lg sm:text-2xl">{valor}</span>}
+			nota={nota}
+		/>
 	);
 }

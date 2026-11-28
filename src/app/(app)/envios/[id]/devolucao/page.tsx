@@ -1,5 +1,9 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { EmptyState, PageHeading } from "@/components/ui";
+import { buttonClasses } from "@/components/ui/button-classes";
 import DevolucaoForm, { type DevolucaoItem } from "./DevolucaoForm";
 
 interface Props {
@@ -58,27 +62,37 @@ export default async function DevolucaoPage({ params }: Props) {
 
 	if (itens.length === 0) {
 		return (
-			<div className="flex flex-col gap-4">
-				<h1 className="text-xl font-semibold text-gray-900">
-					Registrar devolução
-				</h1>
-				<p className="text-gray-600">
-					Não há itens pendentes com o revendedor para este envio.
-				</p>
+			<div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+				<PageHeading
+					titulo="Registrar devolução"
+					descricao={`Envio #${envioId.slice(0, 8)}`}
+				/>
+				<EmptyState
+					titulo="Nada para devolver neste envio"
+					descricao="Não há itens pendentes com o revendedor."
+					acao={
+						<Link href="/envios" className={buttonClasses({ variant: "outline" })}>
+							<ArrowLeft aria-hidden />
+							Voltar aos envios
+						</Link>
+					}
+				/>
 			</div>
 		);
 	}
 
 	return (
-		<div className="flex flex-col gap-6">
-			<div>
-				<h1 className="text-xl font-semibold text-gray-900">
-					Registrar devolução
-				</h1>
-				<p className="text-sm text-gray-500 mt-0.5">
-					Envio #{envioId.slice(0, 8)}
-				</p>
-			</div>
+		<div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+			<PageHeading
+				titulo="Registrar devolução"
+				descricao={`Envio #${envioId.slice(0, 8)}`}
+				acao={
+					<Link href="/envios" className={buttonClasses({ variant: "outline" })}>
+						<ArrowLeft aria-hidden />
+						Voltar
+					</Link>
+				}
+			/>
 			<DevolucaoForm
 				envioId={envioId}
 				revendedorNome={revendedorNome}

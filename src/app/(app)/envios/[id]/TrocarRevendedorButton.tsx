@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { ArrowLeftRight } from "lucide-react";
 import { Button, Modal, Select, useToast } from "@/components/ui";
 import { trocarRevendedor } from "../actions";
 
@@ -50,7 +51,8 @@ export default function TrocarRevendedorButton({
 
 	return (
 		<>
-			<Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
+			<Button variant="outline" onClick={() => setOpen(true)}>
+				<ArrowLeftRight aria-hidden />
 				Trocar revendedor
 			</Button>
 
@@ -61,7 +63,7 @@ export default function TrocarRevendedorButton({
 				footer={
 					<>
 						<Button
-							variant="ghost"
+							variant="outline"
 							onClick={() => setOpen(false)}
 							disabled={salvando}
 						>
@@ -73,7 +75,7 @@ export default function TrocarRevendedorButton({
 					</>
 				}
 			>
-				<p className="text-sm text-gray-600 mb-3">
+				<p className="mb-3 text-sm text-ink/75">
 					Os preços dos itens serão re-calculados automaticamente com base nas
 					tabelas do novo revendedor.
 				</p>

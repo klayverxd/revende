@@ -1,7 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { Badge, Button, Input, Modal, useToast } from "@/components/ui";
+import {
+	Badge,
+	Button,
+	Card,
+	DataTable,
+	Input,
+	Modal,
+	useToast,
+	type ColunaTabela,
+} from "@/components/ui";
+import { fmtBRL } from "@/lib/format";
 import { definirPrecoEmMassa } from "../../actions";
 
 export interface ProdutoPrecoRow {
@@ -18,11 +28,6 @@ interface Props {
 	readonly revendedorId: string;
 	readonly modeloAcerto: "COMISSAO" | "VALOR_MINIMO";
 	readonly produtos: ProdutoPrecoRow[];
-}
-
-function fmtBRL(v: number | null) {
-	if (v == null) return "—";
-	return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
 export default function PrecosPorRevendedorView({
@@ -80,99 +85,92 @@ export default function PrecosPorRevendedorView({
 	const colLabel =
 		modeloAcerto === "VALOR_MINIMO" ? "Valor por produto" : "Preço";
 
+	const colunas: ColunaTabela<ProdutoPrecoRow>[] = [
+		{
+			id: "selecao",
+			larguraClasse: "w-10",
+			cabecalho: (
+				<input
+					type="checkbox"
+					aria-label="Selecionar todos os produtos"
+					checked={produtos.length > 0 && selected.size === produtos.length}
+					onChange={toggleAll}
+					className="size-4 rounded-sm border-hairline accent-primary"
+				/>
+			),
+			celula: p => (
+				<input
+					type="checkbox"
+					aria-label={`Selecionar ${p.nome}`}
+					checked={selected.has(p.modelo_id)}
+					onChange={() => toggleOne(p.modelo_id)}
+					className="size-4 rounded-sm border-hairline accent-primary"
+				/>
+			),
+		},
+		{
+			id: "codigo",
+			cabecalho: "Código",
+			soDesktop: true,
+			larguraClasse: "w-24",
+			ordenarPor: p => p.codigo,
+			celula: p => <span className="font-mono text-xs text-mid-gray">{p.codigo}</span>,
+		},
+		{
+			id: "nome",
+			cabecalho: "Produto",
+			ordenarPor: p => p.nome,
+			celula: p => <span className="text-ink">{p.nome}</span>,
+		},
+		{
+			id: "valor",
+			cabecalho: colLabel,
+			alinhamento: "direita",
+			ordenarPor: p =>
+				modeloAcerto === "VALOR_MINIMO" ? p.valor_minimo_efetivo : p.preco_efetivo,
+			celula: p => (
+				<span className="text-ink/75">
+					{fmtBRL(
+						modeloAcerto === "VALOR_MINIMO" ? p.valor_minimo_efetivo : p.preco_efetivo
+					)}
+				</span>
+			),
+		},
+		{
+			id: "origem",
+			cabecalho: "Origem",
+			alinhamento: "direita",
+			ordenarPor: p => p.origem,
+			celula: p => (
+				<Badge variant={p.origem === "PERSONALIZADO" ? "info" : "neutral"}>
+					{p.origem}
+				</Badge>
+			),
+		},
+	];
+
 	return (
 		<div className="flex flex-col gap-4">
-			<div className="flex items-center justify-between">
-				<h2 className="text-base font-semibold text-gray-900">
-					Preços para este revendedor
-				</h2>
-				{selected.size > 0 && (
-					<Button
-						variant="primary"
-						size="sm"
-						onClick={() => setBulkModalOpen(true)}
-					>
-						Definir {campoLabel.toLowerCase()} para {selected.size} produto(s)
-					</Button>
-				)}
-			</div>
-
-			<div className="bg-white rounded-xl border border-[#B5D4F4] overflow-x-auto">
-				<table className="w-full text-sm">
-					<thead>
-						<tr className="border-b border-[#B5D4F4] bg-[#F4F8FD]">
-							<th className="w-10 px-3 py-2.5 text-left">
-								<input
-									type="checkbox"
-									checked={
-										produtos.length > 0 && selected.size === produtos.length
-									}
-									onChange={toggleAll}
-									className="rounded border-gray-300"
-								/>
-							</th>
-							<th className="px-3 py-2.5 text-left font-medium text-gray-600">
-								Código
-							</th>
-							<th className="px-3 py-2.5 text-left font-medium text-gray-600">
-								Produto
-							</th>
-							<th className="px-3 py-2.5 text-right font-medium text-gray-600">
-								{colLabel}
-							</th>
-							<th className="px-3 py-2.5 text-center font-medium text-gray-600">
-								Origem
-							</th>
-						</tr>
-					</thead>
-					<tbody>
-						{produtos.length === 0 && (
-							<tr>
-								<td colSpan={5} className="px-3 py-8 text-center text-gray-400">
-									Nenhum produto cadastrado.
-								</td>
-							</tr>
-						)}
-						{produtos.map(p => {
-							const val =
-								modeloAcerto === "VALOR_MINIMO"
-									? p.valor_minimo_efetivo
-									: p.preco_efetivo;
-							return (
-								<tr
-									key={p.modelo_id}
-									className="border-b border-[#B5D4F4] last:border-0 hover:bg-[#F4F8FD]"
-								>
-									<td className="px-3 py-2.5">
-										<input
-											type="checkbox"
-											checked={selected.has(p.modelo_id)}
-											onChange={() => toggleOne(p.modelo_id)}
-											className="rounded border-gray-300"
-										/>
-									</td>
-									<td className="px-3 py-2.5 font-mono text-xs text-gray-500">
-										{p.codigo}
-									</td>
-									<td className="px-3 py-2.5 text-gray-900">{p.nome}</td>
-									<td className="px-3 py-2.5 text-right text-gray-700">
-										{fmtBRL(val)}
-									</td>
-									<td className="px-3 py-2.5 text-center">
-										<Badge
-											variant={
-												p.origem === "PERSONALIZADO" ? "info" : "neutral"
-											}
-										>
-											{p.origem}
-										</Badge>
-									</td>
-								</tr>
-							);
-						})}
-					</tbody>
-				</table>
-			</div>
+			<Card
+				title="Preços para este revendedor"
+				description="Sem preço personalizado, vale o preço padrão do produto."
+				action={
+					selected.size > 0 ? (
+						<Button size="sm" onClick={() => setBulkModalOpen(true)}>
+							Definir para {selected.size} produto(s)
+						</Button>
+					) : undefined
+				}
+			>
+				<DataTable
+					titulo="Preços por produto para este revendedor"
+					colunas={colunas}
+					linhas={produtos}
+					chave={p => p.modelo_id}
+					linhaSelecionada={p => selected.has(p.modelo_id)}
+					vazio="Nenhum produto cadastrado. Cadastre um produto para definir preços."
+				/>
+			</Card>
 
 			<Modal
 				open={bulkModalOpen}
@@ -184,7 +182,7 @@ export default function PrecosPorRevendedorView({
 				footer={
 					<>
 						<Button
-							variant="ghost"
+							variant="outline"
 							onClick={() => {
 								setBulkModalOpen(false);
 								setBulkValue("");
@@ -192,15 +190,15 @@ export default function PrecosPorRevendedorView({
 						>
 							Cancelar
 						</Button>
-						<Button variant="primary" onClick={handleBulkSave} loading={saving}>
+						<Button onClick={handleBulkSave} loading={saving}>
 							Aplicar para {selected.size} produto(s)
 						</Button>
 					</>
 				}
 			>
-				<p className="text-sm text-gray-600 mb-3">
+				<p className="mb-3 text-sm text-ink/75">
 					O valor será aplicado como faixa unitária (qtd mínima = 1) para os{" "}
-					<strong>{selected.size} produto(s)</strong> selecionados.
+					<strong className="text-ink">{selected.size} produto(s)</strong> selecionados.
 				</p>
 				<Input
 					label={campoLabel}

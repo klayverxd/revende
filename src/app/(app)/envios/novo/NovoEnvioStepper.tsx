@@ -2,7 +2,18 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Badge, Button, Input, Modal, Select, useToast } from "@/components/ui";
+import { Plus, Printer, TriangleAlert } from "lucide-react";
+import {
+	Badge,
+	Button,
+	Card,
+	Input,
+	Modal,
+	SegmentedControl,
+	Select,
+	useToast,
+} from "@/components/ui";
+import { fmtBRL, fmtData, hojeISO, parseNum } from "@/lib/format";
 import { criarEnvio, resolverPrecoEnvio } from "../actions";
 import {
 	salvarRascunhoServidor,
@@ -53,18 +64,6 @@ type DraftState = {
 	observacao: string;
 };
 
-function fmtCurrency(v: number) {
-	return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
-
-function fmtDate(date: string) {
-	return new Date(`${date}T00:00:00`).toLocaleDateString("pt-BR");
-}
-
-function todayISO() {
-	return new Date().toISOString().slice(0, 10);
-}
-
 const DRAFT_KEY = "novo_envio_rascunho";
 
 function loadDraft(): DraftState | null {
@@ -104,7 +103,7 @@ export default function NovoEnvioStepper({
 				revendedorId: "",
 				itens: [],
 				step: 1,
-				dataEnvio: todayISO(),
+				dataEnvio: hojeISO(),
 				observacao: "",
 			}
 		);
@@ -346,51 +345,57 @@ export default function NovoEnvioStepper({
 		}
 	}
 
+	function irParaPasso(destino: Step) {
+		if (destino === 2 && !revendedorId) return;
+		if (destino === 3 && itens.length === 0) return;
+		setStep(destino);
+	}
+
+	const campoInline = [
+		"h-10 rounded-control border border-transparent bg-canvas px-2 text-right text-base text-ink tabular-nums",
+		"outline-none transition-[background-color,border-color,box-shadow] duration-150",
+		"focus:border-hairline focus:bg-paper focus:ring-[3px] focus:ring-primary-ring",
+		"sm:h-9 sm:text-sm",
+	].join(" ");
+
 	return (
 		<>
-			<div className="rounded-xl border border-[#B5D4F4] bg-white p-4 md:p-5 flex flex-col gap-4">
-				<div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-					{[
-						{ s: 1 as Step, label: "1. Revendedor" },
-						{ s: 2 as Step, label: "2. Itens do envio" },
-						{ s: 3 as Step, label: "3. Confirmacao" },
-					].map(it => (
-						<div
-							key={it.s}
-							className={[
-								"rounded-lg border px-3 py-2 text-center text-xs md:text-sm font-medium",
-								step === it.s
-									? "border-[#185FA5] bg-[#E6F1FB] text-[#185FA5]"
-									: "border-[#B5D4F4] bg-white text-gray-700",
-							].join(" ")}
-						>
-							{it.label}
-						</div>
-					))}
-				</div>
+			<Card className="flex flex-col gap-4">
+				<SegmentedControl<"1" | "2" | "3">
+					label="Etapa do envio"
+					value={String(step) as "1" | "2" | "3"}
+					onChange={valor => irParaPasso(Number(valor) as Step)}
+					className="w-full"
+					options={[
+						{ value: "1", label: "1. Loja" },
+						{ value: "2", label: "2. Itens" },
+						{ value: "3", label: "3. Confirmar" },
+					]}
+				/>
 
 				{hasDraft && (
-					<div className="flex items-center justify-between border-t border-[#E6F1FB] pt-2 text-xs text-gray-500">
+					<div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-2 text-xs text-mid-gray">
 						<span>Rascunho salvo automaticamente</span>
-						<button
-							type="button"
+						<Button
+							size="sm"
+							variant="ghost"
+							className="text-danger"
 							onClick={() => {
 								clearDraft();
 								setStep(1);
 								setRevendedorId("");
 								setItens([]);
-								setDataEnvio(todayISO());
+								setDataEnvio(hojeISO());
 								setObservacao("");
 							}}
-							className="text-red-500 hover:underline"
 						>
 							Limpar rascunho
-						</button>
+						</Button>
 					</div>
 				)}
 
 				{step === 1 && (
-					<div className="flex flex-col gap-4 max-w-xl">
+					<div className="flex max-w-xl flex-col gap-4">
 						<Select
 							label="Revendedor"
 							placeholder="Selecione um revendedor"
@@ -401,7 +406,7 @@ export default function NovoEnvioStepper({
 								setItens([]);
 							}}
 						/>
-						<p className="text-xs text-gray-600">
+						<p className="text-xs text-mid-gray">
 							Ao trocar o revendedor, a lista de itens selecionados e precos
 							sera reiniciada.
 						</p>
@@ -415,61 +420,62 @@ export default function NovoEnvioStepper({
 
 				{step === 2 && (
 					<div className="flex flex-col gap-3">
-						<div className="rounded-lg border border-[#B5D4F4] bg-[#F4F8FD] p-3 flex items-center justify-between gap-3">
-							<div>
-								<p className="text-xs text-gray-700">Revendedor selecionado</p>
-								<p className="text-sm font-semibold text-gray-900">
+						<div className="flex items-center justify-between gap-3 rounded-nested bg-canvas p-3">
+							<div className="min-w-0">
+								<p className="text-xs text-ink/70">Revendedor selecionado</p>
+								<p className="truncate text-sm font-semibold text-ink">
 									{revendedor?.nome}
 								</p>
 							</div>
-							<Button variant="ghost" size="sm" onClick={() => setStep(1)}>
+							<Button variant="outline" size="sm" onClick={() => setStep(1)}>
 								Trocar
 							</Button>
 						</div>
 
-						<div className="flex items-center gap-2">
-							<div className="flex-1">
-								<Input
-									placeholder="Buscar produto por nome ou codigo..."
-									value={searchProduto}
-									onChange={e => setSearchProduto(e.target.value)}
-								/>
-							</div>
-							<button
-								type="button"
+						<div className="flex flex-wrap items-center gap-2">
+							<Input
+								aria-label="Buscar produto"
+								placeholder="Buscar produto por nome ou codigo..."
+								value={searchProduto}
+								onChange={e => setSearchProduto(e.target.value)}
+								className="min-w-50 flex-1"
+							/>
+							<Button
+								variant="outline"
 								onClick={() => setCriarProdutoAberto(true)}
-								className="shrink-0 text-sm text-[#185FA5] hover:underline whitespace-nowrap"
 							>
-								+ Criar novo produto
-							</button>
+								<Plus aria-hidden />
+								Criar novo produto
+							</Button>
 						</div>
 
-						<div className="rounded-lg border border-[#B5D4F4] overflow-auto">
-							<table className="w-full text-sm min-w-[760px]">
+						<div className="-mx-4 overflow-x-auto sm:-mx-5">
+							<table className="w-full min-w-105 text-sm sm:min-w-190">
+								<caption className="sr-only">
+									Produtos disponíveis para este envio, com quantidade e preço
+								</caption>
 								<thead>
-									<tr className="bg-[#F4F8FD] border-b border-[#B5D4F4]">
-										<th className="px-3 py-2 text-left font-medium text-gray-600 w-10">
+									<tr className="border-b border-hairline text-xs text-mid-gray">
+										<th scope="col" className="w-10 py-2 pr-2 pl-4 text-left font-medium sm:pl-5">
+											<span className="sr-only">Selecionar</span>
 											Sel.
 										</th>
-										<th className="px-3 py-2 text-left font-medium text-gray-600">
+										<th scope="col" className="px-2 py-2 text-left font-medium">
 											Produto
 										</th>
-										<th className="px-3 py-2 text-right font-medium text-gray-600">
+										<th scope="col" className="hidden px-2 py-2 text-right font-medium sm:table-cell">
 											Estoque
 										</th>
-										<th className="px-3 py-2 text-right font-medium text-gray-600">
+										<th scope="col" className="px-2 py-2 text-right font-medium">
 											Qtd
 										</th>
-										<th className="px-3 py-2 text-right font-medium text-gray-600">
-											Preco
+										<th scope="col" className="px-2 py-2 text-right font-medium">
+											Preço
 										</th>
-										<th className="px-3 py-2 text-center font-medium text-gray-600">
+										<th scope="col" className="hidden px-2 py-2 text-right font-medium sm:table-cell">
 											Origem
 										</th>
-										<th className="px-3 py-2 text-right font-medium text-gray-600">
-											Custo
-										</th>
-										<th className="px-3 py-2 text-right font-medium text-gray-600">
+										<th scope="col" className="py-2 pr-4 pl-2 text-right font-medium sm:pr-5">
 											Subtotal
 										</th>
 									</tr>
@@ -482,38 +488,41 @@ export default function NovoEnvioStepper({
 										return (
 											<tr
 												key={p.modelo_id}
-												className="border-b border-[#B5D4F4] last:border-b-0"
+												className="border-b border-hairline last:border-b-0"
 											>
-												<td className="px-3 py-2">
+												<td className="py-2 pr-2 pl-4 sm:pl-5">
 													<input
 														type="checkbox"
+														aria-label={`Incluir ${p.nome} no envio`}
 														checked={isSelecionado(p.modelo_id)}
 														disabled={loadingPriceId === p.modelo_id}
 														onChange={e => {
 															void alternarProduto(p, e.target.checked);
 														}}
-														className="h-4 w-4 rounded border-[#B5D4F4]"
+														className="size-4 rounded-sm border-hairline accent-primary"
 													/>
 												</td>
-												<td className="px-3 py-2 text-gray-900">
+												<td className="px-2 py-2 text-ink">
 													<p className="font-medium">
 														{p.codigo ? `${p.codigo} - ` : ""}
 														{p.nome}
 													</p>
 													{p.estoque_disponivel <= 0 && (
-														<span className="inline-block mt-0.5 rounded px-1.5 py-0.5 text-xs font-medium bg-amber-50 text-amber-700">
+														<Badge variant="warning" className="mt-1">
 															Sem estoque
-														</span>
+														</Badge>
 													)}
 												</td>
-												<td className="px-3 py-2 text-right text-gray-700">
+												<td className="hidden px-2 py-2 text-right text-ink/70 tabular-nums sm:table-cell">
 													{p.estoque_disponivel}
 												</td>
-												<td className="px-3 py-2 text-right">
+												<td className="px-2 py-2 text-right">
 													{selecionado ? (
-														<div className="flex flex-col items-end gap-0.5">
+														<div className="flex flex-col items-end gap-1">
 															<input
 																type="number"
+																inputMode="numeric"
+																aria-label={`Quantidade de ${p.nome}`}
 																min={1}
 																value={selecionado.quantidade}
 																onChange={e =>
@@ -522,48 +531,44 @@ export default function NovoEnvioStepper({
 																		parseInt(e.target.value || "1", 10)
 																	)
 																}
-																className={[
-																	"w-20 h-9 rounded-md border px-2 text-sm text-right",
-																	selecionado.quantidade >
-																	selecionado.estoque_disponivel
-																		? "border-amber-400 bg-amber-50"
-																		: "border-[#B5D4F4]",
-																].join(" ")}
+																className={`w-20 ${campoInline}`}
 															/>
 															{selecionado.quantidade >
 																selecionado.estoque_disponivel && (
-																<span className="text-[10px] text-amber-600 whitespace-nowrap">
+																<Badge variant="warning">
 																	+
 																	{selecionado.quantidade -
 																		selecionado.estoque_disponivel}{" "}
 																	auto
-																</span>
+																</Badge>
 															)}
 														</div>
 													) : (
-														<span className="text-gray-400">-</span>
+														<span className="text-mid-gray">—</span>
 													)}
 												</td>
-												<td className="px-3 py-2 text-right">
+												<td className="px-2 py-2 text-right">
 													{selecionado ? (
 														<input
 															type="number"
+															inputMode="decimal"
+															aria-label={`Preço de ${p.nome}`}
 															step="0.01"
 															min={0}
 															value={selecionado.preco}
 															onChange={e =>
 																atualizarPrecoManual(
 																	selecionado.modelo_id,
-																	parseFloat(e.target.value || "0")
+																	parseNum(e.target.value)
 																)
 															}
-															className="w-28 h-9 rounded-md border border-[#B5D4F4] px-2 text-sm text-right"
+															className={`w-28 ${campoInline}`}
 														/>
 													) : (
-														<span className="text-gray-400">-</span>
+														<span className="text-mid-gray">—</span>
 													)}
 												</td>
-												<td className="px-3 py-2 text-center">
+												<td className="hidden px-2 py-2 text-right sm:table-cell">
 													{selecionado ? (
 														<Badge
 															variant={
@@ -581,15 +586,15 @@ export default function NovoEnvioStepper({
 																	: "Manual"}
 														</Badge>
 													) : (
-														<span className="text-gray-400">-</span>
+														<span className="text-mid-gray">—</span>
 													)}
 												</td>
-												<td className="px-3 py-2 text-right font-medium text-gray-900">
+												<td className="py-2 pr-4 pl-2 text-right font-medium text-ink tabular-nums sm:pr-5">
 													{selecionado
-														? fmtCurrency(
+														? fmtBRL(
 																selecionado.preco * selecionado.quantidade
 															)
-														: "-"}
+														: "—"}
 												</td>
 											</tr>
 										);
@@ -599,35 +604,35 @@ export default function NovoEnvioStepper({
 						</div>
 
 						{itens.length > 0 && (
-							<div className="rounded-lg border border-[#B5D4F4] bg-white overflow-hidden">
-								<div className="px-3 py-2 bg-[#E6F1FB] flex items-center justify-between text-sm text-[#0C447C]">
+							<div className="overflow-hidden rounded-nested bg-canvas">
+								<div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-3 py-2 text-sm text-ink">
 									<span>
 										{itens.length} produto{itens.length !== 1 ? "s" : ""} selecionado{itens.length !== 1 ? "s" : ""} · {totalUnidades} un.
 										{custoTotalProducao > 0 && (
-											<span className="ml-2 text-gray-500 text-xs">custo {fmtCurrency(custoTotalProducao)}</span>
+											<span className="ml-2 text-xs text-mid-gray">custo {fmtBRL(custoTotalProducao)}</span>
 										)}
 									</span>
-									<strong>{fmtCurrency(total)}</strong>
+									<strong className="tabular-nums">{fmtBRL(total)}</strong>
 								</div>
-								<div className="divide-y divide-[#E6F1FB]">
+								<ul className="divide-y divide-hairline">
 									{itens.map(item => (
-										<div key={item.modelo_id} className="px-3 py-2 flex items-center justify-between gap-2 text-sm">
-											<span className="text-gray-800 truncate">
-												{item.codigo ? <span className="text-gray-400 font-mono text-xs mr-1">{item.codigo}</span> : null}
+										<li key={item.modelo_id} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
+											<span className="min-w-0 truncate text-ink/75">
+												{item.codigo ? <span className="mr-1 font-mono text-xs text-mid-gray">{item.codigo}</span> : null}
 												{item.nome}
 											</span>
-											<span className="shrink-0 text-gray-600">
+											<span className="shrink-0 text-mid-gray tabular-nums">
 												{item.quantidade} un.
-												<span className="ml-2 font-medium text-gray-900">{fmtCurrency(item.preco * item.quantidade)}</span>
+												<span className="ml-2 font-medium text-ink">{fmtBRL(item.preco * item.quantidade)}</span>
 											</span>
-										</div>
+										</li>
 									))}
-								</div>
+								</ul>
 							</div>
 						)}
 
 						<div className="flex items-center justify-between gap-2">
-							<Button variant="secondary" onClick={() => setStep(1)}>
+							<Button variant="outline" onClick={() => setStep(1)}>
 								Voltar
 							</Button>
 							<Button onClick={() => setStep(3)} disabled={itens.length === 0}>
@@ -639,44 +644,51 @@ export default function NovoEnvioStepper({
 
 				{step === 3 && (
 					<div className="flex flex-col gap-3">
-						<div className="rounded-lg border border-[#B5D4F4] bg-[#F4F8FD] p-3 text-sm">
-							<p>
-								<strong>Revendedor:</strong> {revendedor?.nome}
-							</p>
-							<p>
-								<strong>Produtos selecionados:</strong> {itens.length}
-							</p>
-							<p>
-								<strong>Total de unidades:</strong> {totalUnidades}
-							</p>
-							<p>
-								<strong>Valor total:</strong> {fmtCurrency(total)}
-							</p>
+						<dl className="flex flex-col gap-1 rounded-nested bg-canvas p-3 text-sm">
+							<div className="flex justify-between gap-3">
+								<dt className="text-ink/70">Revendedor</dt>
+								<dd className="font-medium text-ink">{revendedor?.nome}</dd>
+							</div>
+							<div className="flex justify-between gap-3">
+								<dt className="text-ink/70">Produtos selecionados</dt>
+								<dd className="font-medium text-ink tabular-nums">{itens.length}</dd>
+							</div>
+							<div className="flex justify-between gap-3">
+								<dt className="text-ink/70">Total de unidades</dt>
+								<dd className="font-medium text-ink tabular-nums">{totalUnidades}</dd>
+							</div>
+							<div className="flex justify-between gap-3">
+								<dt className="text-ink/70">Valor total</dt>
+								<dd className="font-semibold text-ink tabular-nums">{fmtBRL(total)}</dd>
+							</div>
 							{custoTotalProducao > 0 && (
-								<p className="text-gray-500">
-									<strong>Custo de produção:</strong>{" "}
-									{fmtCurrency(custoTotalProducao)}
-								</p>
+								<div className="flex justify-between gap-3">
+									<dt className="text-mid-gray">Custo de produção</dt>
+									<dd className="text-mid-gray tabular-nums">
+										{fmtBRL(custoTotalProducao)}
+									</dd>
+								</div>
 							)}
-						</div>
+						</dl>
 
 						{itens.some(i => i.quantidade > i.estoque_disponivel) && (
-							<div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-								<p className="font-medium mb-1">
+							<div className="rounded-nested bg-canvas px-3 py-2 text-sm text-ink/75">
+								<p className="mb-1 flex items-center gap-2 font-medium text-ink">
+									<TriangleAlert aria-hidden className="size-4 shrink-0 text-warning" />
 									Entrada de estoque automática
 								</p>
-								<p className="text-xs mb-1">
+								<p className="mb-1 text-xs">
 									Os itens abaixo excedem o estoque disponível. Uma entrada de
 									produção será gerada automaticamente:
 								</p>
-								<ul className="text-xs space-y-0.5">
+								<ul className="space-y-0.5 text-xs">
 									{itens
 										.filter(i => i.quantidade > i.estoque_disponivel)
 										.map(i => (
 											<li key={i.modelo_id}>
 												• {i.codigo ? `${i.codigo} - ` : ""}
 												{i.nome}:{" "}
-												<strong>
+												<strong className="text-ink">
 													+{i.quantidade - i.estoque_disponivel} un.
 												</strong>{" "}
 												serão adicionadas ao estoque
@@ -686,23 +698,23 @@ export default function NovoEnvioStepper({
 							</div>
 						)}
 
-						<div className="rounded-lg border border-[#B5D4F4] divide-y divide-[#B5D4F4]">
+						<ul className="divide-y divide-hairline rounded-nested bg-canvas">
 							{itens.map(item => (
-								<div
+								<li
 									key={item.modelo_id}
-									className="px-3 py-2 flex items-center justify-between gap-2 text-sm"
+									className="flex items-center justify-between gap-2 px-3 py-2 text-sm"
 								>
-									<span className="text-gray-900">
+									<span className="min-w-0 truncate text-ink">
 										{item.codigo ? `${item.codigo} - ` : ""}
 										{item.nome}
 									</span>
-									<span className="text-gray-700">
-										{item.quantidade} x {fmtCurrency(item.preco)} ={" "}
-										<strong>{fmtCurrency(item.quantidade * item.preco)}</strong>
+									<span className="shrink-0 text-ink/70 tabular-nums">
+										{item.quantidade} × {fmtBRL(item.preco)} ={" "}
+										<strong className="text-ink">{fmtBRL(item.quantidade * item.preco)}</strong>
 									</span>
-								</div>
+								</li>
 							))}
-						</div>
+						</ul>
 
 						<Input
 							label="Data do envio"
@@ -711,25 +723,27 @@ export default function NovoEnvioStepper({
 							onChange={e => setDataEnvio(e.target.value)}
 						/>
 
-						<div className="flex flex-col gap-1">
-							<label className="text-[13px] text-gray-600 font-medium">
-								Observacao
+						<div className="flex flex-col gap-1.5">
+							<label htmlFor="obs-novo-envio" className="text-sm font-medium text-ink">
+								Observação
 							</label>
 							<textarea
+								id="obs-novo-envio"
 								rows={3}
-								className="w-full rounded-md border border-[#B5D4F4] px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-1 focus:border-[#185FA5] focus:ring-[#185FA5]"
+								className="w-full rounded-control border border-transparent bg-canvas px-3 py-2 text-base text-ink outline-none transition-[background-color,border-color,box-shadow] duration-150 placeholder:text-ink/60 focus:border-hairline focus:bg-paper focus:ring-[3px] focus:ring-primary-ring sm:text-sm"
 								placeholder="Opcional"
 								value={observacao}
 								onChange={e => setObservacao(e.target.value)}
 							/>
 						</div>
 
-						<div className="flex items-center justify-between gap-2">
-							<Button variant="secondary" onClick={() => setStep(2)}>
+						<div className="flex flex-wrap items-center justify-between gap-2">
+							<Button variant="outline" onClick={() => setStep(2)}>
 								Voltar
 							</Button>
 							<div className="flex items-center gap-2">
 								<Button variant="ghost" onClick={() => setOpenPrint(true)}>
+									<Printer aria-hidden />
 									Imprimir ordem
 								</Button>
 								<Button onClick={confirmarEnvio} loading={salvando}>
@@ -739,7 +753,7 @@ export default function NovoEnvioStepper({
 						</div>
 					</div>
 				)}
-			</div>
+			</Card>
 
 			<Modal
 				open={openPrint}
@@ -747,36 +761,39 @@ export default function NovoEnvioStepper({
 				title="Ordem de envio"
 				footer={
 					<>
-						<Button variant="ghost" onClick={() => setOpenPrint(false)}>
+						<Button variant="outline" onClick={() => setOpenPrint(false)}>
 							Fechar
 						</Button>
-						<Button onClick={() => window.print()}>Imprimir</Button>
+						<Button onClick={() => window.print()}>
+							<Printer aria-hidden />
+							Imprimir
+						</Button>
 					</>
 				}
 			>
-				<div className="flex flex-col gap-2 text-sm text-gray-700">
+				<div className="flex flex-col gap-2 text-sm text-ink/75">
 					<p>
-						<strong>Revendedor:</strong> {revendedor?.nome}
+						<strong className="text-ink">Revendedor:</strong> {revendedor?.nome}
 					</p>
 					<p>
-						<strong>Data:</strong> {fmtDate(dataEnvio)}
+						<strong className="text-ink">Data:</strong> {fmtData(dataEnvio)}
 					</p>
 					<p>
-						<strong>Total:</strong> {fmtCurrency(total)} ({totalUnidades} un.)
+						<strong className="text-ink">Total:</strong> {fmtBRL(total)} ({totalUnidades} un.)
 					</p>
-					<div className="rounded-md border border-[#B5D4F4] divide-y divide-[#B5D4F4] mt-2">
+					<ul className="mt-2 divide-y divide-hairline rounded-nested bg-canvas">
 						{itens.map(i => (
-							<div
+							<li
 								key={i.modelo_id}
-								className="px-3 py-2 flex items-center justify-between gap-2"
+								className="flex items-center justify-between gap-2 px-3 py-2"
 							>
-								<span>{i.nome}</span>
-								<span>
-									{i.quantidade} x {fmtCurrency(i.preco)}
+								<span className="min-w-0 truncate">{i.nome}</span>
+								<span className="shrink-0 tabular-nums">
+									{i.quantidade} × {fmtBRL(i.preco)}
 								</span>
-							</div>
+							</li>
 						))}
-					</div>
+					</ul>
 				</div>
 			</Modal>
 

@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import EnviosTable, { type EnvioRow } from "./EnviosTable";
-import { Button } from "@/components/ui";
+import { PageHeading } from "@/components/ui";
+import { buttonClasses } from "@/components/ui/button-classes";
 
 interface SearchParams {
 	revendedor?: string;
@@ -55,29 +57,28 @@ export default async function EnviosPage({
 	});
 
 	return (
-		<div className="flex flex-col gap-6">
-			<div className="flex items-start justify-between gap-3">
-				<div>
-					<h1 className="text-xl font-semibold text-gray-900">Envios</h1>
-					<p className="text-sm text-gray-600 mt-0.5">
-						{revendedorId
-							? "Envios filtrados por revendedor."
-							: "Controle de envios para revendedores e acompanhamento de status."}
-					</p>
-				</div>
-				<div className="flex items-center gap-2">
-					{revendedorId && (
-						<Link href="/envios">
-							<Button size="sm" variant="ghost">
+		<div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+			<PageHeading
+				titulo="Envios"
+				descricao={
+					revendedorId
+						? "Envios filtrados por revendedor."
+						: "Controle de envios para revendedores e acompanhamento de status."
+				}
+				acao={
+					<div className="flex items-center gap-2">
+						{revendedorId && (
+							<Link href="/envios" className={buttonClasses({ variant: "outline" })}>
 								Ver todos
-							</Button>
+							</Link>
+						)}
+						<Link href="/envios/novo" className={buttonClasses()}>
+							<Plus aria-hidden />
+							Novo envio
 						</Link>
-					)}
-					<Link href="/envios/novo">
-						<Button size="sm">+ Novo envio</Button>
-					</Link>
-				</div>
-			</div>
+					</div>
+				}
+			/>
 			<EnviosTable envios={envios} />
 		</div>
 	);

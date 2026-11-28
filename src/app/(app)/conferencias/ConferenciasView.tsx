@@ -2,7 +2,20 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Badge, Button, Input, Modal, useToast } from "@/components/ui";
+import { ChevronRight, ClipboardCheck, Copy, TriangleAlert, Wallet } from "lucide-react";
+import {
+	Badge,
+	Button,
+	Card,
+	DataTable,
+	EmptyState,
+	Input,
+	Modal,
+	SegmentedControl,
+	useToast,
+	type ColunaTabela,
+} from "@/components/ui";
+import { fmtBRL, fmtData } from "@/lib/format";
 import { registrarRecebimento } from "../financeiro/actions";
 import { buscarDetalheConferencia } from "./actions";
 
@@ -50,15 +63,10 @@ interface Props {
 	readonly historico: AcertoHistoricoRow[];
 }
 
-function fmtCurrency(v: number) {
-	return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
-
-function fmtDate(d: string | null) {
-	if (!d) return "-";
-	return new Date(d).toLocaleDateString("pt-BR");
-}
-
+/**
+ * Moeda do relatório copiado para a loja: compacta e sem espaço, de propósito.
+ * Não é formatação de tela — por isso não usa `fmtBRL`.
+ */
 function fmtR(v: number): string {
 	if (Number.isInteger(v)) return `R$${v}`;
 	return `R$${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -83,7 +91,7 @@ function linhasEnvio(
 	idx: number,
 	total: number
 ): string[] {
-	const header = total > 1 ? [`📦 Envio ${idx + 1} (enviado em ${fmtDate(envio.data_envio)}):`] : [];
+	const header = total > 1 ? [`📦 Envio ${idx + 1} (enviado em ${fmtData(envio.data_envio)}):`] : [];
 	let subtotal = 0;
 	let temSemPreco = false;
 	const itensLinhas = envio.itens.map(item => {
@@ -136,6 +144,56 @@ function buildRelatorio(
 		...totais,
 	].join("\n");
 }
+
+const COLUNAS_HISTORICO: ColunaTabela<AcertoHistoricoRow>[] = [
+	{
+		id: "data",
+		cabecalho: "Data",
+		celula: row => fmtData(row.data_recebimento),
+		ordenarPor: row => row.data_recebimento,
+		larguraClasse: "w-28",
+	},
+	{
+		id: "revendedor",
+		cabecalho: "Revendedor",
+		celula: row =>
+			row.envio_id ? (
+				<Link
+					href={`/envios/${row.envio_id}`}
+					className="font-medium text-primary hover:underline"
+				>
+					{row.revendedor_nome}
+				</Link>
+			) : (
+				<span className="font-medium text-ink">{row.revendedor_nome}</span>
+			),
+		ordenarPor: row => row.revendedor_nome,
+	},
+	{
+		id: "tipo",
+		cabecalho: "Tipo",
+		soDesktop: true,
+		celula: row => (
+			<span className="text-ink/75">
+				{row.modelo_acerto === "COMISSAO" ? "% Comissão" : "V. por produto"}
+			</span>
+		),
+		ordenarPor: row => row.modelo_acerto,
+	},
+	{
+		id: "valor",
+		cabecalho: "Valor",
+		alinhamento: "direita",
+		celula: row => <span className="font-semibold text-ink">{fmtBRL(row.valor)}</span>,
+		ordenarPor: row => row.valor,
+	},
+	{
+		id: "observacao",
+		cabecalho: "Observação",
+		soDesktop: true,
+		celula: row => <span className="text-ink/75">{row.observacao ?? "—"}</span>,
+	},
+];
 
 type Tab = "CONFERIR" | "PENDENTES" | "HISTORICO";
 
@@ -213,86 +271,72 @@ export default function ConferenciasView({
 		}
 	}
 
-	const tabs: { key: Tab; label: string; count: number | null }[] = [
-		{ key: "CONFERIR", label: "Para conferir", count: revendedoresComEnvios.length },
-		{ key: "PENDENTES", label: "Recebimento pendente", count: pendentes.length },
-		{ key: "HISTORICO", label: "Historico", count: null },
+	const abas: { value: Tab; label: string }[] = [
+		{
+			value: "CONFERIR",
+			label: revendedoresComEnvios.length > 0
+				? `Conferir (${revendedoresComEnvios.length})`
+				: "Conferir",
+		},
+		{
+			value: "PENDENTES",
+			label: pendentes.length > 0
+				? `Pendentes (${pendentes.length})`
+				: "Pendentes",
+		},
+		{ value: "HISTORICO", label: "Histórico" },
 	];
 
 	return (
 		<>
-			<div className="inline-flex rounded-lg border border-[#B5D4F4] bg-white p-1 w-fit gap-0.5 flex-wrap">
-				{tabs.map(t => (
-					<button
-						key={t.key}
-						type="button"
-						onClick={() => setTab(t.key)}
-						className={[
-							"rounded-md px-3 py-1.5 text-sm font-medium transition-colors flex items-center gap-1.5",
-							tab === t.key
-								? "bg-[#185FA5] text-white"
-								: "text-gray-700 hover:bg-[#E6F1FB]",
-						].join(" ")}
-					>
-						{t.label}
-						{t.count !== null && t.count > 0 && (
-							<span
-								className={[
-									"inline-flex items-center justify-center w-5 h-5 rounded-full text-xs font-semibold",
-									tab === t.key
-										? "bg-white/20 text-white"
-										: "bg-[#E6F1FB] text-[#185FA5]",
-								].join(" ")}
-							>
-								{t.count}
-							</span>
-						)}
-					</button>
-				))}
-			</div>
+			<SegmentedControl
+				label="Seção das conferências"
+				options={abas}
+				value={tab}
+				onChange={setTab}
+				className="w-full sm:w-auto"
+			/>
 
 			{tab === "CONFERIR" && (
-				<div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+				<div className="grid grid-cols-1 gap-3 md:grid-cols-2">
 					{revendedoresComEnvios.length === 0 && (
-						<div className="rounded-xl border border-[#B5D4F4] bg-white p-6 text-center text-gray-600 text-sm">
-							Nenhum envio aberto para conferencia.
-						</div>
+						<EmptyState
+							className="md:col-span-2"
+							icone={<ClipboardCheck />}
+							titulo="Nenhum envio em aberto"
+							descricao="Quando houver peça em consignação numa loja, a conferência aparece aqui."
+						/>
 					)}
 					{revendedoresComEnvios.map(r => (
 						<Link
 							key={r.revendedor_id}
 							href={`/conferencias/revendedor/${r.revendedor_id}`}
-							className="rounded-xl border border-[#B5D4F4] bg-white p-4 flex flex-col gap-2 hover:bg-[#F4F8FD] transition-colors"
+							className="flex flex-col gap-2 rounded-card border border-hairline bg-paper p-4 shadow-card transition-colors hover:bg-surface-alt sm:p-5"
 						>
 							<div className="flex items-start justify-between gap-2">
-								<div>
-									<p className="text-sm font-semibold text-gray-900">
+								<div className="min-w-0">
+									<p className="truncate text-sm font-semibold text-ink">
 										{r.revendedor_nome}
 									</p>
-									<p className="text-xs text-gray-700 mt-0.5">
+									<p className="mt-0.5 text-xs text-mid-gray">
 										{r.num_envios === 1 ? "1 envio" : `${r.num_envios} envios`}
 										{" · "}
-										<span className="font-medium text-[#185FA5]">{r.total_restante} un. para conferir</span>
+										<span className="font-medium text-ink">{r.total_restante} un. para conferir</span>
 									</p>
 								</div>
-								{r.dias_mais_antigo > 30 ? (
-									<Badge variant="danger">{r.dias_mais_antigo} dias</Badge>
-								) : (
-									<Badge variant="warning">{r.dias_mais_antigo} dias</Badge>
-								)}
+								<Badge variant={r.dias_mais_antigo > 30 ? "danger" : "warning"}>
+									{r.dias_mais_antigo} dias
+								</Badge>
 							</div>
-							<div className="flex items-center justify-between">
+							<div className="flex flex-wrap items-center justify-between gap-2">
 								<div className="flex flex-wrap gap-1">
 									{r.envios.map(e => (
-										<span
-											key={e.envio_id}
-											className="text-xs bg-[#E6F1FB] text-[#185FA5] rounded px-2 py-0.5"
-										>
-											{fmtDate(e.data_envio)}
-										</span>
+										<Badge key={e.envio_id} variant="info">
+											{fmtData(e.data_envio)}
+										</Badge>
 									))}
 								</div>
-								<Badge variant={r.modelo_acerto === "VALOR_MINIMO" ? "success" : "info"}>
+								<Badge variant={r.modelo_acerto === "VALOR_MINIMO" ? "success" : "neutral"}>
 									{r.modelo_acerto === "VALOR_MINIMO" ? "Valor mínimo" : "Comissão"}
 								</Badge>
 							</div>
@@ -302,11 +346,14 @@ export default function ConferenciasView({
 			)}
 
 			{tab === "PENDENTES" && (
-				<div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+				<div className="grid grid-cols-1 gap-3 md:grid-cols-2">
 					{pendentes.length === 0 && (
-						<div className="rounded-xl border border-[#B5D4F4] bg-white p-6 text-sm text-gray-600 text-center">
-							Nenhum acerto pendente.
-						</div>
+						<EmptyState
+							className="md:col-span-2"
+							icone={<Wallet />}
+							titulo="Nenhum acerto pendente"
+							descricao="Conferências finalizadas com valor a receber aparecem aqui."
+						/>
 					)}
 					{pendentes.map(card => {
 						const totalComissao = card.acertos.reduce(
@@ -316,19 +363,15 @@ export default function ConferenciasView({
 						const totalBruto = card.total_pendente + totalComissao;
 
 						return (
-							<div
-								key={card.revendedor_id}
-								className="rounded-xl border border-[#B5D4F4] bg-white p-4 flex flex-col gap-3"
-							>
-								{/* Header */}
+							<Card key={card.revendedor_id} className="flex flex-col gap-3">
 								<div className="flex items-start justify-between gap-2">
-									<div>
-										<p className="text-sm font-semibold text-gray-900">
+									<div className="min-w-0">
+										<p className="truncate text-sm font-semibold text-ink">
 											{card.revendedor_nome}
 										</p>
-										<p className="text-xs text-gray-500">
+										<p className="mt-0.5 text-xs text-mid-gray">
 											{card.acertos.length} acerto{card.acertos.length !== 1 ? "s" : ""}{" "}
-											· desde {fmtDate(card.mais_antigo)}
+											· desde {fmtData(card.mais_antigo)}
 										</p>
 									</div>
 									<Badge variant={card.modelo_acerto === "COMISSAO" ? "info" : "success"}>
@@ -336,136 +379,111 @@ export default function ConferenciasView({
 									</Badge>
 								</div>
 
-								{/* Breakdown */}
-								<div className="rounded-lg border border-[#E6F1FB] bg-[#F4F8FD] text-xs divide-y divide-[#E6F1FB]">
+								<dl className="divide-y divide-hairline rounded-nested bg-canvas text-xs">
 									{card.modelo_acerto === "COMISSAO" ? (
 										<>
 											{card.acertos.length > 1 && card.acertos.map((a, i) => {
 												const brutoAcerto = (a.valor_liquido ?? 0) + (a.comissao_calculada ?? 0);
 												return (
-													<div key={a.acerto_id} className="px-3 py-2 flex items-start justify-between gap-2 text-gray-500">
-														<Link href={`/envios/${a.envio_id}`} className="text-[#378ADD] hover:underline shrink-0">
-															Envio {i + 1}
-														</Link>
-														<div className="flex flex-col items-end gap-0.5 text-right">
-															<span className="text-gray-700">{fmtCurrency(brutoAcerto)}</span>
-															<span className="text-amber-600">− {fmtCurrency(a.comissao_calculada ?? 0)} com.</span>
-															<span className="font-medium text-[#0C447C]">{fmtCurrency(a.valor_liquido ?? 0)}</span>
-														</div>
+													<div key={a.acerto_id} className="flex items-start justify-between gap-2 px-3 py-2">
+														<dt className="shrink-0">
+															<Link href={`/envios/${a.envio_id}`} className="text-primary hover:underline">
+																Envio {i + 1}
+															</Link>
+														</dt>
+														<dd className="flex flex-col items-end gap-0.5 text-right tabular-nums">
+															<span className="text-ink/75">{fmtBRL(brutoAcerto)}</span>
+															<span className="text-mid-gray">− {fmtBRL(a.comissao_calculada ?? 0)} com.</span>
+															<span className="font-medium text-ink">{fmtBRL(a.valor_liquido ?? 0)}</span>
+														</dd>
 													</div>
 												);
 											})}
-											<div className="flex justify-between px-3 py-2 text-gray-600">
-												<span>{card.acertos.length > 1 ? "Total vendas" : "Total de vendas"}</span>
-												<span className="font-medium text-gray-800">{fmtCurrency(totalBruto)}</span>
+											<div className="flex justify-between gap-2 px-3 py-2">
+												<dt className="text-ink/70">{card.acertos.length > 1 ? "Total vendas" : "Total de vendas"}</dt>
+												<dd className="font-medium text-ink tabular-nums">{fmtBRL(totalBruto)}</dd>
 											</div>
-											<div className="flex justify-between px-3 py-2 text-gray-600">
-												<span>Comissão</span>
-												<span className="text-amber-700">− {fmtCurrency(totalComissao)}</span>
+											<div className="flex justify-between gap-2 px-3 py-2">
+												<dt className="text-ink/70">Comissão</dt>
+												<dd className="text-ink tabular-nums">− {fmtBRL(totalComissao)}</dd>
 											</div>
-											<div className="flex justify-between px-3 py-2 font-semibold text-[#0C447C]">
-												<span>Líquido a receber</span>
-												<span>{fmtCurrency(card.total_pendente)}</span>
+											<div className="flex justify-between gap-2 px-3 py-2 text-sm font-semibold">
+												<dt className="text-ink">Líquido a receber</dt>
+												<dd className="text-ink tabular-nums">{fmtBRL(card.total_pendente)}</dd>
 											</div>
 										</>
 									) : (
 										<>
 											{card.acertos.length > 1 && card.acertos.map((a, i) => (
-												<div key={a.acerto_id} className="px-3 py-2 flex items-center justify-between gap-2 text-gray-500">
-													<Link href={`/envios/${a.envio_id}`} className="text-[#378ADD] hover:underline">
-														Envio {i + 1}
-													</Link>
-													<span className="font-medium text-gray-700">{fmtCurrency(a.valor_calculado)}</span>
+												<div key={a.acerto_id} className="flex items-center justify-between gap-2 px-3 py-2">
+													<dt className="shrink-0">
+														<Link href={`/envios/${a.envio_id}`} className="text-primary hover:underline">
+															Envio {i + 1}
+														</Link>
+													</dt>
+													<dd className="font-medium text-ink tabular-nums">{fmtBRL(a.valor_calculado)}</dd>
 												</div>
 											))}
-											<div className="flex justify-between px-3 py-2 font-semibold text-[#0C447C]">
-												<span>A receber</span>
-												<span>{fmtCurrency(card.total_pendente)}</span>
+											<div className="flex justify-between gap-2 px-3 py-2 text-sm font-semibold">
+												<dt className="text-ink">A receber</dt>
+												<dd className="text-ink tabular-nums">{fmtBRL(card.total_pendente)}</dd>
 											</div>
 										</>
 									)}
-								</div>
+								</dl>
 
 								{/* Link único quando só um acerto */}
 								{card.acertos.length === 1 && card.acertos[0].envio_id && (
-									<Link href={`/envios/${card.acertos[0].envio_id}`} className="text-xs text-[#378ADD] hover:underline">
+									<Link
+										href={`/envios/${card.acertos[0].envio_id}`}
+										className="inline-flex w-fit items-center gap-1 text-xs text-primary hover:underline"
+									>
 										Ver envio
+										<ChevronRight aria-hidden className="size-3.5" />
 									</Link>
 								)}
 
 								{revsComEnviosSet.has(card.revendedor_id) && (
 									<Link
 										href={`/conferencias/revendedor/${card.revendedor_id}`}
-										className="flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 hover:bg-amber-100 transition-colors"
+										className="flex items-center gap-2 rounded-nested bg-canvas px-3 py-2 text-xs text-ink transition-colors hover:bg-surface-alt"
 									>
+										<TriangleAlert aria-hidden className="size-4 shrink-0 text-warning" />
 										<span className="font-medium">Há itens em aberto para conferir</span>
-										<span className="ml-auto text-amber-600">→ Conferir</span>
+										<ChevronRight aria-hidden className="ml-auto size-4 shrink-0 text-mid-gray" />
 									</Link>
 								)}
 
-								<div className="flex gap-2">
+								<div className="flex flex-wrap gap-2">
 									<Button
 										size="sm"
-										variant="secondary"
+										variant="outline"
 										loading={copiandoId === card.revendedor_id}
 										onClick={() => copiarRelatorio(card)}
 									>
+										<Copy aria-hidden />
 										Copiar relatório
 									</Button>
 									<Button size="sm" onClick={() => abrirRecebimento(card)}>
 										Registrar recebimento
 									</Button>
 								</div>
-							</div>
+							</Card>
 						);
 					})}
 				</div>
 			)}
 
 			{tab === "HISTORICO" && (
-				<div className="bg-white rounded-xl border border-[#B5D4F4] overflow-x-auto">
-					<table className="w-full text-sm">
-						<thead>
-							<tr className="border-b border-[#B5D4F4] bg-[#F4F8FD]">
-								<th className="px-3 py-2.5 text-left font-medium text-gray-600">Data</th>
-								<th className="px-3 py-2.5 text-left font-medium text-gray-600">Revendedor</th>
-								<th className="px-3 py-2.5 text-left font-medium text-gray-600">Tipo</th>
-								<th className="px-3 py-2.5 text-right font-medium text-gray-600">Valor</th>
-								<th className="px-3 py-2.5 text-left font-medium text-gray-600">Observacao</th>
-							</tr>
-						</thead>
-						<tbody>
-							{historico.length === 0 && (
-								<tr>
-									<td colSpan={5} className="px-3 py-10 text-center text-gray-600">
-										Sem recebimentos no historico.
-									</td>
-								</tr>
-							)}
-							{historico.map(row => (
-								<tr key={row.acerto_id} className="border-b border-[#B5D4F4] last:border-0">
-									<td className="px-3 py-2.5 text-gray-700">{fmtDate(row.data_recebimento)}</td>
-									<td className="px-3 py-2.5 text-gray-900 font-medium">
-										{row.envio_id ? (
-											<Link href={`/envios/${row.envio_id}`} className="text-[#378ADD] hover:underline">
-												{row.revendedor_nome}
-											</Link>
-										) : (
-											row.revendedor_nome
-										)}
-									</td>
-									<td className="px-3 py-2.5 text-gray-700">
-										{row.modelo_acerto === "COMISSAO" ? "% Comissão" : "V. por produto"}
-									</td>
-									<td className="px-3 py-2.5 text-right text-gray-900 font-semibold">
-										{fmtCurrency(row.valor)}
-									</td>
-									<td className="px-3 py-2.5 text-gray-700">{row.observacao ?? "-"}</td>
-								</tr>
-							))}
-						</tbody>
-					</table>
-				</div>
+				<Card>
+					<DataTable
+						titulo="Histórico de recebimentos"
+						colunas={COLUNAS_HISTORICO}
+						linhas={historico}
+						chave={row => row.acerto_id}
+						vazio="Sem recebimentos no histórico. Registre um na aba de pendentes."
+					/>
+				</Card>
 			)}
 
 			<Modal
@@ -474,7 +492,7 @@ export default function ConferenciasView({
 				title="Registrar recebimento"
 				footer={
 					<>
-						<Button variant="ghost" onClick={() => setReceberOpen(false)}>
+						<Button variant="outline" onClick={() => setReceberOpen(false)}>
 							Cancelar
 						</Button>
 						<Button loading={saving} onClick={confirmarRecebimento}>
@@ -485,17 +503,17 @@ export default function ConferenciasView({
 			>
 				{selectedCard && (
 					<div className="flex flex-col gap-3">
-						<p className="text-sm text-gray-700">
-							Revendedor: <strong>{selectedCard.revendedor_nome}</strong>
+						<p className="text-sm text-ink/75">
+							Revendedor: <strong className="text-ink">{selectedCard.revendedor_nome}</strong>
 						</p>
-						<p className="text-sm text-gray-700">
+						<p className="text-sm text-ink/75">
 							Acertos vinculados: {selectedCard.acertos.length}
 						</p>
 						{selectedCard.modelo_acerto === "VALOR_MINIMO" ? (
 							<>
-								<p className="text-sm text-gray-700">
+								<p className="text-sm text-ink/75">
 									Valor calculado:{" "}
-									<strong>{fmtCurrency(selectedCard.total_pendente)}</strong>
+									<strong className="text-ink tabular-nums">{fmtBRL(selectedCard.total_pendente)}</strong>
 								</p>
 								<Input
 									label="Valor recebido"
@@ -512,30 +530,30 @@ export default function ConferenciasView({
 							</>
 						) : (
 							<>
-								<p className="text-sm text-gray-700">
+								<p className="text-sm text-ink/75">
 									Valor liquido:{" "}
-									<strong>
-										{fmtCurrency(selectedCard.acertos.reduce((a, c) => a + (c.valor_liquido ?? 0), 0))}
+									<strong className="text-ink tabular-nums">
+										{fmtBRL(selectedCard.acertos.reduce((a, c) => a + (c.valor_liquido ?? 0), 0))}
 									</strong>
 								</p>
-								<p className="text-sm text-gray-700">
+								<p className="text-sm text-ink/75">
 									Comissao calculada:{" "}
-									<strong>
-										{fmtCurrency(selectedCard.acertos.reduce((a, c) => a + (c.comissao_calculada ?? 0), 0))}
+									<strong className="text-ink tabular-nums">
+										{fmtBRL(selectedCard.acertos.reduce((a, c) => a + (c.comissao_calculada ?? 0), 0))}
 									</strong>
 								</p>
 							</>
 						)}
-						<div className="flex flex-col gap-1">
-							<label htmlFor="obs-recebimento" className="text-[13px] text-gray-600 font-medium">
-								Observacao
+						<div className="flex flex-col gap-1.5">
+							<label htmlFor="obs-recebimento" className="text-sm font-medium text-ink">
+								Observação
 							</label>
 							<textarea
 								id="obs-recebimento"
 								rows={3}
 								value={observacao}
 								onChange={e => setObservacao(e.target.value)}
-								className="w-full rounded-md border border-[#B5D4F4] px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-1 focus:border-[#185FA5] focus:ring-[#185FA5]"
+								className="w-full rounded-control border border-transparent bg-canvas px-3 py-2 text-base text-ink outline-none transition-[background-color,border-color,box-shadow] duration-150 placeholder:text-ink/60 focus:border-hairline focus:bg-paper focus:ring-[3px] focus:ring-primary-ring sm:text-sm"
 							/>
 						</div>
 					</div>

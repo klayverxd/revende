@@ -1,7 +1,17 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { Badge, Button, Modal, useToast } from "@/components/ui";
+import {
+	Badge,
+	Button,
+	Card,
+	EmptyState,
+	Input,
+	Modal,
+	SegmentedControl,
+	useToast,
+} from "@/components/ui";
+import { fmtBRL, fmtData, fmtDataHora } from "@/lib/format";
 import {
 	desfazerConferencia,
 	desfazerRecebimento,
@@ -43,14 +53,20 @@ interface Props {
 
 type Tab = "DESFAZER" | "LIMPAR" | "EQUIPE";
 
-function fmtDate(d: string | null) {
-	if (!d) return "—";
-	return new Date(d).toLocaleDateString("pt-BR");
-}
+const ABAS = [
+	{ value: "DESFAZER", label: "Desfazer ações" },
+	{ value: "LIMPAR", label: "Limpar dados" },
+	{ value: "EQUIPE", label: "Equipe" },
+] as const;
 
-function fmtCurrency(v: number | null) {
-	if (v === null || v === undefined) return "—";
-	return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+/** Aviso de ação sem volta: laranja só como ponto, nunca como fundo. */
+function Aviso({ children }: { readonly children: React.ReactNode }) {
+	return (
+		<p className="mt-3 flex items-start gap-1.5 text-xs text-mid-gray">
+			<span aria-hidden className="mt-1 size-1.5 shrink-0 rounded-full bg-warning" />
+			<span>{children}</span>
+		</p>
+	);
 }
 
 // ─── Dados dos grupos de limpeza ────────────────────────────────────────────
@@ -58,45 +74,38 @@ const GRUPOS: Array<{
 	id: GrupoLimpeza;
 	label: string;
 	descricao: string;
-	cor: string;
 }> = [
 	{
 		id: "envios",
-		label: "Envios e Conferências",
+		label: "Envios e conferências",
 		descricao: "Remove todos os envios, itens e acertos financeiros.",
-		cor: "border-amber-200 bg-amber-50",
 	},
 	{
 		id: "modelos",
-		label: "Modelos e Preços",
+		label: "Modelos e preços",
 		descricao:
 			"Remove todos os modelos, faixas de preço e preços por revendedor.",
-		cor: "border-blue-200 bg-blue-50",
 	},
 	{
 		id: "revendedores",
 		label: "Revendedores",
 		descricao: "Remove todos os revendedores e seus preços personalizados.",
-		cor: "border-blue-200 bg-blue-50",
 	},
 	{
 		id: "vendas",
-		label: "Vendas Diretas",
+		label: "Vendas diretas",
 		descricao: "Remove todas as vendas diretas e seus itens.",
-		cor: "border-purple-200 bg-purple-50",
 	},
 	{
 		id: "producoes",
 		label: "Produções",
 		descricao: "Remove todos os registros de entrada de estoque.",
-		cor: "border-green-200 bg-green-50",
 	},
 	{
 		id: "calculadora",
 		label: "Calculadora",
 		descricao:
 			"Remove todos os cálculos salvos, equipamentos e matérias-primas configurados.",
-		cor: "border-gray-200 bg-gray-50",
 	},
 ];
 
@@ -242,56 +251,40 @@ export default function ConfiguracoesView({ conferencias, acertos, equipe }: Pro
 	// ── Renderização ─────────────────────────────────────────────────────────
 	return (
 		<div className="flex flex-col gap-6">
-			{/* Tabs */}
-			<div className="flex gap-1 border-b border-[#B5D4F4]">
-				{(
-					[
-						{ id: "DESFAZER" as Tab, label: "Desfazer Ações" },
-						{ id: "LIMPAR" as Tab, label: "Limpar Dados" },
-						{ id: "EQUIPE" as Tab, label: "Equipe" },
-					] as const
-				).map(({ id, label }) => (
-					<button
-						key={id}
-						onClick={() => setTab(id)}
-						className={[
-							"px-4 py-2 text-sm font-medium transition-colors border-b-2 -mb-px",
-							tab === id
-								? "border-[#185FA5] text-[#185FA5]"
-								: "border-transparent text-gray-500 hover:text-gray-800",
-						].join(" ")}
-					>
-						{label}
-					</button>
-				))}
-			</div>
+			<SegmentedControl
+				label="Seção das configurações"
+				options={ABAS}
+				value={tab}
+				onChange={setTab}
+			/>
 
-			{/* ── Aba: Desfazer Ações ─────────────────────────────────────────── */}
+			{/* ── Aba: Desfazer ações ─────────────────────────────────────────── */}
 			{tab === "DESFAZER" && (
-				<div className="flex flex-col gap-6">
+				<div className="flex flex-col gap-4">
 					{/* Conferências recentes */}
-					<section>
-						<h2 className="text-sm font-semibold text-gray-700 mb-3">
-							Últimas conferências
-						</h2>
+					<Card
+						title="Últimas conferências"
+						description="Desfazer devolve os envios da loja para ABERTO e apaga os acertos gerados."
+					>
 						{conferenciasPorRevendedor.length === 0 ? (
-							<p className="text-sm text-gray-500">
-								Nenhuma conferência recente encontrada.
-							</p>
+							<EmptyState
+								titulo="Nenhuma conferência recente"
+								descricao="Assim que você fechar a conferência de um envio, ela aparece aqui por alguns dias."
+							/>
 						) : (
 							<div className="flex flex-col gap-2">
 								{conferenciasPorRevendedor.map(grupo => (
 									<div
 										key={grupo.revendedor_id}
-										className="rounded-xl border border-[#B5D4F4] bg-white px-4 py-3 flex items-center justify-between gap-3"
+										className="flex items-center justify-between gap-3 rounded-nested bg-canvas px-4 py-3"
 									>
-										<div className="flex flex-col gap-0.5">
-											<p className="text-sm font-medium text-gray-900">
+										<div className="flex min-w-0 flex-col gap-0.5">
+											<p className="truncate text-sm font-medium text-ink">
 												{grupo.revendedor_nome}
 											</p>
-											<p className="text-xs text-gray-500">
+											<p className="text-xs text-ink/70">
 												{grupo.envios.length} envio{grupo.envios.length !== 1 ? "s" : ""}{" "}
-												· mais recente: {fmtDate(grupo.envios[0].updated_at)}
+												· mais recente: {fmtDataHora(grupo.envios[0].updated_at)}
 											</p>
 										</div>
 										<Button
@@ -306,35 +299,36 @@ export default function ConfiguracoesView({ conferencias, acertos, equipe }: Pro
 								))}
 							</div>
 						)}
-					</section>
+					</Card>
 
 					{/* Acertos recebidos recentes */}
-					<section>
-						<h2 className="text-sm font-semibold text-gray-700 mb-3">
-							Últimos recebimentos registrados
-						</h2>
+					<Card
+						title="Últimos recebimentos registrados"
+						description="Desfazer devolve o acerto para PENDENTE."
+					>
 						{acertos.length === 0 ? (
-							<p className="text-sm text-gray-500">
-								Nenhum recebimento recente encontrado.
-							</p>
+							<EmptyState
+								titulo="Nenhum recebimento recente"
+								descricao="Registre um recebimento no Financeiro e ele aparece aqui para eventual correção."
+							/>
 						) : (
 							<div className="flex flex-col gap-2">
 								{acertos.map(a => (
 									<div
 										key={a.acerto_id}
-										className="rounded-xl border border-[#B5D4F4] bg-white px-4 py-3 flex items-center justify-between gap-3"
+										className="flex items-center justify-between gap-3 rounded-nested bg-canvas px-4 py-3"
 									>
-										<div className="flex flex-col gap-0.5">
-											<p className="text-sm font-medium text-gray-900">
+										<div className="flex min-w-0 flex-col gap-0.5">
+											<p className="truncate text-sm font-medium text-ink">
 												{a.revendedor_nome}
 											</p>
-											<p className="text-xs text-gray-500">
-												Recebido em {fmtDate(a.data_recebimento)} ·{" "}
-												{fmtCurrency(a.valor_repassado)}
+											<p className="text-xs text-ink/70">
+												Recebido em {fmtData(a.data_recebimento)} ·{" "}
+												{fmtBRL(a.valor_repassado)}
 											</p>
 										</div>
-										<div className="flex items-center gap-2 shrink-0">
-											<Badge variant="success">RECEBIDO</Badge>
+										<div className="flex shrink-0 items-center gap-2">
+											<Badge variant="success">Recebido</Badge>
 											<Button
 												variant="danger"
 												size="sm"
@@ -348,48 +342,46 @@ export default function ConfiguracoesView({ conferencias, acertos, equipe }: Pro
 								))}
 							</div>
 						)}
-					</section>
+					</Card>
 				</div>
 			)}
 
 			{/* ── Aba: Limpar Dados ────────────────────────────────────────────── */}
 			{tab === "LIMPAR" && (
-				<div className="flex flex-col gap-6">
-					<p className="text-sm text-gray-600">
+				<div className="flex flex-col gap-4">
+					<p className="text-sm text-ink/70">
 						Remove registros por categoria. Os dados são arquivados (soft
 						delete) — não aparecem mais na interface, mas o histórico fica
 						preservado no banco.
 					</p>
 
-					<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+					<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 						{GRUPOS.map(g => (
-							<div
-								key={g.id}
-								className={`rounded-xl border p-4 flex flex-col gap-3 ${g.cor}`}
-							>
+							<Card key={g.id} className="flex flex-col gap-3">
 								<div>
-									<p className="text-sm font-semibold text-gray-900">
-										{g.label}
-									</p>
-									<p className="text-xs text-gray-600 mt-0.5">{g.descricao}</p>
+									<p className="text-sm font-semibold text-ink">{g.label}</p>
+									<p className="mt-0.5 text-sm text-mid-gray">{g.descricao}</p>
 								</div>
 								<Button
 									variant="danger"
 									size="sm"
-									className="self-end"
+									className="mt-auto self-end"
 									onClick={() => setConfirmLimpar(g.id)}
 								>
 									Limpar
 								</Button>
-							</div>
+							</Card>
 						))}
 					</div>
 
 					{/* Limpar tudo */}
-					<div className="rounded-xl border border-red-300 bg-red-50 p-4 flex flex-col gap-3">
+					<Card className="flex flex-col gap-3">
 						<div>
-							<p className="text-sm font-semibold text-red-900">Limpar tudo</p>
-							<p className="text-xs text-red-700 mt-0.5">
+							<p className="flex items-center gap-1.5 text-sm font-semibold text-danger">
+								<span aria-hidden className="size-1.5 shrink-0 rounded-full bg-danger" />
+								Limpar tudo
+							</p>
+							<p className="mt-0.5 text-sm text-mid-gray">
 								Remove todos os dados do sistema — modelos, revendedores,
 								envios, conferências, acertos, vendas, produções e calculadora.
 								Esta ação não pode ser desfeita.
@@ -398,69 +390,60 @@ export default function ConfiguracoesView({ conferencias, acertos, equipe }: Pro
 						<Button
 							variant="danger"
 							size="sm"
-							className="self-end border-red-400 bg-red-100 text-red-800 hover:bg-red-200"
+							className="self-end"
 							onClick={() => setConfirmLimparTudo(true)}
 						>
 							Limpar tudo
 						</Button>
-					</div>
+					</Card>
 				</div>
 			)}
 
 			{/* ── Aba: Equipe ─────────────────────────────────────────────────── */}
 			{tab === "EQUIPE" && (
-				<div className="flex flex-col gap-6">
-					<div>
-						<h2 className="text-sm font-semibold text-gray-700 mb-1">
-							Convidar pessoa
-						</h2>
-						<p className="text-xs text-gray-500 mb-3">
-							Insira o e-mail de quem vai usar o painel. Ela deve criar uma conta
-							em <strong>/register</strong> com esse mesmo e-mail.
-						</p>
-						<div className="flex gap-2">
-							<input
+				<div className="flex flex-col gap-4">
+					<Card
+						title="Convidar pessoa"
+						description="Informe o e-mail de quem vai usar o painel. Ela precisa criar uma conta em /register com esse mesmo e-mail."
+					>
+						<div className="flex items-end gap-2">
+							<Input
+								label="E-mail"
 								type="email"
 								value={emailConvite}
 								onChange={e => setEmailConvite(e.target.value)}
 								placeholder="email@exemplo.com"
-								className="flex-1 rounded-lg border border-[#B5D4F4] bg-[#F4F8FD] px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#185FA5] focus:border-transparent"
+								className="flex-1"
 								onKeyDown={e => e.key === "Enter" && handleConvidar()}
 							/>
-							<Button
-								size="sm"
-								loading={convidando}
-								onClick={handleConvidar}
-							>
+							<Button loading={convidando} onClick={handleConvidar}>
 								Convidar
 							</Button>
 						</div>
-					</div>
+					</Card>
 
-					<div>
-						<h2 className="text-sm font-semibold text-gray-700 mb-3">
-							Membros do time
-						</h2>
+					<Card title="Membros do time">
 						{membros.length === 0 ? (
-							<p className="text-sm text-gray-500">
-								Nenhum membro convidado ainda.
-							</p>
+							<EmptyState
+								titulo="Nenhum membro convidado ainda"
+								descricao="Convide alguém acima para que a pessoa veja os mesmos dados que você."
+							/>
 						) : (
 							<div className="flex flex-col gap-2">
 								{membros.map(m => (
 									<div
 										key={m.id}
-										className="rounded-xl border border-[#B5D4F4] bg-white px-4 py-3 flex items-center justify-between gap-3"
+										className="flex items-center justify-between gap-3 rounded-nested bg-canvas px-4 py-3"
 									>
-										<div className="flex flex-col gap-0.5">
-											<p className="text-sm font-medium text-gray-900">
+										<div className="flex min-w-0 flex-col gap-0.5">
+											<p className="truncate text-sm font-medium text-ink">
 												{m.email_convidado}
 											</p>
-											<p className="text-xs text-gray-500">
+											<p className="text-xs text-ink/70">
 												{m.membro_id ? "Conta ativa" : "Aguardando cadastro"}
 											</p>
 										</div>
-										<div className="flex items-center gap-2 shrink-0">
+										<div className="flex shrink-0 items-center gap-2">
 											<Badge variant={m.membro_id ? "success" : "warning"}>
 												{m.membro_id ? "Ativo" : "Pendente"}
 											</Badge>
@@ -477,7 +460,7 @@ export default function ConfiguracoesView({ conferencias, acertos, equipe }: Pro
 								))}
 							</div>
 						)}
-					</div>
+					</Card>
 				</div>
 			)}
 
@@ -488,16 +471,11 @@ export default function ConfiguracoesView({ conferencias, acertos, equipe }: Pro
 				title="Desfazer conferência"
 				footer={
 					<>
-						<Button
-							variant="secondary"
-							size="sm"
-							onClick={() => setConfirmConferencia(null)}
-						>
+						<Button variant="outline" onClick={() => setConfirmConferencia(null)}>
 							Cancelar
 						</Button>
 						<Button
 							variant="danger"
-							size="sm"
 							loading={desfazendoConferencia === confirmConferencia?.revendedor_id}
 							onClick={() =>
 								confirmConferencia &&
@@ -509,15 +487,13 @@ export default function ConfiguracoesView({ conferencias, acertos, equipe }: Pro
 					</>
 				}
 			>
-				<p className="text-sm text-gray-700">
+				<p className="text-sm text-ink">
 					Todos os <strong>{confirmConferencia?.envios.length} envio{(confirmConferencia?.envios.length ?? 0) === 1 ? "" : "s"}</strong> de{" "}
 					<strong>{confirmConferencia?.revendedor_nome}</strong> voltarão para{" "}
 					<strong>ABERTO</strong>. As quantidades contadas serão zeradas e os
 					acertos financeiros removidos.
 				</p>
-				<p className="text-xs text-amber-700 mt-2">
-					Esta ação não pode ser desfeita automaticamente.
-				</p>
+				<Aviso>Esta ação não pode ser desfeita automaticamente.</Aviso>
 			</Modal>
 
 			{/* ── Modal: Confirmar desfazer recebimento ───────────────────────── */}
@@ -527,16 +503,11 @@ export default function ConfiguracoesView({ conferencias, acertos, equipe }: Pro
 				title="Desfazer recebimento"
 				footer={
 					<>
-						<Button
-							variant="secondary"
-							size="sm"
-							onClick={() => setConfirmAcerto(null)}
-						>
+						<Button variant="outline" onClick={() => setConfirmAcerto(null)}>
 							Cancelar
 						</Button>
 						<Button
 							variant="danger"
-							size="sm"
 							loading={desfazendoAcerto === confirmAcerto?.acerto_id}
 							onClick={() =>
 								confirmAcerto && handleDesfazerAcerto(confirmAcerto.acerto_id)
@@ -547,15 +518,13 @@ export default function ConfiguracoesView({ conferencias, acertos, equipe }: Pro
 					</>
 				}
 			>
-				<p className="text-sm text-gray-700">
+				<p className="text-sm text-ink">
 					O recebimento de{" "}
-					<strong>{fmtCurrency(confirmAcerto?.valor_repassado ?? null)}</strong>{" "}
+					<strong>{fmtBRL(confirmAcerto?.valor_repassado ?? null)}</strong>{" "}
 					de <strong>{confirmAcerto?.revendedor_nome}</strong> voltará para o
 					status <strong>PENDENTE</strong>.
 				</p>
-				<p className="text-xs text-amber-700 mt-2">
-					O envio associado voltará para CONFERIDO caso esteja ENCERRADO.
-				</p>
+				<Aviso>O envio associado voltará para CONFERIDO caso esteja ENCERRADO.</Aviso>
 			</Modal>
 
 			{/* ── Modal: Confirmar limpar grupo ───────────────────────────────── */}
@@ -565,16 +534,11 @@ export default function ConfiguracoesView({ conferencias, acertos, equipe }: Pro
 				title="Confirmar limpeza"
 				footer={
 					<>
-						<Button
-							variant="secondary"
-							size="sm"
-							onClick={() => setConfirmLimpar(null)}
-						>
+						<Button variant="outline" onClick={() => setConfirmLimpar(null)}>
 							Cancelar
 						</Button>
 						<Button
 							variant="danger"
-							size="sm"
 							loading={isPending}
 							onClick={() => confirmLimpar && handleLimpar(confirmLimpar)}
 						>
@@ -583,12 +547,12 @@ export default function ConfiguracoesView({ conferencias, acertos, equipe }: Pro
 					</>
 				}
 			>
-				<p className="text-sm text-gray-700">
+				<p className="text-sm text-ink">
 					Você está prestes a remover todos os dados de{" "}
 					<strong>{GRUPOS.find(g => g.id === confirmLimpar)?.label}</strong>. Os
 					registros serão arquivados e não aparecerão mais na interface.
 				</p>
-				<p className="text-xs text-red-700 mt-2">
+				<p className="mt-3 text-xs text-danger">
 					Atenção: dados dependentes (acertos, itens, etc.) também serão
 					removidos.
 				</p>
@@ -601,30 +565,21 @@ export default function ConfiguracoesView({ conferencias, acertos, equipe }: Pro
 				title="Limpar todos os dados"
 				footer={
 					<>
-						<Button
-							variant="secondary"
-							size="sm"
-							onClick={() => setConfirmLimparTudo(false)}
-						>
+						<Button variant="outline" onClick={() => setConfirmLimparTudo(false)}>
 							Cancelar
 						</Button>
-						<Button
-							variant="danger"
-							size="sm"
-							loading={isPending}
-							onClick={() => handleLimpar("tudo")}
-						>
+						<Button variant="danger" loading={isPending} onClick={() => handleLimpar("tudo")}>
 							Limpar tudo
 						</Button>
 					</>
 				}
 			>
-				<p className="text-sm text-gray-700">
+				<p className="text-sm text-ink">
 					Esta ação removerá <strong>todos os dados</strong> do sistema:
 					modelos, revendedores, envios, conferências, acertos, vendas diretas,
 					produções e configurações da calculadora.
 				</p>
-				<p className="text-xs text-red-700 mt-3 font-medium">
+				<p className="mt-3 text-xs font-medium text-danger">
 					Atenção: esta ação não pode ser desfeita. Tem certeza?
 				</p>
 			</Modal>

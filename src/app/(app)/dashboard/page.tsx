@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { buscarEstoqueCalculado } from "@/lib/queries/estoque";
-import { Badge } from "@/components/ui";
+import { Badge, Card, PageHeading, Stat } from "@/components/ui";
+import { fmtBRL, fmtData, fmtQtd } from "@/lib/format";
 import BarChart8Months, { type MonthBar } from "./BarChart8Months";
+import PeriodoSelector from "./PeriodoSelector";
+import TopRevendedoresTable from "./TopRevendedoresTable";
 
 const PERIODOS = [7, 30, 90] as const;
 
@@ -11,14 +14,6 @@ function toDayStart(days: number) {
 	d.setHours(0, 0, 0, 0);
 	d.setDate(d.getDate() - days + 1);
 	return d;
-}
-
-function fmtCurrency(v: number) {
-	return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
-
-function fmtDate(v: string) {
-	return new Date(v).toLocaleDateString("pt-BR");
 }
 
 function monthKey(date: Date) {
@@ -250,13 +245,13 @@ export default async function DashboardPage({
 		})),
 		...(vendasTimeline ?? []).map(v => ({
 			data: v.data_venda as string,
-			texto: `Venda direta: ${fmtCurrency((v.valor_total as number | null) ?? 0)}`,
+			texto: `Venda direta: ${fmtBRL((v.valor_total as number | null) ?? 0)}`,
 		})),
 		...(acertosTimeline ?? []).map(a => ({
 			data:
 				(a.data_recebimento as string | null) ??
 				new Date().toISOString().slice(0, 10),
-			texto: `Acerto recebido: ${fmtCurrency((a.valor_repassado as number | null) ?? 0)}`,
+			texto: `Acerto recebido: ${fmtBRL((a.valor_repassado as number | null) ?? 0)}`,
 		})),
 		...(enviosTimeline ?? []).map(e => ({
 			data: e.data_envio as string,
@@ -267,81 +262,50 @@ export default async function DashboardPage({
 		.slice(0, 10);
 
 	return (
-		<div className="flex flex-col gap-6">
-			<div className="flex items-start justify-between gap-3">
-				<div>
-					<h1 className="text-xl font-semibold text-gray-900">Dashboard</h1>
-					<p className="text-sm text-gray-600 mt-0.5">
-						Visão geral operacional e financeira.
-					</p>
-				</div>
-				<div className="inline-flex rounded-lg border border-[#B5D4F4] bg-white p-1">
-					{PERIODOS.map(p => (
-						<Link
-							key={p}
-							href={`/dashboard?period=${p}`}
-							className={[
-								"rounded-md px-3 py-1.5 text-sm font-medium",
-								p === periodo
-									? "bg-[#185FA5] text-white"
-									: "text-gray-700 hover:bg-[#E6F1FB]",
-							].join(" ")}
-						>
-							{p} dias
-						</Link>
-					))}
-				</div>
+		<div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+			<PageHeading
+				titulo="Visão geral"
+				descricao="Resumo do mês e do consignado, com o que precisa de atenção hoje."
+				acao={<PeriodoSelector periodo={periodo} />}
+			/>
+
+			{/* Uma coluna no celular: "R$ 12.345,67" em text-2xl não cabe em meia tela de 360px */}
+			<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+				<Card>
+					<Stat rotulo="Faturamento do mês" valor={fmtBRL(faturamentoMes)} />
+				</Card>
+				<Card>
+					<Stat rotulo="Total pendente" valor={fmtBRL(totalPendente)} />
+				</Card>
+				<Card>
+					<Stat rotulo="Produtos sem estoque" valor={fmtQtd(produtosSemEstoque)} />
+				</Card>
+				<Card>
+					<Stat rotulo="Ticket médio" valor={fmtBRL(ticketMedio)} nota={`${periodo} dias`} />
+				</Card>
+				<Card>
+					<Stat
+						rotulo="Em consignação"
+						valor={fmtQtd(totalEmConsignacao)}
+						nota="unidades nas lojas"
+					/>
+				</Card>
 			</div>
 
-			<div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3">
-				<div className="rounded-xl border border-[#B5D4F4] bg-white p-4">
-					<p className="text-xs text-gray-600">Faturamento do mês</p>
-					<p className="text-lg font-semibold text-gray-900 mt-1">
-						{fmtCurrency(faturamentoMes)}
-					</p>
-				</div>
-				<div className="rounded-xl border border-[#B5D4F4] bg-white p-4">
-					<p className="text-xs text-gray-600">Total pendente</p>
-					<p className="text-lg font-semibold text-gray-900 mt-1">
-						{fmtCurrency(totalPendente)}
-					</p>
-				</div>
-				<div className="rounded-xl border border-[#B5D4F4] bg-white p-4">
-					<p className="text-xs text-gray-600">Produtos sem estoque</p>
-					<p className="text-lg font-semibold text-gray-900 mt-1">
-						{produtosSemEstoque}
-					</p>
-				</div>
-				<div className="rounded-xl border border-[#B5D4F4] bg-white p-4">
-					<p className="text-xs text-gray-600">Ticket médio (período)</p>
-					<p className="text-lg font-semibold text-gray-900 mt-1">
-						{fmtCurrency(ticketMedio)}
-					</p>
-				</div>
-				<div className="rounded-xl border border-[#B5D4F4] bg-white p-4">
-					<p className="text-xs text-gray-600">Em consignação</p>
-					<p className="text-lg font-semibold text-gray-900 mt-1">
-						{totalEmConsignacao} un.
-					</p>
-				</div>
-			</div>
-
-			<div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-				<div className="xl:col-span-2 rounded-xl border border-[#B5D4F4] bg-white p-4">
-					<h2 className="text-sm font-semibold text-gray-900 mb-3">
-						Receita dos últimos 8 meses
-					</h2>
+			<div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+				<Card title="Receita dos últimos 8 meses" className="xl:col-span-2">
 					<BarChart8Months data={chartData} />
-				</div>
-				<div className="rounded-xl border border-[#B5D4F4] bg-white p-4">
-					<h2 className="text-sm font-semibold text-gray-900 mb-3">Alertas</h2>
-					<div className="space-y-2">
+				</Card>
+
+				<Card title="Alertas">
+					<div className="flex flex-col gap-2">
 						{alertasEstoque.map(a => (
 							<Link
 								key={a.nome}
 								href="/estoque"
-								className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 block hover:bg-red-100 transition-colors"
+								className="flex items-center gap-2 rounded-nested bg-canvas px-3 py-2 text-sm text-ink transition-colors hover:bg-primary-soft"
 							>
+								<span aria-hidden className="size-1.5 shrink-0 rounded-full bg-danger" />
 								Estoque baixo: {a.nome} ({a.disponivel}/{a.minimo})
 							</Link>
 						))}
@@ -353,82 +317,50 @@ export default async function DashboardPage({
 								<Link
 									key={e.envio_id as string}
 									href={`/envios/${e.envio_id as string}`}
-									className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 block hover:bg-amber-100 transition-colors"
+									className="flex items-center gap-2 rounded-nested bg-canvas px-3 py-2 text-sm text-ink transition-colors hover:bg-primary-soft"
 								>
+									<span aria-hidden className="size-1.5 shrink-0 rounded-full bg-warning" />
 									Envio aberto há mais de 7 dias: {r}
 								</Link>
 							);
 						})}
 						{alertasEstoque.length === 0 && enviosAntigos.length === 0 && (
-							<div className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
+							<p className="flex items-center gap-2 rounded-nested bg-canvas px-3 py-2 text-sm text-ink">
+								<span aria-hidden className="size-1.5 shrink-0 rounded-full bg-success" />
 								Sem alertas críticos no momento.
-							</div>
+							</p>
 						)}
 					</div>
-				</div>
+				</Card>
 			</div>
 
-			<div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-				<div className="rounded-xl border border-[#B5D4F4] bg-white p-4">
-					<div className="flex items-center justify-between mb-3">
-						<h2 className="text-sm font-semibold text-gray-900">
-							Top 5 revendedores ({periodo} dias)
-						</h2>
-						<Badge variant="info">Por acertos recebidos</Badge>
-					</div>
-					<div className="overflow-x-auto">
-						<table className="w-full text-sm">
-							<thead>
-								<tr className="border-b border-[#B5D4F4] bg-[#F4F8FD]">
-									<th className="px-3 py-2 text-left text-gray-600">
-										Revendedor
-									</th>
-									<th className="px-3 py-2 text-right text-gray-600">Total</th>
-								</tr>
-							</thead>
-							<tbody>
-								{topRevendedores.length === 0 && (
-									<tr>
-										<td
-											colSpan={2}
-											className="px-3 py-8 text-center text-gray-600"
-										>
-											Sem dados no período.
-										</td>
-									</tr>
-								)}
-								{topRevendedores.map(r => (
-									<tr
-										key={r.revendedor_id}
-										className="border-b border-[#B5D4F4] last:border-0"
-									>
-										<td className="px-3 py-2 text-gray-900">{r.nome}</td>
-										<td className="px-3 py-2 text-right font-semibold text-gray-900">
-											{fmtCurrency(r.total)}
-										</td>
-									</tr>
-								))}
-							</tbody>
-						</table>
-					</div>
-				</div>
+			<div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+				<Card
+					title={`Top 5 revendedores (${periodo} dias)`}
+					action={<Badge variant="info">Por acertos recebidos</Badge>}
+				>
+					<TopRevendedoresTable linhas={topRevendedores} />
+				</Card>
 
-				<div className="rounded-xl border border-[#B5D4F4] bg-white p-4">
-					<h2 className="text-sm font-semibold text-gray-900 mb-3">
-						Timeline (últimos 10 eventos)
-					</h2>
-					<ul className="space-y-2">
-						{timeline.map((ev, idx) => (
-							<li
-								key={`${ev.data}-${idx}`}
-								className="rounded-lg border border-[#B5D4F4] bg-[#F4F8FD] px-3 py-2"
-							>
-								<p className="text-xs text-gray-600">{fmtDate(ev.data)}</p>
-								<p className="text-sm text-gray-900">{ev.texto}</p>
-							</li>
-						))}
-					</ul>
-				</div>
+				<Card title="Últimos 10 eventos">
+					{timeline.length === 0 ? (
+						<p className="rounded-nested bg-canvas px-4 py-8 text-center text-sm text-ink/75">
+							Nada lançado ainda. Produções, vendas, envios e acertos aparecem aqui.
+						</p>
+					) : (
+						<ul className="flex flex-col gap-2">
+							{timeline.map((ev, idx) => (
+								<li
+									key={`${ev.data}-${idx}`}
+									className="rounded-nested bg-canvas px-3 py-2"
+								>
+									<p className="text-xs text-ink/70">{fmtData(ev.data)}</p>
+									<p className="text-sm text-ink">{ev.texto}</p>
+								</li>
+							))}
+						</ul>
+					)}
+				</Card>
 			</div>
 		</div>
 	);

@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { PageHeading } from "@/components/ui";
 import { buscarEquipe } from "./actions";
 import ConfiguracoesView, {
 	type ConferenciaRecente,
@@ -100,10 +101,16 @@ export default async function ConfiguracoesPage() {
 	const equipe = await buscarEquipe();
 
 	return (
-		<ConfiguracoesView
-			conferencias={conferencias}
-			acertos={acertos}
-			equipe={equipe}
-		/>
+		<div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+			<PageHeading
+				titulo="Configurações"
+				descricao="Desfaça um lançamento errado, limpe dados de teste e diga quem usa o sistema."
+			/>
+			<ConfiguracoesView
+				conferencias={conferencias}
+				acertos={acertos}
+				equipe={equipe}
+			/>
+		</div>
 	);
 }

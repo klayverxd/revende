@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { PageHeading } from "@/components/ui";
 import {
 	buscarFinanceiroGeral,
 	buscarFinanceiroPedidos,
@@ -41,13 +42,11 @@ export default async function FinanceiroPage({
 	}
 
 	return (
-		<div className="flex flex-col gap-6">
-			<div>
-				<h1 className="text-xl font-semibold text-gray-900">Financeiro</h1>
-				<p className="text-sm text-gray-500 mt-0.5">
-					Visão consolidada de receitas, custos e comissões.
-				</p>
-			</div>
+		<div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+			<PageHeading
+				titulo="Financeiro"
+				descricao="Receita, custo e comissão do mês, consolidados numa tela só."
+			/>
 
 			<Suspense>
 				<FinanceiroTabNav activeTab={tab} ano={ano} mes={mes} />

@@ -1,7 +1,14 @@
 import { notFound } from "next/navigation";
+import { Badge } from "@/components/ui";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { fmtBRL, fmtData } from "@/lib/format";
+import { fmtBRL, fmtData, fmtDataHora, fmtQtd } from "@/lib/format";
 import { validarToken } from "@/lib/tokens";
+
+/**
+ * Superfície de papel sem padding próprio: as listas desta tela desenham o
+ * próprio espaçamento por linha, e o `Card` do sistema traz padding fixo.
+ */
+const PAPEL = "overflow-hidden rounded-card border border-hairline bg-paper shadow-card";
 
 interface Props {
 	readonly params: Promise<{ token: string }>;
@@ -149,115 +156,135 @@ export default async function RevendedorExtrato({ params }: Props) {
 	// ── Histórico completo de envios ─────────────────────────────────────────
 	const historicoEnvios = envios.slice(0, 15);
 
-	const agora = new Date().toLocaleString("pt-BR");
+	const agora = fmtDataHora(new Date().toISOString());
 
 	return (
-		<div className="min-h-screen bg-[#F4F8FD]">
-			{/* Header */}
-			<div className="bg-[#0C447C] px-4 pt-6 pb-5">
-				<p className="text-[11px] text-[#B5D4F4] font-semibold tracking-widest uppercase mb-1">
-					Imprimimos
-				</p>
-				<h1 className="text-xl font-bold text-white leading-tight">
-					{revendedor.nome as string}
-				</h1>
-				<p className="text-sm text-[#B5D4F4] mt-0.5">Extrato do revendedor</p>
-			</div>
+		<div className="min-h-screen bg-canvas">
+			{/* Cabeçalho */}
+			<header className="bg-primary px-4 pt-6 pb-5">
+				<div className="mx-auto max-w-lg">
+					<p className="text-xs font-semibold tracking-widest text-white/75 uppercase">
+						Imprimimos
+					</p>
+					<h1 className="mt-1 text-xl leading-tight font-semibold text-white">
+						{revendedor.nome as string}
+					</h1>
+					<p className="mt-0.5 text-sm text-white/80">Extrato do revendedor</p>
+				</div>
+			</header>
 
-			<div className="px-4 py-4 max-w-lg mx-auto flex flex-col gap-6">
-				<p className="text-xs text-gray-400 -mb-3">Consultado em {agora}</p>
+			<div className="mx-auto flex max-w-lg flex-col gap-6 px-4 py-5">
+				<p className="-mb-3 text-xs text-ink/60">Consultado em {agora}</p>
 
 				{/* ── Em consignação ── */}
 				<section className="flex flex-col gap-3">
-					<h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">
+					<h2 className="text-sm font-semibold tracking-wide text-ink/70 uppercase">
 						Produtos em mãos
 					</h2>
 
 					{produtos.length === 0 ? (
-						<div className="bg-white rounded-xl border border-[#B5D4F4] p-6 text-center">
-							<p className="text-gray-500 text-sm">
+						<div className={`${PAPEL} p-6 text-center`}>
+							<p className="text-sm text-mid-gray">
 								Nenhum produto em consignação no momento.
 							</p>
 						</div>
 					) : (
 						<>
 							<div className="grid grid-cols-2 gap-3">
-								<div className="bg-white rounded-xl border border-[#B5D4F4] px-4 py-3 text-center">
-									<p className="text-3xl font-bold text-[#0C447C]">{produtos.length}</p>
-									<p className="text-xs text-gray-500 mt-0.5">
+								<div className={`${PAPEL} px-4 py-3 text-center`}>
+									<p className="text-3xl font-semibold text-ink tabular-nums">
+										{fmtQtd(produtos.length)}
+									</p>
+									<p className="mt-0.5 text-xs text-mid-gray">
 										produto{produtos.length !== 1 ? "s" : ""}
 									</p>
 								</div>
-								<div className="bg-white rounded-xl border border-[#B5D4F4] px-4 py-3 text-center">
-									<p className="text-3xl font-bold text-[#0C447C]">{totalUnidades}</p>
-									<p className="text-xs text-gray-500 mt-0.5">
+								<div className={`${PAPEL} px-4 py-3 text-center`}>
+									<p className="text-3xl font-semibold text-ink tabular-nums">
+										{fmtQtd(totalUnidades)}
+									</p>
+									<p className="mt-0.5 text-xs text-mid-gray">
 										unidade{totalUnidades !== 1 ? "s" : ""} em mãos
 									</p>
 								</div>
 							</div>
 
-							<div className="bg-white rounded-xl border border-[#B5D4F4] overflow-hidden">
-								{produtos.map((p, i) => (
-									<div
+							<ul className={`${PAPEL} divide-y divide-hairline`}>
+								{produtos.map(p => (
+									<li
 										key={p.nome + p.codigo}
-										className={`px-4 py-3.5 flex items-center justify-between gap-3${i > 0 ? " border-t border-[#E6F1FB]" : ""}`}
+										className="flex items-center justify-between gap-3 px-4 py-3.5"
 									>
 										<div className="min-w-0">
-											<p className="text-sm font-semibold text-gray-900 truncate uppercase">{p.nome}</p>
+											<p className="truncate text-sm font-semibold text-ink uppercase">
+												{p.nome}
+											</p>
 											{p.codigo && (
-												<p className="text-xs text-gray-400 font-mono">{p.codigo}</p>
+												<p className="font-mono text-xs text-mid-gray">{p.codigo}</p>
 											)}
 										</div>
-										<div className="text-right shrink-0">
-											<p className="text-2xl font-bold text-[#185FA5] leading-none">{p.emMaos}</p>
-											<p className="text-[11px] text-gray-400 mt-0.5">em mãos</p>
+										<div className="shrink-0 text-right">
+											<p className="text-2xl leading-none font-semibold text-ink tabular-nums">
+												{fmtQtd(p.emMaos)}
+											</p>
+											<p className="mt-1 text-xs text-mid-gray">em mãos</p>
 										</div>
-									</div>
+									</li>
 								))}
-							</div>
+							</ul>
 						</>
 					)}
 				</section>
 
 				{/* ── Acertos pendentes ── */}
 				<section className="flex flex-col gap-3">
-					<h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">
+					<h2 className="text-sm font-semibold tracking-wide text-ink/70 uppercase">
 						Valores a repassar
 					</h2>
 
 					{acertosPendentes.length === 0 ? (
-						<div className="bg-white rounded-xl border border-[#B5D4F4] p-6 text-center">
-							<p className="text-green-700 font-medium text-sm">Tudo em dia! Nenhum valor pendente.</p>
+						<div className={`${PAPEL} p-6 text-center`}>
+							<p className="flex items-center justify-center gap-2 text-sm font-medium text-ink">
+								<span aria-hidden className="size-1.5 shrink-0 rounded-full bg-success" />
+								Tudo em dia! Nenhum valor pendente.
+							</p>
 						</div>
 					) : (
 						<>
-							<div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex items-center justify-between">
-								<p className="text-sm text-amber-800 font-medium">Total pendente</p>
-								<p className="text-lg font-bold text-amber-700">{fmtBRL(totalPendente)}</p>
+							<div className={`${PAPEL} flex items-center justify-between gap-3 px-4 py-3`}>
+								<p className="flex items-center gap-2 text-sm font-medium text-ink">
+									<span aria-hidden className="size-1.5 shrink-0 rounded-full bg-warning" />
+									Total pendente
+								</p>
+								<p className="text-xl font-semibold text-ink tabular-nums">
+									{fmtBRL(totalPendente)}
+								</p>
 							</div>
 
-							<div className="bg-white rounded-xl border border-[#B5D4F4] overflow-hidden">
-								{acertosPendentes.map((a, i) => {
+							<ul className={`${PAPEL} divide-y divide-hairline`}>
+								{acertosPendentes.map(a => {
 									const valor = a.modelo_acerto === "COMISSAO" ? a.valor_liquido : a.valor_a_receber;
 									const envio = envios.find(e => e.envio_id === a.envio_id);
 									return (
-										<div
+										<li
 											key={a.acerto_id}
-											className={`px-4 py-3 flex items-center justify-between gap-3${i > 0 ? " border-t border-[#E6F1FB]" : ""}`}
+											className="flex items-center justify-between gap-3 px-4 py-3"
 										>
-											<div>
-												<p className="text-sm text-gray-700">
+											<div className="min-w-0">
+												<p className="text-sm text-ink">
 													Envio de {envio ? fmtData(envio.data_envio) : fmtData(a.created_at)}
 												</p>
-												<p className="text-xs text-gray-400">
+												<p className="text-xs text-mid-gray">
 													{a.modelo_acerto === "COMISSAO" ? "Comissão" : "Valor mínimo"}
 												</p>
 											</div>
-											<p className="text-base font-semibold text-amber-700 shrink-0">{fmtBRL(valor)}</p>
-										</div>
+											<p className="shrink-0 text-base font-semibold text-ink tabular-nums">
+												{fmtBRL(valor)}
+											</p>
+										</li>
 									);
 								})}
-							</div>
+							</ul>
 						</>
 					)}
 				</section>
@@ -265,12 +292,12 @@ export default async function RevendedorExtrato({ params }: Props) {
 				{/* ── Histórico de envios ── */}
 				{historicoEnvios.length > 0 && (
 					<section className="flex flex-col gap-3">
-						<h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">
+						<h2 className="text-sm font-semibold tracking-wide text-ink/70 uppercase">
 							Histórico recente
 						</h2>
 
-						<div className="bg-white rounded-xl border border-[#B5D4F4] overflow-hidden">
-							{historicoEnvios.map((envio: Envio, i: number) => {
+						<ul className={`${PAPEL} divide-y divide-hairline`}>
+							{historicoEnvios.map((envio: Envio) => {
 								const totalEnviado = envio.itens.reduce((s: number, it: EnvioItem) => s + (it.qtd_enviada ?? 0), 0);
 								const totalVendido = envio.itens.reduce((s: number, it: EnvioItem) => s + (it.qtd_vendida ?? 0), 0);
 								const totalRestante = totalEnviado - totalVendido - envio.itens.reduce((s: number, it: EnvioItem) => s + (it.qtd_devolvida ?? 0), 0);
@@ -286,13 +313,13 @@ export default async function RevendedorExtrato({ params }: Props) {
 								const statusLabel = statusLabels[envio.status] ?? "Em aberto";
 
 								return (
-									<div
-										key={envio.envio_id}
-										className={`px-4 py-3 flex flex-col gap-2${i > 0 ? " border-t border-[#E6F1FB]" : ""}`}
-									>
-										<div className="flex items-center justify-between gap-2">
-											<p className="text-sm font-medium text-gray-900">{fmtData(envio.data_envio)}</p>
-											<p className={`text-[11px] ${isAberto ? "text-amber-600 font-medium" : "text-gray-400"}`}>
+									<li key={envio.envio_id} className="flex flex-col gap-2 px-4 py-3">
+										<div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+											<p className="text-sm font-medium text-ink">{fmtData(envio.data_envio)}</p>
+											<p className="flex items-center gap-1.5 text-xs text-mid-gray">
+												{isAberto && (
+													<span aria-hidden className="size-1.5 shrink-0 rounded-full bg-warning" />
+												)}
 												{isAberto
 													? `${totalEnviado} enviados · aguardando conferência`
 													: `${totalVendido}/${totalEnviado} vendidos · ${statusLabel}`}
@@ -305,51 +332,55 @@ export default async function RevendedorExtrato({ params }: Props) {
 												? envio.itens
 													.filter((it: EnvioItem) => (it.qtd_enviada ?? 0) > 0)
 													.map((it: EnvioItem) => (
-														<span key={it.modelo_id} className="text-[11px] bg-amber-50 text-amber-700 border border-amber-200 rounded px-2 py-0.5">
+														<Badge key={it.modelo_id} variant="outline">
 															{it.modelo?.nome ?? "Produto"} × {it.qtd_enviada}
-															{totalRestante > 0 && <span className="text-amber-500"> (restam {it.qtd_enviada - (it.qtd_vendida ?? 0) - (it.qtd_devolvida ?? 0)})</span>}
-														</span>
+															{totalRestante > 0 && (
+																<span className="text-mid-gray">
+																	(restam {it.qtd_enviada - (it.qtd_vendida ?? 0) - (it.qtd_devolvida ?? 0)})
+																</span>
+															)}
+														</Badge>
 													))
 												: envio.itens
 													.filter((it: EnvioItem) => (it.qtd_vendida ?? 0) > 0)
 													.map((it: EnvioItem) => (
-														<span key={it.modelo_id} className="text-[11px] bg-[#E6F1FB] text-[#185FA5] rounded px-2 py-0.5">
+														<Badge key={it.modelo_id} variant="info">
 															{it.modelo?.nome ?? "Produto"} × {it.qtd_vendida}
-														</span>
+														</Badge>
 													))
 											}
 										</div>
 
-										{/* Breakdown financeiro (apenas conferidos/encerrados) */}
+										{/* Composição financeira (apenas conferidos/encerrados) */}
 										{!isAberto && (isComissao ? (
-											<div className="flex flex-col gap-0.5 text-xs">
-												<div className="flex justify-between text-gray-500">
-													<span>Total de vendas</span>
-													<span className="font-medium text-gray-800">{fmtBRL(totalVendas || null)}</span>
+											<dl className="flex flex-col gap-0.5 text-xs tabular-nums">
+												<div className="flex justify-between gap-2">
+													<dt className="text-mid-gray">Total de vendas</dt>
+													<dd className="font-medium text-ink">{fmtBRL(totalVendas || null)}</dd>
 												</div>
-												<div className="flex justify-between text-gray-500">
-													<span>Comissão</span>
-													<span className="text-amber-700">− {fmtBRL(comissao || null)}</span>
+												<div className="flex justify-between gap-2">
+													<dt className="text-mid-gray">Comissão</dt>
+													<dd className="text-ink">− {fmtBRL(comissao || null)}</dd>
 												</div>
-												<div className="flex justify-between font-semibold text-gray-900 border-t border-[#E6F1FB] pt-0.5 mt-0.5">
-													<span>Valor a repassar</span>
-													<span className="text-[#0C447C]">{fmtBRL(liquido)}</span>
+												<div className="mt-0.5 flex justify-between gap-2 border-t border-hairline pt-1 text-sm font-semibold text-ink">
+													<dt>Valor a repassar</dt>
+													<dd>{fmtBRL(liquido)}</dd>
 												</div>
-											</div>
+											</dl>
 										) : (
-											<div className="flex justify-between text-xs font-semibold text-gray-900">
-												<span>Valor a repassar</span>
-												<span className="text-[#0C447C]">{fmtBRL(valorMinimo)}</span>
-											</div>
+											<dl className="flex justify-between gap-2 text-sm font-semibold text-ink tabular-nums">
+												<dt>Valor a repassar</dt>
+												<dd>{fmtBRL(valorMinimo)}</dd>
+											</dl>
 										))}
-									</div>
+									</li>
 								);
 							})}
-						</div>
+						</ul>
 					</section>
 				)}
 
-				<p className="text-[11px] text-gray-400 text-center leading-relaxed pb-4">
+				<p className="pb-4 text-center text-xs leading-relaxed text-ink/60">
 					Este extrato é atualizado em tempo real.
 					<br />
 					Entre em contato caso tenha dúvidas.

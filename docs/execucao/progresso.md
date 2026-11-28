@@ -41,15 +41,15 @@ Legenda: ⬜ pendente · 🔄 em andamento · ✅ concluída · ⏭️ pulada (v
 |---|---|---|---|---|
 | 3.0 | Branch `refactor/layout-sistema` | ✅ | — | — |
 | 3.1 | Base: tokens, componentes em `src/components/ui/`, tabela, navegação, motion | ✅ | `8e585bf` | verde |
-| 3.2 | Tela: Hoje | ⬜ | | |
-| 3.3 | Tela: Pedidos/produção | ⬜ | | |
-| 3.4 | Tela: Produtos e estoque | ⬜ | | |
-| 3.5 | Tela: Venda direta | ⬜ | | |
-| 3.6 | Telas: Consignado (só layout) | ⬜ | | |
-| 3.7 | Tela: Financeiro | ⬜ | | |
-| 3.8 | Tela: Configurações | ⬜ | | |
-| 3.9 | Telas: Login e cadastro | ⬜ | | |
-| 3.10 | Tela: extrato público `/r/[token]` | ⬜ | | |
+| 3.2 | Tela: Hoje | ✅ | `cc88626` | verde |
+| 3.3 | Tela: Pedidos/produção | ✅ | `cc88626 / 220b060` | verde |
+| 3.4 | Tela: Produtos e estoque | ✅ | `c99569b` | verde |
+| 3.5 | Tela: Venda direta | ✅ | `c99569b` | verde |
+| 3.6 | Telas: Consignado (só layout) | ✅ | `e5ac99c` | verde |
+| 3.7 | Tela: Financeiro | ✅ | `b27471c` | verde |
+| 3.8 | Tela: Configurações | ✅ | `b27471c` | verde |
+| 3.9 | Telas: Login e cadastro | ✅ | `b27471c` | verde |
+| 3.10 | Tela: extrato público `/r/[token]` | ✅ | `b27471c` | verde |
 
 ## Fase 4 — Monorepo e init da Vitrine
 
@@ -119,3 +119,16 @@ Legenda: ⬜ pendente · 🔄 em andamento · ✅ concluída · ⏭️ pulada (v
   - Durante a conferência, o menu do celular parecia não abrir. Não era bug:
     o `.next` tinha ficado com o build de produção do `verify` e o `next dev`
     servia chunks 404, então nada hidratava. Com `.next` limpo, abre.
+
+- **3.2–3.10** — as 33 telas migradas em cinco frentes paralelas, com arquivos
+  disjuntos, e commitadas por grupo: `cc88626` (Hoje e produção), `220b060`
+  (pedidos), `c99569b` (catálogo e vendas), `e5ac99c` (consignado), `b27471c`
+  (financeiro, configurações, auth e extrato público). Mais `ef4afb0`, que
+  unificou os três padrões de aba num `TabsNav` de links — duas frentes tinham
+  resolvido a mesma coisa de formas diferentes.
+  `npm run verify` verde sobre o conjunto: 170 testes unitários, 49 de banco,
+  typecheck, lint e build.
+  Resultado: 672 hex da paleta antiga → 0 nas telas; 40 formatadores locais → 0;
+  28 tabelas à mão → 4, todas justificadas (edição por linha ou agrupamento).
+  Os defeitos que apareceram e **não** foram consertados estão em
+  `docs/execucao/achados.md`.

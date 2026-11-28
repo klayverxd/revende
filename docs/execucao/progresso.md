@@ -21,11 +21,11 @@ Legenda: ⬜ pendente · 🔄 em andamento · ✅ concluída · ⏭️ pulada (v
 
 | # | Etapa | Estado | Commit | verify |
 |---|---|---|---|---|
-| 1.0 | Commitar o layout novo da calculadora (trabalho pendente na árvore) | ⬜ | | |
-| 1.1 | Remover `.claude/skills/imprimimos3d-design/` | ⬜ | | |
-| 1.2 | Preservar no `CLAUDE.md` o que a versão anterior documentava | ⬜ | | |
-| 1.3 | Conferir coerência entre documentos e skills | ⬜ | | |
-| 1.4 | Commit `docs: atualiza fonte da verdade e skills do projeto` | ⬜ | | |
+| 1.0 | Commitar o layout novo da calculadora (trabalho pendente na árvore) | ✅ | `2603e69` | verde |
+| 1.1 | Remover `.claude/skills/imprimimos3d-design/` | ✅ | `8334767` | verde |
+| 1.2 | Preservar no `CLAUDE.md` o que a versão anterior documentava | ✅ | `8334767` | verde |
+| 1.3 | Conferir coerência entre documentos e skills | ✅ | `8334767` | verde |
+| 1.4 | Commit `docs: atualiza fonte da verdade e skills do projeto` | ✅ | `8334767` | verde |
 
 ## Fase 2 — Varredura de alinhamento
 
@@ -83,3 +83,13 @@ Legenda: ⬜ pendente · 🔄 em andamento · ✅ concluída · ⏭️ pulada (v
 - **0.2** A branch `refactor/sistema-v2` não existia e a sessão estava na `main`
   com a árvore suja. Criada a branch a partir da `main` levando as alterações
   pendentes. Ver `decisoes-pendentes.md` (D1).
+- **1.0** `2603e69` — o layout novo da calculadora estava só na árvore de
+  trabalho; virou commit próprio antes dos documentos. `verify` verde.
+- **1.1–1.4** `8334767` — skills e documentos entram no repositório; a
+  `imprimimos3d-design` sai. Restaurado no `CLAUDE.md` o que a reescrita tinha
+  perdido (estado da produção, integração Supabase/GitHub, tipos do banco,
+  trabalho já feito) e corrigidas três divergências: status do pedido sem
+  IDEIA/ORCAMENTO/MIDIA, Vitrine ainda prevista em `(loja)/` dentro deste app,
+  e `impeccable` listada como skill do repositório. Decisões concretas da
+  implementação da calculadora registradas em `docs/design-decisoes.md`.
+  `verify` verde.

@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { Settings2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { Button } from "@/components/ui";
+import { buttonClasses } from "@/components/oficina/button-classes";
 import CalculadoraView, {
 	type EquipamentoAtivo,
 	type MateriaPrimaAtiva,
@@ -50,22 +51,21 @@ export default async function CalculadoraPage() {
 	]);
 
 	return (
-		<div className="flex flex-col gap-6">
-			<div className="flex items-start justify-between gap-3">
-				<div>
-					<h1 className="text-xl font-semibold text-gray-900">
+		<div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+			<header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+				<div className="min-w-0">
+					<h1 className="text-2xl font-semibold tracking-tight text-ink">
 						Calculadora de custo
 					</h1>
-					<p className="text-sm text-gray-600 mt-0.5">
-						Calcule custo de lote, custo unitário e sugestões de preço.
+					<p className="mt-1 text-sm text-ink/70">
+						Tempo e peso do fatiador viram custo por peça e preço em cada canal.
 					</p>
 				</div>
-				<Link href="/calculadora/config">
-					<Button variant="secondary" size="sm">
-						Configurações
-					</Button>
+				<Link href="/calculadora/config" className={buttonClasses({ variant: "outline" })}>
+					<Settings2 aria-hidden />
+					Configurar custos
 				</Link>
-			</div>
+			</header>
 
 			<CalculadoraView
 				precoKwh={(energia?.preco_kwh as number | null) ?? 0}

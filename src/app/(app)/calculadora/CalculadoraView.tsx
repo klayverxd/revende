@@ -1,11 +1,23 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Button, Input, Select, SearchableSelect, useToast } from "@/components/ui";
+import Link from "next/link";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { PackagePlus, Plus, RefreshCw, X } from "lucide-react";
+import { useToast } from "@/components/ui";
 import {
-	atualizarCustoProduto,
-	type CalculoSnapshot,
-} from "./actions";
+	AnimatedNumber,
+	Button,
+	Card,
+	Combobox,
+	Input,
+	SegmentedControl,
+	Select,
+} from "@/components/oficina";
+import { HINT, LABEL } from "@/components/oficina/field-classes";
+import { arredondar, fmtBRL, fmtBRLZero, fmtPct, fmtQtd, fmtTempo, parseNum } from "@/lib/format";
+import { precoConsignado, precoShopee } from "@/modules/preco/canais";
+import { atualizarCustoProduto, type CalculoSnapshot } from "./actions";
 import ProdutoModal, { type ProdutoInitialValues } from "@/app/(app)/produtos/ProdutoModal";
 
 export interface EquipamentoAtivo {
@@ -81,29 +93,17 @@ interface PersistedState {
 	placasInd?: PlacaIndividual[];
 }
 
-// Tabela oficial Shopee 2026
-const SHOPEE_FAIXAS = [
-	{ min: 0, max: 79.99, pct: 0.2, fixo: 4, label: "20% + R$ 4" },
-	{ min: 80, max: 99.99, pct: 0.14, fixo: 16, label: "14% + R$16" },
-	{ min: 100, max: 199.99, pct: 0.14, fixo: 20, label: "14% + R$20" },
-	{ min: 200, max: 499.99, pct: 0.14, fixo: 26, label: "14% + R$26" },
-	{ min: 500, max: Infinity, pct: 0.14, fixo: 26, label: "14% + R$26" },
+/** Lucro sobre o custo que a tabela de preços sempre mostra. */
+const LUCROS_PADRAO = [50, 100, 150, 200, 250, 300, 400];
+
+const MODOS_PLACAS = [
+	{ value: "igual", label: "Placas iguais" },
+	{ value: "individual", label: "Placas diferentes" },
 ] as const;
 
-function calcShopee(targetNet: number): {
-	preco: number;
-	faixa: (typeof SHOPEE_FAIXAS)[number];
-} | null {
-	if (targetNet <= 0) return null;
-	for (const faixa of SHOPEE_FAIXAS) {
-		const preco = (targetNet + faixa.fixo) / (1 - faixa.pct);
-		if (preco >= faixa.min && preco <= faixa.max + 0.005) {
-			return { preco, faixa };
-		}
-	}
-	const faixa = SHOPEE_FAIXAS.at(-1)!;
-	return { preco: (targetNet + faixa.fixo) / (1 - faixa.pct), faixa };
-}
+/** Grade das linhas de placa no modo "Placas diferentes". */
+const GRADE_PLACA =
+	"grid grid-cols-[1.25rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)_2.25rem] items-center gap-1.5 sm:gap-2";
 
 function loadState(): Partial<PersistedState> {
 	if (globalThis.window === undefined) return {};
@@ -115,17 +115,26 @@ function loadState(): Partial<PersistedState> {
 	}
 }
 
-function fmtCurrency(v: number) {
-	return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
-
-function converterParaUnidadeInterna(
-	valor: number,
-	unidade: string | undefined
-): number {
+function converterParaUnidadeInterna(valor: number, unidade: string | undefined): number {
 	if (unidade === "kg") return valor / 1000;
 	if (unidade === "litro") return valor / 1000;
 	return valor;
+}
+
+/** Como o material é medido no fatiador: kg vira gramas, litro vira ml. */
+function medidaDoMaterial(unidade: string | undefined): { rotulo: string; sufixo: string } {
+	if (unidade === "kg") return { rotulo: "Peso", sufixo: "g" };
+	if (unidade === "litro") return { rotulo: "Volume", sufixo: "ml" };
+	if (unidade === "metro") return { rotulo: "Comprimento", sufixo: "m" };
+	return { rotulo: "Quantidade", sufixo: "un" };
+}
+
+function plural(n: number, um: string, varios: string) {
+	return `${fmtQtd(n)} ${n === 1 ? um : varios}`;
+}
+
+function fmtLucro(pct: number) {
+	return fmtPct(pct, { fracao: false, casas: Number.isInteger(pct) ? 0 : 1 });
 }
 
 let _placaIdSeq = 0;
@@ -139,9 +148,6 @@ const PLACA_DEFAULT: Omit<PlacaIndividual, "id"> = {
 	peso: "0",
 };
 
-const inputCls =
-	"rounded-lg border border-[#B5D4F4] px-2 py-1.5 text-sm text-center focus:outline-none focus:ring-2 focus:ring-[#378ADD]";
-
 export default function CalculadoraView({
 	precoKwh,
 	pctFalhasPadrao,
@@ -152,16 +158,12 @@ export default function CalculadoraView({
 }: Props) {
 	const { showToast } = useToast();
 
-	const [equipamentoId, setEquipamentoId] = useState(
-		equipamentos[0]?.equipamento_id ?? ""
-	);
+	const [equipamentoId, setEquipamentoId] = useState(equipamentos[0]?.equipamento_id ?? "");
 	const [tempoHInput, setTempoHInput] = useState("0");
 	const [tempoMInput, setTempoMInput] = useState("0");
 	const [quantidade, setQuantidade] = useState("1");
 	const [numPlacas, setnumPlacas] = useState("1");
-	const [materiaId, setMateriaId] = useState(
-		materias[0]?.materia_prima_id ?? ""
-	);
+	const [materiaId, setMateriaId] = useState(materias[0]?.materia_prima_id ?? "");
 	const [materiaQtd, setMateriaQtd] = useState("0");
 	const [custoExtraId, setCustoExtraId] = useState("");
 	const [custoExtraVal, setCustoExtraVal] = useState("0");
@@ -171,13 +173,11 @@ export default function CalculadoraView({
 		{ id: newPlacaId(), ...PLACA_DEFAULT },
 	]);
 
-	// Restore persisted state after hydration
+	// Restaura o último cálculo depois da hidratação
 	useEffect(() => {
 		const saved = loadState();
 		if (saved.equipamentoId) {
-			const exists = equipamentos.some(
-				e => e.equipamento_id === saved.equipamentoId
-			);
+			const exists = equipamentos.some(e => e.equipamento_id === saved.equipamentoId);
 			if (exists) setEquipamentoId(saved.equipamentoId);
 		}
 		if (saved.tempoHInput !== undefined) setTempoHInput(saved.tempoHInput);
@@ -190,15 +190,10 @@ export default function CalculadoraView({
 		}
 		if (saved.materiaQtd !== undefined) setMateriaQtd(saved.materiaQtd);
 		if (saved.custoExtraId !== undefined) setCustoExtraId(saved.custoExtraId);
-		if (saved.custoExtraVal !== undefined)
-			setCustoExtraVal(saved.custoExtraVal);
+		if (saved.custoExtraVal !== undefined) setCustoExtraVal(saved.custoExtraVal);
 		if (saved.modoPlacas) setModoPlacas(saved.modoPlacas);
 		if (saved.unidadesInd !== undefined) setUnidadesInd(saved.unidadesInd);
-		if (
-			saved.placasInd &&
-			Array.isArray(saved.placasInd) &&
-			saved.placasInd.length > 0
-		) {
+		if (saved.placasInd && Array.isArray(saved.placasInd) && saved.placasInd.length > 0) {
 			setPlacasInd(saved.placasInd);
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -230,7 +225,7 @@ export default function CalculadoraView({
 	const [lucroCustom, setLucroCustom] = useState("");
 	const [comissaoRevendaPct, setComissaoRevendaPct] = useState(30);
 
-	// Carrega calculo gravado de outro local (ex: página de produto)
+	// Carrega um cálculo gravado em outra tela (ex.: página do produto)
 	useEffect(() => {
 		if (globalThis.window === undefined) return;
 		const raw = localStorage.getItem(LOAD_KEY);
@@ -245,23 +240,20 @@ export default function CalculadoraView({
 			setTempoMInput(String(m));
 			const placas = Math.max(1, load.num_placas);
 			setnumPlacas(String(placas));
-			const qtdPorPlaca =
-				load.quantidade_total > 0 ? load.quantidade_total / placas : 1;
+			const qtdPorPlaca = load.quantidade_total > 0 ? load.quantidade_total / placas : 1;
 			setQuantidade(String(qtdPorPlaca));
 			if (load.materia_prima_id) {
 				setMateriaId(load.materia_prima_id);
-				const mat = materias.find(
-					m => m.materia_prima_id === load.materia_prima_id
-				);
+				const mat = materias.find(m => m.materia_prima_id === load.materia_prima_id);
 				const displayQtd =
 					mat?.unidade_medida === "kg" || mat?.unidade_medida === "litro"
 						? load.materia_qtd_internal * 1000
 						: load.materia_qtd_internal;
-				setMateriaQtd(String(Number(displayQtd.toFixed(4))));
+				setMateriaQtd(String(arredondar(displayQtd, 4)));
 			}
 			if (load.custo_extra_id) {
 				setCustoExtraId(load.custo_extra_id);
-				setCustoExtraVal(String(Number(load.custo_extra_unitario.toFixed(4))));
+				setCustoExtraVal(String(arredondar(load.custo_extra_unitario, 4)));
 			}
 			setModoPlacas("igual");
 		} catch {
@@ -270,7 +262,7 @@ export default function CalculadoraView({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
-	// Persiste estado no localStorage sempre que mudar
+	// Persiste o estado a cada mudança
 	useEffect(() => {
 		const state: PersistedState = {
 			equipamentoId,
@@ -286,7 +278,11 @@ export default function CalculadoraView({
 			unidadesInd,
 			placasInd,
 		};
-		localStorage.setItem(LS_KEY, JSON.stringify(state));
+		try {
+			localStorage.setItem(LS_KEY, JSON.stringify(state));
+		} catch {
+			// armazenamento cheio ou bloqueado: o cálculo só não sobrevive ao recarregar
+		}
 	}, [
 		equipamentoId,
 		tempoHInput,
@@ -302,7 +298,7 @@ export default function CalculadoraView({
 		placasInd,
 	]);
 
-	// --- Helpers para placas individuais ---
+	// --- Placas individuais ---
 	function addPlaca() {
 		setPlacasInd(prev => [...prev, { id: newPlacaId(), ...PLACA_DEFAULT }]);
 	}
@@ -315,20 +311,16 @@ export default function CalculadoraView({
 
 	const equip = equipamentos.find(e => e.equipamento_id === equipamentoId);
 	const selectedMat = materias.find(m => m.materia_prima_id === materiaId);
+	const medida = medidaDoMaterial(selectedMat?.unidade_medida);
 	const falhas = pctFalhasPadrao;
 	const isIndividual = modoPlacas === "individual";
 
 	// === MODO IGUAL (por placa, depois × numPlacas) ===
-	const tempoHoras =
-		(Number.parseFloat(tempoHInput.replace(",", ".")) || 0) +
-		(Number.parseFloat(tempoMInput.replace(",", ".")) || 0) / 60;
-	const qtdPorPlaca = Number.parseFloat(quantidade.replace(",", ".")) || 0;
-	const placas = Math.max(
-		1,
-		Number.parseFloat(numPlacas.replace(",", ".")) || 1
-	);
+	const tempoHoras = parseNum(tempoHInput) + parseNum(tempoMInput) / 60;
+	const qtdPorPlaca = parseNum(quantidade);
+	const placas = Math.max(1, parseNum(numPlacas) || 1);
 	const qtdMateriaInterna = converterParaUnidadeInterna(
-		Number.parseFloat(materiaQtd.replace(",", ".")) || 0,
+		parseNum(materiaQtd),
 		selectedMat?.unidade_medida
 	);
 	const custoMatIgual = qtdMateriaInterna * (selectedMat?.preco_por_unidade ?? 0);
@@ -341,29 +333,22 @@ export default function CalculadoraView({
 	// === MODO INDIVIDUAL (soma de todas as placas) ===
 	let custoMatInd = 0;
 	let totalTempoHorasInd = 0;
+	let totalMateriaDigitada = 0;
 	for (const p of placasInd) {
-		totalTempoHorasInd +=
-			(Number.parseFloat(p.tempoH.replace(",", ".")) || 0) +
-			(Number.parseFloat(p.tempoM.replace(",", ".")) || 0) / 60;
+		totalTempoHorasInd += parseNum(p.tempoH) + parseNum(p.tempoM) / 60;
+		totalMateriaDigitada += parseNum(p.peso);
 		custoMatInd +=
-			converterParaUnidadeInterna(
-				Number.parseFloat(p.peso.replace(",", ".")) || 0,
-				selectedMat?.unidade_medida
-			) * (selectedMat?.preco_por_unidade ?? 0);
+			converterParaUnidadeInterna(parseNum(p.peso), selectedMat?.unidade_medida) *
+			(selectedMat?.preco_por_unidade ?? 0);
 	}
 	const custoEnergiaInd = ((equip?.potencia_watts ?? 0) / 1000) * precoKwh * totalTempoHorasInd;
 	const custoDeprecInd = (equip?.depreciacao_hora ?? 0) * totalTempoHorasInd;
 	const custoFalhasInd = custoMatInd * falhas;
 
 	// === VALORES UNIFICADOS ===
-	const custoMateriasPrimas = isIndividual ? custoMatInd : custoMatIgual;
-	const custoEnergia = isIndividual ? custoEnergiaInd : custoEnergiaIgual;
-	const custoDepreciacao = isIndividual ? custoDeprecInd : custoDeprecIgual;
-	const custoFalhas = isIndividual ? custoFalhasInd : custoFalhasIgual;
-	const custoExtraTotal = Number.parseFloat(custoExtraVal.replace(",", ".")) || 0;
-	const qtdTotalInd = Math.max(1, Number.parseFloat(unidadesInd.replace(",", ".")) || 1);
+	const custoExtraTotal = parseNum(custoExtraVal);
+	const qtdTotalInd = Math.max(1, parseNum(unidadesInd) || 1);
 	const qtdTotal = isIndividual ? qtdTotalInd : qtdTotalIgual;
-	const numPlacasEff = isIndividual ? placasInd.length : placas;
 
 	// Total geral: igual multiplica por placas; individual já tem tudo somado
 	const custoTotalGeral = isIndividual
@@ -372,37 +357,73 @@ export default function CalculadoraView({
 
 	const custoUnitario = qtdTotal > 0 ? custoTotalGeral / qtdTotal : 0;
 
-	const LUCROS_PADRAO = [50, 100, 150, 200, 250, 300, 400];
+	// Composição do lote inteiro nos dois modos, para que as parcelas somem o total
+	const composicao = isIndividual
+		? {
+				materia: custoMatInd,
+				energia: custoEnergiaInd,
+				depreciacao: custoDeprecInd,
+				falhas: custoFalhasInd,
+			}
+		: {
+				materia: custoMatIgual * placas,
+				energia: custoEnergiaIgual * placas,
+				depreciacao: custoDeprecIgual * placas,
+				falhas: custoFalhasIgual * placas,
+			};
+
+	let resumoLote: string;
+	if (isIndividual) {
+		resumoLote = `${plural(qtdTotalInd, "peça", "peças")} · ${plural(placasInd.length, "placa", "placas")} diferentes`;
+	} else if (placas > 1) {
+		resumoLote = `${plural(qtdTotal, "peça", "peças")} · ${fmtQtd(placas)} placas de ${fmtQtd(qtdPorPlaca)}`;
+	} else {
+		resumoLote = `${plural(qtdPorPlaca, "peça", "peças")} · 1 placa`;
+	}
+
+	// === PREÇO POR CANAL ===
 	const comissaoRevendaFrac = comissaoRevendaPct / 100;
-	const lucroCustomPct = Number.parseFloat(lucroCustom.replace(",", ".")) || 0;
+	const lucroDesejado = parseNum(lucroCustom);
+	const lucrosDaTabela = [...new Set([...LUCROS_PADRAO, ...(lucroDesejado > 0 ? [lucroDesejado] : [])])].sort(
+		(a, b) => a - b
+	);
+	const linhasPreco =
+		custoUnitario > 0
+			? lucrosDaTabela.map(pct => {
+					const ganho = (custoUnitario * pct) / 100;
+					const recebe = custoUnitario + ganho;
+					return {
+						pct,
+						ganho,
+						direto: recebe,
+						shopee: precoShopee(recebe),
+						consignado: precoConsignado(recebe, comissaoRevendaFrac),
+					};
+				})
+			: [];
 
 	function buildSnapshot(): CalculoSnapshot {
 		if (isIndividual) {
-			const totalMateriaInterna = placasInd.reduce((s, p) => {
-				return (
-					s +
-					converterParaUnidadeInterna(
-						Number.parseFloat(p.peso.replace(",", ".")) || 0,
-						selectedMat?.unidade_medida
-					)
-				);
-			}, 0);
+			const totalMateriaInterna = placasInd.reduce(
+				(s, p) => s + converterParaUnidadeInterna(parseNum(p.peso), selectedMat?.unidade_medida),
+				0
+			);
 			return {
 				equipamento_id: equipamentoId,
-				tempo_impressao_min: Number((totalTempoHorasInd * 60).toFixed(2)),
+				tempo_impressao_min: arredondar(totalTempoHorasInd * 60, 2),
 				materias_primas: materiaId
-					? [{ materia_prima_id: materiaId, quantidade: Number(totalMateriaInterna.toFixed(4)) }]
+					? [{ materia_prima_id: materiaId, quantidade: arredondar(totalMateriaInterna, 4) }]
 					: [],
 				pct_falhas: falhas,
-				custo_energia: Number(custoEnergiaInd.toFixed(4)),
-				custo_materias_primas: Number(custoMatInd.toFixed(4)),
-				custo_depreciacao: Number(custoDeprecInd.toFixed(4)),
-				custo_falhas: Number(custoFalhasInd.toFixed(4)),
-				custo_extra: Number(custoExtraTotal.toFixed(4)),
-				custo_total: Number(custoTotalGeral.toFixed(4)),
+				custo_energia: arredondar(custoEnergiaInd, 4),
+				custo_materias_primas: arredondar(custoMatInd, 4),
+				custo_depreciacao: arredondar(custoDeprecInd, 4),
+				custo_falhas: arredondar(custoFalhasInd, 4),
+				custo_extra: arredondar(custoExtraTotal, 4),
+				custo_total: arredondar(custoTotalGeral, 4),
 				quantidade: qtdTotalInd,
 				num_placas: placasInd.length,
-				custo_unitario: Number(custoUnitario.toFixed(4)),
+				custo_unitario: arredondar(custoUnitario, 4),
 				custo_extra_id: custoExtraId || null,
 			};
 		}
@@ -413,15 +434,15 @@ export default function CalculadoraView({
 				? [{ materia_prima_id: materiaId, quantidade: qtdMateriaInterna }]
 				: [],
 			pct_falhas: falhas,
-			custo_energia: Number(custoEnergiaIgual.toFixed(4)),
-			custo_materias_primas: Number(custoMatIgual.toFixed(4)),
-			custo_depreciacao: Number(custoDeprecIgual.toFixed(4)),
-			custo_falhas: Number(custoFalhasIgual.toFixed(4)),
-			custo_extra: Number(custoExtraTotal.toFixed(4)),
-			custo_total: Number(custoTotalGeral.toFixed(4)),
+			custo_energia: arredondar(custoEnergiaIgual, 4),
+			custo_materias_primas: arredondar(custoMatIgual, 4),
+			custo_depreciacao: arredondar(custoDeprecIgual, 4),
+			custo_falhas: arredondar(custoFalhasIgual, 4),
+			custo_extra: arredondar(custoExtraTotal, 4),
+			custo_total: arredondar(custoTotalGeral, 4),
 			quantidade: qtdTotalIgual,
 			num_placas: placas,
-			custo_unitario: Number(custoUnitario.toFixed(4)),
+			custo_unitario: arredondar(custoUnitario, 4),
 			custo_extra_id: custoExtraId || null,
 		};
 	}
@@ -429,7 +450,7 @@ export default function CalculadoraView({
 	function abrirModalCriar() {
 		setModalInitialValues({
 			nome: novoNome.trim() || undefined,
-			custo_producao: custoUnitario > 0 ? String(Number(custoUnitario.toFixed(4))) : undefined,
+			custo_producao: custoUnitario > 0 ? String(arredondar(custoUnitario, 4)) : undefined,
 		});
 		setModalCriarAberto(true);
 	}
@@ -438,7 +459,7 @@ export default function CalculadoraView({
 		setModalCriarAberto(false);
 		setNovoNome("");
 		try {
-			await atualizarCustoProduto(modeloId, Number(custoUnitario.toFixed(4)), buildSnapshot());
+			await atualizarCustoProduto(modeloId, arredondar(custoUnitario, 4), buildSnapshot());
 		} catch {
 			// snapshot é secundário — produto já foi criado com sucesso
 		}
@@ -446,20 +467,16 @@ export default function CalculadoraView({
 
 	async function atualizarProdutoExistente() {
 		if (!modeloExistente) {
-			showToast("Selecione um produto", "error");
+			showToast("Escolha o produto que vai receber o custo", "error");
 			return;
 		}
 		setSalvando(true);
 		try {
-			await atualizarCustoProduto(
-				modeloExistente,
-				Number(custoUnitario.toFixed(4)),
-				buildSnapshot()
-			);
+			await atualizarCustoProduto(modeloExistente, arredondar(custoUnitario, 4), buildSnapshot());
 			showToast("Custo do produto atualizado", "success");
 		} catch (err) {
 			showToast(
-				err instanceof Error ? err.message : "Erro ao atualizar produto",
+				err instanceof Error ? err.message : "Não foi possível atualizar o custo. Tente de novo.",
 				"error"
 			);
 		} finally {
@@ -467,722 +484,466 @@ export default function CalculadoraView({
 		}
 	}
 
-	return (
-		<>
-		<div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start w-full">
-			{/* Coluna esquerda — inputs */}
-			<div className="flex flex-col gap-4">
-				{/* Bloco: Impressão */}
-				<div className="rounded-xl border border-[#B5D4F4] bg-white p-4 flex flex-col gap-4">
-					<h2 className="text-xs font-semibold uppercase tracking-wide text-[#185FA5]">
-						Impressão
-					</h2>
+	const semCadastro = equipamentos.length === 0 || materias.length === 0;
+	const temCusto = custoUnitario > 0;
 
-					<div className="flex-1 min-w-45">
+	return (
+		<MotionConfig reducedMotion="user">
+			<div className="grid grid-cols-1 items-start gap-4 sm:gap-6 xl:grid-cols-[minmax(0,1fr)_23.75rem]">
+				{/* ── Entrada: o que o fatiador informa ─────────────────────── */}
+				<Card title="Impressão" className="@container xl:col-start-1 xl:row-start-1">
+					{semCadastro && (
+						<p className="mb-4 rounded-nested bg-canvas px-4 py-3 text-sm text-ink">
+							Para calcular, cadastre ao menos uma impressora e uma matéria-prima em{" "}
+							<Link
+								href="/calculadora/config"
+								className="font-medium text-primary underline underline-offset-2"
+							>
+								Configurar custos
+							</Link>
+							.
+						</p>
+					)}
+
+					<div className="grid grid-cols-1 gap-4 @lg:grid-cols-2">
 						<Select
-							label="Equipamento"
+							label="Impressora"
 							value={equipamentoId}
 							onChange={e => setEquipamentoId(e.target.value)}
-							options={equipamentos.map(e => ({
-								value: e.equipamento_id,
-								label: e.nome,
-							}))}
+							options={equipamentos.map(e => ({ value: e.equipamento_id, label: e.nome }))}
+						/>
+						<Select
+							label="Matéria-prima"
+							value={materiaId}
+							onChange={e => setMateriaId(e.target.value)}
+							options={materias.map(m => ({ value: m.materia_prima_id, label: m.nome }))}
 						/>
 					</div>
 
-					{/* Toggle modo de placas */}
-					<div className="flex gap-1 rounded-lg bg-[#F4F8FD] p-1">
-						<button
-							type="button"
-							onClick={() => setModoPlacas("igual")}
-							className={`flex-1 text-xs py-1.5 px-2 rounded-md font-medium transition-colors ${
-								modoPlacas === "igual"
-									? "bg-white text-[#185FA5] shadow-sm"
-									: "text-gray-500 hover:text-gray-700"
-							}`}
-						>
-							Placas iguais
-						</button>
-						<button
-							type="button"
-							onClick={() => setModoPlacas("individual")}
-							className={`flex-1 text-xs py-1.5 px-2 rounded-md font-medium transition-colors ${
-								modoPlacas === "individual"
-									? "bg-white text-[#185FA5] shadow-sm"
-									: "text-gray-500 hover:text-gray-700"
-							}`}
-						>
-							Placas individuais
-						</button>
-					</div>
+					<div className="mt-6 flex flex-col gap-4">
+						<SegmentedControl
+							label="Como são as placas"
+							options={MODOS_PLACAS}
+							value={modoPlacas}
+							onChange={setModoPlacas}
+							className="w-full @lg:w-auto @lg:self-start"
+						/>
 
-					{/* Modo: Placas iguais */}
-					{modoPlacas === "igual" && (
-						<div className="flex flex-wrap items-end gap-3">
-							<div className="flex flex-col gap-1 shrink-0">
-								<span className="text-[13px] text-gray-700 font-medium">
-									Tempo
-								</span>
-								<div className="flex items-center gap-1">
-									<input
-										type="text"
-										inputMode="numeric"
-										min={0}
-										value={tempoHInput}
-										onChange={e => setTempoHInput(e.target.value)}
-										className="w-14 rounded-lg border border-[#B5D4F4] px-2 py-2 text-base font-semibold text-center focus:outline-none focus:ring-2 focus:ring-[#378ADD]"
-									/>
-									<span className="text-sm text-gray-600 select-none">h</span>
-									<input
-										type="text"
-										inputMode="numeric"
-										min={0}
-										max={59}
-										value={tempoMInput}
-										onChange={e => setTempoMInput(e.target.value)}
-										className="w-14 rounded-lg border border-[#B5D4F4] px-2 py-2 text-base font-semibold text-center focus:outline-none focus:ring-2 focus:ring-[#378ADD]"
-									/>
-									<span className="text-sm text-gray-600 select-none">min</span>
-								</div>
-							</div>
-							<div className="w-24 shrink-0">
-								<Input
-									label="Nº de placas"
-									type="number"
-									min={1}
-									tooltip="Quantas placas você vai produzir. Ex: 10 peças, 5 por placa = 2 placas"
-									value={numPlacas}
-									onChange={e => setnumPlacas(e.target.value)}
-								/>
-							</div>
-						</div>
-					)}
-
-					{/* Modo: Placas individuais */}
-					{modoPlacas === "individual" && (
-						<div className="flex flex-col gap-2">
-							{/* Cabeçalho da tabela */}
-							<div className="grid grid-cols-[1.2rem_1fr_5rem_1.5rem] gap-x-2 text-[11px] font-medium text-gray-400 px-0.5">
-								<span>#</span>
-								<span>Tempo</span>
-								<span className="text-center">
-									{selectedMat?.unidade_medida === "kg" ||
-									selectedMat?.unidade_medida === "litro"
-										? "Peso (g)"
-										: "Qtd."}
-								</span>
-								<span />
-							</div>
-
-							{placasInd.map((placa, idx) => (
-								<div
-									key={placa.id}
-									className="grid grid-cols-[1.2rem_1fr_5rem_1.5rem] gap-x-2 items-center"
-								>
-									<span className="text-xs text-gray-400 select-none">
-										{idx + 1}
+						{isIndividual ? (
+							<div className="flex flex-col gap-2">
+								<div className={`${GRADE_PLACA} text-xs font-medium text-mid-gray`} aria-hidden>
+									<span>#</span>
+									<span>Horas</span>
+									<span>Minutos</span>
+									<span>
+										{medida.rotulo} ({medida.sufixo})
 									</span>
-
-									{/* Tempo */}
-									<div className="flex items-center gap-0.5">
-										<input
-											type="text"
-											inputMode="numeric"
-											value={placa.tempoH}
-											onChange={e => updatePlaca(placa.id, "tempoH", e.target.value)}
-											className={`${inputCls} w-9`}
-										/>
-										<span className="text-xs text-gray-500 select-none">h</span>
-										<input
-											type="text"
-											inputMode="numeric"
-											value={placa.tempoM}
-											onChange={e => updatePlaca(placa.id, "tempoM", e.target.value)}
-											className={`${inputCls} w-9`}
-										/>
-										<span className="text-xs text-gray-500 select-none">m</span>
-									</div>
-
-									{/* Peso */}
-									<input
-										type="number"
-										step="1"
-										value={placa.peso}
-										onChange={e => updatePlaca(placa.id, "peso", e.target.value)}
-										className={`${inputCls} w-full`}
-									/>
-
-									{/* Remover */}
-									<button
-										type="button"
-										onClick={() => removePlaca(placa.id)}
-										disabled={placasInd.length === 1}
-										className="text-gray-400 hover:text-red-500 disabled:opacity-30 text-base leading-none transition-colors"
-										title="Remover placa"
-									>
-										×
-									</button>
+									<span />
 								</div>
-							))}
 
-							{/* Totais agregados */}
-							{placasInd.length > 1 && (() => {
-								const totalMin = Math.round(totalTempoHorasInd * 60);
-								const totalH = Math.floor(totalMin / 60);
-								const totalM = totalMin % 60;
-								const totalPesoDisplay = placasInd.reduce((s, p) => {
-									return s + (Number.parseFloat(p.peso.replace(",", ".")) || 0);
-								}, 0);
-								const pesoLabel = selectedMat?.unidade_medida === "kg" || selectedMat?.unidade_medida === "litro" ? "g" : selectedMat?.unidade_medida ?? "";
-								return (
-									<div className="grid grid-cols-[1.2rem_1fr_5rem_1.5rem] gap-x-2 items-center border-t border-[#B5D4F4] pt-1.5 mt-0.5">
+								<ul className="flex flex-col gap-2">
+									<AnimatePresence initial={false} mode="popLayout">
+										{placasInd.map((placa, idx) => (
+											<motion.li
+												key={placa.id}
+												layout
+												initial={{ opacity: 0, y: -4 }}
+												animate={{ opacity: 1, y: 0 }}
+												exit={{ opacity: 0 }}
+												transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+												className={GRADE_PLACA}
+											>
+												<span className="text-sm text-mid-gray tabular-nums">{idx + 1}</span>
+												<Input
+													aria-label={`Horas da placa ${idx + 1}`}
+													type="number"
+													value={placa.tempoH}
+													onChange={e => updatePlaca(placa.id, "tempoH", e.target.value)}
+												/>
+												<Input
+													aria-label={`Minutos da placa ${idx + 1}`}
+													type="number"
+													value={placa.tempoM}
+													onChange={e => updatePlaca(placa.id, "tempoM", e.target.value)}
+												/>
+												<Input
+													aria-label={`${medida.rotulo} da placa ${idx + 1}, em ${medida.sufixo}`}
+													type="number"
+													step="0.1"
+													value={placa.peso}
+													onChange={e => updatePlaca(placa.id, "peso", e.target.value)}
+												/>
+												<button
+													type="button"
+													onClick={() => removePlaca(placa.id)}
+													disabled={placasInd.length === 1}
+													aria-label={`Remover placa ${idx + 1}`}
+													className="grid size-9 cursor-pointer place-items-center rounded-control text-mid-gray transition-colors duration-150 outline-none not-disabled:hover:bg-canvas not-disabled:hover:text-ink focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-30"
+												>
+													<X className="size-4" aria-hidden />
+												</button>
+											</motion.li>
+										))}
+									</AnimatePresence>
+								</ul>
+
+								{placasInd.length > 1 && (
+									<div className={`${GRADE_PLACA} border-t border-hairline pt-2 text-sm font-medium text-ink tabular-nums`}>
 										<span />
-										<span className="text-[11px] font-semibold text-gray-500">
-											{totalH > 0 ? `${totalH}h ` : ""}{totalM}min
+										<span className="col-span-2">
+											Total {fmtTempo(totalTempoHorasInd * 60)}
 										</span>
-										<span className="text-[11px] font-semibold text-gray-500 text-center">
-											{totalPesoDisplay}{pesoLabel}
+										<span>
+											{fmtQtd(totalMateriaDigitada)} {medida.sufixo}
 										</span>
 										<span />
 									</div>
-								);
-							})()}
+								)}
 
-							<div className="flex items-center justify-between mt-1">
-								<button
-									type="button"
-									onClick={addPlaca}
-									className="flex items-center gap-1 text-xs text-[#185FA5] hover:text-[#0C447C] font-medium transition-colors"
-								>
-									<span className="text-base leading-none">+</span> Adicionar placa
-								</button>
-								<div className="flex items-center gap-1.5">
-									<span className="text-[11px] text-gray-500">Unidades:</span>
-									<input
+								<div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+									<Button variant="outline" onClick={addPlaca}>
+										<Plus aria-hidden />
+										Adicionar placa
+									</Button>
+									<Input
+										label="Peças no total"
 										type="number"
-										min={1}
-										step="1"
 										value={unidadesInd}
 										onChange={e => setUnidadesInd(e.target.value)}
-										className={`${inputCls} w-12`}
+										className="w-32"
 									/>
 								</div>
 							</div>
-						</div>
-					)}
-				</div>
-
-				{/* Bloco: Material */}
-				<div className="rounded-xl border border-[#B5D4F4] bg-white p-4 flex flex-col gap-4">
-					<h2 className="text-xs font-semibold uppercase tracking-wide text-[#185FA5]">
-						Material
-					</h2>
-
-					<div className="flex flex-wrap items-end gap-3">
-						<div className="flex-1 min-w-40">
-							<Select
-								label="Matéria-prima"
-								value={materiaId}
-								onChange={e => setMateriaId(e.target.value)}
-								options={materias.map(m => ({
-									value: m.materia_prima_id,
-									label: m.nome,
-								}))}
-							/>
-						</div>
-
-						{/* Em modo individual, peso e unidades ficam na tabela de placas */}
-						{modoPlacas === "igual" && (
-							<>
-								<div className="w-28 shrink-0">
-									<Input
-										label="Peso (g)"
-										type="number"
-										step="1"
-										tooltip="Peso total da placa em gramas — ex: 364"
-										value={materiaQtd}
-										onChange={e => setMateriaQtd(e.target.value)}
-									/>
-								</div>
-								<div className="w-24 shrink-0">
-									<Input
-										label="Unidades/placa"
-										type="number"
-										min={1}
-										tooltip="Quantas peças saem de uma única placa de impressão"
-										value={quantidade}
-										onChange={e => setQuantidade(e.target.value)}
-									/>
-								</div>
-							</>
+						) : (
+							<div className="grid grid-cols-2 gap-4 @md:grid-cols-4">
+								<fieldset className="col-span-2 flex flex-col gap-1.5">
+									<legend className={`${LABEL} mb-1.5`}>Tempo por placa</legend>
+									<div className="grid grid-cols-2 gap-2">
+										<Input
+											aria-label="Horas"
+											type="number"
+											suffix="h"
+											value={tempoHInput}
+											onChange={e => setTempoHInput(e.target.value)}
+										/>
+										<Input
+											aria-label="Minutos"
+											type="number"
+											suffix="min"
+											value={tempoMInput}
+											onChange={e => setTempoMInput(e.target.value)}
+										/>
+									</div>
+								</fieldset>
+								<Input
+									label={`${medida.rotulo} por placa`}
+									type="number"
+									step="0.1"
+									suffix={medida.sufixo}
+									value={materiaQtd}
+									onChange={e => setMateriaQtd(e.target.value)}
+								/>
+								<Input
+									label="Peças por placa"
+									type="number"
+									value={quantidade}
+									onChange={e => setQuantidade(e.target.value)}
+								/>
+								<Input
+									label="Placas"
+									type="number"
+									hint="Quantas vezes vai imprimir"
+									value={numPlacas}
+									onChange={e => setnumPlacas(e.target.value)}
+									className="col-span-2 @md:col-span-1"
+								/>
+							</div>
 						)}
+					</div>
 
-						{modoPlacas === "individual" && (
-							<p className="text-xs text-gray-400 italic">
-								Peso e unidades definidos por placa na tabela acima.
+					<div className="mt-6 grid grid-cols-1 gap-4 border-t border-hairline pt-5 @lg:grid-cols-2">
+						<Select
+							label="Custo extra"
+							value={custoExtraId}
+							onChange={e => {
+								const id = e.target.value;
+								setCustoExtraId(id);
+								const item = custosExtras.find(x => x.custo_extra_id === id);
+								if (item) setCustoExtraVal(String(item.valor));
+								else if (!id) setCustoExtraVal("0");
+							}}
+							options={[
+								{ value: "", label: "Nenhum" },
+								...custosExtras.map(x => ({ value: x.custo_extra_id, label: x.nome })),
+							]}
+						/>
+						<Input
+							label="Valor do custo extra (R$)"
+							type="number"
+							step="0.01"
+							hint="Fixo para o lote inteiro: frete, embalagem, consumíveis."
+							value={custoExtraVal}
+							onChange={e => setCustoExtraVal(e.target.value)}
+						/>
+					</div>
+				</Card>
+
+				{/* ── Resultado: custo por peça e onde guardá-lo ─────────────── */}
+				<Card
+					aria-labelledby="custo-por-peca"
+					className="@container xl:col-start-2 xl:row-span-2 xl:row-start-1"
+				>
+					<div className="grid grid-cols-1 gap-6 @3xl:grid-cols-2 @3xl:gap-10">
+						<div>
+							<h2 id="custo-por-peca" className="text-sm font-medium text-mid-gray">
+								Custo por peça
+							</h2>
+							<p className="mt-1 text-4xl font-semibold tracking-tight text-ink tabular-nums">
+								<AnimatedNumber value={custoUnitario} format={fmtBRLZero} />
 							</p>
-						)}
-					</div>
-				</div>
+							<p className="mt-1 text-sm text-mid-gray">
+								{temCusto ? resumoLote : "Preencha o tempo e o peso da placa."}
+							</p>
 
-				{/* Bloco: Custo extra */}
-				<div className="rounded-xl border border-[#B5D4F4] bg-white p-4 flex flex-col gap-4">
-					<h2 className="text-xs font-semibold uppercase tracking-wide text-[#185FA5]">
-						Custo extra
-					</h2>
-
-					<div className="flex flex-wrap items-end gap-3">
-						<div className="flex-1 min-w-45">
-							<Select
-								label="Catálogo"
-								value={custoExtraId}
-								onChange={e => {
-									const id = e.target.value;
-									setCustoExtraId(id);
-									const item = custosExtras.find(x => x.custo_extra_id === id);
-									if (item) setCustoExtraVal(String(item.valor));
-									else if (!id) setCustoExtraVal("0");
-								}}
-								options={[
-									{ value: "", label: "Nenhum" },
-									...custosExtras.map(x => ({
-										value: x.custo_extra_id,
-										label: x.nome,
-									})),
-								]}
-							/>
+							<h3 className="mt-6 text-sm font-medium text-ink">Composição do lote</h3>
+							<dl className="mt-2 text-sm">
+								<LinhaCusto rotulo="Matéria-prima" valor={composicao.materia} />
+								<LinhaCusto rotulo="Energia" valor={composicao.energia} />
+								<LinhaCusto rotulo="Depreciação" valor={composicao.depreciacao} />
+								<LinhaCusto rotulo={`Falhas (${fmtPct(falhas)})`} valor={composicao.falhas} />
+								{custoExtraTotal > 0 && <LinhaCusto rotulo="Custo extra" valor={custoExtraTotal} />}
+								<div className="mt-1 flex items-baseline justify-between gap-3 border-t border-hairline pt-2.5">
+									<dt className="font-medium text-ink">Total</dt>
+									<dd className="font-semibold text-ink tabular-nums">{fmtBRLZero(custoTotalGeral)}</dd>
+								</div>
+							</dl>
 						</div>
-						<div className="w-36 shrink-0">
-							<Input
-								label="Valor total (R$)"
-								type="number"
-								step="0.01"
-								tooltip="Custo operacional fixo do lote (frete, embalagens, consumíveis etc.). Não é multiplicado pela quantidade."
-								value={custoExtraVal}
-								onChange={e => setCustoExtraVal(e.target.value)}
-							/>
-						</div>
-					</div>
-				</div>
-			</div>
 
-			{/* Coluna central — resumo + sugestões de preço */}
-			<div className="flex flex-col gap-4">
-				{/* Bloco: Resumo de custos */}
-				<div className="rounded-xl border border-[#B5D4F4] bg-white p-4 flex flex-col gap-2">
-					<h2 className="text-xs font-semibold uppercase tracking-wide text-[#185FA5] mb-1">
-						Resumo
-					</h2>
+						<div className="border-t border-hairline pt-5 @3xl:border-t-0 @3xl:border-l @3xl:pt-0 @3xl:pl-10">
+							<h3 className="text-sm font-semibold text-ink">Salvar no catálogo</h3>
+							<p className="mt-0.5 text-sm text-mid-gray">
+								{temCusto
+									? `Guarda ${fmtBRL(custoUnitario)} como custo de produção do produto.`
+									: "Com o custo calculado, ele pode ir para um produto."}
+							</p>
 
-					{(() => {
-						let resumoLote: string;
-						if (isIndividual) {
-							resumoLote = `${numPlacasEff} placa${numPlacasEff !== 1 ? "s" : ""} individuais → ${qtdTotalInd} peça${qtdTotalInd !== 1 ? "s" : ""}`;
-						} else if (placas > 1) {
-							resumoLote = `${placas} placas × ${qtdPorPlaca} un. = ${qtdTotal} peças`;
-						} else if (qtdPorPlaca === 1) {
-							resumoLote = "1 peça (1 lote)";
-						} else {
-							resumoLote = `${qtdPorPlaca} peças (1 lote)`;
-						}
-						return (
-							<div className="text-xs text-gray-500 bg-[#F4F8FD] rounded-lg px-3 py-2 mb-1">
-								{resumoLote}
+							<div className="mt-4 flex flex-col gap-3">
+								<Input
+									label="Nome do novo produto"
+									value={novoNome}
+									onChange={e => setNovoNome(e.target.value)}
+								/>
+								{similaresAoNovo.length > 0 && (
+									<div className="rounded-nested bg-canvas p-3">
+										<p className="flex items-center gap-2 text-sm font-medium text-ink">
+											<span aria-hidden className="size-2 shrink-0 rounded-full bg-warning" />
+											Já existe produto com nome parecido
+										</p>
+										<ul className="mt-2 flex flex-col gap-1.5">
+											{similaresAoNovo.slice(0, 5).map(m => (
+												<li key={m.modelo_id} className="flex items-center justify-between gap-2">
+													<span className="min-w-0 truncate text-sm text-ink/75">
+														{m.codigo ? `${m.codigo} · ` : ""}
+														{m.nome}
+													</span>
+													<Button
+														variant="outline"
+														size="sm"
+														onClick={() => {
+															setModeloExistente(m.modelo_id);
+															setNovoNome("");
+														}}
+													>
+														Usar este
+													</Button>
+												</li>
+											))}
+										</ul>
+									</div>
+								)}
+								<Button onClick={abrirModalCriar} className="w-full">
+									<PackagePlus aria-hidden />
+									Salvar como novo produto
+								</Button>
 							</div>
-						);
-					})()}
 
-					{isIndividual && (
-						<p className="text-[11px] text-gray-400 italic -mt-1 mb-1">
-							Valores totais de todas as placas
-						</p>
-					)}
+							<div className="my-5 flex items-center gap-3 text-xs text-mid-gray" aria-hidden>
+								<span className="h-px flex-1 bg-hairline" />
+								ou
+								<span className="h-px flex-1 bg-hairline" />
+							</div>
 
-					<div className="flex justify-between text-sm text-gray-600">
-						<span>Energia</span>
-						<strong className="text-gray-800">
-							{fmtCurrency(custoEnergia)}
-						</strong>
-					</div>
-					<div className="flex justify-between text-sm text-gray-600">
-						<span>Matéria-prima</span>
-						<strong className="text-gray-800">
-							{fmtCurrency(custoMateriasPrimas)}
-						</strong>
-					</div>
-					<div className="flex justify-between text-sm text-gray-600">
-						<span>Depreciação</span>
-						<strong className="text-gray-800">
-							{fmtCurrency(custoDepreciacao)}
-						</strong>
-					</div>
-					<div className="flex justify-between text-sm text-gray-600">
-						<span>Falhas</span>
-						<strong className="text-gray-800">
-							{fmtCurrency(custoFalhas)}
-						</strong>
-					</div>
-					{custoExtraTotal > 0 && (
-						<div className="flex justify-between text-sm text-gray-600">
-							<span>Custo extra (fixo)</span>
-							<strong className="text-gray-800">
-								{fmtCurrency(custoExtraTotal)}
-							</strong>
+							<div className="flex flex-col gap-3">
+								<Combobox
+									label="Produto existente"
+									placeholder="Escolha o produto"
+									searchPlaceholder="Buscar por nome ou código"
+									value={modeloExistente}
+									onChange={setModeloExistente}
+									options={modelos.map(m => ({ value: m.modelo_id, label: m.nome, sublabel: m.codigo }))}
+								/>
+								<Button
+									variant="outline"
+									loading={salvando}
+									disabled={!temCusto}
+									onClick={atualizarProdutoExistente}
+									className="w-full"
+								>
+									<RefreshCw aria-hidden />
+									Atualizar custo do produto
+								</Button>
+							</div>
 						</div>
-					)}
+					</div>
+				</Card>
 
-					{/* Subtotais */}
-					{isIndividual ? (
-						<div className="flex justify-between text-sm text-gray-600 border-t border-[#B5D4F4] pt-2 mt-1">
-							<span>Total ({numPlacasEff} placa{numPlacasEff !== 1 ? "s" : ""})</span>
-							<strong className="text-gray-800">
-								{fmtCurrency(custoTotalGeral)}
-							</strong>
+				{/* ── Saída: preço por canal ────────────────────────────────── */}
+				<Card
+					title="Preço por canal"
+					description="Quanto cobrar em cada canal para ganhar o mesmo por peça."
+					className="xl:col-start-1 xl:row-start-2"
+				>
+					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+						<Input
+							label="Lucro desejado"
+							type="number"
+							step="0.1"
+							suffix="%"
+							hint="Sobre o custo. A linha fica destacada na tabela."
+							value={lucroCustom}
+							onChange={e => setLucroCustom(e.target.value)}
+						/>
+						<div className="flex flex-col gap-1.5">
+							<label htmlFor="comissao-consignado" className={LABEL}>
+								Comissão do consignatário
+							</label>
+							<div className="flex h-10 items-center gap-3 sm:h-9">
+								<input
+									id="comissao-consignado"
+									type="range"
+									min={5}
+									max={50}
+									step={5}
+									value={comissaoRevendaPct}
+									onChange={e => setComissaoRevendaPct(Number(e.target.value))}
+									aria-valuetext={`${comissaoRevendaPct}%`}
+									aria-describedby="comissao-consignado-dica"
+									className="h-1.5 flex-1 cursor-pointer rounded-full accent-primary outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+								/>
+								<output
+									htmlFor="comissao-consignado"
+									className="w-10 text-right text-sm font-medium text-ink tabular-nums"
+								>
+									{comissaoRevendaPct}%
+								</output>
+							</div>
+							<p id="comissao-consignado-dica" className={HINT}>
+								Fica com o estabelecimento; você recebe {100 - comissaoRevendaPct}%.
+							</p>
+						</div>
+					</div>
+
+					{linhasPreco.length > 0 ? (
+						<div className="-mx-4 mt-5 overflow-x-auto sm:-mx-5">
+							<table className="w-full text-sm">
+								<caption className="sr-only">
+									Preço por peça em cada canal de venda, para cada lucro sobre o custo
+								</caption>
+								<thead>
+									<tr className="border-b border-hairline text-xs font-medium text-mid-gray">
+										<th scope="col" className="py-2 pr-2 pl-4 text-left font-medium sm:pl-5">
+											Lucro
+										</th>
+										<th scope="col" className="hidden px-2 py-2 text-right font-medium sm:table-cell">
+											Você ganha
+										</th>
+										<th scope="col" className="px-2 py-2 text-right font-medium">
+											Venda direta
+										</th>
+										<th scope="col" className="px-2 py-2 text-right font-medium">
+											Shopee
+										</th>
+										<th scope="col" className="py-2 pr-4 pl-2 text-right font-medium sm:pr-5">
+											Consignado
+										</th>
+									</tr>
+								</thead>
+								<tbody>
+									{linhasPreco.map(linha => {
+										const destacada = linha.pct === lucroDesejado;
+										return (
+											<tr
+												key={linha.pct}
+												className={`border-b border-hairline tabular-nums last:border-0 ${
+													destacada ? "bg-primary-soft" : "hover:bg-surface-alt"
+												}`}
+											>
+												<th
+													scope="row"
+													className={`py-2.5 pr-2 pl-4 text-left align-top sm:pl-5 ${
+														destacada ? "font-semibold text-primary" : "font-medium text-ink"
+													}`}
+												>
+													{fmtLucro(linha.pct)}
+													{destacada && <span className="sr-only"> (lucro desejado)</span>}
+													<span className="block text-xs font-normal text-ink/65 sm:hidden">
+														+{fmtBRL(linha.ganho)}
+													</span>
+												</th>
+												<td className="hidden px-2 py-2.5 text-right align-top text-ink/75 sm:table-cell">
+													+{fmtBRL(linha.ganho)}
+												</td>
+												<td className={`px-2 py-2.5 text-right align-top text-ink ${destacada ? "font-semibold" : "font-medium"}`}>
+													{fmtBRL(linha.direto)}
+												</td>
+												<td className={`px-2 py-2.5 text-right align-top text-ink ${destacada ? "font-semibold" : "font-medium"}`}>
+													{fmtBRL(linha.shopee?.preco)}
+													<span className="hidden text-xs font-normal text-ink/65 sm:block">
+														{linha.shopee?.faixa.rotulo}
+													</span>
+												</td>
+												<td
+													className={`py-2.5 pr-4 pl-2 text-right align-top text-ink sm:pr-5 ${destacada ? "font-semibold" : "font-medium"}`}
+												>
+													{fmtBRL(linha.consignado?.preco)}
+													<span className="hidden text-xs font-normal text-ink/65 sm:block">
+														comissão {fmtBRL(linha.consignado?.comissao)}
+													</span>
+												</td>
+											</tr>
+										);
+									})}
+								</tbody>
+							</table>
 						</div>
 					) : (
-						<>
-							<div className="flex justify-between text-sm text-gray-600 border-t border-[#B5D4F4] pt-2 mt-1">
-								<span>1 placa</span>
-								<strong className="text-gray-800">
-									{fmtCurrency(custoTotalPlaca)}
-								</strong>
-							</div>
-							{placas > 1 && (
-								<div className="flex justify-between text-sm text-gray-600">
-									<span>{placas} placas</span>
-									<strong className="text-gray-800">
-										{fmtCurrency(custoTotalPlaca * placas)}
-									</strong>
-								</div>
-							)}
-						</>
+						<p className="mt-5 rounded-nested bg-canvas px-4 py-6 text-center text-sm text-ink/75">
+							Preencha o tempo e o peso da placa para ver os preços.
+						</p>
 					)}
 
-					<div className="flex justify-between items-baseline border-t border-[#B5D4F4] pt-2 mt-1">
-						<span className="text-sm font-semibold text-gray-900">
-							Por unidade
-						</span>
-						<strong className="text-lg text-[#185FA5]">
-							{fmtCurrency(custoUnitario)}
-						</strong>
-					</div>
-				</div>
-
-				{/* Bloco: Sugestões de preço */}
-				<div className="rounded-xl border border-[#B5D4F4] bg-[#F4F8FD] p-4 flex flex-col gap-3">
-					<h2 className="text-xs font-semibold uppercase tracking-wide text-[#185FA5]">
-						Sugestões de preço
-					</h2>
-
-					{/* Input de lucro personalizado */}
-					<div className="flex items-end gap-1">
-						<div className="flex-1">
-							<Input
-								label="Lucro personalizado (%)"
-								type="number"
-								min={0}
-								max={9999}
-								placeholder="ex: 250"
-								value={lucroCustom}
-								onChange={e => setLucroCustom(e.target.value)}
-							/>
-						</div>
-					</div>
-					{lucroCustomPct > 0 && custoUnitario > 0 && (
-						<div className="rounded-lg bg-white border border-[#185FA5] px-3 py-2 flex justify-between items-center">
-							<span className="text-xs text-gray-600">
-								{lucroCustomPct}% de lucro
-							</span>
-							<strong className="text-[#185FA5] text-sm">
-								{fmtCurrency(custoUnitario * (1 + lucroCustomPct / 100))}
-							</strong>
-						</div>
-					)}
-
-					{/* Tabela fixa */}
-					<table className="w-full text-xs">
-						<thead>
-							<tr className="border-b border-[#B5D4F4]">
-								<th className="pb-1 text-left font-medium text-gray-500">
-									Lucro
-								</th>
-								<th className="pb-1 text-right font-medium text-gray-500">
-									Preço
-								</th>
-								<th className="pb-1 text-right font-medium text-gray-500">
-									Ganho
-								</th>
-							</tr>
-						</thead>
-						<tbody>
-							{LUCROS_PADRAO.map(pct => (
-								<tr
-									key={pct}
-									className="border-b border-[#E6F1FB] last:border-0"
-								>
-									<td className="py-1 text-gray-600 font-medium">{pct}%</td>
-									<td className="py-1 text-right font-semibold text-gray-900">
-										{custoUnitario > 0
-											? fmtCurrency(custoUnitario * (1 + pct / 100))
-											: "—"}
-									</td>
-									<td className="py-1 text-right text-green-700">
-										{custoUnitario > 0
-											? "+" + fmtCurrency((custoUnitario * pct) / 100)
-											: "—"}
-									</td>
-								</tr>
-							))}
-						</tbody>
-					</table>
-				</div>
+					<p className="mt-4 text-xs text-mid-gray">
+						Em todos os canais você recebe o mesmo valor por peça: a taxa da Shopee (tabela 2026)
+						e a comissão do consignatário já estão somadas ao preço.
+					</p>
+				</Card>
 			</div>
 
-			{/* Coluna direita — salvar */}
-			<div className="flex flex-col gap-4">
-				{/* Bloco: Preço na Shopee */}
-				<div className="rounded-xl border border-[#B5D4F4] bg-white p-4 flex flex-col gap-3">
-					<h2 className="text-xs font-semibold uppercase tracking-wide text-[#185FA5]">
-						Preço na Shopee
-					</h2>
+			<ProdutoModal
+				open={modalCriarAberto}
+				onClose={() => setModalCriarAberto(false)}
+				onCreated={handleProdutoCriado}
+				initialValues={modalInitialValues}
+			/>
+		</MotionConfig>
+	);
+}
 
-					{lucroCustomPct > 0 &&
-						custoUnitario > 0 &&
-						(() => {
-							const r = calcShopee(custoUnitario * (1 + lucroCustomPct / 100));
-							if (!r) return null;
-							const lucroLiq =
-								r.preco * (1 - r.faixa.pct) - r.faixa.fixo - custoUnitario;
-							return (
-								<div className="rounded-lg bg-[#F4F8FD] border border-[#185FA5] px-3 py-2 flex justify-between items-center gap-2">
-									<span className="text-xs text-gray-600">
-										{lucroCustomPct}% de lucro
-										<span className="ml-1 text-gray-400">
-											({r.faixa.label})
-										</span>
-									</span>
-									<div className="text-right shrink-0">
-										<strong className="text-[#185FA5] text-sm block">
-											{fmtCurrency(r.preco)}
-										</strong>
-										<span className="text-[10px] text-green-700">
-											+{fmtCurrency(lucroLiq)} líquido
-										</span>
-									</div>
-								</div>
-							);
-						})()}
-
-					<table className="w-full text-xs">
-						<thead>
-							<tr className="border-b border-[#B5D4F4]">
-								<th className="pb-1 text-left font-medium text-gray-500">
-									Lucro
-								</th>
-								<th className="pb-1 text-right font-medium text-gray-500">
-									Anunciar por
-								</th>
-								<th className="pb-1 text-right font-medium text-gray-500">
-									Líquido
-								</th>
-							</tr>
-						</thead>
-						<tbody>
-							{LUCROS_PADRAO.map(pct => {
-								if (custoUnitario <= 0) {
-									return (
-										<tr
-											key={pct}
-											className="border-b border-[#E6F1FB] last:border-0"
-										>
-											<td className="py-1 text-gray-600 font-medium">{pct}%</td>
-											<td className="py-1 text-right">—</td>
-											<td className="py-1 text-right">—</td>
-										</tr>
-									);
-								}
-								const r = calcShopee(custoUnitario * (1 + pct / 100));
-								if (!r) return null;
-								const lucroLiq =
-									r.preco * (1 - r.faixa.pct) - r.faixa.fixo - custoUnitario;
-								return (
-									<tr
-										key={pct}
-										className="border-b border-[#E6F1FB] last:border-0"
-									>
-										<td className="py-1 text-gray-600 font-medium">
-											<span>{pct}%</span>
-											<span className="ml-1 text-gray-400 font-normal">
-												({r.faixa.label})
-											</span>
-										</td>
-										<td className="py-1 text-right font-semibold text-gray-900">
-											{fmtCurrency(r.preco)}
-										</td>
-										<td className="py-1 text-right text-green-700">
-											+{fmtCurrency(lucroLiq)}
-										</td>
-									</tr>
-								);
-							})}
-						</tbody>
-					</table>
-				</div>
-
-				{/* Bloco: Preço para revendedoras (30% comissão) */}
-				<div className="rounded-xl border border-[#B5D4F4] bg-white p-4 flex flex-col gap-3">
-					<div>
-						<h2 className="text-xs font-semibold uppercase tracking-wide text-[#185FA5]">
-							Preço para revendedoras
-						</h2>
-						<p className="text-[11px] text-gray-400 mt-0.5">
-							{comissaoRevendaPct}% de comissão — você recebe {100 - comissaoRevendaPct}% do preço
-						</p>
-					</div>
-
-					<div className="flex items-center gap-3">
-						<input
-							type="range"
-							min={5}
-							max={50}
-							step={5}
-							value={comissaoRevendaPct}
-							onChange={e => setComissaoRevendaPct(Number(e.target.value))}
-							className="flex-1 accent-[#185FA5]"
-						/>
-						<span className="text-xs font-semibold text-[#185FA5] w-10 text-right">
-							{comissaoRevendaPct}%
-						</span>
-					</div>
-
-					{lucroCustomPct > 0 && custoUnitario > 0 && (() => {
-						const precoVenda = (custoUnitario * (1 + lucroCustomPct / 100)) / (1 - comissaoRevendaFrac);
-						const comissao = precoVenda * comissaoRevendaFrac;
-						const lucroLiq = precoVenda * (1 - comissaoRevendaFrac) - custoUnitario;
-						return (
-							<div className="rounded-lg bg-[#F4F8FD] border border-[#185FA5] px-3 py-2 flex justify-between items-center gap-2">
-								<span className="text-xs text-gray-600">{lucroCustomPct}% de lucro</span>
-								<div className="text-right shrink-0">
-									<strong className="text-[#185FA5] text-sm block">{fmtCurrency(precoVenda)}</strong>
-									<span className="text-[10px] text-gray-400 block">comissão {fmtCurrency(comissao)}</span>
-									<span className="text-[10px] text-green-700">+{fmtCurrency(lucroLiq)} líquido</span>
-								</div>
-							</div>
-						);
-					})()}
-
-					<table className="w-full text-xs">
-						<thead>
-							<tr className="border-b border-[#B5D4F4]">
-								<th className="pb-1 text-left font-medium text-gray-500">Lucro</th>
-								<th className="pb-1 text-right font-medium text-gray-500">Cobrar</th>
-								<th className="pb-1 text-right font-medium text-gray-500">Comissão</th>
-								<th className="pb-1 text-right font-medium text-gray-500">Líquido</th>
-							</tr>
-						</thead>
-						<tbody>
-							{LUCROS_PADRAO.map(pct => {
-								if (custoUnitario <= 0) {
-									return (
-										<tr key={pct} className="border-b border-[#E6F1FB] last:border-0">
-											<td className="py-1 text-gray-600 font-medium">{pct}%</td>
-											<td className="py-1 text-right">—</td>
-											<td className="py-1 text-right">—</td>
-											<td className="py-1 text-right">—</td>
-										</tr>
-									);
-								}
-								const precoVenda = (custoUnitario * (1 + pct / 100)) / (1 - comissaoRevendaFrac);
-								const comissao = precoVenda * comissaoRevendaFrac;
-								const lucroLiq = precoVenda * (1 - comissaoRevendaFrac) - custoUnitario;
-								return (
-									<tr key={pct} className="border-b border-[#E6F1FB] last:border-0">
-										<td className="py-1 text-gray-600 font-medium">{pct}%</td>
-										<td className="py-1 text-right font-semibold text-gray-900">{fmtCurrency(precoVenda)}</td>
-										<td className="py-1 text-right text-gray-400">{fmtCurrency(comissao)}</td>
-										<td className="py-1 text-right text-green-700">+{fmtCurrency(lucroLiq)}</td>
-									</tr>
-								);
-							})}
-						</tbody>
-					</table>
-				</div>
-
-			{/* Bloco: Salvar produto */}
-				<div className="rounded-xl border border-[#B5D4F4] bg-white p-4 flex flex-col gap-3">
-					<h2 className="text-xs font-semibold uppercase tracking-wide text-[#185FA5]">
-						Salvar como produto
-					</h2>
-					<Input
-						label="Nome do novo produto"
-						value={novoNome}
-						onChange={e => setNovoNome(e.target.value)}
-					/>
-					{similaresAoNovo.length > 0 && (
-						<div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 flex flex-col gap-2">
-							<p className="text-xs font-semibold text-amber-800">
-								Produtos similares já existem:
-							</p>
-							<ul className="flex flex-col gap-1">
-								{similaresAoNovo.map(m => (
-									<li key={m.modelo_id} className="flex items-center justify-between gap-2">
-										<span className="text-xs text-amber-900 truncate">
-											{m.codigo ? `${m.codigo} — ` : ""}{m.nome}
-										</span>
-										<button
-											type="button"
-											onClick={() => {
-												setModeloExistente(m.modelo_id);
-												setNovoNome("");
-											}}
-											className="text-xs text-[#185FA5] hover:underline shrink-0"
-										>
-											Usar este
-										</button>
-									</li>
-								))}
-							</ul>
-						</div>
-					)}
-					<Button onClick={abrirModalCriar}>
-						Salvar como novo produto
-					</Button>
-
-					<div className="border-t border-[#B5D4F4] pt-3 flex flex-col gap-2">
-						<p className="text-xs font-medium text-gray-600">
-							Ou atualizar existente
-						</p>
-						<SearchableSelect
-							label="Produto"
-							placeholder="Selecione..."
-							searchPlaceholder="Buscar produto..."
-							value={modeloExistente}
-							onChange={setModeloExistente}
-							dropUp
-							options={modelos.map(m => ({
-								value: m.modelo_id,
-								label: m.nome,
-								sublabel: m.codigo,
-							}))}
-						/>
-						<Button
-							loading={salvando}
-							variant="secondary"
-							onClick={atualizarProdutoExistente}
-						>
-							Atualizar custo no produto
-						</Button>
-					</div>
-				</div>
-			</div>
+function LinhaCusto({ rotulo, valor }: { rotulo: string; valor: number }) {
+	return (
+		<div className="flex items-baseline justify-between gap-3 py-1.5">
+			<dt className="text-mid-gray">{rotulo}</dt>
+			<dd className="text-ink tabular-nums">{fmtBRLZero(valor)}</dd>
 		</div>
-
-		<ProdutoModal
-			open={modalCriarAberto}
-			onClose={() => setModalCriarAberto(false)}
-			onCreated={handleProdutoCriado}
-			initialValues={modalInitialValues}
-		/>
-		</>
 	);
 }

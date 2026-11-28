@@ -39,6 +39,44 @@
 	--font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+/**
+ * Identidade Oficina — `.claude/skills/imprimimos3d-design/SKILL.md`.
+ *
+ * Convive com os tokens `marca-*` acima enquanto as telas migram, uma a uma,
+ * para os componentes de `@/components/oficina`. Tela migrada usa só estes;
+ * quando a última migrar, o bloco `marca-*` sai.
+ */
+@theme {
+	/* Neutros: canvas → barra lateral → card, sem precisar de borda */
+	--color-canvas: #f5f5f5;
+	--color-surface-alt: #fafafa;
+	--color-paper: #ffffff;
+	--color-ink: #0a0a0a;
+	--color-ink-soft: #171717;
+	--color-mid-gray: #737373;
+	--color-hairline: #e5e5e5;
+
+	/* Azul Imprimimos: a única cor de marca — ação, seleção e foco */
+	--color-primary: #1e56d6;
+	--color-primary-hover: #1847b3;
+	--color-primary-soft: #eaf1ff;
+	--color-primary-ring: rgb(30 86 214 / 0.35);
+
+	/* Estados: vermelho só em erro e ação destrutiva; verde e laranja só em ponto ou badge */
+	--color-danger: #e7000b;
+	--color-success: #16a34a;
+	--color-warning: #d97706;
+
+	--radius-sm: 6px;
+	--radius-nested: 10px;
+	--radius-control: 18px;
+	--radius-card: 24px;
+
+	--shadow-card:
+		0 0 0 1px rgb(23 23 23 / 0.05), 0 1px 3px rgb(0 0 0 / 0.1),
+		0 1px 2px -1px rgb(0 0 0 / 0.1);
+}
+
 :root {
 	--fundo: #ffffff;
 	--texto: #171717;
@@ -47,6 +85,96 @@
 body {
 	background: var(--fundo);
 	color: var(--texto);
+}
+
+/**
+ * Lista de opções do `<select>` — componente Select de @/components/oficina.
+ *
+ * A lista do select nativo é desenhada pelo navegador e ignora CSS: ficava
+ * quadrada, destoando do Combobox. O select personalizável
+ * (`appearance: base-select`, Chrome e Edge 135+) aceita estilo na lista e
+ * continua sendo o `<select>` de verdade — teclado, formulário e leitor de
+ * tela seguem os do navegador. Sem suporte (Firefox, Safari), fica a lista
+ * nativa, que funciona igual.
+ */
+@supports (appearance: base-select) {
+	.campo-select,
+	.campo-select::picker(select) {
+		appearance: base-select;
+	}
+
+	/* No modo base-select o campo vira flex e o texto subiria para o topo */
+	.campo-select {
+		align-items: center;
+	}
+
+	/* A seta é o ícone Lucide ao lado do select, que gira ao abrir */
+	.campo-select::picker-icon {
+		display: none;
+	}
+	.campo-select:open + .campo-select-seta {
+		rotate: 180deg;
+	}
+
+	/* Aberto, o foco vai para a lista; o campo continua com cara de ativo */
+	.campo-select:open {
+		border-color: var(--color-hairline);
+		background-color: var(--color-paper);
+		box-shadow: 0 0 0 3px var(--color-primary-ring);
+	}
+
+	/* O mesmo painel da lista do Combobox */
+	.campo-select::picker(select) {
+		margin-block: 6px;
+		padding: 6px;
+		max-block-size: 15rem;
+		overflow-y: auto;
+		border: 1px solid var(--color-hairline);
+		border-radius: var(--radius-control);
+		background-color: var(--color-paper);
+		color: var(--color-ink);
+		box-shadow:
+			0 0 0 1px rgb(23 23 23 / 0.05),
+			0 12px 32px -8px rgb(0 0 0 / 0.18);
+	}
+
+	.campo-select option {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding: 8px 12px;
+		border-radius: var(--radius-nested);
+		font-size: 14px;
+		line-height: 1.43;
+		cursor: pointer;
+		outline: none;
+	}
+	.campo-select option:checked {
+		background-color: transparent;
+		color: var(--color-primary);
+		font-weight: 500;
+	}
+	.campo-select option:hover,
+	.campo-select option:focus-visible {
+		background-color: var(--color-canvas);
+	}
+	.campo-select option:disabled {
+		color: var(--color-mid-gray);
+		cursor: default;
+	}
+
+	/* Opção escolhida: o check do Lucide à direita, como no Combobox */
+	.campo-select option::checkmark {
+		content: "";
+		order: 1;
+		flex-shrink: 0;
+		margin-inline-start: auto;
+		inline-size: 16px;
+		block-size: 16px;
+		background-color: currentColor;
+		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+			center / contain no-repeat;
+	}
 }
 
 /* Faixa de rolagem discreta nas colunas da esteira */

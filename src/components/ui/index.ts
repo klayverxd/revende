@@ -28,4 +28,5 @@ export type { SearchableSelectOption } from "./SearchableSelect";
 export { default as SegmentedControl } from "./SegmentedControl";
 export { default as Select, type SelectOption } from "./Select";
 export { default as Stat } from "./Stat";
+export { default as TabsNav, type AbaNav } from "./TabsNav";
 export { ToastProvider, useToast } from "./Toast";

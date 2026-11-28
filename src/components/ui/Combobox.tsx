@@ -12,7 +12,10 @@ export interface ComboboxOption {
 }
 
 interface ComboboxProps {
-	label: string;
+	/** Rótulo visível. Sem ele, passe `aria-label` para o leitor de tela. */
+	label?: string;
+	"aria-label"?: string;
+	required?: boolean;
 	hint?: string;
 	error?: string;
 	placeholder?: string;
@@ -21,6 +24,8 @@ interface ComboboxProps {
 	options: ComboboxOption[];
 	value: string;
 	onChange: (value: string) => void;
+	/** Abre a lista para cima — para uso no rodapé de uma tela ou tabela. */
+	dropUp?: boolean;
 	className?: string;
 }
 
@@ -34,6 +39,8 @@ function normalizar(s: string) {
  */
 export default function Combobox({
 	label,
+	"aria-label": ariaLabel,
+	required,
 	hint,
 	error,
 	placeholder = "Selecione",
@@ -42,8 +49,9 @@ export default function Combobox({
 	options,
 	value,
 	onChange,
+	dropUp = false,
 	className = "",
-}: ComboboxProps) {
+}: Readonly<ComboboxProps>) {
 	const baseId = useId();
 	const listId = `${baseId}-lista`;
 	const hintId = hint && !error ? `${baseId}-dica` : undefined;
@@ -132,16 +140,24 @@ export default function Combobox({
 
 	return (
 		<div ref={raizRef} className={`flex flex-col gap-1.5 ${className}`}>
-			<span id={`${baseId}-rotulo`} className={LABEL}>
-				{label}
-			</span>
+			{label && (
+				<span id={`${baseId}-rotulo`} className={LABEL}>
+					{label}
+					{required && (
+						<span className="ml-1 text-danger" aria-hidden>
+							*
+						</span>
+					)}
+				</span>
+			)}
 			<div className="relative">
 				<button
 					ref={gatilhoRef}
 					type="button"
 					aria-haspopup="listbox"
 					aria-expanded={aberto}
-					aria-labelledby={`${baseId}-rotulo ${baseId}-valor`}
+					aria-label={label ? undefined : ariaLabel}
+					aria-labelledby={label ? `${baseId}-rotulo ${baseId}-valor` : undefined}
 					aria-describedby={describedBy(hintId, errorId)}
 					onClick={() => (aberto ? setAberto(false) : abrir())}
 					onKeyDown={teclaNoGatilho}
@@ -166,7 +182,11 @@ export default function Combobox({
 				</button>
 
 				{aberto && (
-					<div className="absolute inset-x-0 top-full z-50 mt-1.5 overflow-hidden rounded-control border border-hairline bg-paper shadow-[0_0_0_1px_rgb(23_23_23/0.05),0_12px_32px_-8px_rgb(0_0_0/0.18)]">
+					<div
+						className={`absolute inset-x-0 z-50 overflow-hidden rounded-control border border-hairline bg-paper shadow-[0_0_0_1px_rgb(23_23_23/0.05),0_12px_32px_-8px_rgb(0_0_0/0.18)] ${
+							dropUp ? "bottom-full mb-1.5" : "top-full mt-1.5"
+						}`}
+					>
 						<div className="relative border-b border-hairline p-1.5">
 							<Search
 								aria-hidden

@@ -1,12 +1,12 @@
 /**
- * Classes do botão da identidade Oficina, separadas do componente para
- * estilizar também um `<Link>` sem aninhar `<button>` dentro de `<a>`.
+ * Classes do botão, separadas do componente para estilizar também um `<Link>`
+ * sem aninhar `<button>` dentro de `<a>`.
  *
  * Sem "use client": precisa ser chamável de Server Components.
  */
 
 export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger";
-export type ButtonSize = "sm" | "md";
+export type ButtonSize = "sm" | "md" | "lg";
 
 const BASE = [
 	"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-control font-medium",
@@ -18,9 +18,18 @@ const BASE = [
 	"[&_svg]:size-4 [&_svg]:shrink-0",
 ].join(" ");
 
+/**
+ * `secondary` é o botão de contorno de propósito.
+ *
+ * As telas antigas chamavam de `secondary` o botão branco com borda e texto
+ * azul; a identidade nova chama isso de `outline` e reserva `secondary` para o
+ * cinza. Manter os dois nomes apontando para o contorno evita que dezenas de
+ * botões virem cinza de uma vez só por causa da renomeação. Use `neutro` (via
+ * `className`) quando quiser mesmo o cinza.
+ */
 const VARIANTS: Record<ButtonVariant, string> = {
 	primary: "bg-primary text-white not-disabled:hover:bg-primary-hover",
-	secondary: "bg-canvas text-ink not-disabled:hover:bg-hairline",
+	secondary: "border border-hairline bg-paper text-ink not-disabled:hover:bg-surface-alt",
 	outline: "border border-hairline bg-paper text-ink not-disabled:hover:bg-surface-alt",
 	ghost: "text-ink not-disabled:hover:bg-canvas",
 	danger: "bg-danger text-white not-disabled:hover:bg-danger/90",
@@ -30,6 +39,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
 const SIZES: Record<ButtonSize, string> = {
 	sm: "h-8 px-3 text-sm",
 	md: "h-10 px-4 text-sm sm:h-9",
+	lg: "h-11 px-6 text-base",
 };
 
 export function buttonClasses({

@@ -15,7 +15,7 @@ type Props = {
 export function AppShell({ user, children }: Props) {
   return (
     <PageHeaderProvider>
-      <div className="min-h-screen bg-[#F4F8FD]">
+      <div className="min-h-screen bg-canvas">
         <Sidebar user={user} />
 
         {/* Main area — shifted right on desktop to clear sidebar */}

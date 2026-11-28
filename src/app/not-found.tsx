@@ -10,23 +10,23 @@ import Link from "next/link";
  */
 export default function NaoEncontrado() {
 	return (
-		<div className="min-h-screen bg-[#F4F8FD] flex items-center justify-center px-4">
-			<div className="flex flex-col items-center gap-4 text-center max-w-md">
-				<p className="text-5xl font-bold text-[#B5D4F4]">404</p>
+		<div className="flex min-h-screen items-center justify-center bg-canvas px-4">
+			<div className="flex max-w-md flex-col items-center gap-4 text-center">
+				<p className="text-5xl font-semibold tracking-tight text-hairline">404</p>
 
 				<div className="flex flex-col gap-1">
-					<h1 className="text-lg font-semibold text-gray-900">
+					<h1 className="text-lg font-semibold text-ink">
 						Página não encontrada
 					</h1>
-					<p className="text-sm text-gray-600">
+					<p className="text-sm text-ink/70">
 						O endereço não existe, ou o link que você recebeu não está mais
 						válido.
 					</p>
 				</div>
 
 				<Link
-					href="/dashboard"
-					className="text-sm font-medium text-[#185FA5] hover:text-[#0C447C] underline"
+					href="/hoje"
+					className="text-sm font-medium text-primary underline underline-offset-2 hover:text-primary-hover"
 				>
 					Ir para o início
 				</Link>

@@ -26,5 +26,5 @@ export async function loginAction(
     revalidatePath('/configuracoes')
   }
 
-  redirect('/dashboard')
+  redirect('/hoje')
 }

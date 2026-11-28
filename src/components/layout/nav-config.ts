@@ -1,10 +1,26 @@
 /**
  * Navegação — fonte única.
  *
- * Organizada por **módulo**, não por tabela. A Calculadora saiu de "CONFIG",
- * onde estava escondida ao lado de "Configurações", e virou módulo de primeira
- * classe: é a ferramenta que abre todo o fluxo de trabalho.
+ * Organizada **por módulo**, na ordem da skill `design-sistema`. Rotas que
+ * ainda não existem não aparecem: nada de item "em breve". Por isso os grupos
+ * Geradores e Insumos, previstos na skill, ainda não estão aqui.
  */
+
+import {
+	Boxes,
+	Calculator,
+	ChartColumn,
+	ClipboardCheck,
+	Columns3,
+	Package,
+	Settings,
+	ShoppingCart,
+	Store,
+	Sun,
+	Truck,
+	Wallet,
+	type LucideIcon,
+} from "lucide-react";
 
 export const APP_NOME = "Imprimimos";
 
@@ -13,72 +29,97 @@ export type NavItem = {
 	label: string;
 	/** Descrição curta para a busca global (Ctrl+K). */
 	descricao?: string;
+	icon: LucideIcon;
 };
 
 export type NavGroup = { label: string; items: NavItem[] };
 
 export const navGroups: NavGroup[] = [
 	{
-		label: "TRABALHO",
+		label: "Trabalho",
 		items: [
-			{ href: "/hoje", label: "Hoje", descricao: "O que fazer agora" },
+			{ href: "/hoje", label: "Hoje", descricao: "O que fazer agora", icon: Sun },
 			{
 				href: "/producao",
 				label: "Produção",
 				descricao: "Esteira de pedidos em kanban",
+				icon: Columns3,
 			},
 		],
 	},
 	{
-		label: "CATÁLOGO",
+		label: "Catálogo",
 		items: [
 			{
 				href: "/produtos",
 				label: "Produtos",
 				descricao: "Catálogo por categoria",
+				icon: Package,
 			},
+			{ href: "/estoque", label: "Estoque", descricao: "Peças prontas", icon: Boxes },
 			{
 				href: "/calculadora",
 				label: "Calculadora",
 				descricao: "Custo de impressão e preço de venda",
+				icon: Calculator,
 			},
-			{ href: "/estoque", label: "Estoque", descricao: "Peças prontas" },
 		],
 	},
 	{
-		label: "CONSIGNADO",
+		label: "Consignado",
 		items: [
-			{ href: "/revendedores", label: "Revendedores" },
-			{ href: "/envios", label: "Envios", descricao: "Mercadoria em consignação" },
-			{ href: "/conferencias", label: "Conferências", descricao: "Acertos a fechar" },
+			{
+				href: "/revendedores",
+				label: "Revendedores",
+				descricao: "Lojas parceiras",
+				icon: Store,
+			},
+			{
+				href: "/envios",
+				label: "Envios",
+				descricao: "Mercadoria em consignação",
+				icon: Truck,
+			},
+			{
+				href: "/conferencias",
+				label: "Conferências",
+				descricao: "Acertos a fechar",
+				icon: ClipboardCheck,
+			},
 		],
 	},
 	{
-		label: "FINANCEIRO",
+		label: "Financeiro",
 		items: [
-			{ href: "/financeiro", label: "Financeiro" },
+			{ href: "/financeiro", label: "Financeiro", descricao: "Receita, custo e lucro", icon: Wallet },
 			{
 				href: "/venda-direta",
 				label: "Venda direta",
 				descricao: "Vendas fora da esteira",
+				icon: ShoppingCart,
+			},
+			{
+				href: "/dashboard",
+				label: "Visão geral",
+				descricao: "Resumo do mês e do consignado",
+				icon: ChartColumn,
 			},
 		],
 	},
 	{
-		label: "CONFIG",
-		items: [{ href: "/configuracoes", label: "Configurações" }],
+		label: "Config",
+		items: [{ href: "/configuracoes", label: "Configurações", icon: Settings }],
 	},
 ];
 
-export const bottomNavItems = [
-	{ href: "/hoje", label: "Hoje", icon: "home" as const },
-	{ href: "/producao", label: "Produção", icon: "clipboard" as const },
-	{ href: "/produtos", label: "Produtos", icon: "cube" as const },
-	{ href: "/conferencias", label: "Conferir", icon: "inbox" as const },
-	{ href: "/financeiro", label: "Financeiro", icon: "chart" as const },
+/** Barra inferior do celular: cinco itens, o resto fica no botão "Mais". */
+export const bottomNavItems: NavItem[] = [
+	{ href: "/hoje", label: "Hoje", icon: Sun },
+	{ href: "/producao", label: "Produção", icon: Columns3 },
+	{ href: "/produtos", label: "Produtos", icon: Package },
+	{ href: "/conferencias", label: "Conferir", icon: ClipboardCheck },
+	{ href: "/financeiro", label: "Financeiro", icon: Wallet },
 ];
-
-export type BottomNavIcon = (typeof bottomNavItems)[number]["icon"];
 
 /** Todos os itens, achatados — usado pela busca global. */
 export const todosNavItems: NavItem[] = navGroups.flatMap(g => g.items);
@@ -88,9 +129,7 @@ export function getTitleFromPathname(pathname: string): string {
 	// longo que for prefixo, não com o primeiro da lista.
 	const match = [...todosNavItems]
 		.sort((a, b) => b.href.length - a.href.length)
-		.find(
-			item => pathname === item.href || pathname.startsWith(`${item.href}/`)
-		);
+		.find(item => pathname === item.href || pathname.startsWith(`${item.href}/`));
 	return match?.label ?? APP_NOME;
 }
 

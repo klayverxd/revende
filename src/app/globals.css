@@ -43,7 +43,7 @@
  * Identidade Oficina — `.claude/skills/imprimimos3d-design/SKILL.md`.
  *
  * Convive com os tokens `marca-*` acima enquanto as telas migram, uma a uma,
- * para os componentes de `@/components/oficina`. Tela migrada usa só estes;
+ * para os componentes de `@/components/ui`. Tela migrada usa só estes;
  * quando a última migrar, o bloco `marca-*` sai.
  */
 @theme {
@@ -77,18 +77,45 @@
 		0 1px 2px -1px rgb(0 0 0 / 0.1);
 }
 
-:root {
-	--fundo: #ffffff;
-	--texto: #171717;
+body {
+	background: var(--color-canvas);
+	color: var(--color-ink);
+	font-family: var(--font-sans);
+	font-size: 14px;
+	line-height: 1.43;
 }
 
-body {
-	background: var(--fundo);
-	color: var(--texto);
+/* Superfícies do navegador que não desenhamos, mas que também são o design */
+::selection {
+	background: var(--color-primary-soft);
+	color: var(--color-primary);
+}
+
+:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}
+
+/* Números de tabela, preço e total alinhados pela casa decimal */
+table,
+output,
+.tabular {
+	font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
 }
 
 /**
- * Lista de opções do `<select>` — componente Select de @/components/oficina.
+ * Lista de opções do `<select>` — componente Select de @/components/ui.
  *
  * A lista do select nativo é desenhada pelo navegador e ignora CSS: ficava
  * quadrada, destoando do Combobox. O select personalizável

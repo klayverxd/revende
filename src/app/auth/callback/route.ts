@@ -9,7 +9,7 @@ export async function GET(request: NextRequest) {
 		return NextResponse.redirect(new URL("/login?error=auth", request.url));
 	}
 
-	const response = NextResponse.redirect(new URL("/dashboard", request.url));
+	const response = NextResponse.redirect(new URL("/hoje", request.url));
 
 	const supabase = createServerClient(
 		process.env.NEXT_PUBLIC_SUPABASE_URL!,

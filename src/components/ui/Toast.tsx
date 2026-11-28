@@ -24,10 +24,18 @@ interface ToastContextValue {
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
+// Fundo neutro com um ponto colorido: a identidade reserva verde e laranja
+// para pontos e badges, nunca para fundo de área.
 const typeClasses: Record<ToastType, string> = {
-	success: "bg-green-50 border-green-300 text-green-800",
-	error: "bg-red-50 border-red-300 text-red-800",
-	info: "bg-[#E6F1FB] border-[#B5D4F4] text-[#185FA5]",
+	success: "border-hairline bg-paper text-ink",
+	error: "border-danger/30 bg-danger/5 text-ink",
+	info: "border-hairline bg-paper text-ink",
+};
+
+const iconColors: Record<ToastType, string> = {
+	success: "text-success",
+	error: "text-danger",
+	info: "text-primary",
 };
 
 const typeIcons: Record<ToastType, ReactElement> = {
@@ -94,21 +102,26 @@ export function ToastProvider({ children }: { readonly children: ReactNode }) {
 	return (
 		<ToastContext.Provider value={contextValue}>
 			{children}
-			<div className="fixed top-4 right-4 z-100 flex flex-col gap-2 pointer-events-none">
+			<div
+				aria-live="polite"
+				aria-atomic="false"
+				className="pointer-events-none fixed top-4 right-4 z-100 flex flex-col gap-2"
+			>
 				{toasts.map(toast => (
 					<div
 						key={toast.id}
 						className={[
-							"pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-lg border shadow-md text-sm min-w-65 max-w-xs",
-							"animate-[slideIn_0.2s_ease-out]",
+							"pointer-events-auto flex items-center gap-3 rounded-control border px-4 py-3 text-sm min-w-65 max-w-xs",
+							"shadow-[0_0_0_1px_rgb(23_23_23/0.05),0_8px_24px_-8px_rgb(0_0_0/0.2)]",
+							"motion-safe:animate-[slideIn_0.2s_ease-out]",
 							typeClasses[toast.type],
 						].join(" ")}
 					>
-						<span className="shrink-0">{typeIcons[toast.type]}</span>
+						<span className={`shrink-0 ${iconColors[toast.type]}`}>{typeIcons[toast.type]}</span>
 						<span className="flex-1">{toast.message}</span>
 						<button
 							onClick={() => removeToast(toast.id)}
-							className="shrink-0 opacity-60 hover:opacity-100 transition-opacity"
+							className="shrink-0 cursor-pointer text-mid-gray transition-colors hover:text-ink"
 							aria-label="Fechar"
 						>
 							<svg

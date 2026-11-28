@@ -5,7 +5,7 @@
 	"start_url": "/hoje",
 	"display": "standalone",
 	"background_color": "#ffffff",
-	"theme_color": "#0C447C",
+	"theme_color": "#1e56d6",
 	"icons": [
 		{
 			"src": "/icon-192.png",

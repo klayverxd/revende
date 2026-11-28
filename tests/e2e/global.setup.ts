@@ -25,7 +25,8 @@ setup("authenticate", async ({ page }) => {
 	await page.getByLabel(/e-mail/i).fill(email);
 	await page.getByLabel(/senha/i).fill(password);
 	await page.getByRole("button", { name: /entrar/i }).click();
-	await page.waitForURL("/dashboard");
+	// O login passou a cair em /hoje, que é o primeiro item do menu
+	await page.waitForURL("/hoje");
 
 	await page.context().storageState({ path: authFile });
 });

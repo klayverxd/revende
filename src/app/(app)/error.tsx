@@ -1,61 +1,40 @@
 "use client";
 
 import { useEffect } from "react";
+import { TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui";
 
 /**
- * Boundary de erro das rotas autenticadas.
+ * Limite de erro das telas autenticadas.
  *
- * Antes disso o projeto não tinha nenhum `error.tsx`: uma única query do
- * Supabase que falhasse derrubava a rota inteira e o usuário via a tela de
- * erro crua do Next, sem caminho de volta.
+ * Mostra o que aconteceu e o que fazer — nunca a mensagem crua do banco, que
+ * pode conter nome de coluna e estrutura interna. O `digest` é o que liga esta
+ * tela à linha do log do servidor.
  */
-export default function ErroDoApp({
+export default function ErroNaTela({
 	error,
 	reset,
-}: {
-	readonly error: Error & { digest?: string };
-	readonly reset: () => void;
-}) {
+}: Readonly<{ error: Error & { digest?: string }; reset: () => void }>) {
 	useEffect(() => {
-		// Sem serviço de observabilidade ainda; o console do servidor é o que
-		// existe. O `digest` é o que correlaciona com o log da Vercel.
-		console.error("Erro na rota:", error);
+		console.error(error);
 	}, [error]);
 
 	return (
-		<div className="flex flex-col items-center justify-center gap-4 py-16 px-4 text-center">
-			<div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center">
-				<span className="text-red-800 text-xl font-bold">!</span>
-			</div>
-
-			<div className="flex flex-col gap-1">
-				<h2 className="text-lg font-semibold text-gray-900">
-					Algo deu errado nesta tela
-				</h2>
-				<p className="text-sm text-gray-600 max-w-md">
-					Seus dados estão salvos. Tente carregar de novo — se continuar, volte
-					ao início e tente por outro caminho.
+		<div className="mx-auto flex max-w-md flex-col items-center gap-4 py-16 text-center">
+			<TriangleAlert aria-hidden className="size-6 text-warning" />
+			<div>
+				<h1 className="text-lg font-semibold text-ink">Esta tela não carregou</h1>
+				<p className="mt-1 text-sm text-ink/70">
+					Pode ter sido uma falha de conexão. Tente de novo; se continuar, recarregue a
+					página.
 				</p>
 			</div>
-
+			<Button onClick={reset}>Tentar de novo</Button>
 			{error.digest && (
-				<p className="text-xs text-gray-400 font-mono">
-					Referência: {error.digest}
+				<p className="text-xs text-mid-gray">
+					Código do erro: <span className="tabular-nums">{error.digest}</span>
 				</p>
 			)}
-
-			<div className="flex gap-2">
-				<Button onClick={reset}>Tentar de novo</Button>
-				<Button
-					variant="secondary"
-					onClick={() => {
-						window.location.href = "/dashboard";
-					}}
-				>
-					Ir para o início
-				</Button>
-			</div>
 		</div>
 	);
 }

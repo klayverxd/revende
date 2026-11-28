@@ -1,38 +1,25 @@
 /**
- * Fallback de carregamento das rotas autenticadas.
+ * Esqueleto mostrado enquanto uma tela autenticada carrega.
  *
- * Todas as páginas são Server Components que fazem várias queries em
- * paralelo; sem este arquivo a navegação ficava travada na tela anterior, sem
- * nenhum sinal de que algo estava acontecendo.
- *
- * Esqueleto em vez de spinner: mantém a altura da página estável e evita o
- * salto de layout quando o conteúdo chega.
+ * Repete a forma do conteúdo (cabeçalho e cards) em vez de um "carregando..."
+ * centralizado, para a página não dar um salto quando os dados chegam.
  */
-export default function CarregandoApp() {
+export default function Carregando() {
 	return (
-		<div className="flex flex-col gap-6 animate-pulse" aria-busy="true">
-			<span className="sr-only">Carregando…</span>
+		<div className="mx-auto flex w-full max-w-7xl flex-col gap-6" aria-busy>
+			<span className="sr-only">Carregando</span>
 
-			{/* Cabeçalho */}
 			<div className="flex flex-col gap-2">
-				<div className="h-6 w-48 rounded bg-[#E6F1FB]" />
-				<div className="h-4 w-72 rounded bg-[#E6F1FB]" />
+				<div className="h-7 w-56 animate-pulse rounded-nested bg-hairline" />
+				<div className="h-4 w-80 max-w-full animate-pulse rounded-nested bg-hairline/60" />
 			</div>
 
-			{/* Cartões de resumo */}
-			<div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+			<div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
 				{[0, 1, 2, 3].map(i => (
 					<div
 						key={i}
-						className="h-20 rounded-xl border border-[#B5D4F4] bg-white"
+						className="h-40 animate-pulse rounded-card border border-hairline bg-paper"
 					/>
-				))}
-			</div>
-
-			{/* Corpo */}
-			<div className="rounded-xl border border-[#B5D4F4] bg-white p-4 flex flex-col gap-3">
-				{[0, 1, 2, 3, 4].map(i => (
-					<div key={i} className="h-4 rounded bg-[#E6F1FB]" />
 				))}
 			</div>
 		</div>

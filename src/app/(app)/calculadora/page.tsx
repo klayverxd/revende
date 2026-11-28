@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Settings2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { buttonClasses } from "@/components/oficina/button-classes";
+import { buttonClasses } from "@/components/ui/button-classes";
 import CalculadoraView, {
 	type EquipamentoAtivo,
 	type MateriaPrimaAtiva,

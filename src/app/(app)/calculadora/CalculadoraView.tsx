@@ -13,8 +13,8 @@ import {
 	Input,
 	SegmentedControl,
 	Select,
-} from "@/components/oficina";
-import { HINT, LABEL } from "@/components/oficina/field-classes";
+} from "@/components/ui";
+import { HINT, LABEL } from "@/components/ui/field-classes";
 import { arredondar, fmtBRL, fmtBRLZero, fmtPct, fmtQtd, fmtTempo, parseNum } from "@/lib/format";
 import {
 	adicionarPlaca,

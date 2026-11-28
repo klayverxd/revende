@@ -1,5 +1,7 @@
 "use client";
 
+import { buttonClasses } from "./button-classes";
+
 interface BulkActionBarProps {
 	readonly selectedCount: number;
 	readonly onDelete?: () => void;
@@ -18,40 +20,46 @@ export default function BulkActionBar({
 	if (selectedCount === 0) return null;
 
 	return (
-		<div className="flex items-center gap-3 px-4 py-2.5 bg-[#E6F1FB] border border-[#B5D4F4] rounded-lg animate-[slideDown_0.15s_ease-out]">
-			<span className="text-sm text-[#185FA5] font-medium mr-1">
-				{selectedCount}{" "}
-				{selectedCount === 1 ? "item selecionado" : "itens selecionados"}
+		<div
+			role="status"
+			className="flex flex-wrap items-center gap-3 rounded-control border border-hairline bg-primary-soft px-4 py-2.5 motion-safe:animate-[slideDown_0.15s_ease-out]"
+		>
+			<span className="text-sm font-medium text-primary">
+				{selectedCount} {selectedCount === 1 ? "item selecionado" : "itens selecionados"}
 			</span>
 
-			<div className="flex items-center gap-2 ml-auto">
+			<div className="ml-auto flex items-center gap-2">
 				{onActivate && (
 					<button
+						type="button"
 						onClick={onActivate}
-						className="h-8 px-3 text-xs rounded-md bg-white border border-[#B5D4F4] text-[#185FA5] hover:bg-[#E6F1FB] transition-colors font-medium"
+						className={buttonClasses({ variant: "outline", size: "sm" })}
 					>
 						Ativar
 					</button>
 				)}
 				{onDeactivate && (
 					<button
+						type="button"
 						onClick={onDeactivate}
-						className="h-8 px-3 text-xs rounded-md bg-white border border-[#B5D4F4] text-[#185FA5] hover:bg-[#E6F1FB] transition-colors font-medium"
+						className={buttonClasses({ variant: "outline", size: "sm" })}
 					>
 						Desativar
 					</button>
 				)}
 				{onDelete && (
 					<button
+						type="button"
 						onClick={onDelete}
-						className="h-8 px-3 text-xs rounded-md bg-red-50 border border-red-200 text-red-700 hover:bg-red-100 transition-colors font-medium"
+						className={buttonClasses({ variant: "danger", size: "sm" })}
 					>
-						Deletar
+						Excluir
 					</button>
 				)}
 				<button
+					type="button"
 					onClick={onClear}
-					className="h-8 px-3 text-xs rounded-md text-gray-600 hover:bg-white hover:text-gray-800 transition-colors font-medium"
+					className={buttonClasses({ variant: "ghost", size: "sm" })}
 				>
 					Cancelar
 				</button>

@@ -1,6 +1,8 @@
 "use client";
 
-import { ReactNode, useEffect, useCallback } from "react";
+import { useCallback, useEffect, useRef, type ReactNode } from "react";
+import { X } from "lucide-react";
+import { buttonClasses } from "./button-classes";
 
 interface ModalProps {
 	readonly open: boolean;
@@ -17,7 +19,9 @@ export default function Modal({
 	children,
 	footer,
 }: Readonly<ModalProps>) {
-	const handleKeyDown = useCallback(
+	const painelRef = useRef<HTMLDivElement>(null);
+
+	const aoTeclar = useCallback(
 		(e: KeyboardEvent) => {
 			if (e.key === "Escape") onClose();
 		},
@@ -25,62 +29,68 @@ export default function Modal({
 	);
 
 	useEffect(() => {
-		if (open) {
-			document.addEventListener("keydown", handleKeyDown);
-			document.body.style.overflow = "hidden";
-		}
+		if (!open) return;
+		document.addEventListener("keydown", aoTeclar);
+		document.body.style.overflow = "hidden";
+		// Sem isto o foco fica no botão que abriu o modal, atrás do overlay
+		painelRef.current?.focus();
 		return () => {
-			document.removeEventListener("keydown", handleKeyDown);
+			document.removeEventListener("keydown", aoTeclar);
 			document.body.style.overflow = "";
 		};
-	}, [open, handleKeyDown]);
+	}, [open, aoTeclar]);
 
 	if (!open) return null;
 
 	return (
 		<div className="fixed inset-0 z-50 flex items-center justify-center">
-			{/* Overlay */}
-			<div
-				className="absolute inset-0 bg-black/40"
+			<button
+				type="button"
+				aria-label="Fechar"
+				tabIndex={-1}
 				onClick={onClose}
-				aria-hidden="true"
+				className="absolute inset-0 cursor-default bg-ink/40"
 			/>
 
-			{/* Card */}
-			<div className="relative z-10 w-full max-w-lg mx-4 bg-white rounded-xl shadow-xl flex flex-col max-h-[90vh] m-auto min-w-0">
-				{/* Header */}
+			<div
+				ref={painelRef}
+				role="dialog"
+				aria-modal="true"
+				aria-label={title}
+				tabIndex={-1}
+				className="relative z-10 m-auto mx-4 flex max-h-[90vh] w-full min-w-0 flex-col rounded-card border border-hairline bg-paper shadow-[0_0_0_1px_rgb(23_23_23/0.05),0_24px_48px_-12px_rgb(0_0_0/0.25)] outline-none sm:max-w-lg"
+			>
 				{title && (
-					<div className="flex items-center justify-between px-6 py-4 border-b border-[#B5D4F4]">
-						<h2 className="text-base font-semibold text-gray-900">{title}</h2>
+					<div className="flex items-center justify-between gap-3 border-b border-hairline px-5 py-4">
+						<h2 className="text-base font-semibold text-ink">{title}</h2>
 						<button
+							type="button"
 							onClick={onClose}
-							className="text-gray-500 hover:text-gray-700 transition-colors rounded p-1 hover:bg-gray-100"
 							aria-label="Fechar"
+							className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-control text-mid-gray outline-none transition-colors hover:bg-canvas hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 						>
-							<svg
-								width="18"
-								height="18"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								strokeWidth="2"
-							>
-								<path d="M18 6L6 18M6 6l12 12" />
-							</svg>
+							<X className="size-4" aria-hidden />
 						</button>
 					</div>
 				)}
 
-				{/* Body */}
-				<div className="px-6 py-4 overflow-y-auto overflow-x-hidden flex-1">{children}</div>
+				<div className="flex-1 overflow-x-hidden overflow-y-auto px-5 py-4">{children}</div>
 
-				{/* Footer */}
 				{footer && (
-					<div className="px-6 py-4 border-t border-[#B5D4F4] flex items-center justify-end gap-2">
+					<div className="flex items-center justify-end gap-2 border-t border-hairline px-5 py-4">
 						{footer}
 					</div>
 				)}
 			</div>
 		</div>
+	);
+}
+
+/** Botão de fechar pronto, para usar no `footer`. */
+export function BotaoCancelar({ onClick }: Readonly<{ onClick: () => void }>) {
+	return (
+		<button type="button" onClick={onClick} className={buttonClasses({ variant: "outline" })}>
+			Cancelar
+		</button>
 	);
 }

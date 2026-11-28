@@ -19,15 +19,22 @@ description: Fluxo de trabalho com Git, branches, commits, tags, migrations do S
 
 ## Monorepo e Vercel
 
-- O repositório é (ou está virando) um monorepo com npm workspaces: `apps/sistema`,
-  `apps/vitrine`, `packages/*`. Comandos de um app: `npm run <script> -w apps/sistema`.
-- Cada app é um projeto na Vercel com **Root Directory** próprio.
-- **Antes de mesclar na `main` qualquer mudança que mova o app para `apps/sistema`**, o
-  usuário precisa alterar o Root Directory do projeto atual na Vercel para `apps/sistema`
-  (Settings → Build and Deployment). Sem isso, o deploy de produção quebra. Nunca faça
-  esse merge sem confirmação explícita de que a Vercel já foi ajustada.
-- A Vitrine será um **projeto novo** na Vercel (Root Directory `apps/vitrine`), criado
-  pelo usuário, só com a URL do Supabase e a anon key.
+**Estado atual:** os workspaces estão ligados, mas o sistema **ainda está na raiz**.
+A raiz é, ao mesmo tempo, o pacote do sistema e o workspace root. Existem
+`apps/vitrine` e `packages/tokens`.
+
+- Comandos: `npm run <script>` na raiz roda o sistema;
+  `npm run <script> -w apps/vitrine` roda a Vitrine.
+- **Enquanto o sistema estiver na raiz, a Vercel não precisa de mudança alguma.**
+- **Quando o sistema for para `apps/sistema`**, aí sim o usuário precisa alterar o
+  Root Directory do projeto atual na Vercel para `apps/sistema` (Settings → Build
+  and Deployment) **antes** do merge na `main`. Sem isso o deploy de produção
+  quebra. Nunca faça esse merge sem confirmação explícita de que a Vercel já foi
+  ajustada. Os comandos do movimento estão em
+  `docs/execucao/decisoes-pendentes.md` (D6).
+- A Vitrine será um **projeto novo** na Vercel (Root Directory `apps/vitrine`),
+  criado pelo usuário. Por enquanto ela não fala com o Supabase, então não precisa
+  de variável nenhuma; quando falar, só a URL e a anon key.
 - O CI precisa rodar as verificações dos dois apps.
 
 ## Branches

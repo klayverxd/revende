@@ -123,21 +123,31 @@ src/
 middleware.ts        proteção de rotas — raiz do projeto
 ```
 
-### Monorepo (decisão tomada; substitui "Vitrine no mesmo app")
+### Monorepo (npm workspaces)
 
-Estrutura alvo, com **npm workspaces** (sem ferramentas extras por enquanto):
+**Estrutura real de hoje** — o sistema ainda **não** foi movido para `apps/sistema`:
 
 ```
-/                     package.json raiz com "workspaces": ["apps/*", "packages/*"]
+/                     package.json: é ao mesmo tempo o pacote do SISTEMA
+                      e o workspace root ("workspaces": ["apps/*", "packages/*"])
+  src/ public/ tests/ scripts/ middleware.ts …   o app do sistema, na raiz
   apps/
-    sistema/          o app atual (movido com `git mv`, preservando histórico)
-    vitrine/          site de vendas (Next.js 15 + Tailwind 4 + Motion)
+    vitrine/          site de vendas (Next 15 + Tailwind 4 + Motion), sem Supabase
   packages/
-    tokens/           tokens de marca compartilhados (azul, nome, fontes base)
-  supabase/           migrations continuam na raiz (um banco para os dois apps)
-  docs/               requisitos, decisões, referências
-  .claude/            skills e configurações
+    tokens/           @imprimimos/tokens — nome da marca e o azul, só isso
+  supabase/           migrations, um banco para os dois apps
+  docs/  .claude/  .github/
 ```
+
+Comandos: `npm run <script>` na raiz é o sistema; `npm run dev -w apps/vitrine`
+sobe a Vitrine na porta 3001.
+
+**Por que o sistema continua na raiz.** O `git mv` falhou porque o servidor de
+desenvolvimento segurava `src/` e `tests/`; ver `docs/execucao/decisoes-pendentes.md`
+(D6), que traz os comandos para concluir. O estado atual tem uma vantagem: **a
+Vercel não precisa de mudança nenhuma.** Quando o sistema for para `apps/sistema`,
+aí sim o Root Directory do projeto atual precisa virar `apps/sistema` **antes** do
+merge na `main`, senão o deploy de produção quebra.
 
 - A Vitrine lê apenas uma *view* pública (ex.: `catalogo_publico`) com RLS de leitura
   para anônimos, com só campos de cliente de produtos visíveis no site. Custos, margens

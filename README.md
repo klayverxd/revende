@@ -11,9 +11,15 @@ consignação.
 ## Como rodar
 
 ```bash
-npm install
-npm run dev          # http://localhost:3000
+npm install          # instala os dois apps (npm workspaces)
+npm run dev          # o sistema, em http://localhost:3000
+npm run dev -w apps/vitrine   # a Vitrine, em http://localhost:3001
 ```
+
+O repositório é um monorepo com npm workspaces. O **sistema** ainda mora na raiz,
+e a raiz é ao mesmo tempo o pacote dele e o workspace root. `apps/vitrine` é o
+site de vendas (em fase de amostras de direção visual) e `packages/tokens` guarda
+o que é da marca e vale para os dois.
 
 Antes de commitar:
 
@@ -57,12 +63,14 @@ Mexeu numa migration? Rode `npm run db:types`. O CI confere.
 ## Estrutura
 
 ```
-src/app/        rotas (App Router): (auth), (app), (public)/r/[token]
-src/modules/    domínio puro, com testes — não importa Supabase, React nem Next
-src/lib/        formatação, validação, queries e clients do Supabase
-src/components/ ui (paleta antiga), oficina (identidade nova), layout
-supabase/       migrations e consultas de conferência
-docs/           requisitos, decisões de design e registros de execução
+src/app/         rotas do sistema (App Router): (auth), (app), (public)/r/[token]
+src/modules/     domínio puro, com testes — não importa Supabase, React nem Next
+src/lib/         formatação, validação, queries e clients do Supabase
+src/components/  ui (componentes do sistema), layout (casca)
+apps/vitrine/    site de vendas, sem Supabase por enquanto
+packages/tokens/ nome da marca e o azul, compartilhados
+supabase/        migrations e consultas de conferência
+docs/            requisitos, decisões de design e registros de execução
 ```
 
 A regra que sustenta o resto: **`src/modules/**` recebe dados e devolve números**.

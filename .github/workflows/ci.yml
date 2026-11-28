@@ -59,3 +59,8 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+
+      # A Vitrine é um workspace separado e ainda não fala com o Supabase:
+      # typecheck, lint e build bastam, sem variável de ambiente.
+      - name: Vitrine
+        run: npm run verify -w apps/vitrine

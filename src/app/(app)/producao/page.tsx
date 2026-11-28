@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { Table2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { buscarCardsEsteira } from "@/lib/queries/esteira";
 import { hojeISO } from "@/lib/format";
-import { Button } from "@/components/ui";
-import { PageHeader } from "@/components/layout/PageHeader";
+import { PageHeading } from "@/components/ui";
+import { buttonClasses } from "@/components/ui/button-classes";
 import Esteira from "./Esteira";
 
 export const metadata = { title: "Produção · Imprimimos" };
@@ -40,25 +41,23 @@ export default async function ProducaoPage() {
 
 	return (
 		<div className="flex flex-col gap-4">
-			<PageHeader title="Produção" />
-
-			<div className="flex items-start justify-between gap-3">
-				<div>
-					<h1 className="text-xl font-semibold text-gray-900">
-						Esteira de produção
-					</h1>
-					<p className="text-sm text-gray-600 mt-0.5">
-						{ativos === 0
-							? "Nada em andamento. Anote uma ideia para começar."
-							: `${ativos} ${ativos === 1 ? "pedido" : "pedidos"} em andamento — arraste os cards entre as colunas.`}
-					</p>
-				</div>
-				<Link href="/producao/lista">
-					<Button variant="secondary" size="sm">
+			<PageHeading
+				titulo="Esteira de produção"
+				descricao={
+					ativos === 0
+						? "Nada em andamento. Anote uma ideia para começar."
+						: `${ativos} ${ativos === 1 ? "pedido" : "pedidos"} em andamento — arraste os cards entre as colunas.`
+				}
+				acao={
+					<Link
+						href="/producao/lista"
+						className={buttonClasses({ variant: "outline" })}
+					>
+						<Table2 aria-hidden />
 						Ver como tabela
-					</Button>
-				</Link>
-			</div>
+					</Link>
+				}
+			/>
 
 			<Esteira cards={cards} hoje={hoje} nomesPorUsuario={nomesPorUsuario} />
 		</div>

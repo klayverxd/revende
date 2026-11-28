@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useOptimistic, useRef, useState, useTransition } from "react";
+import { PanelLeftClose } from "lucide-react";
 import { useToast } from "@/components/ui";
 import { fmtBRL } from "@/lib/format";
 import {
@@ -144,15 +145,15 @@ export default function Esteira({ cards, hoje, nomesPorUsuario }: Props) {
 							}}
 							onDrop={() => soltar(coluna, 0)}
 							title={`Expandir ${coluna.titulo}`}
-							className={`shrink-0 w-11 rounded-xl border bg-marca-50 hover:bg-marca-100 transition-colors flex flex-col items-center gap-2 py-3 ${
-								alvo ? "border-marca-400 bg-marca-100" : "border-marca-200"
+							className={`flex w-11 shrink-0 cursor-pointer flex-col items-center gap-2 rounded-control border bg-canvas py-3 transition-colors hover:bg-primary-soft ${
+								alvo ? "border-primary bg-primary-soft" : "border-hairline"
 							}`}
 						>
-							<span className="text-xs font-semibold text-marca-600 tabular-nums">
+							<span className="text-xs font-semibold text-ink tabular-nums">
 								{lista.length}
 							</span>
 							<span
-								className="text-[11px] font-medium text-marca-600 whitespace-nowrap"
+								className="text-[11px] font-medium text-ink/70 whitespace-nowrap"
 								style={{ writingMode: "vertical-rl" }}
 							>
 								{coluna.titulo}
@@ -164,10 +165,10 @@ export default function Esteira({ cards, hoje, nomesPorUsuario }: Props) {
 				return (
 					<section
 						key={coluna.id}
-						className={`shrink-0 w-[16.5rem] flex flex-col rounded-xl border transition-colors ${
+						className={`flex w-[16.5rem] shrink-0 flex-col rounded-card border transition-colors ${
 							alvo
-								? "border-marca-400 bg-marca-100"
-								: "border-marca-200 bg-marca-50"
+								? "border-primary bg-primary-soft"
+								: "border-hairline bg-canvas"
 						}`}
 						onDragOver={e => {
 							e.preventDefault();
@@ -182,12 +183,12 @@ export default function Esteira({ cards, hoje, nomesPorUsuario }: Props) {
 						}}
 						onDrop={() => soltar(coluna, lista.length)}
 					>
-						<header className="flex items-center justify-between gap-1 px-2.5 pt-2.5 pb-1.5">
-							<div className="flex items-center gap-1.5 min-w-0">
-								<h2 className="text-xs font-semibold uppercase tracking-wide text-marca-700 truncate">
+						<header className="flex items-center justify-between gap-1 px-3 pt-3 pb-1.5">
+							<div className="flex min-w-0 items-center gap-1.5">
+								<h2 className="truncate text-xs font-semibold tracking-wide text-ink uppercase">
 									{coluna.titulo}
 								</h2>
-								<span className="text-[11px] text-marca-500 tabular-nums shrink-0">
+								<span className="shrink-0 text-[11px] text-ink/70 tabular-nums">
 									{lista.length}
 								</span>
 							</div>
@@ -195,21 +196,18 @@ export default function Esteira({ cards, hoje, nomesPorUsuario }: Props) {
 								type="button"
 								onClick={() => alternarRecolhida(coluna.id)}
 								title="Recolher coluna"
-								className="text-marca-400 hover:text-marca-700 text-sm leading-none px-1"
+								aria-label={`Recolher ${coluna.titulo}`}
+								className="-mr-1 inline-flex size-7 cursor-pointer items-center justify-center rounded-nested text-ink/60 transition-colors hover:bg-paper hover:text-ink"
 							>
-								−
+								<PanelLeftClose aria-hidden className="size-4" />
 							</button>
 						</header>
 
 						{total.receita > 0 && (
-							<p className="px-2.5 pb-1.5 text-[11px] text-marca-600 tabular-nums">
+							<p className="px-3 pb-1.5 text-[11px] text-ink/70 tabular-nums">
 								{fmtBRL(total.receita)}
 								{total.temCustos && (
-									<span
-										className={
-											total.lucro >= 0 ? " text-sucesso" : " text-perigo"
-										}
-									>
+									<span className={total.lucro >= 0 ? "" : "text-danger"}>
 										{" · "}
 										{fmtBRL(total.lucro)}
 									</span>
@@ -217,9 +215,9 @@ export default function Esteira({ cards, hoje, nomesPorUsuario }: Props) {
 							</p>
 						)}
 
-						<div className="flex-1 flex flex-col gap-2 px-2 pb-2 min-h-[4rem] max-h-[calc(100vh-19rem)] overflow-y-auto rolagem-fina">
+						<div className="rolagem-fina flex max-h-[calc(100vh-19rem)] min-h-16 flex-1 flex-col gap-2 overflow-y-auto px-3 pb-3">
 							{lista.length === 0 && (
-								<p className="text-xs text-marca-400 text-center py-6">
+								<p className="py-6 text-center text-xs text-ink/60">
 									{alvo ? "Solte aqui" : "Vazio"}
 								</p>
 							)}

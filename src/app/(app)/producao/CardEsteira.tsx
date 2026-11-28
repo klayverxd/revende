@@ -1,7 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { fmtBRL, fmtData } from "@/lib/format";
+import {
+	AlignLeft,
+	ListChecks,
+	MessageSquare,
+	Paperclip,
+	TriangleAlert,
+} from "lucide-react";
+import { Badge } from "@/components/ui";
+import { fmtBRL, fmtData, fmtPct } from "@/lib/format";
 import {
 	situacaoPrazo,
 	STATUS_LABEL,
@@ -18,18 +26,20 @@ import type { CardEsteira as Card } from "@/lib/queries/esteira";
  * ficava em lugar nenhum.
  */
 
-const PRAZO_ESTILO: Record<SituacaoPrazo, string> = {
-	ATRASADO: "bg-perigo-fundo text-perigo border-red-200 font-semibold",
-	HOJE: "bg-atencao-fundo text-atencao border-amber-200 font-semibold",
-	FUTURO: "bg-marca-50 text-marca-600 border-marca-200",
-	CUMPRIDO: "bg-sucesso-fundo text-sucesso border-green-200 line-through",
-	SEM_PRAZO: "",
+type VarianteBadge = "success" | "warning" | "danger" | "info" | "neutral" | "outline";
+
+const PRAZO_VARIANTE: Record<SituacaoPrazo, VarianteBadge> = {
+	ATRASADO: "danger",
+	HOJE: "warning",
+	FUTURO: "outline",
+	CUMPRIDO: "success",
+	SEM_PRAZO: "neutral",
 };
 
 const PRIORIDADE_PONTO: Record<string, string> = {
 	NORMAL: "",
-	ALTA: "bg-amber-400",
-	URGENTE: "bg-red-500",
+	ALTA: "bg-warning",
+	URGENTE: "bg-danger",
 };
 
 const CANAL_LABEL: Record<string, string> = {
@@ -38,25 +48,6 @@ const CANAL_LABEL: Record<string, string> = {
 	INSTAGRAM: "Instagram",
 	SHOPEE: "Shopee",
 };
-
-function Badge({
-	children,
-	className = "",
-	title,
-}: {
-	children: React.ReactNode;
-	className?: string;
-	title?: string;
-}) {
-	return (
-		<span
-			title={title}
-			className={`inline-flex items-center gap-1 text-[11px] leading-none px-1.5 py-1 rounded border ${className}`}
-		>
-			{children}
-		</span>
-	);
-}
 
 interface Props {
 	readonly card: Card;
@@ -98,7 +89,7 @@ export default function CardEsteira({
 			draggable
 			onDragStart={onDragStart}
 			onDragEnd={onDragEnd}
-			className={`group bg-white rounded-lg border border-marca-200 shadow-sm hover:shadow-md hover:border-marca-300 transition-all cursor-grab active:cursor-grabbing ${
+			className={`group cursor-grab rounded-nested border border-hairline bg-paper shadow-card transition-colors hover:border-primary/50 active:cursor-grabbing ${
 				arrastando ? "card-arrastando" : ""
 			}`}
 		>
@@ -108,12 +99,12 @@ export default function CardEsteira({
 					<img
 						src={card.capa_url}
 						alt=""
-						className="w-full h-24 object-cover rounded mb-2"
+						className="mb-2 h-24 w-full rounded-nested object-cover"
 					/>
 				)}
 
 				{card.etiquetas.length > 0 && (
-					<div className="flex flex-wrap gap-1 mb-1.5">
+					<div className="mb-1.5 flex flex-wrap gap-1">
 						{card.etiquetas.map(e => (
 							<span
 								key={e.etiqueta_id}
@@ -129,104 +120,96 @@ export default function CardEsteira({
 					{card.prioridade !== "NORMAL" && (
 						<span
 							title={card.prioridade === "URGENTE" ? "Urgente" : "Alta"}
-							className={`mt-1 h-2 w-2 shrink-0 rounded-full ${PRIORIDADE_PONTO[card.prioridade]}`}
+							className={`mt-1 size-2 shrink-0 rounded-full ${PRIORIDADE_PONTO[card.prioridade]}`}
 						/>
 					)}
-					<h3 className="text-sm font-medium text-gray-900 leading-snug line-clamp-3">
+					<h3 className="line-clamp-3 text-sm leading-snug font-medium text-ink">
 						{titulo}
 					</h3>
 				</div>
 
 				{card.cliente_nome && titulo !== card.cliente_nome && (
-					<p className="text-xs text-gray-500 mt-0.5 truncate">
+					<p className="mt-0.5 truncate text-xs text-mid-gray">
 						{card.cliente_nome}
 					</p>
 				)}
 
-				<div className="flex flex-wrap items-center gap-1 mt-2">
+				<div className="mt-2 flex flex-wrap items-center gap-1">
 					{prazo !== "SEM_PRAZO" && (
 						<Badge
-							className={PRAZO_ESTILO[prazo]}
-							title={
-								prazo === "ATRASADO"
-									? "Prazo vencido"
-									: prazo === "HOJE"
-										? "Entrega hoje"
-										: prazo === "CUMPRIDO"
-											? "Prazo cumprido"
-											: "No prazo"
-							}
+							variant={PRAZO_VARIANTE[prazo]}
+							className={prazo === "CUMPRIDO" ? "line-through" : ""}
+							title={(() => {
+								if (prazo === "ATRASADO") return "Prazo vencido";
+								if (prazo === "HOJE") return "Entrega hoje";
+								if (prazo === "CUMPRIDO") return "Prazo cumprido";
+								return "No prazo";
+							})()}
 						>
-							{prazo === "ATRASADO" && "⚠ "}
+							{prazo === "ATRASADO" && (
+								<TriangleAlert aria-hidden className="size-3" />
+							)}
 							{fmtData(card.data_prazo)}
 						</Badge>
 					)}
 
 					{temChecklist && (
 						<Badge
-							className={
-								checklistCompleto
-									? "bg-sucesso-fundo text-sucesso border-green-200"
-									: "bg-gray-50 text-gray-600 border-gray-200"
-							}
+							variant={checklistCompleto ? "success" : "neutral"}
 							title="Itens de checklist concluídos"
 						>
-							☑ {card.checklist_concluidos}/{card.checklist_total}
+							{/* Completa, o ponto verde já diz tudo; o ícone só atrapalharia. */}
+							{!checklistCompleto && <ListChecks aria-hidden className="size-3" />}
+							{card.checklist_concluidos}/{card.checklist_total}
 						</Badge>
 					)}
 
 					{card.tem_descricao && (
-						<Badge
-							className="bg-gray-50 text-gray-500 border-gray-200"
-							title="Tem descrição"
-						>
-							≡
+						<Badge variant="neutral" title="Tem descrição">
+							<AlignLeft aria-hidden className="size-3" />
+							<span className="sr-only">Tem descrição</span>
 						</Badge>
 					)}
 
 					{card.comentarios > 0 && (
-						<Badge
-							className="bg-gray-50 text-gray-600 border-gray-200"
-							title="Comentários"
-						>
-							💬 {card.comentarios}
+						<Badge variant="neutral" title="Comentários">
+							<MessageSquare aria-hidden className="size-3" />
+							{card.comentarios}
 						</Badge>
 					)}
 
 					{card.anexos > 0 && (
-						<Badge
-							className="bg-gray-50 text-gray-600 border-gray-200"
-							title="Anexos"
-						>
-							📎 {card.anexos}
+						<Badge variant="neutral" title="Anexos">
+							<Paperclip aria-hidden className="size-3" />
+							{card.anexos}
 						</Badge>
 					)}
 				</div>
 
-				<div className="flex items-center justify-between gap-2 mt-2 pt-2 border-t border-marca-100">
+				<div className="mt-2 flex items-center justify-between gap-2 border-t border-hairline pt-2">
 					<div className="min-w-0">
 						{financeiro.receita > 0 ? (
-							<p className="text-sm font-semibold text-gray-900 leading-none">
+							<p className="text-sm leading-none font-semibold text-ink">
 								{fmtBRL(financeiro.receita)}
 							</p>
 						) : (
-							<p className="text-xs text-gray-400 leading-none">Sem valor</p>
+							<p className="text-xs leading-none text-mid-gray">Sem valor</p>
 						)}
 						{financeiro.temCustos && (
 							<p
-								className={`text-[11px] mt-1 leading-none ${
-									financeiro.lucro >= 0 ? "text-sucesso" : "text-perigo"
+								className={`mt-1 text-[11px] leading-none ${
+									financeiro.lucro >= 0 ? "text-mid-gray" : "text-danger"
 								}`}
-								title={`Custo ${fmtBRL(financeiro.custoTotal)} · margem ${financeiro.margemPct}%`}
+								title={`Custo ${fmtBRL(financeiro.custoTotal)} · margem ${fmtPct(financeiro.margemPct, { fracao: false })}`}
 							>
 								lucro {fmtBRL(financeiro.lucro)}
 							</p>
 						)}
 					</div>
 
-					<div className="flex items-center gap-1.5 shrink-0">
+					<div className="flex shrink-0 items-center gap-1.5">
 						<span
-							className="text-[11px] text-gray-400"
+							className="text-[11px] text-mid-gray"
 							title={`Canal: ${CANAL_LABEL[card.canal] ?? card.canal}`}
 						>
 							{(CANAL_LABEL[card.canal] ?? card.canal).slice(0, 4)}
@@ -234,7 +217,7 @@ export default function CardEsteira({
 						{responsavelNome && (
 							<span
 								title={`Responsável: ${responsavelNome}`}
-								className="h-5 w-5 rounded-full bg-marca-500 text-white text-[10px] font-semibold flex items-center justify-center"
+								className="flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-white"
 							>
 								{responsavelNome.trim().charAt(0).toUpperCase()}
 							</span>
@@ -242,7 +225,7 @@ export default function CardEsteira({
 					</div>
 				</div>
 
-				<p className="text-[10px] text-gray-300 mt-1.5 leading-none">
+				<p className="mt-1.5 text-[10px] leading-none text-ink/60">
 					{card.numero_pedido}
 					{/* O status importa quando a coluna agrupa vários. */}
 					{card.status !== "NOVO" && ` · ${STATUS_LABEL[card.status]}`}

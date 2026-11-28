@@ -1,9 +1,23 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
+import {
+	Boxes,
+	CalendarClock,
+	CircleCheck,
+	ClipboardCheck,
+	Columns3,
+	ListChecks,
+	Printer,
+	Sparkles,
+	Truck,
+	TriangleAlert,
+} from "lucide-react";
 import { buscarPainelHoje } from "@/lib/queries/hoje";
 import { fmtBRL, fmtData } from "@/lib/format";
 import { STATUS_LABEL } from "@/modules/pedido/status";
 import type { CardEsteira } from "@/lib/queries/esteira";
-import { PageHeader } from "@/components/layout/PageHeader";
+import { Badge, Card, EmptyState, PageHeading, Stat } from "@/components/ui";
+import { buttonClasses } from "@/components/ui/button-classes";
 
 export const metadata = { title: "Hoje · Imprimimos" };
 
@@ -17,262 +31,274 @@ export const metadata = { title: "Hoje · Imprimimos" };
 export default async function HojePage() {
 	const painel = await buscarPainelHoje();
 
+	const emProducao = painel.aImprimir.length + painel.acabamento.length;
+
 	return (
-		<div className="flex flex-col gap-6 max-w-4xl">
-			<PageHeader title="Hoje" />
-
-			<div>
-				<h1 className="text-xl font-semibold text-gray-900">Hoje</h1>
-				<p className="text-sm text-gray-600 mt-0.5">
-					{fmtData(painel.hoje)} — o que precisa da sua atenção.
-				</p>
-			</div>
-
-			{painel.tudoEmDia && (
-				<div className="rounded-xl border border-green-200 bg-sucesso-fundo px-4 py-6 text-center">
-					<p className="text-sm font-medium text-sucesso">
-						Nada pendente. Nenhum atraso, nenhuma conferência vencida, estoque
-						em ordem.
-					</p>
-					<Link
-						href="/producao"
-						className="text-xs text-marca-600 hover:text-marca-700 underline mt-2 inline-block"
-					>
+		<div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+			<PageHeading
+				titulo="Hoje"
+				descricao={`${fmtData(painel.hoje)} — o que precisa da sua atenção.`}
+				acao={
+					<Link href="/producao" className={buttonClasses({ variant: "outline" })}>
+						<Columns3 aria-hidden />
 						Abrir a esteira
 					</Link>
-				</div>
+				}
+			/>
+
+			{painel.tudoEmDia ? (
+				<EmptyState
+					icone={<CircleCheck aria-hidden />}
+					titulo="Nada pendente"
+					descricao="Nenhum atraso, nenhuma conferência vencida, estoque em ordem. Bom momento para adiantar uma ideia."
+				/>
+			) : (
+				<Card>
+					<div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+						<Stat
+							rotulo="Atrasados"
+							valor={painel.atrasados.length}
+							nota="prazo vencido"
+						/>
+						<Stat
+							rotulo="Para hoje"
+							valor={painel.paraHoje.length}
+							nota="prazo é hoje"
+						/>
+						<Stat
+							rotulo="Em produção"
+							valor={emProducao}
+							nota="a imprimir e acabamento"
+						/>
+						<Stat
+							rotulo="A entregar"
+							valor={painel.aEntregar.length}
+							nota="prontos, esperando sair"
+						/>
+					</div>
+				</Card>
 			)}
 
 			<Secao
 				titulo="Atrasados"
 				descricao="O prazo já passou e o pedido não foi concluído."
+				icone={<TriangleAlert aria-hidden className="size-4" />}
 				cards={painel.atrasados}
-				tom="perigo"
+				variante="danger"
 			/>
 
 			<Secao
 				titulo="Para hoje"
 				descricao="Prazo é hoje."
+				icone={<CalendarClock aria-hidden className="size-4" />}
 				cards={painel.paraHoje}
-				tom="atencao"
+				variante="warning"
 			/>
 
 			<Secao
 				titulo="A imprimir"
 				descricao="Na fila de produção, do prazo mais curto ao mais longo."
+				icone={<Printer aria-hidden className="size-4" />}
 				cards={painel.aImprimir}
 			/>
 
 			<Secao
 				titulo="Acabamento e mídia"
 				descricao="Impresso, falta o trabalho manual ou a foto."
+				icone={<Sparkles aria-hidden className="size-4" />}
 				cards={painel.acabamento}
 			/>
 
 			<Secao
 				titulo="A entregar"
 				descricao="Pronto, esperando sair."
+				icone={<Truck aria-hidden className="size-4" />}
 				cards={painel.aEntregar}
 			/>
 
 			{painel.enviosVencidos.length > 0 && (
-				<section className="flex flex-col gap-2">
-					<Cabecalho
-						titulo="Conferências vencidas"
-						descricao="Consignação aberta há mais de três semanas — vale conferir com o revendedor."
-						contagem={painel.enviosVencidos.length}
-						tom="atencao"
-					/>
-					<ul className="flex flex-col divide-y divide-marca-100 rounded-xl border border-marca-200 bg-white">
+				<Card
+					title={
+						<TituloSecao icone={<ClipboardCheck aria-hidden className="size-4" />}>
+							Conferências vencidas
+						</TituloSecao>
+					}
+					description="Consignação aberta há mais de três semanas — vale conferir com o revendedor."
+					action={
+						<Badge variant="warning">
+							{painel.enviosVencidos.length}
+						</Badge>
+					}
+				>
+					<ul className="-mx-4 flex flex-col divide-y divide-hairline sm:-mx-5">
 						{painel.enviosVencidos.map(e => (
 							<li key={e.envio_id}>
 								<Link
 									href={`/conferencias/revendedor/${e.revendedor_id}`}
-									className="flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-marca-50 transition-colors"
+									className="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-surface-alt sm:px-5"
 								>
 									<div className="min-w-0">
-										<p className="text-sm font-medium text-gray-900 truncate">
+										<p className="truncate text-sm font-medium text-ink">
 											{e.revendedor_nome}
 										</p>
-										<p className="text-xs text-gray-500">
+										<p className="text-xs text-mid-gray">
 											{e.unidades}{" "}
 											{e.unidades === 1 ? "unidade" : "unidades"} desde{" "}
 											{fmtData(e.data_envio)}
 										</p>
 									</div>
-									<span className="text-xs font-medium text-atencao shrink-0 tabular-nums">
+									<Badge variant="warning" className="shrink-0 tabular-nums">
 										{e.dias} dias
-									</span>
+									</Badge>
 								</Link>
 							</li>
 						))}
 					</ul>
-				</section>
+				</Card>
 			)}
 
 			{painel.estoqueCritico.length > 0 && (
-				<section className="flex flex-col gap-2">
-					<Cabecalho
-						titulo="Estoque crítico"
-						descricao="Zerado ou abaixo do mínimo."
-						contagem={painel.estoqueCritico.length}
-						tom="atencao"
-					/>
-					<ul className="flex flex-col divide-y divide-marca-100 rounded-xl border border-marca-200 bg-white">
+				<Card
+					title={
+						<TituloSecao icone={<Boxes aria-hidden className="size-4" />}>
+							Estoque crítico
+						</TituloSecao>
+					}
+					description="Zerado ou abaixo do mínimo."
+					action={
+						<Link
+							href="/estoque"
+							className={buttonClasses({ variant: "outline", size: "sm" })}
+						>
+							Ver estoque
+						</Link>
+					}
+				>
+					<ul className="-mx-4 flex flex-col divide-y divide-hairline sm:-mx-5">
 						{painel.estoqueCritico.map(p => (
 							<li
 								key={p.modelo_id}
-								className="flex items-center justify-between gap-3 px-3 py-2.5"
+								className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-5"
 							>
 								<div className="min-w-0">
-									<p className="text-sm font-medium text-gray-900 truncate">
+									<p className="truncate text-sm font-medium text-ink">
 										{p.nome}
 									</p>
-									<p className="text-xs text-gray-500">
+									<p className="text-xs text-mid-gray">
 										{p.em_consignacao > 0
 											? `${p.em_consignacao} em consignação`
 											: p.codigo}
 									</p>
 								</div>
-								<span
-									className={`text-xs font-semibold shrink-0 tabular-nums ${
-										p.status === "SEM_ESTOQUE" ? "text-perigo" : "text-atencao"
-									}`}
-								>
-									{p.disponivel} un
+								<div className="flex shrink-0 items-center gap-2">
+									<Badge
+										variant={p.status === "SEM_ESTOQUE" ? "danger" : "warning"}
+										className="tabular-nums"
+									>
+										{p.disponivel} un
+									</Badge>
 									{p.estoque_minimo > 0 && (
-										<span className="font-normal text-gray-400">
-											{" "}
-											/ mín {p.estoque_minimo}
+										<span className="text-xs text-mid-gray tabular-nums">
+											mín {p.estoque_minimo}
 										</span>
 									)}
-								</span>
+								</div>
 							</li>
 						))}
 					</ul>
-					<Link
-						href="/estoque"
-						className="text-xs text-marca-500 hover:text-marca-700 self-start"
-					>
-						Ver estoque completo →
-					</Link>
-				</section>
+				</Card>
 			)}
 		</div>
 	);
 }
 
-type Tom = "perigo" | "atencao" | "neutro";
-
-function Cabecalho({
-	titulo,
-	descricao,
-	contagem,
-	tom = "neutro",
+function TituloSecao({
+	icone,
+	children,
 }: {
-	readonly titulo: string;
-	readonly descricao: string;
-	readonly contagem: number;
-	readonly tom?: Tom;
+	readonly icone: ReactNode;
+	readonly children: ReactNode;
 }) {
-	const cor =
-		tom === "perigo"
-			? "text-perigo"
-			: tom === "atencao"
-				? "text-atencao"
-				: "text-gray-900";
 	return (
-		<div>
-			<h2 className={`text-sm font-semibold ${cor}`}>
-				{titulo}
-				<span className="ml-1.5 text-xs font-normal text-gray-400 tabular-nums">
-					{contagem}
-				</span>
-			</h2>
-			<p className="text-xs text-gray-500 mt-0.5">{descricao}</p>
-		</div>
+		<span className="flex items-center gap-2">
+			{icone}
+			{children}
+		</span>
 	);
 }
 
 function Secao({
 	titulo,
 	descricao,
+	icone,
 	cards,
-	tom = "neutro",
+	variante = "neutral",
 }: {
 	readonly titulo: string;
 	readonly descricao: string;
+	readonly icone: ReactNode;
 	readonly cards: CardEsteira[];
-	readonly tom?: Tom;
+	/** Urgência da seção: pinta o contador e a data de cada linha. */
+	readonly variante?: "danger" | "warning" | "neutral";
 }) {
 	// Seção vazia não aparece: a tela é sobre o que falta fazer.
 	if (cards.length === 0) return null;
 
-	const borda =
-		tom === "perigo"
-			? "border-red-200"
-			: tom === "atencao"
-				? "border-amber-200"
-				: "border-marca-200";
-
 	return (
-		<section className="flex flex-col gap-2">
-			<Cabecalho
-				titulo={titulo}
-				descricao={descricao}
-				contagem={cards.length}
-				tom={tom}
-			/>
-			<ul
-				className={`flex flex-col divide-y divide-marca-100 rounded-xl border bg-white ${borda}`}
-			>
+		<Card
+			title={<TituloSecao icone={icone}>{titulo}</TituloSecao>}
+			description={descricao}
+			action={<Badge variant={variante}>{cards.length}</Badge>}
+		>
+			<ul className="-mx-4 flex flex-col divide-y divide-hairline sm:-mx-5">
 				{cards.map(c => (
 					<li key={c.pedido_id}>
 						<Link
 							href={`/producao/${c.pedido_id}`}
-							className="flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-marca-50 transition-colors"
+							className="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-surface-alt sm:px-5"
 						>
 							<div className="min-w-0">
 								<div className="flex items-center gap-1.5">
 									{c.prioridade !== "NORMAL" && (
 										<span
 											title={c.prioridade === "URGENTE" ? "Urgente" : "Alta"}
-											className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-												c.prioridade === "URGENTE"
-													? "bg-red-500"
-													: "bg-amber-400"
+											className={`size-1.5 shrink-0 rounded-full ${
+												c.prioridade === "URGENTE" ? "bg-danger" : "bg-warning"
 											}`}
 										/>
 									)}
-									<p className="text-sm font-medium text-gray-900 truncate">
+									<p className="truncate text-sm font-medium text-ink">
 										{c.titulo?.trim() ||
 											c.cliente_nome?.trim() ||
 											c.numero_pedido}
 									</p>
 								</div>
-								<p className="text-xs text-gray-500 mt-0.5 truncate">
-									{STATUS_LABEL[c.status]}
-									{c.cliente_nome && c.titulo ? ` · ${c.cliente_nome}` : ""}
-									{c.checklist_total > 0 &&
-										` · ☑ ${c.checklist_concluidos}/${c.checklist_total}`}
+								<p className="mt-0.5 flex items-center gap-2 text-xs text-mid-gray">
+									<span className="truncate">
+										{STATUS_LABEL[c.status]}
+										{c.cliente_nome && c.titulo ? ` · ${c.cliente_nome}` : ""}
+									</span>
+									{c.checklist_total > 0 && (
+										<span className="inline-flex shrink-0 items-center gap-1 tabular-nums">
+											<ListChecks aria-hidden className="size-3.5" />
+											{c.checklist_concluidos}/{c.checklist_total}
+										</span>
+									)}
 								</p>
 							</div>
-							<div className="text-right shrink-0">
-								{c.data_prazo && (
-									<p
-										className={`text-xs font-medium tabular-nums ${
-											tom === "perigo"
-												? "text-perigo"
-												: tom === "atencao"
-													? "text-atencao"
-													: "text-gray-500"
-										}`}
-									>
-										{fmtData(c.data_prazo)}
-									</p>
-								)}
+							<div className="shrink-0 text-right">
+								{c.data_prazo &&
+									(variante === "neutral" ? (
+										<p className="text-xs font-medium tabular-nums text-mid-gray">
+											{fmtData(c.data_prazo)}
+										</p>
+									) : (
+										<Badge variant={variante} className="tabular-nums">
+											{fmtData(c.data_prazo)}
+										</Badge>
+									))}
 								{c.financeiro.receita > 0 && (
-									<p className="text-[11px] text-gray-400 tabular-nums mt-0.5">
+									<p className="mt-0.5 text-[11px] tabular-nums text-mid-gray">
 										{fmtBRL(c.financeiro.receita)}
 									</p>
 								)}
@@ -281,6 +307,6 @@ function Secao({
 					</li>
 				))}
 			</ul>
-		</section>
+		</Card>
 	);
 }

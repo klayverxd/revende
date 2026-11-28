@@ -3,14 +3,31 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Archive, ArrowLeft, Pencil, Plus, Repeat } from "lucide-react";
 import {
 	Badge,
 	Button,
+	Card,
+	DataTable,
 	EditorMarkdown,
+	EmptyState,
+	Input,
 	Markdown,
+	Select,
+	Stat,
 	useToast,
+	type ColunaTabela,
 } from "@/components/ui";
-import { fmtBRL, fmtData, fmtDataHora, fmtTempo, hojeISO } from "@/lib/format";
+import { buttonClasses } from "@/components/ui/button-classes";
+import {
+	fmtBRL,
+	fmtData,
+	fmtDataHora,
+	fmtPct,
+	fmtQtd,
+	fmtTempo,
+	hojeISO,
+} from "@/lib/format";
 import {
 	CANAL_PEDIDO,
 	COLUNAS_ESTEIRA,
@@ -21,7 +38,7 @@ import {
 	situacaoPrazo,
 	type SituacaoPrazo,
 } from "@/modules/pedido/status";
-import type { CardCompleto } from "@/lib/queries/card";
+import type { CardCompleto, ItemCard } from "@/lib/queries/card";
 import type { EtiquetaCard } from "@/lib/queries/esteira";
 import { arquivarCard, atualizarCard, repetirPedido } from "../actions";
 import { alternarEtiqueta, criarEtiqueta } from "../cardActions";
@@ -36,12 +53,14 @@ const PRAZO_TEXTO: Record<SituacaoPrazo, string> = {
 	SEM_PRAZO: "Sem prazo",
 };
 
-const PRAZO_ESTILO: Record<SituacaoPrazo, string> = {
-	ATRASADO: "text-perigo",
-	HOJE: "text-atencao",
-	FUTURO: "text-gray-600",
-	CUMPRIDO: "text-sucesso",
-	SEM_PRAZO: "text-gray-400",
+type VarianteBadge = "success" | "warning" | "danger" | "info" | "neutral" | "outline";
+
+const PRAZO_VARIANTE: Record<SituacaoPrazo, VarianteBadge> = {
+	ATRASADO: "danger",
+	HOJE: "warning",
+	FUTURO: "outline",
+	CUMPRIDO: "success",
+	SEM_PRAZO: "neutral",
 };
 
 const CANAL_LABEL: Record<string, string> = {
@@ -50,6 +69,65 @@ const CANAL_LABEL: Record<string, string> = {
 	INSTAGRAM: "Instagram",
 	SHOPEE: "Shopee",
 };
+
+const PRIORIDADE_LABEL: Record<string, string> = {
+	NORMAL: "Normal",
+	ALTA: "Alta",
+	URGENTE: "Urgente",
+};
+
+const COLUNAS_ITENS: ColunaTabela<ItemCard>[] = [
+	{
+		id: "item",
+		cabecalho: "Item",
+		celula: i => (
+			<>
+				<span className="text-ink">{i.descricao}</span>
+				{i.tipo === "CORINGA" && (
+					<Badge variant="outline" className="ml-1.5">
+						sob medida
+					</Badge>
+				)}
+				{(i.tempo_impressao_min || i.peso_g) && (
+					<p className="mt-0.5 text-[11px] text-mid-gray">
+						{i.tempo_impressao_min ? fmtTempo(i.tempo_impressao_min) : null}
+						{i.tempo_impressao_min && i.peso_g ? " · " : null}
+						{i.peso_g ? `${i.peso_g} g` : null}
+					</p>
+				)}
+			</>
+		),
+	},
+	{
+		id: "qtd",
+		cabecalho: "Qtd",
+		alinhamento: "direita",
+		celula: i => <span className="text-mid-gray">{fmtQtd(i.quantidade)}</span>,
+	},
+	{
+		id: "preco",
+		cabecalho: "Preço",
+		alinhamento: "direita",
+		celula: i => <span className="text-mid-gray">{fmtBRL(i.preco_venda_unit)}</span>,
+	},
+	{
+		id: "custo",
+		cabecalho: "Custo",
+		alinhamento: "direita",
+		soDesktop: true,
+		celula: i => <span className="text-mid-gray">{fmtBRL(i.custo_unit)}</span>,
+	},
+	{
+		id: "subtotal",
+		cabecalho: "Subtotal",
+		alinhamento: "direita",
+		celula: i => (
+			<span className="font-medium text-ink">
+				{fmtBRL((i.preco_venda_unit ?? 0) * i.quantidade)}
+			</span>
+		),
+	},
+];
 
 export default function CardDetalhe({
 	card,
@@ -94,16 +172,24 @@ export default function CardDetalhe({
 	const etiquetasAplicadas = new Set(card.etiquetas.map(e => e.etiqueta_id));
 
 	return (
-		<div className="flex flex-col gap-5 max-w-5xl">
+		<div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
 			{/* ── Cabeçalho ── */}
 			<div className="flex flex-col gap-2">
-				<div className="flex items-center gap-2 text-xs text-gray-500">
-					<Link href="/producao" className="hover:text-marca-600">
-						← Esteira
+				<div className="flex items-center gap-2 text-xs text-mid-gray">
+					<Link
+						href="/producao"
+						className="inline-flex items-center gap-1 transition-colors hover:text-primary"
+					>
+						<ArrowLeft aria-hidden className="size-3.5" />
+						Esteira
 					</Link>
-					<span className="text-gray-300">·</span>
+					<span aria-hidden className="text-ink/40">
+						·
+					</span>
 					<span className="font-mono">{card.numero_pedido}</span>
-					<span className="text-gray-300">·</span>
+					<span aria-hidden className="text-ink/40">
+						·
+					</span>
 					<span>{coluna.titulo}</span>
 				</div>
 
@@ -129,13 +215,13 @@ export default function CardDetalhe({
 								setEditandoTitulo(false);
 							}
 						}}
-						className="text-xl font-semibold text-gray-900 border-b-2 border-marca-400 outline-none bg-transparent"
+						className="border-b-2 border-primary bg-transparent text-2xl font-semibold tracking-tight text-ink outline-none"
 					/>
 				) : (
 					<h1
 						onClick={() => setEditandoTitulo(true)}
 						title="Clique para editar"
-						className="text-xl font-semibold text-gray-900 cursor-text hover:bg-marca-50 rounded px-1 -mx-1"
+						className="-mx-1 cursor-text rounded-nested px-1 text-2xl font-semibold tracking-tight text-ink hover:bg-canvas"
 					>
 						{card.titulo?.trim() ||
 							card.cliente_nome?.trim() ||
@@ -151,7 +237,7 @@ export default function CardDetalhe({
 						<span
 							key={e.etiqueta_id}
 							style={{ backgroundColor: e.cor }}
-							className="text-[11px] text-white font-medium px-2 py-0.5 rounded-full"
+							className="rounded-control px-2 py-0.5 text-xs font-medium text-white"
 						>
 							{e.nome}
 						</span>
@@ -159,16 +245,18 @@ export default function CardDetalhe({
 					<button
 						type="button"
 						onClick={() => setEtiquetasAbertas(v => !v)}
-						className="text-[11px] text-marca-500 hover:text-marca-700 border border-dashed border-marca-300 rounded-full px-2 py-0.5"
+						aria-expanded={etiquetasAbertas}
+						className="inline-flex cursor-pointer items-center gap-1 rounded-control border border-dashed border-hairline px-2 py-0.5 text-xs font-medium text-mid-gray transition-colors hover:border-primary hover:text-primary"
 					>
-						+ etiqueta
+						<Plus aria-hidden className="size-3" />
+						Etiqueta
 					</button>
 				</div>
 
 				{etiquetasAbertas && (
-					<div className="border border-marca-200 rounded-lg p-2.5 bg-white flex flex-col gap-2 max-w-sm">
+					<Card className="flex max-w-sm flex-col gap-2">
 						{etiquetasDisponiveis.length === 0 && (
-							<p className="text-xs text-gray-400">
+							<p className="text-xs text-mid-gray">
 								Nenhuma etiqueta criada ainda.
 							</p>
 						)}
@@ -177,7 +265,7 @@ export default function CardDetalhe({
 							return (
 								<label
 									key={e.etiqueta_id}
-									className="flex items-center gap-2 cursor-pointer text-sm"
+									className="flex cursor-pointer items-center gap-2 text-sm"
 								>
 									<input
 										type="checkbox"
@@ -194,18 +282,19 @@ export default function CardDetalhe({
 												"Não foi possível alterar a etiqueta"
 											)
 										}
-										className="h-4 w-4 rounded border-marca-300 text-marca-500"
+										className="size-4 shrink-0 cursor-pointer rounded-sm accent-primary"
 									/>
 									<span
 										style={{ backgroundColor: e.cor }}
 										className="h-3 w-6 rounded-full"
 									/>
-									<span className="text-gray-700">{e.nome}</span>
+									<span className="text-ink">{e.nome}</span>
 								</label>
 							);
 						})}
-						<div className="flex gap-1.5 pt-1.5 border-t border-marca-100">
-							<input
+						<div className="flex gap-1.5 border-t border-hairline pt-2">
+							<Input
+								className="flex-1"
 								value={nomeEtiquetaNova}
 								onChange={ev => setNomeEtiquetaNova(ev.target.value)}
 								onKeyDown={ev => {
@@ -223,164 +312,142 @@ export default function CardDetalhe({
 									}
 								}}
 								placeholder="Nova etiqueta"
-								className="flex-1 text-xs border border-marca-200 rounded px-2 py-1 outline-none focus:border-marca-400"
 							/>
 						</div>
-					</div>
+					</Card>
 				)}
 			</div>
 
-			<div className="grid gap-5 md:grid-cols-[1fr_15rem]">
+			<div className="grid gap-5 md:grid-cols-[1fr_17rem]">
 				{/* ── Coluna principal ── */}
-				<div className="flex flex-col gap-6 min-w-0">
+				<div className="flex min-w-0 flex-col gap-5">
 					{/* Descrição */}
-					<section className="flex flex-col gap-2">
-						<div className="flex items-center justify-between">
-							<h2 className="text-sm font-semibold text-gray-900">Descrição</h2>
-							{!editandoDescricao && card.descricao_md && (
+					<Card
+						title="Descrição"
+						action={
+							!editandoDescricao && card.descricao_md ? (
+								<Button
+									variant="ghost"
+									size="sm"
+									onClick={() => setEditandoDescricao(true)}
+								>
+									<Pencil aria-hidden />
+									Editar
+								</Button>
+							) : undefined
+						}
+					>
+						{(() => {
+							if (editandoDescricao) {
+								return (
+									<EditorMarkdown
+										valor={card.descricao_md ?? ""}
+										salvando={pendente}
+										onCancelar={() => setEditandoDescricao(false)}
+										onSalvar={texto => {
+											setEditandoDescricao(false);
+											agir(
+												() =>
+													atualizarCard(card.pedido_id, {
+														descricao_md: texto,
+													}),
+												"Não foi possível salvar a descrição"
+											);
+										}}
+									/>
+								);
+							}
+							if (card.descricao_md?.trim()) {
+								return (
+									<div
+										onClick={() => setEditandoDescricao(true)}
+										className="-mx-2 cursor-text rounded-nested px-2 py-1 hover:bg-canvas"
+									>
+										<Markdown>{card.descricao_md}</Markdown>
+									</div>
+								);
+							}
+							return (
 								<button
 									type="button"
 									onClick={() => setEditandoDescricao(true)}
-									className="text-xs text-marca-500 hover:text-marca-700"
+									className="w-full cursor-pointer rounded-nested bg-canvas px-3 py-6 text-center text-sm text-ink/70 transition-colors hover:text-ink"
 								>
-									Editar
+									Adicionar uma descrição… Markdown funciona.
 								</button>
-							)}
-						</div>
-
-						{editandoDescricao ? (
-							<EditorMarkdown
-								valor={card.descricao_md ?? ""}
-								salvando={pendente}
-								onCancelar={() => setEditandoDescricao(false)}
-								onSalvar={texto => {
-									setEditandoDescricao(false);
-									agir(
-										() =>
-											atualizarCard(card.pedido_id, { descricao_md: texto }),
-										"Não foi possível salvar a descrição"
-									);
-								}}
-							/>
-						) : card.descricao_md?.trim() ? (
-							<div
-								onClick={() => setEditandoDescricao(true)}
-								className="cursor-text hover:bg-marca-50 rounded-lg px-2 -mx-2 py-1"
-							>
-								<Markdown>{card.descricao_md}</Markdown>
-							</div>
-						) : (
-							<button
-								type="button"
-								onClick={() => setEditandoDescricao(true)}
-								className="text-left text-sm text-gray-400 border border-marca-200 rounded-lg px-3 py-2 hover:border-marca-300 transition-colors"
-							>
-								Adicionar uma descrição… Markdown funciona.
-							</button>
-						)}
-					</section>
+							);
+						})()}
+					</Card>
 
 					{/* Itens — a parte que o Trello não tem */}
-					<section className="flex flex-col gap-2">
-						<div className="flex items-center justify-between">
-							<h2 className="text-sm font-semibold text-gray-900">
-								Itens do pedido
-							</h2>
+					<Card
+						title="Itens do pedido"
+						action={
 							<Link
 								href={`/pedidos/${card.pedido_id}`}
-								className="text-xs text-marca-500 hover:text-marca-700"
+								className={buttonClasses({ variant: "outline", size: "sm" })}
 							>
 								Editar itens e valores
 							</Link>
-						</div>
-
+						}
+					>
 						{card.itens.length === 0 ? (
-							<p className="text-sm text-gray-400">
-								Nenhum item. Sem itens não há valor, custo nem lucro — vale
-								preencher antes de produzir.
-							</p>
+							<EmptyState
+								titulo="Nenhum item neste pedido"
+								descricao="Sem itens não há valor, custo nem lucro — vale preencher antes de produzir."
+								acao={
+									<Link
+										href={`/pedidos/${card.pedido_id}`}
+										className={buttonClasses({ size: "sm" })}
+									>
+										<Plus aria-hidden />
+										Adicionar itens
+									</Link>
+								}
+							/>
 						) : (
-							<div className="overflow-x-auto rounded-lg border border-marca-200">
-								<table className="w-full text-sm">
-									<thead className="bg-marca-50 text-xs text-marca-700">
-										<tr>
-											<th className="text-left font-medium px-2.5 py-2">Item</th>
-											<th className="text-right font-medium px-2 py-2">Qtd</th>
-											<th className="text-right font-medium px-2 py-2">Preço</th>
-											<th className="text-right font-medium px-2 py-2">Custo</th>
-											<th className="text-right font-medium px-2.5 py-2">
-												Subtotal
-											</th>
-										</tr>
-									</thead>
-									<tbody className="divide-y divide-marca-100">
-										{card.itens.map(i => (
-											<tr key={i.item_id}>
-												<td className="px-2.5 py-2">
-													<span className="text-gray-900">{i.descricao}</span>
-													{i.tipo === "CORINGA" && (
-														<span className="ml-1.5 text-[10px] text-marca-500 border border-marca-200 rounded px-1">
-															sob medida
-														</span>
-													)}
-													{(i.tempo_impressao_min || i.peso_g) && (
-														<p className="text-[11px] text-gray-400 mt-0.5">
-															{i.tempo_impressao_min
-																? fmtTempo(i.tempo_impressao_min)
-																: null}
-															{i.tempo_impressao_min && i.peso_g ? " · " : null}
-															{i.peso_g ? `${i.peso_g} g` : null}
-														</p>
-													)}
-												</td>
-												<td className="px-2 py-2 text-right tabular-nums text-gray-600">
-													{i.quantidade}
-												</td>
-												<td className="px-2 py-2 text-right tabular-nums text-gray-600">
-													{fmtBRL(i.preco_venda_unit)}
-												</td>
-												<td className="px-2 py-2 text-right tabular-nums text-gray-400">
-													{fmtBRL(i.custo_unit)}
-												</td>
-												<td className="px-2.5 py-2 text-right tabular-nums font-medium text-gray-900">
-													{fmtBRL((i.preco_venda_unit ?? 0) * i.quantidade)}
-												</td>
-											</tr>
-										))}
-									</tbody>
-								</table>
-							</div>
+							<DataTable
+								titulo="Itens do pedido"
+								colunas={COLUNAS_ITENS}
+								linhas={card.itens}
+								chave={i => i.item_id}
+							/>
 						)}
 
 						{financeiro.receita > 0 && (
-							<dl className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-1">
-								<Numero rotulo="Receita" valor={fmtBRL(financeiro.receita)} />
-								<Numero
+							<div className="mt-4 grid grid-cols-2 gap-4 border-t border-hairline pt-4 sm:grid-cols-4">
+								<Stat rotulo="Receita" valor={fmtBRL(financeiro.receita)} />
+								<Stat
 									rotulo="Custo"
 									valor={
 										financeiro.temCustos ? fmtBRL(financeiro.custoTotal) : "—"
 									}
 								/>
-								<Numero
+								<Stat
 									rotulo="Lucro"
-									valor={financeiro.temCustos ? fmtBRL(financeiro.lucro) : "—"}
-									destaque={
-										financeiro.temCustos
-											? financeiro.lucro >= 0
-												? "sucesso"
-												: "perigo"
-											: undefined
-									}
+									valor={(() => {
+										if (!financeiro.temCustos) return "—";
+										if (financeiro.lucro < 0) {
+											return (
+												<span className="text-danger">
+													{fmtBRL(financeiro.lucro)}
+												</span>
+											);
+										}
+										return fmtBRL(financeiro.lucro);
+									})()}
 								/>
-								<Numero
+								<Stat
 									rotulo="Margem"
 									valor={
-										financeiro.temCustos ? `${financeiro.margemPct}%` : "—"
+										financeiro.temCustos
+											? fmtPct(financeiro.margemPct, { fracao: false })
+											: "—"
 									}
 								/>
-							</dl>
+							</div>
 						)}
-					</section>
+					</Card>
 
 					<Checklists pedidoId={card.pedido_id} checklists={card.checklists} />
 
@@ -390,9 +457,8 @@ export default function CardDetalhe({
 					/>
 
 					{/* Atividade */}
-					<section className="flex flex-col gap-1.5">
-						<h2 className="text-sm font-semibold text-gray-900">Atividade</h2>
-						<ul className="text-xs text-gray-500 flex flex-col gap-1">
+					<Card title="Atividade">
+						<ul className="flex flex-col gap-1 text-xs text-mid-gray">
 							<li>
 								Criado em {fmtDataHora(card.created_at)}
 								{card.criado_por_nome ? ` por ${card.criado_por_nome}` : ""}
@@ -408,15 +474,16 @@ export default function CardDetalhe({
 							)}
 							<li>Última alteração em {fmtDataHora(card.updated_at)}</li>
 						</ul>
-					</section>
+					</Card>
 				</div>
 
 				{/* ── Barra lateral ── */}
-				<aside className="flex flex-col gap-3 text-sm">
-					<Campo rotulo="Prazo">
+				<aside className="min-w-0">
+					<Card className="flex flex-col gap-4">
 						<div className="flex flex-col gap-1.5">
-							<input
+							<Input
 								type="date"
+								label="Prazo"
 								value={card.data_prazo?.slice(0, 10) ?? ""}
 								onChange={e =>
 									agir(
@@ -427,13 +494,12 @@ export default function CardDetalhe({
 										"Não foi possível salvar o prazo"
 									)
 								}
-								className="w-full border border-marca-200 rounded px-2 py-1 text-sm outline-none focus:border-marca-400"
 							/>
-							<span className={`text-xs ${PRAZO_ESTILO[prazo]}`}>
+							<Badge variant={PRAZO_VARIANTE[prazo]} className="self-start">
 								{PRAZO_TEXTO[prazo]}
-							</span>
+							</Badge>
 							{card.data_prazo && (
-								<label className="flex items-center gap-1.5 text-xs text-gray-600 cursor-pointer">
+								<label className="flex cursor-pointer items-center gap-1.5 text-xs text-mid-gray">
 									<input
 										type="checkbox"
 										checked={card.prazo_concluido}
@@ -446,17 +512,20 @@ export default function CardDetalhe({
 												"Não foi possível marcar o prazo"
 											)
 										}
-										className="h-3.5 w-3.5 rounded border-marca-300 text-marca-500"
+										className="size-4 shrink-0 cursor-pointer rounded-sm accent-primary"
 									/>
 									Cumprido
 								</label>
 							)}
 						</div>
-					</Campo>
 
-					<Campo rotulo="Coluna">
-						<select
+						<Select
+							label="Coluna"
 							value={coluna.id}
+							options={COLUNAS_ESTEIRA.map(c => ({
+								value: c.id,
+								label: c.titulo,
+							}))}
 							onChange={e => {
 								const destino = COLUNAS_ESTEIRA.find(
 									c => c.id === e.target.value
@@ -470,19 +539,15 @@ export default function CardDetalhe({
 									"Não foi possível mover"
 								);
 							}}
-							className="w-full border border-marca-200 rounded px-2 py-1 text-sm outline-none focus:border-marca-400"
-						>
-							{COLUNAS_ESTEIRA.map(c => (
-								<option key={c.id} value={c.id}>
-									{c.titulo}
-								</option>
-							))}
-						</select>
-					</Campo>
+						/>
 
-					<Campo rotulo="Prioridade">
-						<select
+						<Select
+							label="Prioridade"
 							value={card.prioridade}
+							options={PRIORIDADE.map(p => ({
+								value: p,
+								label: PRIORIDADE_LABEL[p],
+							}))}
 							onChange={e =>
 								agir(
 									() =>
@@ -493,19 +558,15 @@ export default function CardDetalhe({
 									"Não foi possível salvar"
 								)
 							}
-							className="w-full border border-marca-200 rounded px-2 py-1 text-sm outline-none focus:border-marca-400"
-						>
-							{PRIORIDADE.map(p => (
-								<option key={p} value={p}>
-									{p === "NORMAL" ? "Normal" : p === "ALTA" ? "Alta" : "Urgente"}
-								</option>
-							))}
-						</select>
-					</Campo>
+						/>
 
-					<Campo rotulo="Canal">
-						<select
+						<Select
+							label="Canal"
 							value={card.canal}
+							options={CANAL_PEDIDO.map(c => ({
+								value: c,
+								label: CANAL_LABEL[c],
+							}))}
 							onChange={e =>
 								agir(
 									() =>
@@ -515,19 +576,15 @@ export default function CardDetalhe({
 									"Não foi possível salvar"
 								)
 							}
-							className="w-full border border-marca-200 rounded px-2 py-1 text-sm outline-none focus:border-marca-400"
-						>
-							{CANAL_PEDIDO.map(c => (
-								<option key={c} value={c}>
-									{CANAL_LABEL[c]}
-								</option>
-							))}
-						</select>
-					</Campo>
+						/>
 
-					<Campo rotulo="Responsável">
-						<select
+						<Select
+							label="Responsável"
 							value={card.responsavel_id ?? ""}
+							options={[
+								{ value: "", label: "Ninguém" },
+								...membros.map(m => ({ value: m.id, label: m.nome })),
+							]}
 							onChange={e =>
 								agir(
 									() =>
@@ -537,20 +594,11 @@ export default function CardDetalhe({
 									"Não foi possível salvar"
 								)
 							}
-							className="w-full border border-marca-200 rounded px-2 py-1 text-sm outline-none focus:border-marca-400"
-						>
-							<option value="">Ninguém</option>
-							{membros.map(m => (
-								<option key={m.id} value={m.id}>
-									{m.nome}
-								</option>
-							))}
-						</select>
-					</Campo>
+						/>
 
-					<Campo rotulo="Cliente">
 						<div className="flex flex-col gap-1.5">
-							<input
+							<Input
+								label="Cliente"
 								defaultValue={card.cliente_nome ?? ""}
 								onBlur={e => {
 									if (e.target.value !== (card.cliente_nome ?? "")) {
@@ -564,9 +612,8 @@ export default function CardDetalhe({
 									}
 								}}
 								placeholder="Nome"
-								className="w-full border border-marca-200 rounded px-2 py-1 text-sm outline-none focus:border-marca-400"
 							/>
-							<input
+							<Input
 								defaultValue={card.cliente_telefone ?? ""}
 								onBlur={e => {
 									if (e.target.value !== (card.cliente_telefone ?? "")) {
@@ -580,103 +627,63 @@ export default function CardDetalhe({
 									}
 								}}
 								placeholder="Telefone"
-								className="w-full border border-marca-200 rounded px-2 py-1 text-sm outline-none focus:border-marca-400"
+								aria-label="Telefone do cliente"
 							/>
 						</div>
-					</Campo>
 
-					<div className="flex flex-col gap-1.5 pt-1">
-						<Button
-							variant="secondary"
-							size="sm"
-							loading={pendente}
-							onClick={() =>
-								startTransition(async () => {
-									try {
-										const r = await repetirPedido(card.pedido_id);
-										showToast(`Criado ${r.numeroPedido}`, "success");
-										router.push(`/producao/${r.pedidoId}`);
-									} catch (e) {
-										showToast(
-											e instanceof Error ? e.message : "Não foi possível",
-											"error"
-										);
-									}
-								})
-							}
-						>
-							Repetir pedido
-						</Button>
-						<Button
-							variant="ghost"
-							size="sm"
-							onClick={() => {
-								if (
-									window.confirm(
-										"Arquivar este card? Ele sai da esteira, mas os dados ficam guardados."
-									)
-								) {
+						<div className="flex flex-col gap-1.5 border-t border-hairline pt-4">
+							<Button
+								variant="secondary"
+								size="sm"
+								loading={pendente}
+								onClick={() =>
 									startTransition(async () => {
 										try {
-											await arquivarCard(card.pedido_id);
-											router.push("/producao");
+											const r = await repetirPedido(card.pedido_id);
+											showToast(`Criado ${r.numeroPedido}`, "success");
+											router.push(`/producao/${r.pedidoId}`);
 										} catch (e) {
 											showToast(
 												e instanceof Error ? e.message : "Não foi possível",
 												"error"
 											);
 										}
-									});
+									})
 								}
-							}}
-						>
-							Arquivar
-						</Button>
-					</div>
+							>
+								<Repeat aria-hidden />
+								Repetir pedido
+							</Button>
+							<Button
+								variant="ghost"
+								size="sm"
+								onClick={() => {
+									if (
+										window.confirm(
+											"Arquivar este card? Ele sai da esteira, mas os dados ficam guardados."
+										)
+									) {
+										startTransition(async () => {
+											try {
+												await arquivarCard(card.pedido_id);
+												router.push("/producao");
+											} catch (e) {
+												showToast(
+													e instanceof Error ? e.message : "Não foi possível",
+													"error"
+												);
+											}
+										});
+									}
+								}}
+							>
+								<Archive aria-hidden />
+								Arquivar
+							</Button>
+						</div>
+					</Card>
 				</aside>
 			</div>
-		</div>
-	);
-}
-
-function Campo({
-	rotulo,
-	children,
-}: {
-	readonly rotulo: string;
-	readonly children: React.ReactNode;
-}) {
-	return (
-		<div className="flex flex-col gap-1">
-			<span className="text-[11px] font-semibold uppercase tracking-wide text-marca-600">
-				{rotulo}
-			</span>
-			{children}
-		</div>
-	);
-}
-
-function Numero({
-	rotulo,
-	valor,
-	destaque,
-}: {
-	readonly rotulo: string;
-	readonly valor: string;
-	readonly destaque?: "sucesso" | "perigo";
-}) {
-	const cor =
-		destaque === "sucesso"
-			? "text-sucesso"
-			: destaque === "perigo"
-				? "text-perigo"
-				: "text-gray-900";
-	return (
-		<div className="rounded-lg border border-marca-200 bg-white px-2.5 py-1.5">
-			<dt className="text-[10px] uppercase tracking-wide text-gray-400">
-				{rotulo}
-			</dt>
-			<dd className={`text-sm font-semibold tabular-nums ${cor}`}>{valor}</dd>
 		</div>
 	);
 }

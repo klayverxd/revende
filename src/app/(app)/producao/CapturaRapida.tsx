@@ -2,7 +2,8 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useToast } from "@/components/ui";
+import { Plus } from "lucide-react";
+import { Button, useToast } from "@/components/ui";
 import type { ColunaEsteira } from "@/modules/pedido/status";
 import { criarCardRapido } from "./actions";
 
@@ -62,15 +63,16 @@ export default function CapturaRapida({
 					// O foco tem que esperar o textarea existir.
 					requestAnimationFrame(() => inputRef.current?.focus());
 				}}
-				className="text-xs text-marca-500 hover:text-marca-700 hover:bg-marca-100 rounded-lg py-2 px-2 text-left transition-colors"
+				className="flex min-h-10 w-full cursor-pointer items-center gap-1.5 rounded-nested px-2 py-2 text-left text-xs font-medium text-ink/70 transition-colors hover:bg-primary-soft hover:text-primary"
 			>
-				+ Adicionar card
+				<Plus aria-hidden className="size-4" />
+				Adicionar card
 			</button>
 		);
 	}
 
 	return (
-		<div className="bg-white rounded-lg border border-marca-300 p-2 shadow-sm">
+		<div className="rounded-nested border border-hairline bg-paper p-2 shadow-card">
 			<textarea
 				ref={inputRef}
 				value={titulo}
@@ -91,25 +93,21 @@ export default function CapturaRapida({
 				rows={2}
 				placeholder={`Anotar em "${coluna.titulo}"…`}
 				disabled={salvando}
-				className="w-full text-sm resize-none outline-none placeholder:text-gray-400 disabled:opacity-60"
+				className="w-full resize-none text-sm text-ink outline-none placeholder:text-ink/60 disabled:opacity-60"
 			/>
-			<div className="flex items-center gap-2 mt-1">
-				<button
-					type="button"
+			<div className="mt-1.5 flex flex-wrap items-center gap-2">
+				<Button
+					size="sm"
 					onClick={salvar}
-					disabled={salvando || !titulo.trim()}
-					className="text-xs font-medium bg-marca-500 text-white rounded px-2.5 py-1 hover:bg-marca-600 disabled:opacity-50 transition-colors"
+					disabled={!titulo.trim()}
+					loading={salvando}
 				>
 					{salvando ? "Salvando…" : "Adicionar"}
-				</button>
-				<button
-					type="button"
-					onClick={fechar}
-					className="text-xs text-gray-500 hover:text-gray-700"
-				>
+				</Button>
+				<Button variant="ghost" size="sm" onClick={fechar}>
 					Cancelar
-				</button>
-				<span className="text-[10px] text-gray-400 ml-auto">Enter salva</span>
+				</Button>
+				<span className="ml-auto text-[10px] text-mid-gray">Enter salva</span>
 			</div>
 		</div>
 	);

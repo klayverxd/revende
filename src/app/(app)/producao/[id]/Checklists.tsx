@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useToast } from "@/components/ui";
+import { Plus, Trash2, X } from "lucide-react";
+import { Button, Card, EmptyState, Input, useToast } from "@/components/ui";
 import type { Checklist } from "@/lib/queries/card";
 import {
 	adicionarItemChecklist,
@@ -44,87 +45,92 @@ export default function Checklists({
 	}
 
 	return (
-		<section className="flex flex-col gap-4">
-			<div className="flex items-center justify-between gap-2">
-				<h2 className="text-sm font-semibold text-gray-900">Checklists</h2>
-				{!criando && (
-					<button
-						type="button"
-						onClick={() => setCriando(true)}
-						className="text-xs text-marca-500 hover:text-marca-700 font-medium"
-					>
-						+ Nova checklist
-					</button>
-				)}
-			</div>
-
-			{criando && (
-				<div className="flex gap-2">
-					<input
-						autoFocus
-						value={tituloNovo}
-						onChange={e => setTituloNovo(e.target.value)}
-						onKeyDown={e => {
-							if (e.key === "Enter" && tituloNovo.trim()) {
+		<Card
+			title="Checklists"
+			action={
+				!criando ? (
+					<Button variant="ghost" size="sm" onClick={() => setCriando(true)}>
+						<Plus aria-hidden />
+						Nova checklist
+					</Button>
+				) : undefined
+			}
+		>
+			<div className="flex flex-col gap-4">
+				{criando && (
+					<div className="flex items-center gap-2">
+						<Input
+							autoFocus
+							className="flex-1"
+							value={tituloNovo}
+							onChange={e => setTituloNovo(e.target.value)}
+							onKeyDown={e => {
+								if (e.key === "Enter" && tituloNovo.trim()) {
+									agir(
+										() => criarChecklist(pedidoId, tituloNovo.trim()),
+										"Não foi possível criar"
+									);
+									setTituloNovo("");
+									setCriando(false);
+								}
+								if (e.key === "Escape") {
+									setTituloNovo("");
+									setCriando(false);
+								}
+							}}
+							placeholder="Ex: Acabamento"
+							aria-label="Título da nova checklist"
+						/>
+						<Button
+							size="sm"
+							disabled={!tituloNovo.trim() || pendente}
+							onClick={() => {
 								agir(
 									() => criarChecklist(pedidoId, tituloNovo.trim()),
 									"Não foi possível criar"
 								);
 								setTituloNovo("");
 								setCriando(false);
-							}
-							if (e.key === "Escape") {
+							}}
+						>
+							Criar
+						</Button>
+						<Button
+							variant="ghost"
+							size="sm"
+							onClick={() => {
 								setTituloNovo("");
 								setCriando(false);
-							}
-						}}
-						placeholder="Ex: Acabamento"
-						className="flex-1 text-sm border border-marca-200 rounded px-2 py-1.5 outline-none focus:border-marca-400"
+							}}
+						>
+							Cancelar
+						</Button>
+					</div>
+				)}
+
+				{checklists.length === 0 && !criando && (
+					<EmptyState
+						titulo="Nenhuma checklist ainda"
+						descricao="Útil para quebrar o trabalho em etapas — impressão, acabamento, embalagem."
+						acao={
+							<Button variant="outline" size="sm" onClick={() => setCriando(true)}>
+								<Plus aria-hidden />
+								Criar a primeira
+							</Button>
+						}
 					/>
-					<button
-						type="button"
-						disabled={!tituloNovo.trim() || pendente}
-						onClick={() => {
-							agir(
-								() => criarChecklist(pedidoId, tituloNovo.trim()),
-								"Não foi possível criar"
-							);
-							setTituloNovo("");
-							setCriando(false);
-						}}
-						className="text-xs font-medium bg-marca-500 text-white rounded px-2.5 hover:bg-marca-600 disabled:opacity-50"
-					>
-						Criar
-					</button>
-					<button
-						type="button"
-						onClick={() => {
-							setTituloNovo("");
-							setCriando(false);
-						}}
-						className="text-xs text-gray-500 hover:text-gray-700 px-1"
-					>
-						Cancelar
-					</button>
-				</div>
-			)}
+				)}
 
-			{checklists.length === 0 && !criando && (
-				<p className="text-sm text-gray-400">
-					Nenhuma checklist. Útil para quebrar o trabalho em etapas —
-					impressão, acabamento, embalagem.
-				</p>
-			)}
-
-			{checklists.map(cl => (
-				<ChecklistBloco
-					key={cl.checklist_id}
-					checklist={cl}
-					pendente={pendente}
-					onAgir={agir}
-				/>
-			))}
-		</section>
+				{checklists.map(cl => (
+					<ChecklistBloco
+						key={cl.checklist_id}
+						checklist={cl}
+						pendente={pendente}
+						onAgir={agir}
+					/>
+				))}
+			</div>
+		</Card>
 	);
 }
 
@@ -154,11 +160,11 @@ function ChecklistBloco({
 	}
 
 	return (
-		<div className="border border-marca-200 rounded-lg p-3 bg-white">
-			<div className="flex items-center justify-between gap-2 mb-2">
-				<h3 className="text-sm font-medium text-gray-900">{checklist.titulo}</h3>
-				<div className="flex items-center gap-2 shrink-0">
-					<span className="text-xs text-gray-500 tabular-nums">
+		<div className="rounded-nested border border-hairline p-3">
+			<div className="mb-2 flex items-center justify-between gap-2">
+				<h3 className="text-sm font-medium text-ink">{checklist.titulo}</h3>
+				<div className="flex shrink-0 items-center gap-2">
+					<span className="text-xs text-mid-gray tabular-nums">
 						{feitos}/{total}
 					</span>
 					<button
@@ -176,18 +182,26 @@ function ChecklistBloco({
 							}
 						}}
 						title="Remover checklist"
-						className="text-gray-300 hover:text-perigo text-sm leading-none"
+						aria-label={`Remover a checklist ${checklist.titulo}`}
+						className="inline-flex size-7 cursor-pointer items-center justify-center rounded-nested text-ink/60 transition-colors hover:bg-canvas hover:text-danger"
 					>
-						×
+						<Trash2 aria-hidden className="size-4" />
 					</button>
 				</div>
 			</div>
 
 			{total > 0 && (
-				<div className="h-1.5 bg-marca-100 rounded-full overflow-hidden mb-2.5">
+				<div
+					role="progressbar"
+					aria-label={`Progresso de ${checklist.titulo}`}
+					aria-valuenow={pct}
+					aria-valuemin={0}
+					aria-valuemax={100}
+					className="mb-2.5 h-1.5 overflow-hidden rounded-full bg-canvas"
+				>
 					<div
 						className={`h-full rounded-full transition-all ${
-							pct === 100 ? "bg-sucesso" : "bg-marca-400"
+							pct === 100 ? "bg-success" : "bg-primary"
 						}`}
 						style={{ width: `${pct}%` }}
 					/>
@@ -207,11 +221,11 @@ function ChecklistBloco({
 									"Não foi possível marcar"
 								)
 							}
-							className="mt-0.5 h-4 w-4 shrink-0 rounded border-marca-300 text-marca-500 focus:ring-marca-400"
+							className="mt-1 size-4 shrink-0 cursor-pointer rounded-sm accent-primary"
 						/>
 						<span
 							className={`flex-1 text-sm ${
-								item.concluido ? "text-gray-400 line-through" : "text-gray-700"
+								item.concluido ? "text-mid-gray line-through" : "text-ink"
 							}`}
 						>
 							{item.texto}
@@ -225,15 +239,17 @@ function ChecklistBloco({
 								)
 							}
 							title="Remover item"
-							className="opacity-0 group-hover:opacity-100 text-gray-300 hover:text-perigo text-sm leading-none transition-opacity"
+							aria-label={`Remover o item ${item.texto}`}
+							className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-nested text-ink/60 opacity-0 transition-opacity hover:text-danger group-hover:opacity-100 focus-visible:opacity-100"
 						>
-							×
+							<X aria-hidden className="size-4" />
 						</button>
 					</li>
 				))}
 			</ul>
 
-			<input
+			<Input
+				className="mt-2"
 				value={textoNovo}
 				onChange={e => setTextoNovo(e.target.value)}
 				onKeyDown={e => {
@@ -243,8 +259,8 @@ function ChecklistBloco({
 					}
 				}}
 				onBlur={adicionar}
-				placeholder="+ Adicionar item"
-				className="w-full mt-2 text-sm border-0 border-b border-transparent hover:border-marca-200 focus:border-marca-400 outline-none py-1 placeholder:text-gray-400"
+				placeholder="Adicionar item"
+				aria-label={`Adicionar item em ${checklist.titulo}`}
 			/>
 		</div>
 	);

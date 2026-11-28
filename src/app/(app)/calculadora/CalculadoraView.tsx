@@ -16,6 +16,15 @@ import {
 } from "@/components/oficina";
 import { HINT, LABEL } from "@/components/oficina/field-classes";
 import { arredondar, fmtBRL, fmtBRLZero, fmtPct, fmtQtd, fmtTempo, parseNum } from "@/lib/format";
+import {
+	adicionarPlaca,
+	atualizarPlaca,
+	normalizarPlacas,
+	placaNova,
+	removerPlaca,
+	type CampoPlaca,
+	type PlacaIndividual,
+} from "@/modules/calculadora/placas";
 import { precoConsignado, precoShopee } from "@/modules/preco/canais";
 import { atualizarCustoProduto, type CalculoSnapshot } from "./actions";
 import ProdutoModal, { type ProdutoInitialValues } from "@/app/(app)/produtos/ProdutoModal";
@@ -44,13 +53,6 @@ export interface CustoExtraAtivo {
 	custo_extra_id: string;
 	nome: string;
 	valor: number;
-}
-
-interface PlacaIndividual {
-	id: string;
-	tempoH: string;
-	tempoM: string;
-	peso: string;
 }
 
 type ModoPlacas = "igual" | "individual";
@@ -137,16 +139,6 @@ function fmtLucro(pct: number) {
 	return fmtPct(pct, { fracao: false, casas: Number.isInteger(pct) ? 0 : 1 });
 }
 
-let _placaIdSeq = 0;
-function newPlacaId() {
-	return `pl_${++_placaIdSeq}`;
-}
-
-const PLACA_DEFAULT: Omit<PlacaIndividual, "id"> = {
-	tempoH: "0",
-	tempoM: "0",
-	peso: "0",
-};
 
 export default function CalculadoraView({
 	precoKwh,
@@ -169,9 +161,9 @@ export default function CalculadoraView({
 	const [custoExtraVal, setCustoExtraVal] = useState("0");
 	const [modoPlacas, setModoPlacas] = useState<ModoPlacas>("igual");
 	const [unidadesInd, setUnidadesInd] = useState("1");
-	const [placasInd, setPlacasInd] = useState<PlacaIndividual[]>([
-		{ id: newPlacaId(), ...PLACA_DEFAULT },
-	]);
+	// O id é só `key` do React e alvo dos handlers; nunca chega ao HTML, então
+	// servidor e cliente gerarem ids diferentes não causa erro de hidratação.
+	const [placasInd, setPlacasInd] = useState<PlacaIndividual[]>(() => [placaNova()]);
 
 	// Restaura o último cálculo depois da hidratação
 	useEffect(() => {
@@ -193,9 +185,10 @@ export default function CalculadoraView({
 		if (saved.custoExtraVal !== undefined) setCustoExtraVal(saved.custoExtraVal);
 		if (saved.modoPlacas) setModoPlacas(saved.modoPlacas);
 		if (saved.unidadesInd !== undefined) setUnidadesInd(saved.unidadesInd);
-		if (saved.placasInd && Array.isArray(saved.placasInd) && saved.placasInd.length > 0) {
-			setPlacasInd(saved.placasInd);
-		}
+		// normalizarPlacas reemite id repetido ou ausente: o localStorage pode
+		// guardar um estado já corrompido pela versão que numerava com contador.
+		const salvas = normalizarPlacas(saved.placasInd);
+		if (salvas.length > 0) setPlacasInd(salvas);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
@@ -298,15 +291,15 @@ export default function CalculadoraView({
 		placasInd,
 	]);
 
-	// --- Placas individuais ---
+	// --- Placas individuais: a lógica está em @/modules/calculadora/placas ---
 	function addPlaca() {
-		setPlacasInd(prev => [...prev, { id: newPlacaId(), ...PLACA_DEFAULT }]);
+		setPlacasInd(adicionarPlaca);
 	}
 	function removePlaca(id: string) {
-		setPlacasInd(prev => (prev.length > 1 ? prev.filter(p => p.id !== id) : prev));
+		setPlacasInd(prev => removerPlaca(prev, id));
 	}
-	function updatePlaca(id: string, field: keyof Omit<PlacaIndividual, "id">, value: string) {
-		setPlacasInd(prev => prev.map(p => (p.id === id ? { ...p, [field]: value } : p)));
+	function updatePlaca(id: string, campo: CampoPlaca, valor: string) {
+		setPlacasInd(prev => atualizarPlaca(prev, id, campo, valor));
 	}
 
 	const equip = equipamentos.find(e => e.equipamento_id === equipamentoId);

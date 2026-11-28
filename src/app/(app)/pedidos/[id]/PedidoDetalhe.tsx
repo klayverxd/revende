@@ -3,10 +3,20 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Button, Badge, useToast } from "@/components/ui";
+import { ArrowLeft } from "lucide-react";
+import {
+	Badge,
+	Button,
+	Card,
+	DataTable,
+	Modal,
+	PageHeading,
+	useToast,
+	type ColunaTabela,
+} from "@/components/ui";
 import PedidoModal from "../PedidoModal";
 import { atualizarStatusPedido, deletarPedido } from "../actions";
-import { fmtData } from "@/lib/format";
+import { fmtBRL, fmtData } from "@/lib/format";
 import {
 	STATUS_LABEL,
 	STATUS_ORDEM,
@@ -91,22 +101,91 @@ const FORMA_PAGAMENTO_LABEL: Record<FormaPagamento, string> = {
 	OUTRO: "Outro",
 };
 
+/** Prioridade normal não aparece: só o que foge do normal vira pílula. */
+const PRIORIDADE_BADGE: Record<
+	Prioridade,
+	{ label: string; variant: "warning" | "danger" } | null
+> = {
+	NORMAL: null,
+	ALTA: { label: "Alta prioridade", variant: "warning" },
+	URGENTE: { label: "Urgente", variant: "danger" },
+};
+
 function pagamentoVariant(s: StatusPagamento): "success" | "warning" | "neutral" {
 	if (s === "PAGO") return "success";
 	if (s === "SINAL_RECEBIDO") return "warning";
 	return "neutral";
 }
 
-function fmt(v: number | null | undefined) {
-	if (v == null) return "—";
-	return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
-const fmtDate = fmtData;
-
 function getModeloInfo(item: Item): ItemModelo {
 	if (Array.isArray(item.modelo)) return item.modelo[0] ?? null;
 	return item.modelo;
 }
+
+const COLUNAS_ITENS: ColunaTabela<Item>[] = [
+	{
+		id: "item",
+		cabecalho: "Item",
+		celula: item => {
+			const modelo = getModeloInfo(item);
+			const temFicha =
+				item.tempo_impressao_min != null ||
+				item.peso_g != null ||
+				item.num_placas != null;
+			return (
+				<div className="flex flex-col gap-0.5">
+					{item.tipo === "PRODUTO" && modelo ? (
+						<>
+							<Link
+								href={`/produtos/${item.modelo_id}`}
+								className="font-medium text-primary uppercase hover:underline"
+							>
+								{modelo.nome}
+							</Link>
+							<span className="text-xs text-mid-gray">{modelo.codigo}</span>
+						</>
+					) : (
+						<>
+							<span className="font-medium text-ink">
+								{item.descricao_custom ?? "Item personalizado"}
+							</span>
+							<span className="text-xs text-mid-gray">Coringa</span>
+						</>
+					)}
+					{temFicha && (
+						<span className="flex flex-wrap gap-2 text-xs text-mid-gray">
+							{item.tempo_impressao_min != null && <span>{item.tempo_impressao_min}min</span>}
+							{item.peso_g != null && <span>{item.peso_g}g</span>}
+							{item.num_placas != null && <span>{item.num_placas} placas</span>}
+						</span>
+					)}
+				</div>
+			);
+		},
+	},
+	{
+		id: "qtd",
+		cabecalho: "Qtd",
+		alinhamento: "direita",
+		celula: item => item.quantidade,
+	},
+	{
+		id: "preco",
+		cabecalho: "Preço unit.",
+		alinhamento: "direita",
+		celula: item => <span className="text-ink/70">{fmtBRL(item.preco_venda_unit)}</span>,
+	},
+	{
+		id: "subtotal",
+		cabecalho: "Subtotal",
+		alinhamento: "direita",
+		celula: item => (
+			<span className="font-medium text-ink">
+				{fmtBRL((item.preco_venda_unit ?? 0) * item.quantidade)}
+			</span>
+		),
+	},
+];
 
 export default function PedidoDetalhe({ pedido }: Props) {
 	const { showToast } = useToast();
@@ -174,74 +253,74 @@ export default function PedidoDetalhe({ pedido }: Props) {
 		})),
 	};
 
+	const titulo = (() => {
+		const primeiro = pedido.itens[0];
+		if (!primeiro) return pedido.numero_pedido;
+		if (primeiro.tipo === "PRODUTO") {
+			const m = getModeloInfo(primeiro);
+			return m?.nome ?? pedido.numero_pedido;
+		}
+		return primeiro.descricao_custom ?? pedido.numero_pedido;
+	})();
+
+	const prazoAtrasado =
+		pedido.data_prazo != null &&
+		new Date(`${pedido.data_prazo.slice(0, 10)}T00:00:00`) < new Date() &&
+		pedido.status !== "ENTREGUE" &&
+		pedido.status !== "CANCELADO";
+
+	const prioridade = PRIORIDADE_BADGE[pedido.prioridade];
+
 	return (
-		<div className="flex flex-col gap-6 max-w-2xl">
-			<div className="flex items-start justify-between gap-4">
-				<div>
-					<Link
-						href="/pedidos"
-						className="text-xs text-[#378ADD] hover:underline"
-					>
-						← Pedidos
-					</Link>
-					<h1 className="text-xl font-semibold text-gray-900 mt-1 uppercase">
-						{(() => {
-							const primeiro = pedido.itens[0];
-							if (!primeiro) return pedido.numero_pedido;
-							if (primeiro.tipo === "PRODUTO") {
-								const m = getModeloInfo(primeiro);
-								return m?.nome ?? pedido.numero_pedido;
-							}
-							return primeiro.descricao_custom ?? pedido.numero_pedido;
-						})()}
-					</h1>
-					<p className="text-xs text-gray-400 font-mono mt-0.5">{pedido.numero_pedido}</p>
-					<div className="flex items-center gap-2 mt-1">
-						<Badge variant={STATUS_VARIANTE[pedido.status]}>
-							{STATUS_LABEL[pedido.status]}
-						</Badge>
-						{pedido.prioridade !== "NORMAL" && (
-							<span
-								className={`text-xs font-semibold ${pedido.prioridade === "URGENTE" ? "text-red-500" : "text-amber-500"}`}
-							>
-								{pedido.prioridade === "URGENTE" ? "Urgente" : "Alta prioridade"}
-							</span>
-						)}
-					</div>
-				</div>
-				<div className="flex gap-2 shrink-0">
-					<Button
-						variant="secondary"
-						size="sm"
-						onClick={() => setEditOpen(true)}
-					>
-						Editar
-					</Button>
-					<Button
-						variant="danger"
-						size="sm"
-						onClick={() => setConfirmDelete(true)}
-					>
-						Excluir
-					</Button>
-				</div>
+		<div className="flex w-full max-w-3xl flex-col gap-6">
+			<div className="flex flex-col gap-3">
+				<Link
+					href="/pedidos"
+					className="inline-flex w-fit items-center gap-1.5 text-sm text-primary hover:underline"
+				>
+					<ArrowLeft aria-hidden className="size-4" />
+					Pedidos
+				</Link>
+
+				<PageHeading
+					titulo={titulo}
+					className="[&_h1]:uppercase"
+					descricao={
+						<span className="flex flex-wrap items-center gap-2">
+							<span className="font-mono text-xs text-mid-gray">{pedido.numero_pedido}</span>
+							<Badge variant={STATUS_VARIANTE[pedido.status]}>
+								{STATUS_LABEL[pedido.status]}
+							</Badge>
+							{prioridade && <Badge variant={prioridade.variant}>{prioridade.label}</Badge>}
+						</span>
+					}
+					acao={
+						<div className="flex gap-2">
+							<Button variant="secondary" onClick={() => setEditOpen(true)}>
+								Editar
+							</Button>
+							<Button variant="danger" onClick={() => setConfirmDelete(true)}>
+								Excluir
+							</Button>
+						</div>
+					}
+				/>
 			</div>
 
 			{/* Esteira de status */}
 			{pedido.status !== "CANCELADO" && (
-				<div className="bg-white rounded-xl border border-[#B5D4F4] p-4">
-					<p className="text-xs font-semibold uppercase tracking-wide text-[#185FA5] mb-3">
-						Progresso
-					</p>
-					<div className="flex items-center gap-1 flex-wrap">
+				<Card title="Progresso">
+					<div className="flex flex-wrap items-center gap-1.5">
 						{STATUS_ORDEM.map((s, i) => {
 							const done = i < currentIdx;
 							const active = i === currentIdx;
 							const future = i > currentIdx;
-							let stepClass = "bg-gray-50 text-gray-400 border-gray-200 cursor-default";
-							if (done) stepClass = "bg-green-50 text-green-700 border-green-200";
-							else if (active) stepClass = "bg-[#185FA5] text-white border-[#185FA5]";
-							else if (future) stepClass = "bg-white text-[#185FA5] border-[#185FA5] cursor-pointer hover:bg-[#E6F1FB]";
+							let stepClass = "cursor-default border-transparent bg-canvas text-ink/60";
+							if (done) stepClass = "cursor-default border-hairline bg-paper text-ink";
+							else if (active) stepClass = "cursor-default border-primary bg-primary text-white";
+							else if (future)
+								stepClass =
+									"cursor-pointer border-hairline bg-paper text-primary hover:bg-primary-soft";
 							return (
 								<button
 									key={s}
@@ -249,7 +328,7 @@ export default function PedidoDetalhe({ pedido }: Props) {
 									disabled={!future || updating}
 									onClick={() => future && handleStatusChange(s)}
 									title={future ? `Avançar para "${STATUS_LABEL[s]}"` : undefined}
-									className={`text-xs px-2.5 py-1 rounded-full border font-medium transition-colors ${stepClass}`}
+									className={`inline-flex h-8 items-center rounded-control border px-3 text-xs font-medium transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${stepClass}`}
 								>
 									{STATUS_LABEL[s]}
 								</button>
@@ -260,57 +339,43 @@ export default function PedidoDetalhe({ pedido }: Props) {
 								type="button"
 								disabled={updating}
 								onClick={() => handleStatusChange("CANCELADO")}
-								className="text-xs px-2.5 py-1 rounded-full border font-medium text-red-400 border-red-200 hover:bg-red-50 transition-colors ml-auto"
+								className="ml-auto inline-flex h-8 cursor-pointer items-center rounded-control border border-hairline px-3 text-xs font-medium text-danger transition-colors outline-none hover:bg-danger/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
 							>
 								Cancelar pedido
 							</button>
 						)}
 					</div>
-				</div>
+				</Card>
 			)}
 
 			{/* Dados gerais */}
-			<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+			<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 				<Card title="Identificação">
 					<DescList>
 						<DescTerm>Canal</DescTerm>
 						<DescDetail>{CANAL_LABEL[pedido.canal]}</DescDetail>
 						<DescTerm>Data do pedido</DescTerm>
-						<DescDetail>{fmtDate(pedido.data_pedido)}</DescDetail>
+						<DescDetail>{fmtData(pedido.data_pedido)}</DescDetail>
 						<DescTerm>Prazo de entrega</DescTerm>
-						<DescDetail>
-							{pedido.data_prazo ? (
-								<span
-									className={
-										new Date(`${pedido.data_prazo.slice(0, 10)}T00:00:00`) < new Date() &&
-										pedido.status !== "ENTREGUE" &&
-										pedido.status !== "CANCELADO"
-											? "text-red-600 font-medium"
-											: undefined
-									}
-								>
-									{fmtDate(pedido.data_prazo)}
-								</span>
-							) : (
-								"—"
-							)}
+						<DescDetail className={prazoAtrasado ? "font-medium text-danger" : undefined}>
+							{fmtData(pedido.data_prazo)}
 						</DescDetail>
 						{Boolean(pedido.data_inicio_producao) && (
 							<>
 								<DescTerm>Início produção</DescTerm>
-								<DescDetail>{fmtDate(pedido.data_inicio_producao)}</DescDetail>
+								<DescDetail>{fmtData(pedido.data_inicio_producao)}</DescDetail>
 							</>
 						)}
 						{Boolean(pedido.data_conclusao_producao) && (
 							<>
 								<DescTerm>Conclusão produção</DescTerm>
-								<DescDetail>{fmtDate(pedido.data_conclusao_producao)}</DescDetail>
+								<DescDetail>{fmtData(pedido.data_conclusao_producao)}</DescDetail>
 							</>
 						)}
 						{Boolean(pedido.data_entrega) && (
 							<>
 								<DescTerm>Data de entrega</DescTerm>
-								<DescDetail>{fmtDate(pedido.data_entrega)}</DescDetail>
+								<DescDetail>{fmtData(pedido.data_entrega)}</DescDetail>
 							</>
 						)}
 					</DescList>
@@ -327,7 +392,7 @@ export default function PedidoDetalhe({ pedido }: Props) {
 									href={`https://wa.me/55${pedido.cliente_telefone.replace(/\D/g, "")}`}
 									target="_blank"
 									rel="noopener noreferrer"
-									className="text-[#185FA5] hover:underline"
+									className="text-primary hover:underline"
 								>
 									{pedido.cliente_telefone}
 								</a>
@@ -345,77 +410,13 @@ export default function PedidoDetalhe({ pedido }: Props) {
 
 			{/* Itens */}
 			<Card title={`Itens (${pedido.itens.length})`}>
-				<div className="overflow-x-auto">
-					<table className="w-full text-sm">
-						<thead>
-							<tr className="text-xs text-gray-500 uppercase border-b border-[#E6F1FB]">
-								<th className="pb-2 text-left font-medium">Item</th>
-								<th className="pb-2 text-center font-medium">Qtd</th>
-								<th className="pb-2 text-right font-medium">Preço unit.</th>
-								<th className="pb-2 text-right font-medium">Subtotal</th>
-							</tr>
-						</thead>
-						<tbody>
-							{pedido.itens.map(item => {
-								const modelo = getModeloInfo(item);
-								const subtotal = (item.preco_venda_unit ?? 0) * item.quantidade;
-								const hasTechInfo =
-									item.tempo_impressao_min != null ||
-									item.peso_g != null ||
-									item.num_placas != null;
-								return (
-									<tr
-										key={item.item_id}
-										className="border-b border-[#F4F8FD] last:border-0"
-									>
-										<td className="py-2 pr-4">
-											{item.tipo === "PRODUTO" && modelo ? (
-												<div>
-													<Link
-														href={`/produtos/${item.modelo_id}`}
-														className="font-medium text-[#185FA5] hover:underline uppercase"
-													>
-														{modelo.nome}
-													</Link>
-													<div className="text-xs text-gray-400">
-														{modelo.codigo}
-													</div>
-												</div>
-											) : (
-												<div>
-													<span className="font-medium text-gray-900">
-														{item.descricao_custom ?? "Item personalizado"}
-													</span>
-													<div className="text-xs text-gray-400">Coringa</div>
-												</div>
-											)}
-											{hasTechInfo && (
-												<div className="text-xs text-gray-400 mt-0.5 flex gap-2">
-													{item.tempo_impressao_min != null && (
-														<span>{item.tempo_impressao_min}min</span>
-													)}
-													{item.peso_g != null && <span>{item.peso_g}g</span>}
-													{item.num_placas != null && (
-														<span>{item.num_placas} placas</span>
-													)}
-												</div>
-											)}
-										</td>
-										<td className="py-2 text-center text-gray-900">
-											{item.quantidade}
-										</td>
-										<td className="py-2 text-right text-gray-700">
-											{fmt(item.preco_venda_unit)}
-										</td>
-										<td className="py-2 text-right font-medium text-gray-900">
-											{fmt(subtotal)}
-										</td>
-									</tr>
-								);
-							})}
-						</tbody>
-					</table>
-				</div>
+				<DataTable
+					titulo={`Itens do pedido ${pedido.numero_pedido}`}
+					colunas={COLUNAS_ITENS}
+					linhas={pedido.itens}
+					chave={item => item.item_id}
+					vazio="Nenhum item neste pedido. Use Editar para adicionar o primeiro."
+				/>
 			</Card>
 
 			{/* Financeiro */}
@@ -453,32 +454,32 @@ export default function PedidoDetalhe({ pedido }: Props) {
 								{Boolean(pedido.valor_sinal) && (
 									<>
 										<DescTerm>Sinal / entrada</DescTerm>
-										<DescDetail>{fmt(pedido.valor_sinal)}</DescDetail>
+										<DescDetail>{fmtBRL(pedido.valor_sinal)}</DescDetail>
 									</>
 								)}
 							</DescList>
 
-							<div className="rounded-lg bg-[#F4F8FD] border border-[#B5D4F4] px-4 py-3 flex flex-col gap-1.5 text-sm">
-								<div className="flex justify-between text-gray-600">
+							<div className="flex flex-col gap-1.5 rounded-nested bg-canvas px-4 py-3 text-sm tabular-nums">
+								<div className="flex justify-between text-ink/70">
 									<span>Subtotal</span>
-									<span>{fmt(subtotal)}</span>
+									<span>{fmtBRL(subtotal)}</span>
 								</div>
 								{desconto > 0 && (
-									<div className="flex justify-between text-gray-500">
+									<div className="flex justify-between text-ink/70">
 										<span>Desconto</span>
-										<span>−{fmt(desconto)}</span>
+										<span>−{fmtBRL(desconto)}</span>
 									</div>
 								)}
-								<div className="flex justify-between font-semibold text-gray-900 border-t border-[#B5D4F4] pt-1.5">
+								<div className="flex justify-between border-t border-hairline pt-1.5 font-semibold text-ink">
 									<span>Total (receita)</span>
-									<span className="text-[#185FA5]">{fmt(total)}</span>
+									<span>{fmtBRL(total)}</span>
 								</div>
 
 								{hasCosts && (
 									<>
 										{/* Custos operacionais — itens + taxas numa só seção */}
-										<div className="flex flex-col gap-1 border-t border-[#B5D4F4] pt-1.5 mt-0.5">
-											<p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 mb-0.5">
+										<div className="mt-0.5 flex flex-col gap-1 border-t border-hairline pt-1.5">
+											<p className="mb-0.5 text-[11px] font-semibold uppercase tracking-wide text-ink/70">
 												Custos operacionais
 											</p>
 
@@ -490,43 +491,43 @@ export default function PedidoDetalhe({ pedido }: Props) {
 													? it.modelo[0]?.nome
 													: it.modelo?.nome;
 												return (
-													<div key={it.item_id} className="flex justify-between text-gray-500">
-														<span className="uppercase text-xs">{nome ?? it.descricao_custom ?? "Item"}{it.quantidade > 1 ? ` ×${it.quantidade}` : ""}</span>
-														<span>−{fmt(c)}</span>
+													<div key={it.item_id} className="flex justify-between gap-2 text-ink/70">
+														<span className="truncate text-xs uppercase">{nome ?? it.descricao_custom ?? "Item"}{it.quantidade > 1 ? ` ×${it.quantidade}` : ""}</span>
+														<span className="shrink-0">−{fmtBRL(c)}</span>
 													</div>
 												);
 											})}
 
 											{/* Taxas e encargos */}
 											{taxaMarketplace > 0 && (
-												<div className="flex justify-between text-gray-500">
+												<div className="flex justify-between text-ink/70">
 													<span>Taxa marketplace ({taxaPct}%)</span>
-													<span>−{fmt(taxaMarketplace)}</span>
+													<span>−{fmtBRL(taxaMarketplace)}</span>
 												</div>
 											)}
 											{custoEnvio > 0 && (
-												<div className="flex justify-between text-gray-500">
+												<div className="flex justify-between text-ink/70">
 													<span>Custo de envio</span>
-													<span>−{fmt(custoEnvio)}</span>
+													<span>−{fmtBRL(custoEnvio)}</span>
 												</div>
 											)}
 											{outrosEncargos > 0 && (
-												<div className="flex justify-between text-gray-500">
+												<div className="flex justify-between text-ink/70">
 													<span>Outros encargos</span>
-													<span>−{fmt(outrosEncargos)}</span>
+													<span>−{fmtBRL(outrosEncargos)}</span>
 												</div>
 											)}
 
-											<div className="flex justify-between text-gray-600 font-medium border-t border-[#E6F1FB] pt-1">
+											<div className="flex justify-between border-t border-hairline pt-1 font-medium text-ink">
 												<span>Total custos</span>
-												<span>−{fmt(custoProducao + taxaMarketplace + custoEnvio + outrosEncargos)}</span>
+												<span>−{fmtBRL(custoProducao + taxaMarketplace + custoEnvio + outrosEncargos)}</span>
 											</div>
 										</div>
 
 										{/* Lucro final */}
-										<div className={`flex justify-between font-semibold border-t border-[#B5D4F4] pt-1.5 mt-0.5 ${lucro >= 0 ? "text-green-700" : "text-red-600"}`}>
+										<div className={`mt-0.5 flex justify-between border-t border-hairline pt-1.5 font-semibold ${lucro >= 0 ? "text-ink" : "text-danger"}`}>
 											<span>Lucro estimado</span>
-											<span>{fmt(lucro)}</span>
+											<span>{fmtBRL(lucro)}</span>
 										</div>
 									</>
 								)}
@@ -538,9 +539,7 @@ export default function PedidoDetalhe({ pedido }: Props) {
 
 			{Boolean(pedido.observacao) && (
 				<Card title="Observações">
-					<p className="text-sm text-gray-700 whitespace-pre-wrap">
-						{pedido.observacao}
-					</p>
+					<p className="whitespace-pre-wrap text-sm text-ink">{pedido.observacao}</p>
 				</Card>
 			)}
 
@@ -550,48 +549,25 @@ export default function PedidoDetalhe({ pedido }: Props) {
 				pedido={pedidoParaEditar}
 			/>
 
-			{confirmDelete && (
-				<div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-					<div className="bg-white rounded-xl p-6 max-w-sm w-full shadow-lg">
-						<h3 className="font-semibold text-gray-900 mb-2">
-							Excluir pedido?
-						</h3>
-						<p className="text-sm text-gray-600 mb-4">
-							O pedido {pedido.numero_pedido} será removido. Esta ação não pode
-							ser desfeita.
-						</p>
-						<div className="flex gap-2 justify-end">
-							<Button
-								variant="ghost"
-								size="sm"
-								onClick={() => setConfirmDelete(false)}
-							>
-								Cancelar
-							</Button>
-							<Button variant="danger" size="sm" onClick={handleDelete}>
-								Excluir
-							</Button>
-						</div>
-					</div>
-				</div>
-			)}
-		</div>
-	);
-}
-
-function Card({
-	title,
-	children,
-}: {
-	readonly title: string;
-	readonly children: React.ReactNode;
-}) {
-	return (
-		<div className="bg-white rounded-xl border border-[#B5D4F4] p-5">
-			<h3 className="text-xs font-semibold uppercase tracking-wide text-[#185FA5] mb-3">
-				{title}
-			</h3>
-			{children}
+			<Modal
+				open={confirmDelete}
+				onClose={() => setConfirmDelete(false)}
+				title="Excluir pedido?"
+				footer={
+					<>
+						<Button variant="ghost" onClick={() => setConfirmDelete(false)}>
+							Cancelar
+						</Button>
+						<Button variant="danger" onClick={handleDelete}>
+							Excluir
+						</Button>
+					</>
+				}
+			>
+				<p className="text-sm text-ink/80">
+					O pedido {pedido.numero_pedido} será removido. Esta ação não pode ser desfeita.
+				</p>
+			</Modal>
 		</div>
 	);
 }
@@ -606,7 +582,7 @@ function DescList({ children }: { readonly children: React.ReactNode }) {
 
 function DescTerm({ children }: { readonly children: React.ReactNode }) {
 	return (
-		<dt className="text-gray-500 text-xs uppercase tracking-wide self-center">
+		<dt className="self-center text-xs uppercase tracking-wide text-mid-gray">
 			{children}
 		</dt>
 	);
@@ -619,5 +595,5 @@ function DescDetail({
 	readonly children: React.ReactNode;
 	readonly className?: string;
 }) {
-	return <dd className={`text-gray-900 ${className ?? ""}`}>{children}</dd>;
+	return <dd className={`text-ink ${className ?? ""}`}>{children}</dd>;
 }

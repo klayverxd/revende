@@ -5,9 +5,12 @@ import { useRouter } from "next/navigation";
 import { useForm, useFieldArray, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Modal, Button, Input, useToast } from "@/components/ui";
+import { Plus, Trash2 } from "lucide-react";
+import { Modal, Button, Input, Select, useToast, type SelectOption } from "@/components/ui";
 import SearchableSelect from "@/components/ui/SearchableSelect";
+import { LABEL } from "@/components/ui/field-classes";
 import ProdutoModal from "@/app/(app)/produtos/ProdutoModal";
+import { fmtBRL, parseNum } from "@/lib/format";
 import { criarPedido, atualizarPedido, buscarModelos } from "./actions";
 import type { CanalPedido, FormaPagamento, Prioridade, StatusPagamento } from "./actions";
 
@@ -113,13 +116,86 @@ function numStr(v: number | null | undefined) {
 	return v == null ? "" : String(v);
 }
 
-function parseNum(s: string | undefined) {
+/**
+ * Campo vazio continua virando `null` — o banco guarda NULL, não zero. O
+ * número em si sai do `parseNum` de `@/lib/format`, que entende "1.234,56";
+ * a versão local lia isso como 1,234.
+ */
+function numOuNulo(s: string | undefined) {
 	if (!s?.trim()) return null;
-	return Number.parseFloat(s.replace(",", "."));
+	return parseNum(s);
 }
 function parseInt2(s: string | undefined) {
 	if (!s?.trim()) return null;
 	return Number.parseInt(s, 10);
+}
+
+const CANAL_OPTIONS: SelectOption[] = [
+	{ value: "WHATSAPP", label: "WhatsApp" },
+	{ value: "PRESENCIAL", label: "Presencial" },
+	{ value: "INSTAGRAM", label: "Instagram" },
+	{ value: "SHOPEE", label: "Shopee" },
+];
+
+const PRIORIDADE_OPTIONS: SelectOption[] = [
+	{ value: "NORMAL", label: "Normal" },
+	{ value: "ALTA", label: "Alta" },
+	{ value: "URGENTE", label: "Urgente" },
+];
+
+const STATUS_OPTIONS: SelectOption[] = [
+	{ value: "NOVO", label: "Novo" },
+	{ value: "EM_MODELAGEM", label: "Em modelagem" },
+	{ value: "AGUARDANDO_IMPRESSAO", label: "Ag. impressão" },
+	{ value: "IMPRIMINDO", label: "Imprimindo" },
+	{ value: "EM_ACABAMENTO", label: "Em acabamento" },
+	{ value: "PRONTO", label: "Pronto" },
+	{ value: "ENVIADO", label: "Enviado" },
+	{ value: "ENTREGUE", label: "Entregue" },
+	{ value: "CANCELADO", label: "Cancelado" },
+];
+
+const FORMA_PAGAMENTO_OPTIONS: SelectOption[] = [
+	{ value: "", label: "— Não definido —" },
+	{ value: "PIX", label: "PIX" },
+	{ value: "DINHEIRO", label: "Dinheiro" },
+	{ value: "CARTAO", label: "Cartão" },
+	{ value: "OUTRO", label: "Outro" },
+];
+
+const STATUS_PAGAMENTO_OPTIONS: SelectOption[] = [
+	{ value: "PENDENTE", label: "Pendente" },
+	{ value: "SINAL_RECEBIDO", label: "Sinal recebido" },
+	{ value: "PAGO", label: "Pago" },
+];
+
+/**
+ * Campo de texto longo no estilo dos demais campos (`field-classes`), sem a
+ * altura fixa — um `h-9` numa textarea esconderia as linhas.
+ */
+const TEXTAREA = [
+	"w-full rounded-nested border border-transparent bg-canvas px-3 py-2 text-ink",
+	"text-base sm:text-sm placeholder:text-ink/60 resize-none",
+	"outline-none transition-[background-color,border-color,box-shadow] duration-150",
+	"focus:border-hairline focus:bg-paper focus:ring-[3px] focus:ring-primary-ring",
+].join(" ");
+
+/** Linha do resumo financeiro: rótulo à esquerda, valor à direita. */
+function LinhaResumo({
+	rotulo,
+	valor,
+	className = "",
+}: {
+	readonly rotulo: React.ReactNode;
+	readonly valor: React.ReactNode;
+	readonly className?: string;
+}) {
+	return (
+		<div className={`flex justify-between gap-2 ${className}`}>
+			<span className="min-w-0 truncate">{rotulo}</span>
+			<span className="shrink-0">{valor}</span>
+		</div>
+	);
 }
 
 export default function PedidoModal({ open, onClose, pedido }: Props) {
@@ -228,22 +304,22 @@ export default function PedidoModal({ open, onClose, pedido }: Props) {
 	}, [open, pedido, reset]);
 
 	const subtotal = (watchItens ?? []).reduce((acc, item) => {
-		const preco = parseNum(item?.preco_venda_unit) ?? 0;
+		const preco = numOuNulo(item?.preco_venda_unit) ?? 0;
 		const qty = parseInt2(item?.quantidade) ?? 0;
 		return acc + preco * qty;
 	}, 0);
-	const desconto = parseNum(watchDesconto) ?? 0;
+	const desconto = numOuNulo(watchDesconto) ?? 0;
 	const total = Math.max(0, subtotal - desconto);
 
 	const custoProducao = (watchItens ?? []).reduce((acc, item) => {
-		const custo = parseNum(item?.custo_unit) ?? 0;
+		const custo = numOuNulo(item?.custo_unit) ?? 0;
 		const qty = parseInt2(item?.quantidade) ?? 0;
 		return acc + custo * qty;
 	}, 0);
-	const taxaPct = parseNum(watchTaxaPct) ?? 0;
+	const taxaPct = numOuNulo(watchTaxaPct) ?? 0;
 	const taxaMarketplace = (total * taxaPct) / 100;
-	const custoEnvioVal = parseNum(watchCustoEnvio) ?? 0;
-	const outrosEncargosVal = parseNum(watchOutrosEncargos) ?? 0;
+	const custoEnvioVal = numOuNulo(watchCustoEnvio) ?? 0;
+	const outrosEncargosVal = numOuNulo(watchOutrosEncargos) ?? 0;
 	const totalCustos = custoProducao + taxaMarketplace + custoEnvioVal + outrosEncargosVal;
 	const lucro = total - totalCustos;
 	const hasCosts = custoProducao > 0 || taxaMarketplace > 0 || custoEnvioVal > 0 || outrosEncargosVal > 0;
@@ -279,11 +355,11 @@ export default function PedidoModal({ open, onClose, pedido }: Props) {
 				descricao_custom:
 					item.tipo === "CORINGA" ? item.descricao_custom || null : null,
 				tempo_impressao_min: parseInt2(item.tempo_impressao_min),
-				peso_g: parseNum(item.peso_g),
+				peso_g: numOuNulo(item.peso_g),
 				num_placas: parseInt2(item.num_placas),
 				quantidade: parseInt2(item.quantidade) ?? 1,
-				preco_venda_unit: parseNum(item.preco_venda_unit),
-				custo_unit: parseNum(item.custo_unit),
+				preco_venda_unit: numOuNulo(item.preco_venda_unit),
+				custo_unit: numOuNulo(item.custo_unit),
 				observacao: item.observacao || null,
 			}));
 
@@ -299,11 +375,11 @@ export default function PedidoModal({ open, onClose, pedido }: Props) {
 				data_prazo: values.data_prazo || null,
 				forma_pagamento: values.forma_pagamento || null,
 				status_pagamento: values.status_pagamento,
-				valor_sinal: parseNum(values.valor_sinal),
-				desconto_valor: parseNum(values.desconto_valor),
-				taxa_marketplace_pct: parseNum(values.taxa_marketplace_pct),
-				custo_envio: parseNum(values.custo_envio),
-				outros_encargos: parseNum(values.outros_encargos),
+				valor_sinal: numOuNulo(values.valor_sinal),
+				desconto_valor: numOuNulo(values.desconto_valor),
+				taxa_marketplace_pct: numOuNulo(values.taxa_marketplace_pct),
+				custo_envio: numOuNulo(values.custo_envio),
+				outros_encargos: numOuNulo(values.outros_encargos),
 				observacao: values.observacao || null,
 				itens,
 			};
@@ -350,57 +426,27 @@ export default function PedidoModal({ open, onClose, pedido }: Props) {
 			<form id="pedido-form" onSubmit={onSubmit} className="flex flex-col gap-5">
 				{/* Identificação */}
 				<Section label="Identificação">
-					<div className="grid grid-cols-2 gap-3">
-						<div className="flex flex-col gap-1">
-							<label htmlFor="pedido-canal" className="text-[13px] text-gray-600 font-medium">
-								Canal <span className="text-red-500">*</span>
-							</label>
-							<select
-								id="pedido-canal"
-								className="rounded-md border border-[#B5D4F4] px-3 py-2 text-sm text-gray-900 bg-white focus:outline-none focus:ring-1 focus:border-[#185FA5] focus:ring-[#185FA5]"
-								{...register("canal")}
-							>
-								<option value="WHATSAPP">WhatsApp</option>
-								<option value="PRESENCIAL">Presencial</option>
-								<option value="INSTAGRAM">Instagram</option>
-								<option value="SHOPEE">Shopee</option>
-							</select>
-						</div>
-						<div className="flex flex-col gap-1">
-							<label htmlFor="pedido-prioridade" className="text-[13px] text-gray-600 font-medium">
-								Prioridade
-							</label>
-							<select
-								id="pedido-prioridade"
-								className="rounded-md border border-[#B5D4F4] px-3 py-2 text-sm text-gray-900 bg-white focus:outline-none focus:ring-1 focus:border-[#185FA5] focus:ring-[#185FA5]"
-								{...register("prioridade")}
-							>
-								<option value="NORMAL">Normal</option>
-								<option value="ALTA">Alta</option>
-								<option value="URGENTE">Urgente</option>
-							</select>
-						</div>
+					<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+						<Select
+							id="pedido-canal"
+							label="Canal"
+							required
+							options={CANAL_OPTIONS}
+							{...register("canal")}
+						/>
+						<Select
+							id="pedido-prioridade"
+							label="Prioridade"
+							options={PRIORIDADE_OPTIONS}
+							{...register("prioridade")}
+						/>
 					</div>
-					<div className="flex flex-col gap-1">
-						<label htmlFor="pedido-status" className="text-[13px] text-gray-600 font-medium">
-							Status
-						</label>
-						<select
-							id="pedido-status"
-							className="rounded-md border border-[#B5D4F4] px-3 py-2 text-sm text-gray-900 bg-white focus:outline-none focus:ring-1 focus:border-[#185FA5] focus:ring-[#185FA5]"
-							{...register("status")}
-						>
-							<option value="NOVO">Novo</option>
-							<option value="EM_MODELAGEM">Em modelagem</option>
-							<option value="AGUARDANDO_IMPRESSAO">Ag. impressão</option>
-							<option value="IMPRIMINDO">Imprimindo</option>
-							<option value="EM_ACABAMENTO">Em acabamento</option>
-							<option value="PRONTO">Pronto</option>
-							<option value="ENVIADO">Enviado</option>
-							<option value="ENTREGUE">Entregue</option>
-							<option value="CANCELADO">Cancelado</option>
-						</select>
-					</div>
+					<Select
+						id="pedido-status"
+						label="Status"
+						options={STATUS_OPTIONS}
+						{...register("status")}
+					/>
 					<Input
 						label="Data do pedido"
 						type="date"
@@ -415,7 +461,7 @@ export default function PedidoModal({ open, onClose, pedido }: Props) {
 						placeholder="Nome do cliente"
 						{...register("cliente_nome")}
 					/>
-					<div className="grid grid-cols-2 gap-3">
+					<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 						<Input
 							label="Telefone"
 							placeholder="(11) 99999-9999"
@@ -439,8 +485,8 @@ export default function PedidoModal({ open, onClose, pedido }: Props) {
 				{/* Itens */}
 				<Section label="Itens do pedido">
 					{fields.length === 0 && (
-						<p className="text-xs text-gray-400 text-center py-2">
-							Nenhum item adicionado.
+						<p className="rounded-nested bg-canvas px-4 py-3 text-center text-sm text-ink/70">
+							Nenhum item ainda. Adicione um produto do catálogo ou um item personalizado.
 						</p>
 					)}
 					{fields.map((field, idx) => (
@@ -457,14 +503,15 @@ export default function PedidoModal({ open, onClose, pedido }: Props) {
 							errors={errors}
 						/>
 					))}
-					<div className="flex gap-2 mt-1">
+					<div className="mt-1 flex flex-wrap gap-2">
 						<Button
 							type="button"
 							variant="secondary"
 							size="sm"
 							onClick={() => adicionarItem("PRODUTO")}
 						>
-							+ Produto do catálogo
+							<Plus aria-hidden />
+							Produto do catálogo
 						</Button>
 						<Button
 							type="button"
@@ -472,14 +519,15 @@ export default function PedidoModal({ open, onClose, pedido }: Props) {
 							size="sm"
 							onClick={() => adicionarItem("CORINGA")}
 						>
-							+ Item personalizado
+							<Plus aria-hidden />
+							Item personalizado
 						</Button>
 					</div>
 					{errors.itens?.root?.message && (
-						<p className="text-xs text-red-500">{errors.itens.root.message}</p>
+						<p className="text-xs text-danger">{errors.itens.root.message}</p>
 					)}
 					{typeof errors.itens?.message === "string" && (
-						<p className="text-xs text-red-500">{errors.itens.message}</p>
+						<p className="text-xs text-danger">{errors.itens.message}</p>
 					)}
 				</Section>
 
@@ -494,39 +542,21 @@ export default function PedidoModal({ open, onClose, pedido }: Props) {
 
 				{/* Financeiro */}
 				<Section label="Financeiro">
-					<div className="grid grid-cols-2 gap-3">
-						<div className="flex flex-col gap-1">
-							<label htmlFor="pedido-forma-pagamento" className="text-[13px] text-gray-600 font-medium">
-								Forma de pagamento
-							</label>
-							<select
-								id="pedido-forma-pagamento"
-								className="rounded-md border border-[#B5D4F4] px-3 py-2 text-sm text-gray-900 bg-white focus:outline-none focus:ring-1 focus:border-[#185FA5] focus:ring-[#185FA5]"
-								{...register("forma_pagamento")}
-							>
-								<option value="">— Não definido —</option>
-								<option value="PIX">PIX</option>
-								<option value="DINHEIRO">Dinheiro</option>
-								<option value="CARTAO">Cartão</option>
-								<option value="OUTRO">Outro</option>
-							</select>
-						</div>
-						<div className="flex flex-col gap-1">
-							<label htmlFor="pedido-status-pagamento" className="text-[13px] text-gray-600 font-medium">
-								Status do pagamento
-							</label>
-							<select
-								id="pedido-status-pagamento"
-								className="rounded-md border border-[#B5D4F4] px-3 py-2 text-sm text-gray-900 bg-white focus:outline-none focus:ring-1 focus:border-[#185FA5] focus:ring-[#185FA5]"
-								{...register("status_pagamento")}
-							>
-								<option value="PENDENTE">Pendente</option>
-								<option value="SINAL_RECEBIDO">Sinal recebido</option>
-								<option value="PAGO">Pago</option>
-							</select>
-						</div>
+					<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+						<Select
+							id="pedido-forma-pagamento"
+							label="Forma de pagamento"
+							options={FORMA_PAGAMENTO_OPTIONS}
+							{...register("forma_pagamento")}
+						/>
+						<Select
+							id="pedido-status-pagamento"
+							label="Status do pagamento"
+							options={STATUS_PAGAMENTO_OPTIONS}
+							{...register("status_pagamento")}
+						/>
 					</div>
-					<div className="grid grid-cols-2 gap-3">
+					<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 						<Input
 							label="Sinal / entrada (R$)"
 							placeholder="0,00"
@@ -543,10 +573,10 @@ export default function PedidoModal({ open, onClose, pedido }: Props) {
 						/>
 					</div>
 
-					<p className="text-xs font-semibold uppercase tracking-wide text-gray-500 mt-1">
+					<p className="mt-1 text-xs font-semibold uppercase tracking-wide text-mid-gray">
 						Custos operacionais
 					</p>
-					<div className="grid grid-cols-3 gap-3">
+					<div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
 						<Input
 							label={`Taxa marketplace${taxaPct > 0 ? ` (${taxaPct}%)` : " (%)"}`}
 							placeholder="0"
@@ -571,78 +601,98 @@ export default function PedidoModal({ open, onClose, pedido }: Props) {
 					</div>
 
 					{fields.length > 0 && (
-						<div className="rounded-lg bg-[#F4F8FD] border border-[#B5D4F4] px-4 py-3 flex flex-col gap-0.5 text-sm">
+						<div className="flex flex-col gap-0.5 rounded-nested bg-canvas px-4 py-3 text-sm tabular-nums">
 							{/* Itens */}
 							{(watchItens ?? []).map((item, idx) => {
 								const qty = parseInt2(item?.quantidade) ?? 0;
-								const preco = parseNum(item?.preco_venda_unit) ?? 0;
-								const custo = parseNum(item?.custo_unit) ?? 0;
+								const preco = numOuNulo(item?.preco_venda_unit) ?? 0;
+								const custo = numOuNulo(item?.custo_unit) ?? 0;
 								const sub = preco * qty;
 								const nome = item?.tipo === "PRODUTO"
 									? (modelos.find(m => m.modelo_id === item?.modelo_id)?.nome?.toUpperCase() ?? `Item ${idx + 1}`)
 									: (item?.descricao_custom || `Item ${idx + 1}`);
 								return (
-									<div key={fields[idx]?.id} className="flex justify-between text-gray-600 gap-2">
-										<span className="truncate text-xs">{nome} {qty > 1 ? `×${qty}` : ""}{custo > 0 ? <span className="text-gray-400 ml-1">(custo: {(custo * qty).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })})</span> : null}</span>
-										<span className="shrink-0">{sub.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>
-									</div>
+									<LinhaResumo
+										key={fields[idx]?.id}
+										className="text-ink/70"
+										rotulo={
+											<span className="text-xs">
+												{nome} {qty > 1 ? `×${qty}` : ""}
+												{custo > 0 && (
+													<span className="ml-1 text-ink/60">(custo: {fmtBRL(custo * qty)})</span>
+												)}
+											</span>
+										}
+										valor={fmtBRL(sub)}
+									/>
 								);
 							})}
 
 							{/* Divisor + subtotal */}
-							<div className="flex justify-between text-gray-700 border-t border-[#B5D4F4] pt-1 mt-1">
-								<span>Subtotal</span>
-								<span>{subtotal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>
-							</div>
+							<LinhaResumo
+								className="mt-1 border-t border-hairline pt-1 text-ink/70"
+								rotulo="Subtotal"
+								valor={fmtBRL(subtotal)}
+							/>
 							{desconto > 0 && (
-								<div className="flex justify-between text-gray-500">
-									<span>Desconto</span>
-									<span>−{desconto.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>
-								</div>
+								<LinhaResumo
+									className="text-ink/70"
+									rotulo="Desconto"
+									valor={`−${fmtBRL(desconto)}`}
+								/>
 							)}
 
 							{/* Total receita */}
-							<div className="flex justify-between font-semibold text-gray-900 border-t border-[#B5D4F4] pt-1 mt-0.5">
-								<span>Total</span>
-								<span className="text-[#185FA5]">{total.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>
-							</div>
+							<LinhaResumo
+								className="mt-0.5 border-t border-hairline pt-1 font-semibold text-ink"
+								rotulo="Total"
+								valor={fmtBRL(total)}
+							/>
 
 							{/* Custos */}
 							{hasCosts && (
 								<>
-									<p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 mt-2 mb-0.5">Custos</p>
+									<p className="mt-2 mb-0.5 text-[11px] font-semibold uppercase tracking-wide text-ink/70">
+										Custos
+									</p>
 									{custoProducao > 0 && (
-										<div className="flex justify-between text-gray-500">
-											<span>Produção</span>
-											<span>−{custoProducao.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>
-										</div>
+										<LinhaResumo
+											className="text-ink/70"
+											rotulo="Produção"
+											valor={`−${fmtBRL(custoProducao)}`}
+										/>
 									)}
 									{taxaMarketplace > 0 && (
-										<div className="flex justify-between text-gray-500">
-											<span>Taxa marketplace ({taxaPct}%)</span>
-											<span>−{taxaMarketplace.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>
-										</div>
+										<LinhaResumo
+											className="text-ink/70"
+											rotulo={`Taxa marketplace (${taxaPct}%)`}
+											valor={`−${fmtBRL(taxaMarketplace)}`}
+										/>
 									)}
 									{custoEnvioVal > 0 && (
-										<div className="flex justify-between text-gray-500">
-											<span>Custo de envio</span>
-											<span>−{custoEnvioVal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>
-										</div>
+										<LinhaResumo
+											className="text-ink/70"
+											rotulo="Custo de envio"
+											valor={`−${fmtBRL(custoEnvioVal)}`}
+										/>
 									)}
 									{outrosEncargosVal > 0 && (
-										<div className="flex justify-between text-gray-500">
-											<span>Outros encargos</span>
-											<span>−{outrosEncargosVal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>
-										</div>
+										<LinhaResumo
+											className="text-ink/70"
+											rotulo="Outros encargos"
+											valor={`−${fmtBRL(outrosEncargosVal)}`}
+										/>
 									)}
-									<div className="flex justify-between text-gray-500 border-t border-[#B5D4F4] pt-1 mt-0.5">
-										<span>Total custos</span>
-										<span>−{totalCustos.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>
-									</div>
-									<div className={`flex justify-between font-semibold border-t border-[#B5D4F4] pt-1 mt-0.5 ${lucro >= 0 ? "text-green-700" : "text-red-600"}`}>
-										<span>Lucro estimado</span>
-										<span>{lucro.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>
-									</div>
+									<LinhaResumo
+										className="mt-0.5 border-t border-hairline pt-1 font-medium text-ink"
+										rotulo="Total custos"
+										valor={`−${fmtBRL(totalCustos)}`}
+									/>
+									<LinhaResumo
+										className={`mt-0.5 border-t border-hairline pt-1 font-semibold ${lucro >= 0 ? "text-ink" : "text-danger"}`}
+										rotulo="Lucro estimado"
+										valor={fmtBRL(lucro)}
+									/>
 								</>
 							)}
 						</div>
@@ -652,7 +702,8 @@ export default function PedidoModal({ open, onClose, pedido }: Props) {
 				{/* Observação */}
 				<Section label="Observação">
 					<textarea
-						className="w-full rounded-md border border-[#B5D4F4] px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 bg-white focus:outline-none focus:ring-1 focus:border-[#185FA5] focus:ring-[#185FA5] resize-none"
+						aria-label="Observação do pedido"
+						className={TEXTAREA}
 						rows={2}
 						placeholder="Observações gerais do pedido..."
 						{...register("observacao")}
@@ -683,7 +734,7 @@ function Section({
 }) {
 	return (
 		<div className="flex flex-col gap-3">
-			<p className="text-xs font-semibold uppercase tracking-wide text-[#185FA5] border-b border-[#E6F1FB] pb-1">
+			<p className="border-b border-hairline pb-1.5 text-xs font-semibold uppercase tracking-wide text-mid-gray">
 				{label}
 			</p>
 			{children}
@@ -714,32 +765,32 @@ function ItemRow({
 	const item = watchItens?.[idx];
 
 	return (
-		<div className="rounded-lg border border-[#B5D4F4] bg-[#F4F8FD] p-3 flex flex-col gap-2">
-			<div className="flex items-center justify-between">
-				<span className="text-xs font-semibold text-[#185FA5] uppercase tracking-wide">
+		<div className="flex flex-col gap-2 rounded-nested border border-hairline bg-canvas p-3">
+			<div className="flex items-center justify-between gap-2">
+				<span className="text-xs font-semibold uppercase tracking-wide text-ink">
 					{tipo === "PRODUTO" ? "Produto do catálogo" : "Item personalizado"}
 				</span>
 				<button
 					type="button"
 					onClick={onRemove}
-					className="text-xs text-red-400 hover:text-red-600"
+					aria-label="Remover item"
+					className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-control text-ink/70 outline-none transition-colors hover:bg-danger/10 hover:text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 				>
-					Remover
+					<Trash2 aria-hidden className="size-4" />
 				</button>
 			</div>
 
 			{tipo === "PRODUTO" ? (
-				<div className="flex flex-col gap-1">
-					<div className="flex items-center justify-between">
-						<span className="text-[13px] text-gray-600 font-medium">
-							Produto
-						</span>
+				<div className="flex flex-col gap-1.5">
+					<div className="flex flex-wrap items-center justify-between gap-2">
+						<span className={LABEL}>Produto</span>
 						<button
 							type="button"
 							onClick={onCriarProduto}
-							className="text-xs text-[#185FA5] hover:underline"
+							className="inline-flex cursor-pointer items-center gap-1 rounded-sm text-xs font-medium text-primary outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 						>
-							+ Criar novo produto
+							<Plus aria-hidden className="size-3.5" />
+							Criar novo produto
 						</button>
 					</div>
 					<SearchableSelect
@@ -762,7 +813,7 @@ function ItemRow({
 				/>
 			)}
 
-			<div className="grid grid-cols-3 gap-2">
+			<div className="grid grid-cols-3 gap-2 sm:gap-3">
 				<Input
 					label="Qtd"
 					type="number"
@@ -786,7 +837,7 @@ function ItemRow({
 				/>
 			</div>
 
-			<div className="grid grid-cols-3 gap-2">
+			<div className="grid grid-cols-3 gap-2 sm:gap-3">
 				<Input
 					label="Tempo (min)"
 					type="number"

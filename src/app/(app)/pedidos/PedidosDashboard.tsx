@@ -1,5 +1,7 @@
 "use client";
 
+import { Card, Stat } from "@/components/ui";
+import { fmtBRL, fmtPct, fmtQtd } from "@/lib/format";
 import type { CanalPedido } from "./actions";
 
 const CANAL_LABEL: Record<CanalPedido, string> = {
@@ -20,10 +22,6 @@ interface Props {
 	};
 }
 
-function fmtBRL(v: number) {
-	return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
-
 export default function PedidosDashboard({ dashboard }: Props) {
 	const { canalCounts, receitaTotal, custoTotal, lucroTotal, pedidosMes, ativos } =
 		dashboard;
@@ -34,87 +32,77 @@ export default function PedidosDashboard({ dashboard }: Props) {
 	const totalCanais = topCanais.reduce((acc, [, n]) => acc + n, 0);
 	const totalPedidos = totalCanais;
 
+	const mostrarCustos = custoTotal != null || lucroTotal != null;
+	const prejuizo = lucroTotal != null && lucroTotal < 0;
+
 	return (
-		<div className="flex gap-3 items-stretch">
-			<div className="flex-1 flex flex-col gap-3">
-				<div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-					<MetricCard label="Total de pedidos" value={String(totalPedidos)} />
-					<MetricCard label="Ativos (em produção)" value={String(ativos)} />
-					<MetricCard label="Pedidos este mês" value={String(pedidosMes)} />
-					<MetricCard
-						label="Receita este mês"
-						value={fmtBRL(receitaTotal)}
-						highlight
-					/>
+		<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
+			<Card className="flex flex-col gap-4">
+				<div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+					<Stat rotulo="Total de pedidos" valor={fmtQtd(totalPedidos)} />
+					<Stat rotulo="Ativos" valor={fmtQtd(ativos)} nota="em produção" />
+					<Stat rotulo="Pedidos este mês" valor={fmtQtd(pedidosMes)} />
+					<Stat rotulo="Receita este mês" valor={fmtBRL(receitaTotal)} />
 				</div>
 
-				{(custoTotal != null || lucroTotal != null) && (
-					<div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-						<MetricCard
-							label="Custos este mês"
-							value={custoTotal == null ? "—" : fmtBRL(custoTotal)}
-						/>
-						<MetricCard
-							label="Lucro este mês"
-							value={lucroTotal == null ? "—" : fmtBRL(lucroTotal)}
-							highlight={lucroTotal != null && lucroTotal >= 0}
-							danger={lucroTotal != null && lucroTotal < 0}
+				{mostrarCustos && (
+					<div className="grid grid-cols-2 gap-4 border-t border-hairline pt-4 sm:grid-cols-3">
+						<Stat rotulo="Custos este mês" valor={fmtBRL(custoTotal)} />
+						<Stat
+							rotulo="Lucro este mês"
+							valor={
+								prejuizo ? (
+									<span className="text-danger">{fmtBRL(lucroTotal)}</span>
+								) : (
+									fmtBRL(lucroTotal)
+								)
+							}
 						/>
 						{receitaTotal > 0 && lucroTotal != null && (
-							<MetricCard
-								label="Margem este mês"
-								value={`${Math.round((lucroTotal / receitaTotal) * 100)}%`}
-								highlight={lucroTotal >= 0}
-								danger={lucroTotal < 0}
+							<Stat
+								rotulo="Margem este mês"
+								valor={
+									prejuizo ? (
+										<span className="text-danger">{fmtPct(lucroTotal / receitaTotal)}</span>
+									) : (
+										fmtPct(lucroTotal / receitaTotal)
+									)
+								}
 							/>
 						)}
 					</div>
 				)}
-			</div>
+			</Card>
 
-			<div className="bg-white rounded-xl border border-[#B5D4F4] px-4 py-3 flex flex-col w-52 shrink-0">
-				<p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 mb-3">Por canal</p>
+			<Card title="Por canal">
 				{topCanais.length === 0 ? (
-					<span className="text-xs text-gray-400">Nenhum pedido ainda.</span>
+					<p className="text-sm text-mid-gray">
+						Nenhum pedido ainda. Crie o primeiro para ver os canais.
+					</p>
 				) : (
-					<div className="flex flex-col justify-center flex-1 gap-2.5">
+					<ul className="flex flex-col gap-2.5">
 						{topCanais.map(([canal, count]) => {
 							const pct = totalCanais > 0 ? Math.round((count / totalCanais) * 100) : 0;
 							return (
-								<div key={canal} className="flex items-center gap-2">
-									<span className="text-xs text-gray-600 w-16 shrink-0">{CANAL_LABEL[canal as CanalPedido] ?? canal}</span>
-									<div className="flex-1 bg-[#E6F1FB] rounded-full h-1.5">
-										<div className="bg-[#185FA5] h-1.5 rounded-full" style={{ width: `${pct}%` }} />
-									</div>
-									<span className="text-xs font-semibold text-gray-700">{count}</span>
-								</div>
+								<li key={canal} className="flex items-center gap-2">
+									<span className="w-16 shrink-0 truncate text-xs text-mid-gray">
+										{CANAL_LABEL[canal as CanalPedido] ?? canal}
+									</span>
+									<span className="h-1.5 flex-1 rounded-full bg-primary-soft">
+										<span
+											className="block h-1.5 rounded-full bg-primary"
+											style={{ width: `${pct}%` }}
+										/>
+									</span>
+									<span className="shrink-0 text-xs font-semibold tabular-nums text-ink">
+										{count}
+									</span>
+								</li>
 							);
 						})}
-					</div>
+					</ul>
 				)}
-			</div>
-		</div>
-	);
-}
-
-function MetricCard({
-	label,
-	value,
-	highlight,
-	danger,
-}: {
-	readonly label: string;
-	readonly value: string;
-	readonly highlight?: boolean;
-	readonly danger?: boolean;
-}) {
-	let color = "text-gray-900";
-	if (danger) color = "text-red-600";
-	else if (highlight) color = "text-[#185FA5]";
-	return (
-		<div className="bg-white rounded-xl border border-[#B5D4F4] p-4">
-			<p className="text-xs text-gray-500 mb-1">{label}</p>
-			<p className={`text-xl font-bold ${color}`}>{value}</p>
+			</Card>
 		</div>
 	);
 }

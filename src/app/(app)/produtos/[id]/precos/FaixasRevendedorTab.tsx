@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Badge, Button, Input, Select, useToast } from "@/components/ui";
+import { Badge, Button, Card, Input, Select, useToast } from "@/components/ui";
+import { fmtBRL, parseNum } from "@/lib/format";
 import { salvarPrecoRevendedor } from "./actions";
 
 export interface FaixaRevendedor {
@@ -25,15 +26,18 @@ function numStr(v: number | null) {
 	return v !== null ? v.toString() : "";
 }
 
-function parseVal(s: string): number | null {
-	if (!s.trim()) return null;
-	const n = parseFloat(s.replace(",", "."));
-	return isNaN(n) ? null : n;
-}
+/** Botão de ação destrutiva discreto: sem fundo em repouso, vermelho só no texto. */
+const BOTAO_PERIGO = [
+	"inline-flex h-8 cursor-pointer items-center gap-2 rounded-control px-3 text-sm font-medium",
+	"text-danger outline-none transition-colors duration-150 not-disabled:hover:bg-danger/10",
+	"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+	"disabled:cursor-not-allowed disabled:opacity-50",
+].join(" ");
 
-function fmt(v: number | null) {
-	if (v === null) return "—";
-	return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+/** Campo vazio (ou sem dígito nenhum) significa "sem personalização". */
+function parseVal(s: string): number | null {
+	if (!/\d/.test(s)) return null;
+	return parseNum(s);
 }
 
 export default function FaixasRevendedorTab({
@@ -93,9 +97,7 @@ export default function FaixasRevendedorTab({
 
 	return (
 		<div className="flex flex-col gap-4">
-			<h2 className="text-base font-semibold text-gray-900">
-				Preços por revendedor
-			</h2>
+			<h2 className="text-base font-semibold text-ink">Preços por revendedor</h2>
 
 			<Select
 				label="Revendedor"
@@ -109,9 +111,9 @@ export default function FaixasRevendedorTab({
 			/>
 
 			{selected && (
-				<div className="bg-white rounded-xl border border-[#B5D4F4] p-5 flex flex-col gap-5">
-					<div className="flex items-center justify-between">
-						<div className="flex items-center gap-2 text-sm text-gray-600">
+				<Card className="flex flex-col gap-5">
+					<div className="flex flex-wrap items-center justify-between gap-3">
+						<div className="flex items-center gap-2 text-sm text-mid-gray">
 							Modelo de acerto:
 							<Badge variant={isComissao ? "neutral" : "info"}>
 								{isComissao ? "Comissão" : "Valor por produto"}
@@ -122,7 +124,7 @@ export default function FaixasRevendedorTab({
 								type="button"
 								onClick={handleRemover}
 								disabled={saving}
-								className="text-xs text-red-600 hover:underline disabled:opacity-50"
+								className={BOTAO_PERIGO}
 							>
 								Remover personalização
 							</button>
@@ -130,9 +132,9 @@ export default function FaixasRevendedorTab({
 					</div>
 
 					{!temPersonalizacao && (
-						<div className="rounded-lg border border-[#B5D4F4] bg-[#E6F1FB] px-4 py-3 text-sm text-[#185FA5]">
-							Usando preços padrão do produto para este revendedor.
-						</div>
+						<p className="rounded-nested bg-primary-soft px-4 py-3 text-sm text-primary">
+							Usando os preços padrão do produto para este revendedor.
+						</p>
 					)}
 
 					{isComissao ? (
@@ -162,7 +164,7 @@ export default function FaixasRevendedorTab({
 								value={valMin}
 								onChange={e => setValMin(e.target.value)}
 							/>
-							<p className="text-xs text-gray-400 mt-1">
+							<p className="mt-1 text-xs text-mid-gray">
 								Valor que o revendedor deve repassar por unidade vendida.
 							</p>
 						</div>
@@ -170,26 +172,31 @@ export default function FaixasRevendedorTab({
 
 					{/* Resumo dos valores efetivos */}
 					{temPersonalizacao && (
-						<div className="rounded-lg bg-[#F4F8FD] border border-[#B5D4F4] px-4 py-3 text-sm text-gray-700 flex gap-6 flex-wrap">
+						<div className="flex flex-wrap gap-6 rounded-nested bg-canvas px-4 py-3 text-sm text-ink/80">
 							{isComissao ? (
 								<span>
-									Unitário: <strong>{fmt(existente?.precoUnit ?? null)}</strong>
+									Unitário:{" "}
+									<strong className="font-medium text-ink tabular-nums">
+										{fmtBRL(existente?.precoUnit ?? null)}
+									</strong>
 								</span>
 							) : (
 								<span>
 									Valor por produto/un:{" "}
-									<strong>{fmt(existente?.valorMinimo ?? null)}</strong>
+									<strong className="font-medium text-ink tabular-nums">
+										{fmtBRL(existente?.valorMinimo ?? null)}
+									</strong>
 								</span>
 							)}
 						</div>
 					)}
 
 					<div>
-						<Button variant="primary" onClick={handleSave} loading={saving}>
+						<Button onClick={handleSave} loading={saving}>
 							Salvar preço personalizado
 						</Button>
 					</div>
-				</div>
+				</Card>
 			)}
 		</div>
 	);

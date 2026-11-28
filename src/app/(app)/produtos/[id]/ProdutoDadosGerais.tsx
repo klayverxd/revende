@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui";
-import FotoUpload from "@/components/ui/FotoUpload";
+import { Badge, Button, Card, FotoUpload } from "@/components/ui";
+import { fmtBRL, fmtDataHora, fmtPct, fmtQtd, fmtTempo } from "@/lib/format";
 import ProdutoModal from "../ProdutoModal";
 
 interface Modelo {
@@ -45,9 +45,98 @@ interface Props {
 	readonly ultimoCalculo: UltimoCalculo | null;
 }
 
-function fmt(v: number | null | undefined) {
-	if (v == null) return "—";
-	return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+/** Rótulo em cima, valor embaixo — o par de um `<dl>` de ficha. */
+function Campo({
+	rotulo,
+	children,
+	className = "",
+}: Readonly<{ rotulo: React.ReactNode; children: React.ReactNode; className?: string }>) {
+	return (
+		<div className={className}>
+			<dt className="mb-0.5 text-xs tracking-wide text-mid-gray uppercase">{rotulo}</dt>
+			<dd className="text-ink">{children}</dd>
+		</div>
+	);
+}
+
+/** Uma linha da composição do custo, como na calculadora. */
+function LinhaCusto({ rotulo, valor }: Readonly<{ rotulo: string; valor: number | null }>) {
+	return (
+		<div className="flex items-baseline justify-between gap-3 py-1">
+			<dt className="text-mid-gray">{rotulo}</dt>
+			<dd className="text-ink tabular-nums">{fmtBRL(valor)}</dd>
+		</div>
+	);
+}
+
+interface UltimoCalculoCardProps {
+	readonly calculo: UltimoCalculo;
+	readonly aoPreencherCalculadora: () => void;
+}
+
+function UltimoCalculoCard({ calculo, aoPreencherCalculadora }: UltimoCalculoCardProps) {
+	const composicao: { rotulo: string; valor: number }[] = [
+		{ rotulo: "Energia", valor: calculo.custo_energia },
+		{ rotulo: "Matéria-prima", valor: calculo.custo_materias_primas },
+		{ rotulo: "Depreciação", valor: calculo.custo_depreciacao },
+		{ rotulo: "Falhas", valor: calculo.custo_falhas },
+	];
+	if (calculo.custo_extra != null && calculo.custo_extra > 0) {
+		composicao.push({ rotulo: "Custo extra", valor: calculo.custo_extra });
+	}
+
+	return (
+		<div className="mt-2 flex flex-col gap-3 rounded-nested bg-canvas p-4">
+			<div className="flex flex-wrap items-start justify-between gap-3">
+				<div className="min-w-0">
+					<h3 className="text-sm font-semibold text-ink">Último cálculo vinculado</h3>
+					<p className="mt-0.5 text-xs text-ink/70">{fmtDataHora(calculo.created_at)}</p>
+				</div>
+				<Button size="sm" variant="outline" onClick={aoPreencherCalculadora}>
+					Preencher calculadora
+				</Button>
+			</div>
+
+			<dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
+				<div>
+					<dt className="mb-0.5 text-xs text-ink/70">Equipamento</dt>
+					<dd className="text-ink">{calculo.config_equipamento?.nome ?? "—"}</dd>
+				</div>
+				<div>
+					<dt className="mb-0.5 text-xs text-ink/70">Tempo de impressão</dt>
+					<dd className="text-ink tabular-nums">{fmtTempo(calculo.tempo_impressao_min)}</dd>
+				</div>
+				<div>
+					<dt className="mb-0.5 text-xs text-ink/70">Placas</dt>
+					<dd className="text-ink tabular-nums">{fmtQtd(calculo.num_placas ?? 1)}</dd>
+				</div>
+				<div>
+					<dt className="mb-0.5 text-xs text-ink/70">Qtd total</dt>
+					<dd className="text-ink tabular-nums">{fmtQtd(calculo.quantidade)} un.</dd>
+				</div>
+				<div>
+					<dt className="mb-0.5 text-xs text-ink/70">Média de falhas</dt>
+					<dd className="text-ink tabular-nums">{fmtPct(calculo.pct_falhas)}</dd>
+				</div>
+			</dl>
+
+			<dl className="border-t border-hairline pt-2 text-xs">
+				{composicao.map(linha => (
+					<LinhaCusto key={linha.rotulo} rotulo={linha.rotulo} valor={linha.valor} />
+				))}
+				<div className="mt-1 flex items-baseline justify-between gap-3 border-t border-hairline pt-2 text-sm">
+					<dt className="font-medium text-ink">Total do lote</dt>
+					<dd className="font-semibold text-ink tabular-nums">{fmtBRL(calculo.custo_total)}</dd>
+				</div>
+				<div className="flex items-baseline justify-between gap-3 pt-1 text-sm">
+					<dt className="font-medium text-primary">Por unidade</dt>
+					<dd className="font-semibold text-primary tabular-nums">
+						{fmtBRL(calculo.custo_unitario)}
+					</dd>
+				</div>
+			</dl>
+		</div>
+	);
 }
 
 export default function ProdutoDadosGerais({ modelo, ultimoCalculo }: Props) {
@@ -78,95 +167,57 @@ export default function ProdutoDadosGerais({ modelo, ultimoCalculo }: Props) {
 	}
 
 	return (
-		<div className="bg-white rounded-xl border border-[#B5D4F4] p-6 flex flex-col gap-5 max-w-xl">
-			<div className="flex items-center justify-between">
-				<h2 className="text-base font-semibold text-gray-900">Dados gerais</h2>
-				<Button variant="secondary" size="sm" onClick={() => setEditOpen(true)}>
+		<Card
+			title="Dados gerais"
+			action={
+				<Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
 					Editar
 				</Button>
-			</div>
-
-			<FotoUpload
-				modeloId={modelo.modelo_id}
-				fotoUrl={modelo.foto_url ?? null}
-			/>
+			}
+			className="flex max-w-xl flex-col gap-5"
+		>
+			<FotoUpload modeloId={modelo.modelo_id} fotoUrl={modelo.foto_url ?? null} />
 
 			<dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
-				<div>
-					<dt className="text-gray-500 text-xs uppercase tracking-wide mb-0.5">
-						Código
-					</dt>
-					<dd className="font-mono text-gray-900">{modelo.codigo}</dd>
-				</div>
-				<div>
-					<dt className="text-gray-500 text-xs uppercase tracking-wide mb-0.5">
-						Status
-					</dt>
-					<dd
-						className={
-							modelo.ativo
-								? "text-green-700 font-medium"
-								: "text-red-600 font-medium"
-						}
-					>
+				<Campo rotulo="Código">
+					<span className="font-mono">{modelo.codigo}</span>
+				</Campo>
+				<Campo rotulo="Status">
+					<Badge variant={modelo.ativo ? "success" : "neutral"}>
 						{modelo.ativo ? "Ativo" : "Inativo"}
-					</dd>
-				</div>
-				<div className="col-span-2">
-					<dt className="text-gray-500 text-xs uppercase tracking-wide mb-0.5">
-						Nome
-					</dt>
-					<dd className="text-gray-900 uppercase">{modelo.nome}</dd>
-				</div>
+					</Badge>
+				</Campo>
+				<Campo rotulo="Nome" className="col-span-2">
+					<span className="uppercase">{modelo.nome}</span>
+				</Campo>
 				{modelo.descricao && (
-					<div className="col-span-2">
-						<dt className="text-gray-500 text-xs uppercase tracking-wide mb-0.5">
-							Descrição
-						</dt>
-						<dd className="text-gray-700">{modelo.descricao}</dd>
-					</div>
+					<Campo rotulo="Descrição" className="col-span-2">
+						{modelo.descricao}
+					</Campo>
 				)}
-				<div>
-					<dt className="text-gray-500 text-xs uppercase tracking-wide mb-0.5">
-						Custo de produção
-					</dt>
-					<dd className="text-gray-900">{fmt(modelo.custo_producao)}</dd>
-				</div>
-				<div>
-					<dt className="text-gray-500 text-xs uppercase tracking-wide mb-0.5">
-						Estoque mínimo
-					</dt>
-					<dd className="text-gray-900">{modelo.estoque_minimo ?? 0} un.</dd>
-				</div>
-				<div>
-					<dt className="text-gray-500 text-xs uppercase tracking-wide mb-0.5">
-						Varejo (≥1 un.)
-					</dt>
-					<dd className="text-gray-900 font-medium">
-						{modelo.preco_unitario == null ? (
-							<span className="text-gray-400">—</span>
-						) : (
-							fmt(modelo.preco_unitario)
-						)}
-					</dd>
-				</div>
-				<div>
-					<dt className="text-gray-500 text-xs uppercase tracking-wide mb-0.5">
-						Atacado
-						{modelo.qtd_minima_atacado != null && (
-							<span className="ml-1 normal-case font-normal">
-								(≥{modelo.qtd_minima_atacado} un.)
-							</span>
-						)}
-					</dt>
-					<dd className="text-gray-900 font-medium">
-						{modelo.preco_atacado == null ? (
-							<span className="text-gray-400">—</span>
-						) : (
-							fmt(modelo.preco_atacado)
-						)}
-					</dd>
-				</div>
+				<Campo rotulo="Custo de produção">
+					<span className="tabular-nums">{fmtBRL(modelo.custo_producao)}</span>
+				</Campo>
+				<Campo rotulo="Estoque mínimo">
+					<span className="tabular-nums">{fmtQtd(modelo.estoque_minimo ?? 0)} un.</span>
+				</Campo>
+				<Campo rotulo="Varejo (≥1 un.)">
+					<span className="font-medium tabular-nums">{fmtBRL(modelo.preco_unitario)}</span>
+				</Campo>
+				<Campo
+					rotulo={
+						<>
+							Atacado
+							{modelo.qtd_minima_atacado != null && (
+								<span className="ml-1 font-normal normal-case">
+									(≥{fmtQtd(modelo.qtd_minima_atacado)} un.)
+								</span>
+							)}
+						</>
+					}
+				>
+					<span className="font-medium tabular-nums">{fmtBRL(modelo.preco_atacado)}</span>
+				</Campo>
 			</dl>
 
 			<ProdutoModal
@@ -185,115 +236,12 @@ export default function ProdutoDadosGerais({ modelo, ultimoCalculo }: Props) {
 				}}
 			/>
 
-			{ultimoCalculo &&
-				(() => {
-					const h = Math.floor(ultimoCalculo.tempo_impressao_min / 60);
-					const m = Math.round(ultimoCalculo.tempo_impressao_min % 60);
-					const tempoStr = h > 0 ? `${h}h ${m}min` : `${m}min`;
-					const data = new Date(ultimoCalculo.created_at).toLocaleString(
-						"pt-BR",
-						{
-							day: "2-digit",
-							month: "2-digit",
-							year: "numeric",
-							hour: "2-digit",
-							minute: "2-digit",
-						}
-					);
-					const placas = ultimoCalculo.num_placas ?? 1;
-					const pctFalhas = (ultimoCalculo.pct_falhas * 100).toFixed(0);
-					return (
-						<div className="bg-[#F4F8FD] rounded-xl border border-[#B5D4F4] p-5 flex flex-col gap-3 mt-2">
-							<div className="flex items-center justify-between">
-								<h3 className="text-xs font-semibold uppercase tracking-wide text-[#185FA5]">
-									Último cálculo vinculado
-								</h3>
-								<div className="flex items-center gap-2">
-									<span className="text-xs text-gray-400">{data}</span>
-									<Button
-										size="sm"
-										variant="secondary"
-										onClick={preencherCalculadora}
-									>
-										Preencher calculadora
-									</Button>
-								</div>
-							</div>
-
-							<dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
-								<div>
-									<dt className="text-gray-500 text-xs mb-0.5">Equipamento</dt>
-									<dd className="text-gray-900">
-										{ultimoCalculo.config_equipamento?.nome ?? "—"}
-									</dd>
-								</div>
-								<div>
-									<dt className="text-gray-500 text-xs mb-0.5">
-										Tempo de impressão
-									</dt>
-									<dd className="text-gray-900">{tempoStr}</dd>
-								</div>
-								<div>
-									<dt className="text-gray-500 text-xs mb-0.5">Placas</dt>
-									<dd className="text-gray-900">{placas}</dd>
-								</div>
-								<div>
-									<dt className="text-gray-500 text-xs mb-0.5">Qtd total</dt>
-									<dd className="text-gray-900">
-										{ultimoCalculo.quantidade} un.
-									</dd>
-								</div>
-								<div>
-									<dt className="text-gray-500 text-xs mb-0.5">
-										Média de falhas
-									</dt>
-									<dd className="text-gray-900">{pctFalhas}%</dd>
-								</div>
-							</dl>
-
-							<table className="w-full text-xs border-t border-[#B5D4F4] pt-1 mt-1">
-								<tbody>
-									{[
-										["Energia", ultimoCalculo.custo_energia],
-										["Matéria-prima", ultimoCalculo.custo_materias_primas],
-										["Depreciação", ultimoCalculo.custo_depreciacao],
-										["Falhas", ultimoCalculo.custo_falhas],
-										...(ultimoCalculo.custo_extra != null &&
-										ultimoCalculo.custo_extra > 0
-											? [["Custo extra", ultimoCalculo.custo_extra] as const]
-											: []),
-									].map(([label, valor]) => (
-										<tr
-											key={label as string}
-											className="border-b border-[#E6F1FB] last:border-0"
-										>
-											<td className="py-1 text-gray-500">{label}</td>
-											<td className="py-1 text-right text-gray-700">
-												{fmt(valor as number)}
-											</td>
-										</tr>
-									))}
-									<tr className="border-t border-[#B5D4F4]">
-										<td className="py-1.5 font-semibold text-gray-800">
-											Total lote
-										</td>
-										<td className="py-1.5 text-right font-semibold text-gray-900">
-											{fmt(ultimoCalculo.custo_total)}
-										</td>
-									</tr>
-									<tr>
-										<td className="py-1 font-semibold text-[#185FA5]">
-											Por unidade
-										</td>
-										<td className="py-1 text-right font-bold text-[#185FA5]">
-											{fmt(ultimoCalculo.custo_unitario)}
-										</td>
-									</tr>
-								</tbody>
-							</table>
-						</div>
-					);
-				})()}
-		</div>
+			{ultimoCalculo && (
+				<UltimoCalculoCard
+					calculo={ultimoCalculo}
+					aoPreencherCalculadora={preencherCalculadora}
+				/>
+			)}
+		</Card>
 	);
 }

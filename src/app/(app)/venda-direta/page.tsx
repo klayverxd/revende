@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { Button } from "@/components/ui";
+import { PageHeading } from "@/components/ui";
+import { buttonClasses } from "@/components/ui/button-classes";
 import VendaDiretaTable, { type VendaDiretaRow } from "./VendaDiretaTable";
 
 export default async function VendaDiretaPage() {
@@ -38,18 +40,17 @@ export default async function VendaDiretaPage() {
 	});
 
 	return (
-		<div className="flex flex-col gap-6">
-			<div className="flex items-start justify-between gap-3">
-				<div>
-					<h1 className="text-xl font-semibold text-gray-900">Venda direta</h1>
-					<p className="text-sm text-gray-600 mt-0.5">
-						Registre vendas sem revendedor com controle de canal e pagamento.
-					</p>
-				</div>
-				<Link href="/venda-direta/nova">
-					<Button size="sm">+ Nova venda</Button>
-				</Link>
-			</div>
+		<div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+			<PageHeading
+				titulo="Venda direta"
+				descricao="Vendas sem revendedor, com o canal e a forma de pagamento de cada uma."
+				acao={
+					<Link href="/venda-direta/nova" className={buttonClasses()}>
+						<Plus aria-hidden />
+						Nova venda
+					</Link>
+				}
+			/>
 
 			<VendaDiretaTable vendas={vendas} />
 		</div>

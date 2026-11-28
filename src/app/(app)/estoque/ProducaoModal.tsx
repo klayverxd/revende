@@ -5,9 +5,19 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useRouter } from "next/navigation";
-import { Button, Input, Modal, useToast } from "@/components/ui";
-import SearchableSelect from "@/components/ui/SearchableSelect";
+import { Button, Combobox, Input, Modal, useToast } from "@/components/ui";
+import { LABEL } from "@/components/ui/field-classes";
+import { hojeISO, parseNum } from "@/lib/format";
 import { registrarProducao, criarProdutoERegistrarProducao } from "./actions";
+
+/** O `Input` do sistema em forma de textarea — sem a altura fixa do campo. */
+const TEXTAREA = [
+	"w-full resize-none rounded-control border border-transparent bg-canvas px-3 py-2",
+	"text-base text-ink placeholder:text-ink/60 sm:text-sm",
+	"outline-none transition-[background-color,border-color,box-shadow] duration-150",
+	"focus:border-hairline focus:bg-paper focus:ring-[3px] focus:ring-primary-ring",
+	"disabled:cursor-not-allowed disabled:opacity-50",
+].join(" ");
 
 const NOVO_MODELO = "__novo__";
 
@@ -47,10 +57,6 @@ interface Props {
 	readonly modelos: ModeloOption[];
 }
 
-function hojeISO() {
-	return new Date().toISOString().slice(0, 10);
-}
-
 export default function ProducaoModal({ open, onClose, modelos }: Props) {
 	const { showToast } = useToast();
 	const router = useRouter();
@@ -58,7 +64,7 @@ export default function ProducaoModal({ open, onClose, modelos }: Props) {
 
 	const modeloOptions = useMemo(
 		() => [
-			{ value: NOVO_MODELO, label: "+ Criar novo produto" },
+			{ value: NOVO_MODELO, label: "Criar novo produto" },
 			...modelos.map(m => ({
 				value: m.modelo_id,
 				label: m.codigo ? `${m.codigo} - ${m.nome}` : m.nome,
@@ -121,7 +127,7 @@ export default function ProducaoModal({ open, onClose, modelos }: Props) {
 						nome: values.novo_nome!.trim(),
 						codigo: values.novo_codigo || undefined,
 						custo_producao: values.novo_custo_producao
-							? Number.parseFloat(values.novo_custo_producao.replace(",", "."))
+							? parseNum(values.novo_custo_producao)
 							: null,
 						estoque_minimo: values.novo_estoque_minimo
 							? Number.parseInt(values.novo_estoque_minimo, 10)
@@ -162,7 +168,7 @@ export default function ProducaoModal({ open, onClose, modelos }: Props) {
 			title="Registrar produção"
 			footer={
 				<>
-					<Button variant="ghost" onClick={onClose}>
+					<Button variant="outline" onClick={onClose}>
 						Cancelar
 					</Button>
 					<Button type="submit" form="producao-form" loading={loading}>
@@ -176,22 +182,22 @@ export default function ProducaoModal({ open, onClose, modelos }: Props) {
 				onSubmit={onSubmit}
 				className="flex flex-col gap-3"
 			>
-				<SearchableSelect
+				<Combobox
 					label="Produto"
 					required
 					options={modeloOptions}
 					placeholder="Selecione um produto"
-					searchPlaceholder="Buscar por nome ou código..."
+					searchPlaceholder="Buscar por nome ou código"
 					error={errors.modelo_id?.message}
 					value={modeloId}
 					onChange={v => setValue("modelo_id", v, { shouldValidate: true })}
 				/>
 
 				{isNovo && (
-					<div className="rounded-md border border-[#B5D4F4] bg-[#E6F1FB] px-3 py-3 flex flex-col gap-3">
-						<p className="text-xs font-semibold text-[#185FA5] uppercase tracking-wide">
+					<fieldset className="flex flex-col gap-3 rounded-nested bg-primary-soft px-3 py-3">
+						<legend className="px-1 text-xs font-semibold tracking-wide text-primary uppercase">
 							Novo produto
-						</p>
+						</legend>
 						<Input
 							label="Nome"
 							required
@@ -199,7 +205,7 @@ export default function ProducaoModal({ open, onClose, modelos }: Props) {
 							error={errors.novo_nome?.message}
 							{...register("novo_nome")}
 						/>
-						<div className="grid grid-cols-2 gap-2">
+						<div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
 							<Input
 								label="Código (opcional)"
 								placeholder="Ex: M10"
@@ -220,7 +226,7 @@ export default function ProducaoModal({ open, onClose, modelos }: Props) {
 							placeholder="0,00"
 							{...register("novo_custo_producao")}
 						/>
-					</div>
+					</fieldset>
 				)}
 
 				<Input
@@ -238,17 +244,14 @@ export default function ProducaoModal({ open, onClose, modelos }: Props) {
 					error={errors.data_producao?.message}
 					{...register("data_producao")}
 				/>
-				<div className="flex flex-col gap-1">
-					<label
-						className="text-[13px] text-gray-600 font-medium"
-						htmlFor="obs"
-					>
+				<div className="flex flex-col gap-1.5">
+					<label className={LABEL} htmlFor="obs">
 						Observação
 					</label>
 					<textarea
 						id="obs"
 						rows={3}
-						className="w-full rounded-md border border-[#B5D4F4] px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-1 focus:border-[#185FA5] focus:ring-[#185FA5]"
+						className={TEXTAREA}
 						placeholder="Detalhes da produção (opcional)"
 						{...register("observacao")}
 					/>

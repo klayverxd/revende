@@ -5,7 +5,18 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Modal, Button, Input, useToast } from "@/components/ui";
+import { LABEL } from "@/components/ui/field-classes";
+import { parseNum } from "@/lib/format";
 import { criarProduto, atualizarProduto } from "./actions";
+
+/** O `Input` do sistema em forma de textarea — sem a altura fixa do campo. */
+const TEXTAREA = [
+	"w-full resize-none rounded-control border border-transparent bg-canvas px-3 py-2",
+	"text-base text-ink placeholder:text-ink/60 sm:text-sm",
+	"outline-none transition-[background-color,border-color,box-shadow] duration-150",
+	"focus:border-hairline focus:bg-paper focus:ring-[3px] focus:ring-primary-ring",
+	"disabled:cursor-not-allowed disabled:opacity-50",
+].join(" ");
 
 const schema = z.object({
 	nome: z.string().min(1, "Nome é obrigatório"),
@@ -16,7 +27,7 @@ const schema = z.object({
 	preco_unitario: z
 		.string()
 		.min(1, "Preço de varejo é obrigatório")
-		.refine(v => Number.parseFloat(v.replace(",", ".")) > 0, "Informe um preço maior que zero"),
+		.refine(v => parseNum(v) > 0, "Informe um preço maior que zero"),
 	preco_atacado: z.string().optional(),
 	qtd_minima_atacado: z.string().optional(),
 });
@@ -101,18 +112,12 @@ export default function ProdutoModal({
 				nome: values.nome,
 				codigo: values.codigo,
 				descricao: values.descricao,
-				custo_producao: values.custo_producao
-					? Number.parseFloat(values.custo_producao.replace(",", "."))
-					: null,
+				custo_producao: values.custo_producao ? parseNum(values.custo_producao) : null,
 				estoque_minimo: values.estoque_minimo
 					? Number.parseInt(values.estoque_minimo, 10)
 					: 0,
-				preco_unitario: values.preco_unitario
-					? Number.parseFloat(values.preco_unitario.replace(",", "."))
-					: null,
-				preco_atacado: values.preco_atacado
-					? Number.parseFloat(values.preco_atacado.replace(",", "."))
-					: null,
+				preco_unitario: values.preco_unitario ? parseNum(values.preco_unitario) : null,
+				preco_atacado: values.preco_atacado ? parseNum(values.preco_atacado) : null,
 				qtd_minima_atacado: values.qtd_minima_atacado
 					? Number.parseInt(values.qtd_minima_atacado, 10)
 					: null,
@@ -138,7 +143,7 @@ export default function ProdutoModal({
 			title={isEdit ? "Editar produto" : "Novo produto"}
 			footer={
 				<>
-					<Button variant="ghost" onClick={onClose} type="button">
+					<Button variant="outline" onClick={onClose} type="button">
 						Cancelar
 					</Button>
 					<Button
@@ -170,22 +175,19 @@ export default function ProdutoModal({
 					error={errors.codigo?.message}
 					{...register("codigo")}
 				/>
-				<div className="flex flex-col gap-1">
-					<label
-						htmlFor="produto-descricao"
-						className="text-[13px] text-gray-600 font-medium"
-					>
+				<div className="flex flex-col gap-1.5">
+					<label htmlFor="produto-descricao" className={LABEL}>
 						Descrição
 					</label>
 					<textarea
 						id="produto-descricao"
-						className="w-full rounded-md border border-[#B5D4F4] px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 bg-white focus:outline-none focus:ring-1 focus:border-[#185FA5] focus:ring-[#185FA5] resize-none"
+						className={TEXTAREA}
 						rows={3}
-						placeholder="Descrição opcional do produto"
+						placeholder="Para que serve, tamanho, variações — o que ajuda na hora de vender."
 						{...register("descricao")}
 					/>
 				</div>
-				<div className="grid grid-cols-2 gap-3">
+				<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 					<Input
 						label="Custo de produção (R$)"
 						placeholder="0,00"
@@ -203,10 +205,10 @@ export default function ProdutoModal({
 						{...register("estoque_minimo")}
 					/>
 				</div>
-				<div className="flex flex-col gap-3 rounded-lg border border-[#B5D4F4] p-3">
-					<p className="text-xs font-semibold uppercase tracking-wide text-[#185FA5]">
+				<fieldset className="flex flex-col gap-3 rounded-nested border border-hairline p-3">
+					<legend className="px-1 text-xs font-semibold tracking-wide text-mid-gray uppercase">
 						Preços
-					</p>
+					</legend>
 					<Input
 						label="Varejo — preço unitário (R$)"
 						placeholder="Ex: 10,00"
@@ -216,30 +218,28 @@ export default function ProdutoModal({
 						error={errors.preco_unitario?.message}
 						{...register("preco_unitario")}
 					/>
-					<div className="flex gap-3 items-end">
-						<div className="flex-1">
-							<Input
-								label="Atacado — preço (R$)"
-								placeholder="Ex: 7,50"
-								type="text"
-								inputMode="decimal"
-								error={errors.preco_atacado?.message}
-								{...register("preco_atacado")}
-							/>
-						</div>
-						<div className="w-32 shrink-0">
-							<Input
-								label="A partir de (un.)"
-								placeholder="Ex: 10"
-								type="number"
-								min={2}
-								tooltip="Quantidade mínima para o preço de atacado ser aplicado"
-								error={errors.qtd_minima_atacado?.message}
-								{...register("qtd_minima_atacado")}
-							/>
-						</div>
+					<div className="flex items-end gap-3">
+						<Input
+							label="Atacado — preço (R$)"
+							placeholder="Ex: 7,50"
+							type="text"
+							inputMode="decimal"
+							error={errors.preco_atacado?.message}
+							className="min-w-0 flex-1"
+							{...register("preco_atacado")}
+						/>
+						<Input
+							label="A partir de (un.)"
+							placeholder="Ex: 10"
+							type="number"
+							min={2}
+							tooltip="Quantidade mínima para o preço de atacado ser aplicado"
+							error={errors.qtd_minima_atacado?.message}
+							className="w-28 shrink-0"
+							{...register("qtd_minima_atacado")}
+						/>
 					</div>
-				</div>
+				</fieldset>
 			</form>
 		</Modal>
 	);

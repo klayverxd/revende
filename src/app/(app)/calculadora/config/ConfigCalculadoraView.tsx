@@ -1,7 +1,20 @@
 "use client";
 
-import { useState, useRef } from "react";
-import { Button, Input, Modal, Select, useToast } from "@/components/ui";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { Plus } from "lucide-react";
+import {
+	Badge,
+	Button,
+	Card,
+	DataTable,
+	EmptyState,
+	Input,
+	Modal,
+	Select,
+	useToast,
+	type ColunaTabela,
+} from "@/components/ui";
+import { fmtBRL, fmtQtd, parseNum } from "@/lib/format";
 import {
 	salvarPrecoKwh,
 	salvarPctFalhas,
@@ -50,6 +63,20 @@ interface Props {
 	readonly custosExtras: CustoExtraRow[];
 }
 
+/**
+ * Lê um campo numérico mantendo a distinção entre "vazio/inválido" e zero:
+ * `parseNum` devolve 0 para texto sem número, e aqui 0 é um valor válido que
+ * seria salvo sem querer.
+ */
+function lerNumero(value: string): number {
+	return /\d/.test(value) ? parseNum(value) : Number.NaN;
+}
+
+/** Números que não são dinheiro e precisam de casas fixas (kW, R$/h). */
+function fmtDecimal(v: number, casas: number) {
+	return v.toLocaleString("pt-BR", { minimumFractionDigits: casas });
+}
+
 export default function ConfigCalculadoraView({
 	precoKwh,
 	pctFalhasPadrao,
@@ -68,7 +95,7 @@ export default function ConfigCalculadoraView({
 	function handlePrecoChange(value: string) {
 		setPreco(value);
 		if (precoTimer.current) clearTimeout(precoTimer.current);
-		const val = Number.parseFloat(value.replace(",", "."));
+		const val = lerNumero(value);
 		if (!Number.isFinite(val) || val <= 0) return;
 		precoTimer.current = setTimeout(async () => {
 			try {
@@ -83,7 +110,7 @@ export default function ConfigCalculadoraView({
 	function handlePctChange(value: string) {
 		setPctFalhas(value);
 		if (pctTimer.current) clearTimeout(pctTimer.current);
-		const val = Number.parseFloat(value.replace(",", "."));
+		const val = lerNumero(value);
 		if (!Number.isFinite(val) || val < 0 || val > 100) return;
 		pctTimer.current = setTimeout(async () => {
 			try {
@@ -141,256 +168,294 @@ export default function ConfigCalculadoraView({
 		setExtraOpen(true);
 	}
 
+	const alternarAtivo = useCallback(
+		async (acao: () => Promise<unknown>) => {
+			try {
+				await acao();
+				showToast("Status atualizado", "success");
+			} catch (err) {
+				showToast(err instanceof Error ? err.message : "Erro ao atualizar", "error");
+			}
+		},
+		[showToast]
+	);
+
+	const colunasEquip: ColunaTabela<EquipamentoRow>[] = useMemo(
+		() => [
+			{
+				id: "nome",
+				cabecalho: "Nome",
+				ordenarPor: e => e.nome,
+				celula: e => <span className="font-medium text-ink">{e.nome}</span>,
+			},
+			{
+				id: "potencia",
+				cabecalho: "Potência (kW)",
+				alinhamento: "direita",
+				ordenarPor: e => e.potencia_watts,
+				celula: e => fmtDecimal(e.potencia_watts / 1000, 2),
+			},
+			{
+				id: "depreciacao",
+				cabecalho: "Depreciação (R$/h)",
+				alinhamento: "direita",
+				soDesktop: true,
+				ordenarPor: e => e.depreciacao_hora,
+				celula: e => fmtDecimal(e.depreciacao_hora, 4),
+			},
+			{
+				id: "ativo",
+				cabecalho: "Ativo",
+				soDesktop: true,
+				ordenarPor: e => (e.ativa ? 1 : 0),
+				celula: e => (
+					<Badge variant={e.ativa ? "success" : "neutral"}>
+						{e.ativa ? "Ativo" : "Inativo"}
+					</Badge>
+				),
+			},
+			{
+				id: "acoes",
+				cabecalho: <span className="sr-only">Ações</span>,
+				alinhamento: "direita",
+				celula: e => (
+					<div className="inline-flex gap-1">
+						<Button size="sm" variant="ghost" onClick={() => abrirEquip(e)}>
+							Editar
+						</Button>
+						<Button
+							size="sm"
+							variant="outline"
+							onClick={() => alternarAtivo(() => toggleEquipamento(e.equipamento_id, !e.ativa))}
+						>
+							{e.ativa ? "Desativar" : "Ativar"}
+						</Button>
+					</div>
+				),
+			},
+		],
+		[alternarAtivo]
+	);
+
+	const colunasMaterias: ColunaTabela<MateriaPrimaRow>[] = useMemo(
+		() => [
+			{
+				id: "nome",
+				cabecalho: "Nome",
+				ordenarPor: m => m.nome,
+				celula: m => <span className="font-medium text-ink">{m.nome}</span>,
+			},
+			{
+				id: "preco",
+				cabecalho: "Preço por unidade",
+				alinhamento: "direita",
+				ordenarPor: m => m.preco_por_unidade,
+				celula: m => fmtBRL(m.preco_por_unidade),
+			},
+			{
+				id: "unidade",
+				cabecalho: "Unidade",
+				soDesktop: true,
+				ordenarPor: m => m.unidade_medida,
+				celula: m => m.unidade_medida,
+			},
+			{
+				id: "ativo",
+				cabecalho: "Ativo",
+				soDesktop: true,
+				ordenarPor: m => (m.ativo ? 1 : 0),
+				celula: m => (
+					<Badge variant={m.ativo ? "success" : "neutral"}>
+						{m.ativo ? "Ativo" : "Inativo"}
+					</Badge>
+				),
+			},
+			{
+				id: "acoes",
+				cabecalho: <span className="sr-only">Ações</span>,
+				alinhamento: "direita",
+				celula: m => (
+					<div className="inline-flex gap-1">
+						<Button size="sm" variant="ghost" onClick={() => abrirMat(m)}>
+							Editar
+						</Button>
+						<Button
+							size="sm"
+							variant="outline"
+							onClick={() =>
+								alternarAtivo(() => toggleMateriaPrima(m.materia_prima_id, !m.ativo))
+							}
+						>
+							{m.ativo ? "Desativar" : "Ativar"}
+						</Button>
+					</div>
+				),
+			},
+		],
+		[alternarAtivo]
+	);
+
+	const colunasExtras: ColunaTabela<CustoExtraRow>[] = useMemo(
+		() => [
+			{
+				id: "nome",
+				cabecalho: "Nome",
+				ordenarPor: x => x.nome,
+				celula: x => <span className="font-medium text-ink">{x.nome}</span>,
+			},
+			{
+				id: "valor",
+				cabecalho: "Valor por peça",
+				alinhamento: "direita",
+				ordenarPor: x => x.valor,
+				celula: x => fmtBRL(x.valor),
+			},
+			{
+				id: "ativo",
+				cabecalho: "Ativo",
+				soDesktop: true,
+				ordenarPor: x => (x.ativo ? 1 : 0),
+				celula: x => (
+					<Badge variant={x.ativo ? "success" : "neutral"}>
+						{x.ativo ? "Ativo" : "Inativo"}
+					</Badge>
+				),
+			},
+			{
+				id: "acoes",
+				cabecalho: <span className="sr-only">Ações</span>,
+				alinhamento: "direita",
+				celula: x => (
+					<div className="inline-flex gap-1">
+						<Button size="sm" variant="ghost" onClick={() => abrirExtra(x)}>
+							Editar
+						</Button>
+						<Button
+							size="sm"
+							variant="outline"
+							onClick={() => alternarAtivo(() => toggleCustoExtra(x.custo_extra_id, !x.ativo))}
+						>
+							{x.ativo ? "Desativar" : "Ativar"}
+						</Button>
+					</div>
+				),
+			},
+		],
+		[alternarAtivo]
+	);
+
 	return (
 		<div className="flex flex-col gap-6">
-			<div className="rounded-xl border border-[#B5D4F4] bg-white p-4 flex flex-col gap-3">
-				<h2 className="text-sm font-semibold text-gray-900">Energia</h2>
-				<div className="flex flex-wrap gap-4 max-w-sm">
-					<div className="flex-1 min-w-32">
-						<Input
-							label="Preço por kWh (R$)"
-							type="number"
-							step="0.0001"
-							value={preco}
-							onChange={e => handlePrecoChange(e.target.value)}
-						/>
-					</div>
-					<div className="flex-1 min-w-32">
-						<Input
-							label="% de falhas padrão"
-							type="number"
-							step="0.1"
-							tooltip="Percentual de peças descartadas por falha de impressão"
-							value={pctFalhas}
-							onChange={e => handlePctChange(e.target.value)}
-						/>
-					</div>
+			<Card title="Energia" description="O que entra em toda impressão, antes do material.">
+				<div className="flex max-w-sm flex-wrap gap-4">
+					<Input
+						label="Preço por kWh (R$)"
+						type="number"
+						step="0.0001"
+						value={preco}
+						onChange={e => handlePrecoChange(e.target.value)}
+						className="min-w-32 flex-1"
+					/>
+					<Input
+						label="% de falhas padrão"
+						type="number"
+						step="0.1"
+						suffix="%"
+						tooltip="Percentual de peças descartadas por falha de impressão"
+						value={pctFalhas}
+						onChange={e => handlePctChange(e.target.value)}
+						className="min-w-32 flex-1"
+					/>
 				</div>
-			</div>
+			</Card>
 
-			<div className="rounded-xl border border-[#B5D4F4] bg-white p-4 flex flex-col gap-3">
-				<div className="flex items-center justify-between">
-					<h2 className="text-sm font-semibold text-gray-900">Equipamentos</h2>
+			<Card
+				title="Equipamentos"
+				action={
 					<Button size="sm" onClick={() => abrirEquip()}>
-						+ Adicionar equipamento
+						<Plus aria-hidden />
+						Adicionar equipamento
 					</Button>
-				</div>
-				<div className="overflow-x-auto">
-					<table className="w-full text-sm">
-						<thead>
-							<tr className="border-b border-[#B5D4F4] bg-[#F4F8FD]">
-								<th className="px-3 py-2 text-left">Nome</th>
-								<th className="px-3 py-2 text-right">Potência (KW)</th>
-								<th className="px-3 py-2 text-right">Depreciação (R$/h)</th>
-								<th className="px-3 py-2 text-center">Ativo</th>
-								<th className="px-3 py-2 text-right">Ações</th>
-							</tr>
-						</thead>
-						<tbody>
-							{equipamentos.map(e => (
-								<tr
-									key={e.equipamento_id}
-									className="border-b border-[#B5D4F4] last:border-0"
-								>
-									<td className="px-3 py-2 text-gray-900">{e.nome}</td>
-									<td className="px-3 py-2 text-right text-gray-700">
-										{(e.potencia_watts / 1000).toLocaleString("pt-BR", {
-											minimumFractionDigits: 2,
-										})}
-									</td>
-									<td className="px-3 py-2 text-right text-gray-700">
-										{e.depreciacao_hora.toLocaleString("pt-BR", {
-											minimumFractionDigits: 4,
-										})}
-									</td>
-									<td className="px-3 py-2 text-center text-gray-700">
-										{e.ativa ? "Sim" : "Não"}
-									</td>
-									<td className="px-3 py-2 text-right">
-										<div className="inline-flex gap-1">
-											<Button
-												size="sm"
-												variant="ghost"
-												onClick={() => abrirEquip(e)}
-											>
-												Editar
-											</Button>
-											<Button
-												size="sm"
-												variant="secondary"
-												onClick={async () => {
-													try {
-														await toggleEquipamento(e.equipamento_id, !e.ativa);
-														showToast("Status atualizado", "success");
-													} catch (err) {
-														showToast(
-															err instanceof Error
-																? err.message
-																: "Erro ao atualizar",
-															"error"
-														);
-													}
-												}}
-											>
-												{e.ativa ? "Desativar" : "Ativar"}
-											</Button>
-										</div>
-									</td>
-								</tr>
-							))}
-						</tbody>
-					</table>
-				</div>
-			</div>
+				}
+			>
+				<DataTable
+					titulo="Equipamentos cadastrados"
+					colunas={colunasEquip}
+					linhas={equipamentos}
+					chave={e => e.equipamento_id}
+					vazio={
+						<EmptyState
+							titulo="Nenhum equipamento cadastrado"
+							descricao="Cadastre a impressora para a calculadora saber energia e depreciação."
+							acao={
+								<Button onClick={() => abrirEquip()}>
+									<Plus aria-hidden />
+									Adicionar equipamento
+								</Button>
+							}
+						/>
+					}
+				/>
+			</Card>
 
-			<div className="rounded-xl border border-[#B5D4F4] bg-white p-4 flex flex-col gap-3">
-				<div className="flex items-center justify-between">
-					<h2 className="text-sm font-semibold text-gray-900">
-						Matérias-primas
-					</h2>
+			<Card
+				title="Matérias-primas"
+				action={
 					<Button size="sm" onClick={() => abrirMat()}>
-						+ Adicionar matéria-prima
+						<Plus aria-hidden />
+						Adicionar matéria-prima
 					</Button>
-				</div>
-				<div className="overflow-x-auto">
-					<table className="w-full text-sm">
-						<thead>
-							<tr className="border-b border-[#B5D4F4] bg-[#F4F8FD]">
-								<th className="px-3 py-2 text-left">Nome</th>
-								<th className="px-3 py-2 text-right">Preço/unidade (R$)</th>
-								<th className="px-3 py-2 text-left">Unidade</th>
-								<th className="px-3 py-2 text-center">Ativo</th>
-								<th className="px-3 py-2 text-right">Ações</th>
-							</tr>
-						</thead>
-						<tbody>
-							{materias.map(m => (
-								<tr
-									key={m.materia_prima_id}
-									className="border-b border-[#B5D4F4] last:border-0"
-								>
-									<td className="px-3 py-2 text-gray-900">{m.nome}</td>
-									<td className="px-3 py-2 text-right text-gray-700">
-										{m.preco_por_unidade}
-									</td>
-									<td className="px-3 py-2 text-gray-700">
-										{m.unidade_medida}
-									</td>
-									<td className="px-3 py-2 text-center text-gray-700">
-										{m.ativo ? "Sim" : "Não"}
-									</td>
-									<td className="px-3 py-2 text-right">
-										<div className="inline-flex gap-1">
-											<Button
-												size="sm"
-												variant="ghost"
-												onClick={() => abrirMat(m)}
-											>
-												Editar
-											</Button>
-											<Button
-												size="sm"
-												variant="secondary"
-												onClick={async () => {
-													try {
-														await toggleMateriaPrima(
-															m.materia_prima_id,
-															!m.ativo
-														);
-														showToast("Status atualizado", "success");
-													} catch (err) {
-														showToast(
-															err instanceof Error
-																? err.message
-																: "Erro ao atualizar",
-															"error"
-														);
-													}
-												}}
-											>
-												{m.ativo ? "Desativar" : "Ativar"}
-											</Button>
-										</div>
-									</td>
-								</tr>
-							))}
-						</tbody>
-					</table>
-				</div>
-			</div>
+				}
+			>
+				<DataTable
+					titulo="Matérias-primas cadastradas"
+					colunas={colunasMaterias}
+					linhas={materias}
+					chave={m => m.materia_prima_id}
+					vazio={
+						<EmptyState
+							titulo="Nenhuma matéria-prima cadastrada"
+							descricao="Cadastre o filamento e o preço do quilo para o custo sair certo."
+							acao={
+								<Button onClick={() => abrirMat()}>
+									<Plus aria-hidden />
+									Adicionar matéria-prima
+								</Button>
+							}
+						/>
+					}
+				/>
+			</Card>
 
-			<div className="rounded-xl border border-[#B5D4F4] bg-white p-4 flex flex-col gap-3">
-				<div className="flex items-center justify-between">
-					<h2 className="text-sm font-semibold text-gray-900">Custos extras</h2>
+			<Card
+				title="Custos extras"
+				description="Custos por peça além da impressão, como argolas, embalagens ou acessórios."
+				action={
 					<Button size="sm" onClick={() => abrirExtra()}>
-						+ Adicionar custo extra
+						<Plus aria-hidden />
+						Adicionar custo extra
 					</Button>
-				</div>
-				<p className="text-xs text-gray-500">
-					Custos por peça além da impressão, como argolas, embalagens ou
-					acessórios.
-				</p>
-				<div className="overflow-x-auto">
-					<table className="w-full text-sm">
-						<thead>
-							<tr className="border-b border-[#B5D4F4] bg-[#F4F8FD]">
-								<th className="px-3 py-2 text-left">Nome</th>
-								<th className="px-3 py-2 text-right">Valor/peça (R$)</th>
-								<th className="px-3 py-2 text-center">Ativo</th>
-								<th className="px-3 py-2 text-right">Ações</th>
-							</tr>
-						</thead>
-						<tbody>
-							{custosExtras.map(x => (
-								<tr
-									key={x.custo_extra_id}
-									className="border-b border-[#B5D4F4] last:border-0"
-								>
-									<td className="px-3 py-2 text-gray-900">{x.nome}</td>
-									<td className="px-3 py-2 text-right text-gray-700">
-										{x.valor.toLocaleString("pt-BR", {
-											minimumFractionDigits: 2,
-										})}
-									</td>
-									<td className="px-3 py-2 text-center text-gray-700">
-										{x.ativo ? "Sim" : "Não"}
-									</td>
-									<td className="px-3 py-2 text-right">
-										<div className="inline-flex gap-1">
-											<Button
-												size="sm"
-												variant="ghost"
-												onClick={() => abrirExtra(x)}
-											>
-												Editar
-											</Button>
-											<Button
-												size="sm"
-												variant="secondary"
-												onClick={async () => {
-													try {
-														await toggleCustoExtra(x.custo_extra_id, !x.ativo);
-														showToast("Status atualizado", "success");
-													} catch (err) {
-														showToast(
-															err instanceof Error
-																? err.message
-																: "Erro ao atualizar",
-															"error"
-														);
-													}
-												}}
-											>
-												{x.ativo ? "Desativar" : "Ativar"}
-											</Button>
-										</div>
-									</td>
-								</tr>
-							))}
-						</tbody>
-					</table>
-				</div>
-			</div>
+				}
+			>
+				<DataTable
+					titulo="Custos extras cadastrados"
+					colunas={colunasExtras}
+					linhas={custosExtras}
+					chave={x => x.custo_extra_id}
+					vazio={
+						<EmptyState
+							titulo="Nenhum custo extra cadastrado"
+							descricao="Argola, embalagem, etiqueta: cadastre e eles entram no custo da peça."
+							acao={
+								<Button onClick={() => abrirExtra()}>
+									<Plus aria-hidden />
+									Adicionar custo extra
+								</Button>
+							}
+						/>
+					}
+				/>
+			</Card>
 
 			<Modal
 				open={equipOpen}
@@ -398,7 +463,7 @@ export default function ConfigCalculadoraView({
 				title={equipEdit ? "Editar equipamento" : "Novo equipamento"}
 				footer={
 					<>
-						<Button variant="ghost" onClick={() => setEquipOpen(false)}>
+						<Button variant="outline" onClick={() => setEquipOpen(false)}>
 							Cancelar
 						</Button>
 						<Button
@@ -449,10 +514,10 @@ export default function ConfigCalculadoraView({
 								onChange={e => setEquipNome(e.target.value)}
 							/>
 							<Input
-								label="Potência (KW)"
+								label="Potência (kW)"
 								type="number"
 								step="0.001"
-								placeholder="0.15"
+								placeholder="0,15"
 								value={equipPotKw}
 								onChange={e => setEquipPotKw(e.target.value)}
 							/>
@@ -460,7 +525,7 @@ export default function ConfigCalculadoraView({
 								label="Valor da máquina (R$)"
 								type="number"
 								step="0.01"
-								placeholder="4000.00"
+								placeholder="4000,00"
 								value={equipValor}
 								onChange={e => setEquipValor(e.target.value)}
 							/>
@@ -492,22 +557,24 @@ export default function ConfigCalculadoraView({
 								/>
 							</div>
 							{horasTotais > 0 && (
-								<div className="rounded-lg bg-[#F4F8FD] border border-[#B5D4F4] px-3 py-2 text-sm flex flex-col gap-1">
-									<div className="flex justify-between text-gray-600">
-										<span>Horas totais no período</span>
-										<strong>{horasTotais.toLocaleString("pt-BR")} h</strong>
+								<dl className="flex flex-col gap-1 rounded-nested bg-canvas px-3 py-2 text-sm">
+									<div className="flex justify-between gap-3 text-mid-gray">
+										<dt>Horas totais no período</dt>
+										<dd className="font-medium text-ink tabular-nums">
+											{fmtQtd(horasTotais)} h
+										</dd>
 									</div>
-									<div className="flex justify-between text-gray-800">
-										<span className="font-medium">Depreciação/hora</span>
-										<strong className="text-[#185FA5]">
+									<div className="flex justify-between gap-3">
+										<dt className="font-medium text-ink">Depreciação por hora</dt>
+										<dd className="font-semibold text-primary tabular-nums">
 											{depHora.toLocaleString("pt-BR", {
 												style: "currency",
 												currency: "BRL",
 												minimumFractionDigits: 4,
 											})}
-										</strong>
+										</dd>
 									</div>
-								</div>
+								</dl>
 							)}
 						</div>
 					);
@@ -520,7 +587,7 @@ export default function ConfigCalculadoraView({
 				title={matEdit ? "Editar matéria-prima" : "Nova matéria-prima"}
 				footer={
 					<>
-						<Button variant="ghost" onClick={() => setMatOpen(false)}>
+						<Button variant="outline" onClick={() => setMatOpen(false)}>
 							Cancelar
 						</Button>
 						<Button
@@ -584,7 +651,7 @@ export default function ConfigCalculadoraView({
 				title={extraEdit ? "Editar custo extra" : "Novo custo extra"}
 				footer={
 					<>
-						<Button variant="ghost" onClick={() => setExtraOpen(false)}>
+						<Button variant="outline" onClick={() => setExtraOpen(false)}>
 							Cancelar
 						</Button>
 						<Button
@@ -621,7 +688,7 @@ export default function ConfigCalculadoraView({
 						label="Valor por peça (R$)"
 						type="number"
 						step="0.0001"
-						placeholder="0.35"
+						placeholder="0,35"
 						value={extraValor}
 						onChange={e => setExtraValor(e.target.value)}
 					/>

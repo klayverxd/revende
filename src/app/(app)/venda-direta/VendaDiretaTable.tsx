@@ -1,7 +1,19 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { RowActionsMenu } from "@/components/ui";
+import {
+	Card,
+	DataTable,
+	EmptyState,
+	RowActionsMenu,
+	SegmentedControl,
+	Select,
+	type ColunaTabela,
+} from "@/components/ui";
+import { buttonClasses } from "@/components/ui/button-classes";
+import { fmtBRL, fmtData, fmtQtd } from "@/lib/format";
+import Link from "next/link";
+import { Plus } from "lucide-react";
 
 export interface VendaDiretaRow {
 	venda_id: string;
@@ -20,13 +32,11 @@ interface Props {
 type Periodo = "HOJE" | "SEMANA" | "MES";
 type CanalFiltro = "TODOS" | VendaDiretaRow["canal"];
 
-function fmtDate(date: string) {
-	return new Date(`${date}T00:00:00`).toLocaleDateString("pt-BR");
-}
-
-function fmtCurrency(v: number) {
-	return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
+const PERIODOS: readonly { value: Periodo; label: string }[] = [
+	{ value: "HOJE", label: "Hoje" },
+	{ value: "SEMANA", label: "Semana" },
+	{ value: "MES", label: "Mês" },
+];
 
 const CANAL_LABEL: Record<VendaDiretaRow["canal"], string> = {
 	PRESENCIAL: "Presencial",
@@ -43,6 +53,14 @@ const PAGAMENTO_LABEL: Record<VendaDiretaRow["forma_pagamento"], string> = {
 	CARTAO: "Cartão",
 	OUTRO: "Outro",
 };
+
+const CANAL_OPTIONS = [
+	{ value: "TODOS", label: "Todos os canais" },
+	...(Object.keys(CANAL_LABEL) as VendaDiretaRow["canal"][]).map(c => ({
+		value: c,
+		label: CANAL_LABEL[c],
+	})),
+];
 
 function isNoPeriodo(dataVenda: string, periodo: Periodo) {
 	const hoje = new Date();
@@ -67,126 +85,115 @@ export default function VendaDiretaTable({ vendas }: Props) {
 		});
 	}, [vendas, periodo, canal]);
 
+	const colunas: ColunaTabela<VendaDiretaRow>[] = useMemo(
+		() => [
+			{
+				id: "data",
+				cabecalho: "Data",
+				ordenarPor: v => v.data_venda,
+				celula: v => <span className="tabular-nums">{fmtData(v.data_venda)}</span>,
+			},
+			{
+				id: "itens",
+				cabecalho: "Itens",
+				alinhamento: "direita",
+				soDesktop: true,
+				ordenarPor: v => v.total_itens,
+				celula: v => fmtQtd(v.total_itens),
+			},
+			{
+				id: "cliente",
+				cabecalho: "Cliente",
+				soDesktop: true,
+				ordenarPor: v => v.cliente_nome,
+				celula: v => v.cliente_nome ?? "—",
+			},
+			{
+				id: "canal",
+				cabecalho: "Canal",
+				ordenarPor: v => CANAL_LABEL[v.canal],
+				celula: v => CANAL_LABEL[v.canal],
+			},
+			{
+				id: "pagamento",
+				cabecalho: "Pagamento",
+				soDesktop: true,
+				ordenarPor: v => PAGAMENTO_LABEL[v.forma_pagamento],
+				celula: v => PAGAMENTO_LABEL[v.forma_pagamento],
+			},
+			{
+				id: "valor",
+				cabecalho: "Valor",
+				alinhamento: "direita",
+				ordenarPor: v => v.valor_total,
+				celula: v => <span className="font-semibold text-ink">{fmtBRL(v.valor_total)}</span>,
+			},
+			{
+				id: "acoes",
+				cabecalho: <span className="sr-only">Ações</span>,
+				alinhamento: "direita",
+				larguraClasse: "w-12",
+				celula: v => (
+					<RowActionsMenu
+						label={`Venda de ${fmtData(v.data_venda)}`}
+						actions={[
+							{
+								label: "Ver detalhes",
+								href: `/venda-direta/${v.venda_id}`,
+							},
+						]}
+					/>
+				),
+			},
+		],
+		[]
+	);
+
+	const total = filtered.reduce((acc, v) => acc + v.valor_total, 0);
+
 	return (
 		<div className="flex flex-col gap-4">
-			<div className="flex flex-wrap items-center gap-2">
-				<div className="inline-flex rounded-lg border border-[#B5D4F4] bg-white p-1">
-					{[
-						{ key: "HOJE", label: "Hoje" },
-						{ key: "SEMANA", label: "Semana" },
-						{ key: "MES", label: "Mes" },
-					].map(p => (
-						<button
-							key={p.key}
-							type="button"
-							onClick={() => setPeriodo(p.key as Periodo)}
-							className={[
-								"rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-								periodo === p.key
-									? "bg-[#185FA5] text-white"
-									: "text-gray-700 hover:bg-[#E6F1FB]",
-							].join(" ")}
-						>
-							{p.label}
-						</button>
-					))}
-				</div>
-
-				<select
+			<div className="flex flex-wrap items-center gap-3">
+				<SegmentedControl
+					label="Período"
+					options={PERIODOS}
+					value={periodo}
+					onChange={setPeriodo}
+				/>
+				<Select
+					aria-label="Filtrar por canal"
+					options={CANAL_OPTIONS}
 					value={canal}
 					onChange={e => setCanal(e.target.value as CanalFiltro)}
-					className="h-9 rounded-md border border-[#B5D4F4] px-3 text-sm text-gray-900 bg-white"
-				>
-					<option value="TODOS">Todos os canais</option>
-					<option value="PRESENCIAL">Presencial</option>
-					<option value="WHATSAPP">WhatsApp</option>
-					<option value="FEIRA">Feira</option>
-					<option value="EVENTO">Evento</option>
-					<option value="INSTAGRAM">Instagram</option>
-					<option value="OUTRO">Outro</option>
-				</select>
+					className="w-48"
+				/>
 			</div>
 
-			<div className="bg-white rounded-xl border border-[#B5D4F4] overflow-x-auto">
-				<table className="w-full text-sm">
-					<thead>
-						<tr className="border-b border-[#B5D4F4] bg-[#F4F8FD]">
-							<th className="px-3 py-2.5 text-left font-medium text-gray-600">
-								Data
-							</th>
-							<th className="px-3 py-2.5 text-right font-medium text-gray-600">
-								Itens
-							</th>
-							<th className="px-3 py-2.5 text-left font-medium text-gray-600">
-								Canal
-							</th>
-							<th className="px-3 py-2.5 text-left font-medium text-gray-600">
-								Pagamento
-							</th>
-							<th className="px-3 py-2.5 text-right font-medium text-gray-600">
-								Valor
-							</th>
-							<th className="px-3 py-2.5 text-right font-medium text-gray-600">
-								Acoes
-							</th>
-						</tr>
-					</thead>
-					<tbody>
-						{filtered.length === 0 && (
-							<tr>
-								<td
-									colSpan={7}
-									className="px-3 py-10 text-center text-gray-600"
-								>
-									Nenhuma venda no filtro selecionado.
-								</td>
-							</tr>
-						)}
-						{filtered.map(v => (
-							<tr
-								key={v.venda_id}
-								className="border-b border-[#B5D4F4] last:border-0"
-							>
-								<td className="px-3 py-2.5 text-gray-700">
-									{fmtDate(v.data_venda)}
-								</td>
-								<td className="px-3 py-2.5 text-right text-gray-700">
-									{v.total_itens}
-								</td>
-								<td className="px-3 py-2.5 text-gray-700">
-									{v.cliente_nome ?? "—"}
-								</td>
-								<td className="px-3 py-2.5 text-gray-700">
-									{CANAL_LABEL[v.canal]}
-								</td>
-								<td className="px-3 py-2.5 text-gray-700">
-									{PAGAMENTO_LABEL[v.forma_pagamento]}
-								</td>
-								<td className="px-3 py-2.5 text-right font-semibold text-gray-900">
-									{fmtCurrency(v.valor_total)}
-								</td>
-								<td className="px-3 py-2.5 text-right">
-									<RowActionsMenu
-										actions={[
-											{
-												label: "Ver detalhes",
-												href: `/venda-direta/${v.venda_id}`,
-											},
-										]}
-									/>
-								</td>
-							</tr>
-						))}
-					</tbody>
-				</table>
-			</div>
+			<Card>
+				<DataTable
+					titulo="Vendas diretas do período"
+					colunas={colunas}
+					linhas={filtered}
+					chave={v => v.venda_id}
+					vazio={
+						<EmptyState
+							titulo="Nenhuma venda neste filtro"
+							descricao="Troque o período ou o canal — ou registre a primeira venda direta."
+							acao={
+								<Link href="/venda-direta/nova" className={buttonClasses()}>
+									<Plus aria-hidden />
+									Nova venda
+								</Link>
+							}
+						/>
+					}
+				/>
+			</Card>
+
 			{filtered.length > 0 && (
-				<p className="text-sm text-gray-600">
-					{filtered.length} venda{filtered.length !== 1 ? "s" : ""} &bull;
-					Total:{" "}
-					<span className="font-semibold text-gray-900">
-						{fmtCurrency(filtered.reduce((acc, v) => acc + v.valor_total, 0))}
-					</span>
+				<p className="text-sm text-ink/70">
+					{filtered.length} venda{filtered.length !== 1 ? "s" : ""} &bull; Total:{" "}
+					<span className="font-semibold text-ink tabular-nums">{fmtBRL(total)}</span>
 				</p>
 			)}
 		</div>

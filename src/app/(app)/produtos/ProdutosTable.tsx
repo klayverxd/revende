@@ -2,14 +2,19 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import {
 	Badge,
 	BulkActionBar,
 	Button,
+	Card,
+	EmptyState,
+	Input,
 	Modal,
 	RowActionsMenu,
 	useToast,
 } from "@/components/ui";
+import { fmtBRL, fmtQtd, parseNum } from "@/lib/format";
 import ProdutoModal, { type ProdutoParaEditar } from "./ProdutoModal";
 import {
 	deletarProdutos,
@@ -19,12 +24,19 @@ import {
 	atualizarPrecoAtacado,
 } from "./actions";
 
+/**
+ * Lê o preço digitado na célula. Texto sem dígito nenhum vira `null`, que é
+ * como a célula apaga o valor.
+ *
+ * O parsing é o `parseNum` de `@/lib/format`: a versão anterior trocava toda
+ * vírgula por ponto antes de limpar, então "1.234,56" chegava como 1,23456.
+ */
 function parseMonetary(raw: string): number | null {
-	const n = Number.parseFloat(
-		raw.replaceAll(",", ".").replaceAll(/[^0-9.]/g, "")
-	);
-	return Number.isFinite(n) && n >= 0 ? n : null;
+	if (!/\d/.test(raw)) return null;
+	return Math.abs(parseNum(raw));
 }
+
+const CHECKBOX = "size-4 cursor-pointer rounded-sm accent-primary";
 
 interface InlinePriceProps {
 	readonly value: number | null;
@@ -67,7 +79,8 @@ function InlinePrice({ value, onSave }: InlinePriceProps) {
 				onBlur={commit}
 				onKeyDown={onKeyDown}
 				disabled={saving}
-				className="w-24 text-right rounded border border-[#185FA5] px-1.5 py-0.5 text-sm focus:outline-none"
+				aria-label="Valor em reais"
+				className="h-8 w-24 rounded-nested border border-primary bg-paper px-2 text-right text-sm text-ink tabular-nums outline-none focus:ring-[3px] focus:ring-primary-ring disabled:opacity-50"
 			/>
 		);
 	}
@@ -76,14 +89,10 @@ function InlinePrice({ value, onSave }: InlinePriceProps) {
 		<button
 			type="button"
 			onClick={startEdit}
-			className="text-right w-full tabular-nums text-gray-700 hover:bg-[#E6F1FB] rounded px-1.5 py-0.5 cursor-text"
+			className="w-full cursor-text rounded-nested px-2 py-1 text-right text-ink tabular-nums transition-colors duration-150 outline-none hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 			title="Clique para editar"
 		>
-			{value == null ? (
-				<span className="text-gray-400 text-xs">—</span>
-			) : (
-				value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
-			)}
+			{value == null ? <span className="text-xs text-ink/60">—</span> : fmtBRL(value)}
 		</button>
 	);
 }
@@ -125,7 +134,7 @@ function InlineAtacado({ preco, qtd, onSave }: InlineAtacadoProps) {
 
 	if (editing) {
 		return (
-			<div className="flex items-center gap-1 justify-end">
+			<div className="flex items-center justify-end gap-1">
 				<input
 					autoFocus
 					type="text"
@@ -134,9 +143,10 @@ function InlineAtacado({ preco, qtd, onSave }: InlineAtacadoProps) {
 					onKeyDown={onKeyDown}
 					disabled={saving}
 					placeholder="0,00"
-					className="w-20 rounded border border-[#185FA5] px-1.5 py-0.5 text-sm text-right focus:outline-none"
+					aria-label="Preço de atacado em reais"
+					className="h-8 w-20 rounded-nested border border-primary bg-paper px-2 text-right text-sm text-ink tabular-nums outline-none focus:ring-[3px] focus:ring-primary-ring disabled:opacity-50"
 				/>
-				<span className="text-xs text-gray-400 select-none">≥</span>
+				<span className="text-xs text-ink/60 select-none">≥</span>
 				<input
 					type="number"
 					value={draftQtd}
@@ -146,7 +156,8 @@ function InlineAtacado({ preco, qtd, onSave }: InlineAtacadoProps) {
 					disabled={saving}
 					placeholder="10"
 					min={2}
-					className="w-12 rounded border border-[#185FA5] px-1.5 py-0.5 text-sm text-center focus:outline-none"
+					aria-label="Quantidade mínima do atacado"
+					className="h-8 w-14 rounded-nested border border-primary bg-paper px-2 text-center text-sm text-ink tabular-nums outline-none focus:ring-[3px] focus:ring-primary-ring disabled:opacity-50"
 				/>
 			</div>
 		);
@@ -157,10 +168,11 @@ function InlineAtacado({ preco, qtd, onSave }: InlineAtacadoProps) {
 			<button
 				type="button"
 				onClick={startEdit}
-				className="w-full text-right text-xs text-gray-300 hover:text-[#185FA5] transition-colors px-1.5 py-0.5 rounded hover:bg-[#E6F1FB]"
+				className="inline-flex w-full cursor-pointer items-center justify-end gap-1 rounded-nested px-2 py-1 text-xs text-ink/60 transition-colors duration-150 outline-none hover:bg-primary-soft hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 				title="Clique para adicionar preço atacado"
 			>
-				+ atacado
+				<Plus aria-hidden className="size-3.5" />
+				atacado
 			</button>
 		);
 	}
@@ -169,14 +181,12 @@ function InlineAtacado({ preco, qtd, onSave }: InlineAtacadoProps) {
 		<button
 			type="button"
 			onClick={startEdit}
-			className="text-right w-full hover:bg-[#E6F1FB] rounded px-1.5 py-0.5 cursor-text"
+			className="w-full cursor-text rounded-nested px-2 py-1 text-right transition-colors duration-150 outline-none hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 			title="Clique para editar"
 		>
-			<div className="tabular-nums text-gray-700 text-sm">
-				{preco.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-			</div>
+			<span className="block text-sm text-ink tabular-nums">{fmtBRL(preco)}</span>
 			{qtd != null && (
-				<div className="text-[11px] text-gray-400">≥{qtd} un.</div>
+				<span className="block text-[11px] text-ink/60 tabular-nums">≥{fmtQtd(qtd)} un.</span>
 			)}
 		</button>
 	);
@@ -342,20 +352,22 @@ export default function ProdutosTable({ produtos }: ProdutosTableProps) {
 
 	return (
 		<div className="flex flex-col gap-4">
-			{/* Toolbar */}
-			<div className="flex items-center gap-3">
-				<input
+			{/* Busca e ação principal */}
+			<div className="flex flex-wrap items-center gap-3">
+				<Input
 					type="search"
-					placeholder="Buscar produto..."
+					aria-label="Buscar produto"
+					placeholder="Buscar por nome ou código"
 					value={search}
 					onChange={e => {
 						setSearch(e.target.value);
 						setPage(1);
 					}}
-					className="flex-1 max-w-sm h-9 rounded-md border border-[#B5D4F4] px-3 text-sm focus:outline-none focus:ring-1 focus:border-[#185FA5] focus:ring-[#185FA5]"
+					className="min-w-0 flex-1 sm:max-w-sm"
 				/>
-				<Button variant="primary" size="sm" onClick={openCreate}>
-					+ Novo produto
+				<Button onClick={openCreate}>
+					<Plus aria-hidden />
+					Novo produto
 				</Button>
 			</div>
 
@@ -368,162 +380,173 @@ export default function ProdutosTable({ produtos }: ProdutosTableProps) {
 				onClear={() => setSelected(new Set())}
 			/>
 
-			{/* Table */}
-			<div className="bg-white rounded-xl border border-[#B5D4F4] overflow-x-auto">
-				<table className="w-full text-sm">
-					<thead>
-						<tr className="border-b border-[#B5D4F4] bg-[#F4F8FD]">
-							<th className="w-10 px-3 py-2.5 text-left">
-								<input
-									type="checkbox"
-									checked={
-										paginated.length > 0 && selected.size === paginated.length
-									}
-									onChange={toggleAll}
-									className="rounded border-gray-300"
-								/>
-							</th>
-							<th className="px-3 py-2.5 text-left font-medium text-gray-600">
-								Código
-							</th>
-							<th className="px-3 py-2.5 text-left font-medium text-gray-600">
-								Nome
-							</th>
-							<th className="px-3 py-2.5 text-right font-medium text-gray-600">
-								Custo
-							</th>
-							<th className="px-3 py-2.5 text-right font-medium text-gray-600">
-								Varejo
-							</th>
-							<th className="px-3 py-2.5 text-right font-medium text-gray-600">
-								Atacado
-							</th>
-							<th className="px-3 py-2.5 text-right font-medium text-gray-600">
-								Estoque
-							</th>
-							<th className="px-3 py-2.5 text-center font-medium text-gray-600">
-								Status
-							</th>
-							<th className="px-3 py-2.5 text-right font-medium text-gray-600">
-								Ações
-							</th>
-						</tr>
-					</thead>
-					<tbody>
-						{paginated.length === 0 && (
-							<tr>
-								<td colSpan={9} className="px-3 py-8 text-center text-gray-400">
-									Nenhum produto encontrado.
-								</td>
-							</tr>
-						)}
-						{paginated.map(p => {
-							const status = calcularStatus(
-								p.estoque_disponivel,
-								p.estoque_minimo
-							);
-							return (
-								<tr
-									key={p.modelo_id}
-									className="border-b border-[#B5D4F4] last:border-0 hover:bg-[#F4F8FD] transition-colors"
-								>
-									<td className="px-3 py-2.5">
+			{/* A edição de preço é na própria célula, por isso não é um DataTable */}
+			{paginated.length === 0 ? (
+				<EmptyState
+					titulo={search ? "Nenhum produto com essa busca" : "Nenhum produto no catálogo"}
+					descricao={
+						search
+							? "Tente outro nome ou outro código."
+							: "Cadastre o primeiro produto para começar a calcular preço e acompanhar estoque."
+					}
+					acao={
+						search ? undefined : (
+							<Button onClick={openCreate}>
+								<Plus aria-hidden />
+								Novo produto
+							</Button>
+						)
+					}
+				/>
+			) : (
+				<Card>
+					<div className="-mx-4 overflow-x-auto sm:-mx-5">
+						<table className="w-full text-sm">
+							<caption className="sr-only">
+								Produtos do catálogo, com custo, preço e estoque
+							</caption>
+							<thead>
+								<tr className="border-b border-hairline text-xs text-mid-gray">
+									<th scope="col" className="w-10 py-2 pr-2 pl-4 text-left sm:pl-5">
 										<input
 											type="checkbox"
-											checked={selected.has(p.modelo_id)}
-											onChange={() => toggleOne(p.modelo_id)}
-											className="rounded border-gray-300"
+											checked={selected.size === paginated.length}
+											onChange={toggleAll}
+											aria-label="Selecionar todos os produtos da página"
+											className={CHECKBOX}
 										/>
-									</td>
-									<td className="px-3 py-2.5 text-gray-500 font-mono text-xs">
-										{p.codigo}
-									</td>
-									<td className="px-3 py-2.5 font-medium text-gray-900">
-										<Link
-											href={`/produtos/${p.modelo_id}`}
-											className="hover:text-[#185FA5] hover:underline uppercase"
-										>
-											{p.nome}
-										</Link>
-									</td>
-									<td className="px-3 py-1.5 text-right">
-										<InlinePrice
-											value={p.custo_producao}
-											onSave={makeSaveFn(p, "custo")}
-										/>
-									</td>
-									<td className="px-3 py-1.5 text-right">
-										<InlinePrice
-											value={p.preco_1un}
-											onSave={makeSaveFn(p, "preco")}
-										/>
-										<div className="text-[11px] text-gray-400 text-right px-1.5">
-											≥1 un.
-										</div>
-									</td>
-									<td className="px-3 py-1.5 text-right">
-										<InlineAtacado
-											preco={p.preco_atacado}
-											qtd={p.qtd_atacado}
-											onSave={makeSaveAtacadoFn(p)}
-										/>
-									</td>
-									<td className="px-3 py-2.5 text-right text-gray-700">
-										{p.estoque_disponivel}
-									</td>
-									<td className="px-3 py-2.5 text-center">
-										<Badge variant={statusVariant(status)}>{status}</Badge>
-									</td>
-									<td className="px-3 py-2.5 text-right">
-										<RowActionsMenu
-											label={p.nome}
-											actions={[
-												{ label: "Editar", onClick: () => openEdit(p) },
-												{
-													label: "Ver preços",
-													href: `/produtos/${p.modelo_id}/precos`,
-												},
-												{
-													label: p.ativo ? "Desativar" : "Ativar",
-													variant: p.ativo ? "danger" : "default",
-													onClick: async () => {
-														setLoading(true);
-														try {
-															if (p.ativo)
-																await desativarProdutos([p.modelo_id]);
-															else await ativarProdutos([p.modelo_id]);
-															showToast(
-																p.ativo
-																	? "Produto desativado"
-																	: "Produto ativado",
-																"success"
-															);
-														} catch {
-															showToast("Erro ao alterar status", "error");
-														} finally {
-															setLoading(false);
-														}
-													},
-												},
-											]}
-										/>
-									</td>
+									</th>
+									<th scope="col" className="hidden px-2 py-2 text-left font-medium sm:table-cell">
+										Código
+									</th>
+									<th scope="col" className="px-2 py-2 text-left font-medium">
+										Nome
+									</th>
+									<th scope="col" className="px-2 py-2 text-right font-medium">
+										Custo
+									</th>
+									<th scope="col" className="px-2 py-2 text-right font-medium">
+										Varejo
+									</th>
+									<th scope="col" className="hidden px-2 py-2 text-right font-medium sm:table-cell">
+										Atacado
+									</th>
+									<th scope="col" className="px-2 py-2 text-right font-medium">
+										Estoque
+									</th>
+									<th scope="col" className="hidden px-2 py-2 text-left font-medium sm:table-cell">
+										Status
+									</th>
+									<th scope="col" className="w-12 py-2 pr-4 pl-2 text-right font-medium sm:pr-5">
+										<span className="sr-only">Ações</span>
+									</th>
 								</tr>
-							);
-						})}
-					</tbody>
-				</table>
-			</div>
+							</thead>
+							<tbody>
+								{paginated.map(p => {
+									const status = calcularStatus(p.estoque_disponivel, p.estoque_minimo);
+									const marcada = selected.has(p.modelo_id);
+									return (
+										<tr
+											key={p.modelo_id}
+											className={`border-b border-hairline transition-colors duration-150 last:border-0 ${
+												marcada ? "bg-primary-soft" : "hover:bg-surface-alt"
+											}`}
+										>
+											<td className="py-2 pr-2 pl-4 align-middle sm:pl-5">
+												<input
+													type="checkbox"
+													checked={marcada}
+													onChange={() => toggleOne(p.modelo_id)}
+													aria-label={`Selecionar ${p.nome}`}
+													className={CHECKBOX}
+												/>
+											</td>
+											<td className="hidden px-2 py-2 align-middle font-mono text-xs text-mid-gray sm:table-cell">
+												{p.codigo}
+											</td>
+											<td className="px-2 py-2 align-middle font-medium text-ink">
+												<Link
+													href={`/produtos/${p.modelo_id}`}
+													className="rounded-sm uppercase outline-none transition-colors duration-150 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+												>
+													{p.nome}
+												</Link>
+												<span className="block font-mono text-xs text-mid-gray sm:hidden">
+													{p.codigo}
+												</span>
+											</td>
+											<td className="px-2 py-2 text-right align-middle">
+												<InlinePrice value={p.custo_producao} onSave={makeSaveFn(p, "custo")} />
+											</td>
+											<td className="px-2 py-2 text-right align-middle">
+												<InlinePrice value={p.preco_1un} onSave={makeSaveFn(p, "preco")} />
+												<span className="block px-2 text-right text-[11px] text-ink/60">
+													≥1 un.
+												</span>
+											</td>
+											<td className="hidden px-2 py-2 text-right align-middle sm:table-cell">
+												<InlineAtacado
+													preco={p.preco_atacado}
+													qtd={p.qtd_atacado}
+													onSave={makeSaveAtacadoFn(p)}
+												/>
+											</td>
+											<td className="px-2 py-2 text-right align-middle text-ink tabular-nums">
+												{fmtQtd(p.estoque_disponivel)}
+											</td>
+											<td className="hidden px-2 py-2 align-middle sm:table-cell">
+												<Badge variant={statusVariant(status)}>{status}</Badge>
+											</td>
+											<td className="py-2 pr-4 pl-2 text-right align-middle sm:pr-5">
+												<RowActionsMenu
+													label={p.nome}
+													actions={[
+														{ label: "Editar", onClick: () => openEdit(p) },
+														{
+															label: "Ver preços",
+															href: `/produtos/${p.modelo_id}/precos`,
+														},
+														{
+															label: p.ativo ? "Desativar" : "Ativar",
+															variant: p.ativo ? "danger" : "default",
+															onClick: async () => {
+																setLoading(true);
+																try {
+																	if (p.ativo) await desativarProdutos([p.modelo_id]);
+																	else await ativarProdutos([p.modelo_id]);
+																	showToast(
+																		p.ativo ? "Produto desativado" : "Produto ativado",
+																		"success"
+																	);
+																} catch {
+																	showToast("Erro ao alterar status", "error");
+																} finally {
+																	setLoading(false);
+																}
+															},
+														},
+													]}
+												/>
+											</td>
+										</tr>
+									);
+								})}
+							</tbody>
+						</table>
+					</div>
+				</Card>
+			)}
 
-			{/* Pagination */}
+			{/* Paginação */}
 			{totalPages > 1 && (
-				<div className="flex items-center justify-between text-sm text-gray-500">
+				<div className="flex flex-wrap items-center justify-between gap-3 text-sm text-ink/70">
 					<span>
-						{filtered.length} produto(s) · página {page} de {totalPages}
+						{fmtQtd(filtered.length)} produtos · página {page} de {totalPages}
 					</span>
 					<div className="flex gap-2">
 						<Button
-							variant="secondary"
+							variant="outline"
 							size="sm"
 							disabled={page <= 1}
 							onClick={() => setPage(p => p - 1)}
@@ -531,7 +554,7 @@ export default function ProdutosTable({ produtos }: ProdutosTableProps) {
 							Anterior
 						</Button>
 						<Button
-							variant="secondary"
+							variant="outline"
 							size="sm"
 							disabled={page >= totalPages}
 							onClick={() => setPage(p => p + 1)}
@@ -556,7 +579,7 @@ export default function ProdutosTable({ produtos }: ProdutosTableProps) {
 				title="Confirmar exclusão"
 				footer={
 					<>
-						<Button variant="ghost" onClick={() => setConfirmDeleteOpen(false)}>
+						<Button variant="outline" onClick={() => setConfirmDeleteOpen(false)}>
 							Cancelar
 						</Button>
 						<Button variant="danger" loading={loading} onClick={handleDelete}>
@@ -565,10 +588,9 @@ export default function ProdutosTable({ produtos }: ProdutosTableProps) {
 					</>
 				}
 			>
-				<p className="text-sm text-gray-700">
-					Tem certeza que deseja remover{" "}
-					<strong>{selected.size} produto(s)</strong>? Esta ação pode ser
-					desfeita reativando os produtos.
+				<p className="text-sm text-mid-gray">
+					Remover <strong className="font-medium text-ink">{selected.size} produto(s)</strong>? Dá
+					para voltar atrás reativando os produtos depois.
 				</p>
 			</Modal>
 		</div>

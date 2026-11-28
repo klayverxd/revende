@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { PageHeading } from "@/components/ui";
 import EstoqueView, {
 	type ModeloOption,
 	type MovimentoConsignacao,
@@ -119,13 +120,11 @@ export default async function EstoquePage() {
 	);
 
 	return (
-		<div className="flex flex-col gap-6">
-			<div>
-				<h1 className="text-xl font-semibold text-gray-900">Estoque</h1>
-				<p className="text-sm text-gray-500 mt-0.5">
-					Acompanhe entradas, saidas e saldo em consignacao por produto.
-				</p>
-			</div>
+		<div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+			<PageHeading
+				titulo="Estoque"
+				descricao="Entradas, saídas e saldo em consignação, produto a produto."
+			/>
 			<EstoqueView
 				estoque={estoque}
 				modelos={modelos}

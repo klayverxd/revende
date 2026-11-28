@@ -1,7 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Button, Input } from "@/components/ui";
+import { Plus, X } from "lucide-react";
+import { Button, Input, SegmentedControl, Select } from "@/components/ui";
+import { LABEL } from "@/components/ui/field-classes";
+import { fmtBRL, fmtQtd } from "@/lib/format";
 
 export interface EquipamentoConfig {
 	equipamento_id: string;
@@ -40,11 +43,9 @@ function uid() {
 	return `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
-function fmtCurrency(v: number) {
-	return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
-
 const MARGENS = [50, 100, 150, 200, 300];
+
+const MARGEM_OPTIONS = MARGENS.map(m => ({ value: String(m), label: `${m}%` }));
 
 export default function CustoCalculadoraInline({ config, quantidade, onUsarPreco }: Props) {
 	const [equipId, setEquipId] = useState(config.equipamentos[0]?.equipamento_id ?? "");
@@ -70,7 +71,7 @@ export default function CustoCalculadoraInline({ config, quantidade, onUsarPreco
 	}
 
 	function updateMateria(u: string, field: "materia_prima_id" | "quantidade", value: string) {
-		setMaterias(prev => prev.map(m => m.uid === u ? { ...m, [field]: value } : m));
+		setMaterias(prev => prev.map(m => (m.uid === u ? { ...m, [field]: value } : m)));
 	}
 
 	const custo = useMemo(() => {
@@ -100,79 +101,103 @@ export default function CustoCalculadoraInline({ config, quantidade, onUsarPreco
 
 	if (config.equipamentos.length === 0) {
 		return (
-			<p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-				Nenhum equipamento cadastrado. Configure em <strong>Calculadora</strong> antes de usar.
+			<p className="flex items-start gap-2 rounded-nested bg-canvas px-3 py-2 text-xs text-ink">
+				<span aria-hidden className="mt-1.5 size-1.5 shrink-0 rounded-full bg-warning" />
+				<span>
+					Nenhum equipamento cadastrado. Configure em <strong>Calculadora</strong> antes de
+					usar.
+				</span>
 			</p>
 		);
 	}
 
+	const linhasCusto: { rotulo: string; valor: number }[] = custo
+		? [
+				{ rotulo: "Energia", valor: custo.custoEnergia },
+				{ rotulo: "Materiais", valor: custo.custoMateriais },
+				{ rotulo: "Depreciação", valor: custo.custoDepreciacao },
+				{ rotulo: `Falhas (${pctFalhas}%)`, valor: custo.custoFalhas },
+			]
+		: [];
+
 	return (
-		<div className="rounded-lg border border-[#B5D4F4] bg-white p-3 flex flex-col gap-3">
-			{/* Equipamento */}
-			<div className="flex flex-col gap-1">
-				<label className="text-[12px] text-gray-600 font-medium">Equipamento</label>
-				<select
-					value={equipId}
-					onChange={e => setEquipId(e.target.value)}
-					className="rounded-md border border-[#B5D4F4] bg-white px-2 py-1.5 text-sm text-gray-900 focus:outline-none focus:ring-1 focus:ring-[#185FA5]"
-				>
-					{config.equipamentos.map(e => (
-						<option key={e.equipamento_id} value={e.equipamento_id}>{e.nome}</option>
-					))}
-				</select>
-			</div>
+		<div className="flex flex-col gap-3 rounded-nested border border-hairline bg-paper p-3">
+			<Select
+				label="Equipamento"
+				options={config.equipamentos.map(e => ({
+					value: e.equipamento_id,
+					label: e.nome,
+				}))}
+				value={equipId}
+				onChange={e => setEquipId(e.target.value)}
+			/>
 
 			{/* Tempo */}
 			<div className="grid grid-cols-2 gap-2">
-				<Input label="Horas" type="number" min={0} value={horas}
-					onChange={e => setHoras(e.target.value)} />
-				<Input label="Minutos" type="number" min={0} max={59} value={minutos}
-					onChange={e => setMinutos(e.target.value)} />
+				<Input
+					label="Horas"
+					type="number"
+					min={0}
+					suffix="h"
+					value={horas}
+					onChange={e => setHoras(e.target.value)}
+				/>
+				<Input
+					label="Minutos"
+					type="number"
+					min={0}
+					max={59}
+					suffix="min"
+					value={minutos}
+					onChange={e => setMinutos(e.target.value)}
+				/>
 			</div>
 
 			{/* Matérias-primas */}
 			<div className="flex flex-col gap-2">
-				<div className="flex items-center justify-between">
-					<span className="text-[12px] text-gray-600 font-medium">Matérias-primas</span>
-					<button
-						type="button"
-						onClick={addMateria}
-						className="text-xs text-[#378ADD] hover:underline"
-					>
-						+ Adicionar
-					</button>
+				<div className="flex items-center justify-between gap-2">
+					<span className={LABEL}>Matérias-primas</span>
+					<Button variant="ghost" size="sm" onClick={addMateria}>
+						<Plus aria-hidden />
+						Adicionar
+					</Button>
 				</div>
 				{materias.length === 0 && (
-					<p className="text-xs text-gray-400">Nenhuma matéria-prima adicionada.</p>
+					<p className="text-xs text-mid-gray">Nenhuma matéria-prima adicionada.</p>
 				)}
 				{materias.map(m => {
 					const mp = config.materias.find(x => x.materia_prima_id === m.materia_prima_id);
 					return (
 						<div key={m.uid} className="flex items-center gap-2">
-							<select
+							<Select
+								aria-label="Matéria-prima"
+								options={config.materias.map(x => ({
+									value: x.materia_prima_id,
+									label: x.nome,
+								}))}
 								value={m.materia_prima_id}
 								onChange={e => updateMateria(m.uid, "materia_prima_id", e.target.value)}
-								className="flex-1 rounded-md border border-[#B5D4F4] bg-white px-2 py-1.5 text-xs text-gray-900 focus:outline-none focus:ring-1 focus:ring-[#185FA5]"
-							>
-								{config.materias.map(x => (
-									<option key={x.materia_prima_id} value={x.materia_prima_id}>{x.nome}</option>
-								))}
-							</select>
-							<input
+								className="min-w-0 flex-1"
+							/>
+							<Input
+								aria-label="Quantidade"
 								type="number"
 								min={0}
 								step="0.01"
 								value={m.quantidade}
 								onChange={e => updateMateria(m.uid, "quantidade", e.target.value)}
-								className="w-20 rounded-md border border-[#B5D4F4] px-2 py-1.5 text-xs text-gray-900 focus:outline-none focus:ring-1 focus:ring-[#185FA5]"
+								className="w-24 shrink-0"
 							/>
-							<span className="text-xs text-gray-500 w-8 shrink-0">{mp?.unidade_medida ?? ""}</span>
+							<span className="w-8 shrink-0 text-xs text-mid-gray">
+								{mp?.unidade_medida ?? ""}
+							</span>
 							<button
 								type="button"
 								onClick={() => removeMateria(m.uid)}
-								className="text-xs text-red-400 hover:text-red-600 shrink-0"
+								aria-label="Remover matéria-prima"
+								className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-control text-mid-gray transition-colors duration-150 outline-none hover:bg-canvas hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 							>
-								✕
+								<X className="size-4" aria-hidden />
 							</button>
 						</div>
 					);
@@ -180,60 +205,56 @@ export default function CustoCalculadoraInline({ config, quantidade, onUsarPreco
 			</div>
 
 			{/* % Falhas */}
-			<Input label="% Falhas / desperdício" type="number" min={0} max={100} step="0.1"
-				value={pctFalhas} onChange={e => setPctFalhas(e.target.value)} />
+			<Input
+				label="Falhas / desperdício"
+				type="number"
+				min={0}
+				max={100}
+				step="0.1"
+				suffix="%"
+				value={pctFalhas}
+				onChange={e => setPctFalhas(e.target.value)}
+			/>
 
 			{/* Resultado */}
 			{custo && (
-				<div className="rounded-lg border border-[#E6F1FB] bg-[#F4F8FD] text-xs divide-y divide-[#E6F1FB]">
-					{[
-						["Energia", custo.custoEnergia],
-						["Materiais", custo.custoMateriais],
-						["Depreciação", custo.custoDepreciacao],
-						[`Falhas (${pctFalhas}%)`, custo.custoFalhas],
-					].map(([label, valor]) => (
-						<div key={label as string} className="flex justify-between px-3 py-1.5 text-gray-600">
-							<span>{label as string}</span>
-							<span>{fmtCurrency(valor as number)}</span>
+				<dl className="rounded-nested bg-canvas px-3 py-2 text-xs">
+					{linhasCusto.map(linha => (
+						<div
+							key={linha.rotulo}
+							className="flex items-baseline justify-between gap-3 py-1 text-ink/70"
+						>
+							<dt>{linha.rotulo}</dt>
+							<dd className="tabular-nums">{fmtBRL(linha.valor)}</dd>
 						</div>
 					))}
-					<div className="flex justify-between px-3 py-2 font-semibold text-gray-800">
-						<span>Custo total ({quantidade} un.)</span>
-						<span>{fmtCurrency(custo.custoTotal)}</span>
+					<div className="mt-1 flex items-baseline justify-between gap-3 border-t border-hairline pt-2 font-semibold text-ink">
+						<dt>Custo total ({fmtQtd(quantidade)} un.)</dt>
+						<dd className="tabular-nums">{fmtBRL(custo.custoTotal)}</dd>
 					</div>
-					<div className="flex justify-between px-3 py-2 font-semibold text-[#0C447C]">
-						<span>Custo por unidade</span>
-						<span>{fmtCurrency(custo.custoUnitario)}</span>
+					<div className="flex items-baseline justify-between gap-3 pt-1 font-semibold text-primary">
+						<dt>Custo por unidade</dt>
+						<dd className="tabular-nums">{fmtBRL(custo.custoUnitario)}</dd>
 					</div>
-				</div>
+				</dl>
 			)}
 
 			{/* Margem e preço sugerido */}
 			{custo && custo.custoUnitario > 0 && (
 				<div className="flex flex-col gap-2">
-					<div className="flex items-center gap-2">
-						<span className="text-[12px] text-gray-600 font-medium shrink-0">Margem de lucro:</span>
-						<div className="flex flex-wrap gap-1">
-							{MARGENS.map(m => (
-								<button
-									key={m}
-									type="button"
-									onClick={() => setMargem(m)}
-									className={[
-										"px-2 py-0.5 rounded text-xs font-medium transition-colors",
-										margem === m
-											? "bg-[#185FA5] text-white"
-											: "bg-[#E6F1FB] text-[#185FA5] hover:bg-[#B5D4F4]",
-									].join(" ")}
-								>
-									{m}%
-								</button>
-							))}
-						</div>
+					<div className="flex flex-col gap-1.5">
+						<span className={LABEL}>Margem de lucro</span>
+						<SegmentedControl
+							label="Margem de lucro"
+							options={MARGEM_OPTIONS}
+							value={String(margem)}
+							onChange={v => setMargem(Number(v))}
+						/>
 					</div>
-					<div className="flex items-center justify-between rounded-lg bg-[#E6F1FB] px-3 py-2">
-						<span className="text-sm text-[#0C447C]">
-							Preço sugerido: <strong>{fmtCurrency(precoSugerido)}</strong>
+					<div className="flex flex-wrap items-center justify-between gap-2 rounded-nested bg-primary-soft px-3 py-2">
+						<span className="text-sm text-primary">
+							Preço sugerido:{" "}
+							<strong className="font-semibold tabular-nums">{fmtBRL(precoSugerido)}</strong>
 						</span>
 						<Button size="sm" onClick={() => onUsarPreco(precoSugerido)}>
 							Usar este preço

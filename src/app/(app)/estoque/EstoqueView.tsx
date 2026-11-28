@@ -2,7 +2,21 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Badge, Button, Input, Modal, Select, useToast } from "@/components/ui";
+import { Plus, X } from "lucide-react";
+import {
+	Badge,
+	Button,
+	Card,
+	DataTable,
+	EmptyState,
+	Input,
+	Modal,
+	SegmentedControl,
+	Select,
+	useToast,
+	type ColunaTabela,
+} from "@/components/ui";
+import { fmtData, fmtQtd } from "@/lib/format";
 import ProducaoModal from "./ProducaoModal";
 import { registrarBaixaConsignacao, type EstoqueCalculadoRow } from "./actions";
 
@@ -51,11 +65,22 @@ interface Props {
 
 type Aba = "global" | "ponto";
 
+const ABAS: readonly { value: Aba; label: string }[] = [
+	{ value: "global", label: "Visão global" },
+	{ value: "ponto", label: "Por ponto de venda" },
+];
+
 type StatusLabel = "OK" | "ATENCAO" | "REPOR" | "SEM_ESTOQUE";
 
-function fmtDate(date: string) {
-	return new Date(`${date}T00:00:00`).toLocaleDateString("pt-BR");
-}
+type TipoEvento = "producao" | "envio" | "venda" | "devolucao";
+
+/** Verde e laranja só aparecem como ponto — regra da identidade. */
+const PONTO_EVENTO: Record<TipoEvento, string> = {
+	producao: "bg-success",
+	envio: "bg-primary",
+	venda: "bg-warning",
+	devolucao: "bg-mid-gray",
+};
 
 function statusLabel(status: StatusLabel) {
 	if (status === "ATENCAO") return "ATENÇÃO";
@@ -121,7 +146,7 @@ export default function EstoqueView({
 		const normalize = (s: string) =>
 			s
 				.normalize("NFD")
-				.replace(/[\u0300-\u036f]/g, "")
+				.replace(/[̀-ͯ]/g, "")
 				.toLowerCase();
 		const q = normalize(filtro.trim());
 		if (!q) return estoque;
@@ -136,7 +161,7 @@ export default function EstoqueView({
 
 		const eventos: Array<{
 			id: string;
-			tipo: "producao" | "envio" | "venda" | "devolucao";
+			tipo: TipoEvento;
 			data: string;
 			titulo: string;
 			detalhe: string;
@@ -187,6 +212,175 @@ export default function EstoqueView({
 		);
 	}, [consignacao, drawerModeloId, producoes]);
 
+	const colunasGlobal: ColunaTabela<EstoqueCalculadoRow>[] = useMemo(
+		() => [
+			{
+				id: "codigo",
+				cabecalho: "Código",
+				soDesktop: true,
+				ordenarPor: r => r.codigo,
+				celula: r => <span className="font-mono text-xs text-mid-gray">{r.codigo}</span>,
+			},
+			{
+				id: "nome",
+				cabecalho: "Produto",
+				ordenarPor: r => r.nome,
+				celula: r => (
+					<>
+						<span className="font-medium text-ink">{r.nome}</span>
+						<span className="block font-mono text-xs text-mid-gray sm:hidden">{r.codigo}</span>
+					</>
+				),
+			},
+			{
+				id: "estoque_inicial",
+				cabecalho: "Estoque inicial",
+				alinhamento: "direita",
+				soDesktop: true,
+				ordenarPor: r => r.estoque_inicial,
+				celula: r => fmtQtd(r.estoque_inicial),
+			},
+			{
+				id: "entradas",
+				cabecalho: "Entradas",
+				alinhamento: "direita",
+				soDesktop: true,
+				ordenarPor: r => r.entradas,
+				celula: r => fmtQtd(r.entradas),
+			},
+			{
+				id: "saidas",
+				cabecalho: "Saídas",
+				alinhamento: "direita",
+				soDesktop: true,
+				ordenarPor: r => r.saidas,
+				celula: r => fmtQtd(r.saidas),
+			},
+			{
+				id: "minimo",
+				cabecalho: "Mínimo",
+				alinhamento: "direita",
+				soDesktop: true,
+				ordenarPor: r => r.estoque_minimo,
+				celula: r => fmtQtd(r.estoque_minimo),
+			},
+			{
+				id: "consignacao",
+				cabecalho: "Em consignação",
+				alinhamento: "direita",
+				soDesktop: true,
+				ordenarPor: r => r.em_consignacao,
+				celula: r =>
+					r.em_consignacao > 0 ? (
+						<span className="inline-flex items-center gap-1.5 text-ink">
+							<span aria-hidden className="size-1.5 shrink-0 rounded-full bg-warning" />
+							{fmtQtd(r.em_consignacao)}
+						</span>
+					) : (
+						<span className="text-ink/60">—</span>
+					),
+			},
+			{
+				id: "disponivel",
+				cabecalho: "Disponível",
+				alinhamento: "direita",
+				ordenarPor: r => r.disponivel,
+				celula: r => <span className="font-semibold text-ink">{fmtQtd(r.disponivel)}</span>,
+			},
+			{
+				id: "status",
+				cabecalho: "Status",
+				ordenarPor: r => r.status,
+				celula: r => <Badge variant={statusVariant(r.status)}>{statusLabel(r.status)}</Badge>,
+			},
+		],
+		[]
+	);
+
+	const colunasPonto: ColunaTabela<MovimentoConsignacao>[] = useMemo(
+		() => [
+			{
+				id: "produto",
+				cabecalho: "Produto",
+				ordenarPor: r => r.modelo_nome,
+				celula: r => (
+					<>
+						<span className="font-medium text-ink">{r.modelo_nome}</span>
+						<span className="block font-mono text-xs text-mid-gray">
+							{r.modelo_codigo ?? "—"}
+						</span>
+					</>
+				),
+			},
+			{
+				id: "enviada",
+				cabecalho: "Qtd enviada",
+				alinhamento: "direita",
+				soDesktop: true,
+				ordenarPor: r => r.qtd_enviada,
+				celula: r => fmtQtd(r.qtd_enviada),
+			},
+			{
+				id: "vendida",
+				cabecalho: "Qtd vendida",
+				alinhamento: "direita",
+				soDesktop: true,
+				ordenarPor: r => r.qtd_vendida ?? 0,
+				celula: r => fmtQtd(r.qtd_vendida ?? 0),
+			},
+			{
+				id: "devolvida",
+				cabecalho: "Qtd devolvida",
+				alinhamento: "direita",
+				soDesktop: true,
+				ordenarPor: r => r.qtd_devolvida ?? 0,
+				celula: r => fmtQtd(r.qtd_devolvida ?? 0),
+			},
+			{
+				id: "consignado",
+				cabecalho: "Em consignação",
+				alinhamento: "direita",
+				ordenarPor: r => r.qtd_enviada - (r.qtd_vendida ?? 0) - (r.qtd_devolvida ?? 0),
+				celula: r => (
+					<span className="font-semibold text-ink">
+						{fmtQtd(r.qtd_enviada - (r.qtd_vendida ?? 0) - (r.qtd_devolvida ?? 0))}
+					</span>
+				),
+			},
+			{
+				id: "data",
+				cabecalho: "Data do envio",
+				soDesktop: true,
+				ordenarPor: r => r.data_envio,
+				celula: r => <span className="tabular-nums">{fmtData(r.data_envio)}</span>,
+			},
+			{
+				id: "acoes",
+				cabecalho: <span className="sr-only">Ações</span>,
+				alinhamento: "direita",
+				celula: r => {
+					const consignado = r.qtd_enviada - (r.qtd_vendida ?? 0) - (r.qtd_devolvida ?? 0);
+					if (consignado > 0 && r.status_envio !== "ABERTO") {
+						return (
+							<Button
+								variant="outline"
+								size="sm"
+								onClick={() => {
+									setBaixaItem(r);
+									setQtdBaixa("1");
+								}}
+							>
+								Registrar baixa
+							</Button>
+						);
+					}
+					return <span className="text-xs text-ink/60">—</span>;
+				},
+			},
+		],
+		[]
+	);
+
 	async function confirmarBaixa() {
 		if (!baixaItem) return;
 		const vendida = baixaItem.qtd_vendida ?? 0;
@@ -219,246 +413,89 @@ export default function EstoqueView({
 		}
 	}
 
+	const saldoBaixa = baixaItem
+		? baixaItem.qtd_enviada - (baixaItem.qtd_vendida ?? 0) - (baixaItem.qtd_devolvida ?? 0)
+		: 0;
+
 	return (
 		<>
-			<div className="flex items-center justify-between gap-3">
-				<div className="inline-flex rounded-lg border border-[#B5D4F4] bg-white p-1">
-					<button
-						type="button"
-						onClick={() => setAba("global")}
-						className={[
-							"rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-							aba === "global"
-								? "bg-[#185FA5] text-white"
-								: "text-gray-600 hover:bg-[#E6F1FB]",
-						].join(" ")}
-					>
-						Visão global
-					</button>
-					<button
-						type="button"
-						onClick={() => setAba("ponto")}
-						className={[
-							"rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-							aba === "ponto"
-								? "bg-[#185FA5] text-white"
-								: "text-gray-600 hover:bg-[#E6F1FB]",
-						].join(" ")}
-					>
-						Por ponto de venda
-					</button>
-				</div>
-				<Button size="sm" onClick={() => setOpenModal(true)}>
-					+ Registrar produção
+			<div className="flex flex-wrap items-center justify-between gap-3">
+				<SegmentedControl
+					label="Como ver o estoque"
+					options={ABAS}
+					value={aba}
+					onChange={setAba}
+				/>
+				<Button onClick={() => setOpenModal(true)}>
+					<Plus aria-hidden />
+					Registrar produção
 				</Button>
 			</div>
 
 			{aba === "global" ? (
-				<>
-					<div className="bg-white rounded-xl border border-[#B5D4F4] px-3 py-2">
-						<input
-							type="search"
-							value={filtro}
-							onChange={e => setFiltro(e.target.value)}
-							placeholder="Filtrar por nome ou código..."
-							className="w-full text-sm rounded-md border border-[#B5D4F4] px-3 py-1.5 focus:outline-none focus:ring-1 focus:border-[#185FA5] focus:ring-[#185FA5]"
+				<div className="flex flex-col gap-4">
+					<Input
+						type="search"
+						aria-label="Filtrar produtos"
+						placeholder="Filtrar por nome ou código"
+						value={filtro}
+						onChange={e => setFiltro(e.target.value)}
+						className="sm:max-w-sm"
+					/>
+					<Card>
+						<DataTable
+							titulo="Estoque por produto"
+							colunas={colunasGlobal}
+							linhas={filteredEstoque}
+							chave={r => r.modelo_id}
+							aoClicarLinha={r => setDrawerModeloId(r.modelo_id)}
+							vazio={
+								<EmptyState
+									titulo={
+										filtro ? "Nenhum produto com esse filtro" : "Nenhum produto no estoque"
+									}
+									descricao={
+										filtro
+											? "Tente outro nome ou outro código."
+											: "Registre a primeira produção para o estoque começar a contar."
+									}
+									acao={
+										filtro ? undefined : (
+											<Button onClick={() => setOpenModal(true)}>
+												<Plus aria-hidden />
+												Registrar produção
+											</Button>
+										)
+									}
+								/>
+							}
 						/>
-					</div>
-					<div className="bg-white rounded-xl border border-[#B5D4F4] overflow-x-auto">
-						<table className="w-full text-sm">
-							<thead>
-								<tr className="border-b border-[#B5D4F4] bg-[#F4F8FD]">
-									<th className="px-3 py-2.5 text-left font-medium text-gray-600">
-										Código
-									</th>
-									<th className="px-3 py-2.5 text-left font-medium text-gray-600">
-										Produto
-									</th>
-									<th className="px-3 py-2.5 text-right font-medium text-gray-600">
-										Estoque inicial
-									</th>
-									<th className="px-3 py-2.5 text-right font-medium text-gray-600">
-										Entradas
-									</th>
-									<th className="px-3 py-2.5 text-right font-medium text-gray-600">
-										Saídas
-									</th>
-									<th className="px-3 py-2.5 text-right font-medium text-gray-600">
-										Mínimo
-									</th>
-									<th className="px-3 py-2.5 text-right font-medium text-gray-600">
-										Em consignação
-									</th>
-									<th className="px-3 py-2.5 text-right font-medium text-gray-600">
-										Disponível
-									</th>
-									<th className="px-3 py-2.5 text-center font-medium text-gray-600">
-										Status
-									</th>
-								</tr>
-							</thead>
-							<tbody>
-								{filteredEstoque.length === 0 && (
-									<tr>
-										<td
-											colSpan={9}
-											className="px-3 py-10 text-center text-gray-400"
-										>
-											{filtro
-												? "Nenhum produto encontrado para este filtro."
-												: "Nenhum produto encontrado."}
-										</td>
-									</tr>
-								)}
-								{filteredEstoque.map(row => (
-									<tr
-										key={row.modelo_id}
-										className="border-b border-[#B5D4F4] last:border-0 hover:bg-[#F4F8FD] cursor-pointer"
-										onClick={() => setDrawerModeloId(row.modelo_id)}
-									>
-										<td className="px-3 py-2.5 text-gray-500 font-mono text-xs">
-											{row.codigo}
-										</td>
-										<td className="px-3 py-2.5 font-medium text-gray-900">
-											{row.nome}
-										</td>
-										<td className="px-3 py-2.5 text-right text-gray-700">
-											{row.estoque_inicial}
-										</td>
-										<td className="px-3 py-2.5 text-right text-gray-700">
-											{row.entradas}
-										</td>
-										<td className="px-3 py-2.5 text-right text-gray-700">
-											{row.saidas}
-										</td>
-										<td className="px-3 py-2.5 text-right text-gray-700">
-											{row.estoque_minimo}
-										</td>
-										<td className="px-3 py-2.5 text-right text-gray-700">
-											{row.em_consignacao > 0 ? (
-												<span className="text-amber-600 font-medium">{row.em_consignacao}</span>
-											) : (
-												<span className="text-gray-400">—</span>
-											)}
-										</td>
-										<td className="px-3 py-2.5 text-right font-semibold text-gray-900">
-											{row.disponivel}
-										</td>
-										<td className="px-3 py-2.5 text-center">
-											<Badge variant={statusVariant(row.status)}>
-												{statusLabel(row.status)}
-											</Badge>
-										</td>
-									</tr>
-								))}
-							</tbody>
-						</table>
-					</div>
-				</>
+					</Card>
+				</div>
 			) : (
-				<div className="flex flex-col gap-3">
-					<div className="max-w-sm">
-						<Select
-							label="Revendedor"
-							options={revendedorOptions}
-							placeholder="Selecione"
-							value={revendedorId}
-							onChange={e => setRevendedorId(e.target.value)}
+				<div className="flex flex-col gap-4">
+					<Select
+						label="Revendedor"
+						options={revendedorOptions}
+						placeholder="Selecione"
+						value={revendedorId}
+						onChange={e => setRevendedorId(e.target.value)}
+						className="sm:max-w-sm"
+					/>
+					<Card>
+						<DataTable
+							titulo="Consignação por ponto de venda"
+							colunas={colunasPonto}
+							linhas={porRevendedor}
+							chave={r => r.envio_item_id}
+							vazio={
+								<EmptyState
+									titulo="Nada em consignação nesta loja"
+									descricao="Registre um envio para esta loja e as quantidades aparecem aqui."
+								/>
+							}
 						/>
-					</div>
-					<div className="bg-white rounded-xl border border-[#B5D4F4] overflow-x-auto">
-						<table className="w-full text-sm">
-							<thead>
-								<tr className="border-b border-[#B5D4F4] bg-[#F4F8FD]">
-									<th className="px-3 py-2.5 text-left font-medium text-gray-600">
-										Produto
-									</th>
-									<th className="px-3 py-2.5 text-right font-medium text-gray-600">
-										Qtd enviada
-									</th>
-									<th className="px-3 py-2.5 text-right font-medium text-gray-600">
-										Qtd vendida
-									</th>
-									<th className="px-3 py-2.5 text-right font-medium text-gray-600">
-										Qtd devolvida
-									</th>
-									<th className="px-3 py-2.5 text-right font-medium text-gray-600">
-										Em consignação
-									</th>
-									<th className="px-3 py-2.5 text-left font-medium text-gray-600">
-										Data do envio
-									</th>
-									<th className="px-3 py-2.5 text-right font-medium text-gray-600">
-										Ações
-									</th>
-								</tr>
-							</thead>
-							<tbody>
-								{porRevendedor.length === 0 && (
-									<tr>
-										<td
-											colSpan={7}
-											className="px-3 py-10 text-center text-gray-400"
-										>
-											Sem movimentações para o revendedor selecionado.
-										</td>
-									</tr>
-								)}
-								{porRevendedor.map(row => {
-									const vendida = row.qtd_vendida ?? 0;
-									const devolvida = row.qtd_devolvida ?? 0;
-									const consignado = row.qtd_enviada - vendida - devolvida;
-
-									return (
-										<tr
-											key={row.envio_item_id}
-											className="border-b border-[#B5D4F4] last:border-0"
-										>
-											<td className="px-3 py-2.5">
-												<div className="font-medium text-gray-900">
-													{row.modelo_nome}
-												</div>
-												<div className="text-xs text-gray-500 font-mono">
-													{row.modelo_codigo ?? "-"}
-												</div>
-											</td>
-											<td className="px-3 py-2.5 text-right text-gray-700">
-												{row.qtd_enviada}
-											</td>
-											<td className="px-3 py-2.5 text-right text-gray-700">
-												{vendida}
-											</td>
-											<td className="px-3 py-2.5 text-right text-gray-700">
-												{devolvida}
-											</td>
-											<td className="px-3 py-2.5 text-right font-semibold text-gray-900">
-												{consignado}
-											</td>
-											<td className="px-3 py-2.5 text-gray-700">
-												{fmtDate(row.data_envio)}
-											</td>
-											<td className="px-3 py-2.5 text-right">
-												{consignado > 0 && row.status_envio !== "ABERTO" ? (
-													<Button
-														variant="ghost"
-														size="sm"
-														onClick={() => {
-															setBaixaItem(row);
-															setQtdBaixa("1");
-														}}
-													>
-														Registrar baixa
-													</Button>
-												) : (
-													<span className="text-xs text-gray-500">-</span>
-												)}
-											</td>
-										</tr>
-									);
-								})}
-							</tbody>
-						</table>
-					</div>
+					</Card>
 				</div>
 			)}
 
@@ -475,7 +512,7 @@ export default function EstoqueView({
 				footer={
 					<>
 						<Button
-							variant="ghost"
+							variant="outline"
 							onClick={() => setBaixaItem(null)}
 							disabled={salvandoBaixa}
 						>
@@ -489,29 +526,25 @@ export default function EstoqueView({
 			>
 				{baixaItem && (
 					<div className="flex flex-col gap-3">
-						<p className="text-sm text-gray-700">
-							Produto: <strong>{baixaItem.modelo_nome}</strong>
-						</p>
-						<p className="text-sm text-gray-700">
-							Revendedor: <strong>{baixaItem.revendedor_nome}</strong>
-						</p>
-						<p className="text-xs text-gray-600">
-							Saldo em consignação:{" "}
-							{baixaItem.qtd_enviada -
-								(baixaItem.qtd_vendida ?? 0) -
-								(baixaItem.qtd_devolvida ?? 0)}{" "}
-							un.
-						</p>
+						<dl className="flex flex-col gap-1 text-sm">
+							<div className="flex gap-2">
+								<dt className="text-mid-gray">Produto:</dt>
+								<dd className="font-medium text-ink">{baixaItem.modelo_nome}</dd>
+							</div>
+							<div className="flex gap-2">
+								<dt className="text-mid-gray">Revendedor:</dt>
+								<dd className="font-medium text-ink">{baixaItem.revendedor_nome}</dd>
+							</div>
+							<div className="flex gap-2">
+								<dt className="text-mid-gray">Saldo em consignação:</dt>
+								<dd className="font-medium text-ink tabular-nums">{fmtQtd(saldoBaixa)} un.</dd>
+							</div>
+						</dl>
 						<Input
 							label="Quantidade para baixa"
 							type="number"
 							min={1}
-							max={Math.max(
-								0,
-								baixaItem.qtd_enviada -
-									(baixaItem.qtd_vendida ?? 0) -
-									(baixaItem.qtd_devolvida ?? 0)
-							)}
+							max={Math.max(0, saldoBaixa)}
 							value={qtdBaixa}
 							onChange={e => setQtdBaixa(e.target.value)}
 						/>
@@ -521,76 +554,64 @@ export default function EstoqueView({
 
 			{drawerModeloId && (
 				<div className="fixed inset-0 z-40">
-					<div
-						className="absolute inset-0 bg-black/35"
+					<button
+						type="button"
+						aria-label="Fechar histórico"
+						tabIndex={-1}
 						onClick={() => setDrawerModeloId(null)}
-						aria-hidden="true"
+						className="absolute inset-0 cursor-default bg-ink/40"
 					/>
-					<aside className="absolute right-0 top-0 h-full w-full max-w-md bg-white border-l border-[#B5D4F4] shadow-xl flex flex-col">
-						<div className="px-4 py-3 border-b border-[#B5D4F4] flex items-center justify-between">
-							<div>
-								<h2 className="text-base font-semibold text-gray-900">
+					<aside
+						aria-label="Histórico de movimentações"
+						className="absolute top-0 right-0 flex h-full w-full max-w-md flex-col border-l border-hairline bg-paper shadow-[0_0_0_1px_rgb(23_23_23/0.05),0_24px_48px_-12px_rgb(0_0_0/0.25)]"
+					>
+						<div className="flex items-center justify-between gap-3 border-b border-hairline px-5 py-4">
+							<div className="min-w-0">
+								<h2 className="text-base font-semibold text-ink">
 									Histórico de movimentações
 								</h2>
-								<p className="text-xs text-gray-500 mt-0.5">
+								<p className="mt-0.5 text-xs text-mid-gray">
 									{modeloSelecionado?.nome ?? "Produto"} · saldo atual{" "}
-									{modeloSelecionado?.disponivel ?? 0}
+									{fmtQtd(modeloSelecionado?.disponivel ?? 0)}
 								</p>
 							</div>
 							<button
 								type="button"
 								onClick={() => setDrawerModeloId(null)}
-								className="text-gray-400 hover:text-gray-600 rounded p-1 hover:bg-gray-100"
 								aria-label="Fechar"
+								className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-control text-mid-gray outline-none transition-colors hover:bg-canvas hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 							>
-								<svg
-									width="18"
-									height="18"
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									strokeWidth="2"
-								>
-									<path d="M18 6L6 18M6 6l12 12" />
-								</svg>
+								<X className="size-4" aria-hidden />
 							</button>
 						</div>
 						<div className="flex-1 overflow-y-auto p-4">
 							{timeline.length === 0 ? (
-								<p className="text-sm text-gray-500">
-									Nenhuma movimentação para este produto.
-								</p>
+								<EmptyState
+									titulo="Nenhuma movimentação neste produto"
+									descricao="Produções, envios e conferências aparecem aqui assim que acontecerem."
+								/>
 							) : (
 								<ul className="flex flex-col gap-2">
-									{timeline.map(item => {
-										const color =
-											item.tipo === "producao"
-												? "bg-green-50 border-green-200 text-green-800"
-												: item.tipo === "envio"
-													? "bg-blue-50 border-blue-200 text-blue-800"
-													: item.tipo === "venda"
-														? "bg-amber-50 border-amber-200 text-amber-800"
-														: "bg-gray-100 border-gray-200 text-gray-700";
-
-										return (
-											<li
-												key={item.id}
-												className={["rounded-lg border px-3 py-2", color].join(
-													" "
-												)}
-											>
-												<div className="flex items-center justify-between gap-2">
-													<span className="text-sm font-medium">
-														{item.titulo}
-													</span>
-													<span className="text-xs opacity-80">
-														{fmtDate(item.data)}
-													</span>
-												</div>
-												<p className="text-xs mt-1">{item.detalhe}</p>
-											</li>
-										);
-									})}
+									{timeline.map(item => (
+										<li
+											key={item.id}
+											className="rounded-nested border border-hairline bg-paper px-3 py-2"
+										>
+											<div className="flex items-center justify-between gap-2">
+												<span className="inline-flex items-center gap-1.5 text-sm font-medium text-ink">
+													<span
+														aria-hidden
+														className={`size-1.5 shrink-0 rounded-full ${PONTO_EVENTO[item.tipo]}`}
+													/>
+													{item.titulo}
+												</span>
+												<span className="text-xs text-mid-gray tabular-nums">
+													{fmtData(item.data)}
+												</span>
+											</div>
+											<p className="mt-1 text-xs text-mid-gray">{item.detalhe}</p>
+										</li>
+									))}
 								</ul>
 							)}
 						</div>

@@ -21,13 +21,11 @@ export default async function ProdutoLayout({ children, params }: Props) {
 	if (!modelo) notFound();
 
 	return (
-		<div className="flex flex-col gap-6">
-			<div>
-				<p className="text-xs text-gray-400 font-mono mb-0.5">
-					{modelo.codigo}
-				</p>
-				<h1 className="text-xl font-semibold text-gray-900">{modelo.nome}</h1>
-			</div>
+		<div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+			<header className="min-w-0">
+				<p className="mb-0.5 font-mono text-xs text-ink/60">{modelo.codigo}</p>
+				<h1 className="text-2xl font-semibold tracking-tight text-ink">{modelo.nome}</h1>
+			</header>
 			<ProdutoTabs modeloId={id} />
 			{children}
 		</div>

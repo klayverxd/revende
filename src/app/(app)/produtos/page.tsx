@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { PageHeading } from "@/components/ui";
 import { buscarEstoque } from "@/app/(app)/estoque/actions";
 import ProdutosTable, { type ProdutoRow } from "./ProdutosTable";
 
@@ -51,13 +52,11 @@ export default async function ProdutosPage() {
 	}));
 
 	return (
-		<div className="flex flex-col gap-6">
-			<div>
-				<h1 className="text-xl font-semibold text-gray-900">Produtos</h1>
-				<p className="text-sm text-gray-500 mt-0.5">
-					Gerencie os modelos de produtos e seus preços.
-				</p>
-			</div>
+		<div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+			<PageHeading
+				titulo="Produtos"
+				descricao="O catálogo com custo, preço de venda e estoque de cada peça."
+			/>
 			<ProdutosTable produtos={rows} />
 		</div>
 	);

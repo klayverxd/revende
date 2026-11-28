@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { buscarEstoqueCalculado } from "@/lib/queries/estoque";
-import { Button } from "@/components/ui";
+import { PageHeading } from "@/components/ui";
+import { buttonClasses } from "@/components/ui/button-classes";
 import NovaVendaDiretaForm, {
 	type ProdutoDisponivel,
 } from "./NovaVendaDiretaForm";
@@ -69,20 +71,17 @@ export default async function NovaVendaDiretaPage() {
 	};
 
 	return (
-		<div className="flex flex-col gap-6">
-			<div className="flex items-start justify-between gap-3">
-				<div>
-					<h1 className="text-xl font-semibold text-gray-900">Nova venda</h1>
-					<p className="text-sm text-gray-600 mt-0.5">
-						Registre itens, canal e pagamento em um fluxo rapido mobile-first.
-					</p>
-				</div>
-				<Link href="/venda-direta">
-					<Button variant="secondary" size="sm">
+		<div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+			<PageHeading
+				titulo="Nova venda"
+				descricao="Itens, canal e pagamento num fluxo curto, pensado para o celular."
+				acao={
+					<Link href="/venda-direta" className={buttonClasses({ variant: "outline" })}>
+						<ArrowLeft aria-hidden />
 						Voltar
-					</Button>
-				</Link>
-			</div>
+					</Link>
+				}
+			/>
 
 			<NovaVendaDiretaForm produtos={produtosDisponiveis} configCalculadora={configCalculadora} />
 		</div>

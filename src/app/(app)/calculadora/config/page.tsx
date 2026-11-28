@@ -3,7 +3,11 @@ import ConfigCalculadoraView, {
 	type MateriaPrimaRow,
 	type CustoExtraRow,
 } from "./ConfigCalculadoraView";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { PageHeading } from "@/components/ui";
+import { buttonClasses } from "@/components/ui/button-classes";
 
 export default async function ConfigCalculadoraPage() {
 	const supabase = await createClient();
@@ -42,15 +46,17 @@ export default async function ConfigCalculadoraPage() {
 	]);
 
 	return (
-		<div className="flex flex-col gap-6">
-			<div>
-				<h1 className="text-xl font-semibold text-gray-900">
-					Configurações da calculadora
-				</h1>
-				<p className="text-sm text-gray-600 mt-0.5">
-					Cadastre energia, equipamentos e matérias-primas.
-				</p>
-			</div>
+		<div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+			<PageHeading
+				titulo="Configurações da calculadora"
+				descricao="Energia, equipamentos, matérias-primas e custos extras — a base de todo cálculo."
+				acao={
+					<Link href="/calculadora" className={buttonClasses({ variant: "outline" })}>
+						<ArrowLeft aria-hidden />
+						Voltar à calculadora
+					</Link>
+				}
+			/>
 
 			<ConfigCalculadoraView
 				precoKwh={(energia?.preco_kwh as number | null) ?? 0}

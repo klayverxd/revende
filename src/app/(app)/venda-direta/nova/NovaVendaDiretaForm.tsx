@@ -2,593 +2,577 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Input, useToast } from "@/components/ui";
+import { Plus, Trash2 } from "lucide-react";
+import {
+	Badge,
+	Button,
+	Card,
+	EmptyState,
+	Input,
+	SegmentedControl,
+	Select,
+	useToast,
+} from "@/components/ui";
+import { LABEL } from "@/components/ui/field-classes";
+import { fmtBRL, fmtQtd, hojeISO, parseNum } from "@/lib/format";
 import { criarVendaDireta, resolverPrecoVendaDireta } from "../actions";
 import CustoCalculadoraInline, { type ConfigCalculadora } from "./CustoCalculadoraInline";
 
+/** Botão de ação destrutiva discreto: sem fundo em repouso, vermelho só no texto. */
+const BOTAO_PERIGO = [
+	"inline-flex h-8 cursor-pointer items-center gap-2 rounded-control px-3 text-sm font-medium",
+	"text-danger outline-none transition-colors duration-150 hover:bg-danger/10",
+	"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+	"[&_svg]:size-4 [&_svg]:shrink-0",
+].join(" ");
+
+/** O `Input` do sistema em forma de textarea — sem a altura fixa do campo. */
+const TEXTAREA = [
+	"w-full resize-none rounded-control border border-transparent bg-canvas px-3 py-2",
+	"text-base text-ink placeholder:text-ink/60 sm:text-sm",
+	"outline-none transition-[background-color,border-color,box-shadow] duration-150",
+	"focus:border-hairline focus:bg-paper focus:ring-[3px] focus:ring-primary-ring",
+	"disabled:cursor-not-allowed disabled:opacity-50",
+].join(" ");
+
 export interface ProdutoDisponivel {
-modelo_id: string;
-codigo: string | null;
-nome: string;
-estoque_disponivel: number;
+	modelo_id: string;
+	codigo: string | null;
+	nome: string;
+	estoque_disponivel: number;
 }
 
 interface ItemSelecionado {
-uid: string;
-tipo: "produto" | "personalizado";
-modelo_id: string | null;
-descricao_livre: string | null;
-nome: string;
-codigo: string | null;
-quantidade: number;
-preco: number;
-origem: "MODELO" | "MANUAL";
-estoque_disponivel: number;
+	uid: string;
+	tipo: "produto" | "personalizado";
+	modelo_id: string | null;
+	descricao_livre: string | null;
+	nome: string;
+	codigo: string | null;
+	quantidade: number;
+	preco: number;
+	origem: "MODELO" | "MANUAL";
+	estoque_disponivel: number;
 }
 
 interface Props {
-readonly produtos: ProdutoDisponivel[];
-readonly configCalculadora: ConfigCalculadora;
+	readonly produtos: ProdutoDisponivel[];
+	readonly configCalculadora: ConfigCalculadora;
 }
 
 type Canal =
-| "PRESENCIAL"
-| "WHATSAPP"
-| "FEIRA"
-| "EVENTO"
-| "INSTAGRAM"
-| "OUTRO";
+	| "PRESENCIAL"
+	| "WHATSAPP"
+	| "FEIRA"
+	| "EVENTO"
+	| "INSTAGRAM"
+	| "OUTRO";
 type Pagamento = "PIX" | "DINHEIRO" | "CARTAO" | "OUTRO";
 
-function fmtCurrency(v: number) {
-return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
+const ABAS_ITEM = [
+	{ value: "produto" as const, label: "Do catálogo" },
+	{ value: "personalizado" as const, label: "Item personalizado" },
+];
 
-function parseNum(v: string) {
-const n = parseFloat(v.replace(",", "."));
-return Number.isFinite(n) ? n : 0;
-}
+const CANAIS: readonly { value: Canal; label: string }[] = [
+	{ value: "PRESENCIAL", label: "Presencial" },
+	{ value: "WHATSAPP", label: "WhatsApp" },
+	{ value: "FEIRA", label: "Feira" },
+	{ value: "EVENTO", label: "Evento" },
+	{ value: "INSTAGRAM", label: "Instagram" },
+	{ value: "OUTRO", label: "Outro" },
+];
 
-function todayISO() {
-return new Date().toISOString().slice(0, 10);
-}
+const PAGAMENTOS: readonly { value: Pagamento; label: string }[] = [
+	{ value: "PIX", label: "PIX" },
+	{ value: "DINHEIRO", label: "Dinheiro" },
+	{ value: "CARTAO", label: "Cartão" },
+	{ value: "OUTRO", label: "Outro" },
+];
 
 function uid() {
-return `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+	return `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
 export default function NovaVendaDiretaForm({ produtos, configCalculadora }: Props) {
-const { showToast } = useToast();
-const router = useRouter();
+	const { showToast } = useToast();
+	const router = useRouter();
 
-const [tab, setTab] = useState<"produto" | "personalizado">("produto");
-const [searchProduto, setSearchProduto] = useState("");
-const [itens, setItens] = useState<ItemSelecionado[]>([]);
-const [desconto, setDesconto] = useState("0");
-const [dataVenda, setDataVenda] = useState(todayISO());
-const [canal, setCanal] = useState<Canal>("PRESENCIAL");
-const [pagamento, setPagamento] = useState<Pagamento>("PIX");
-const [clienteNome, setClienteNome] = useState("");
-const [clienteContato, setClienteContato] = useState("");
-const [observacao, setObservacao] = useState("");
-const [saving, setSaving] = useState(false);
-const [loadingPriceId, setLoadingPriceId] = useState<string | null>(null);
-const [vendaConcluida, setVendaConcluida] = useState(false);
+	const [tab, setTab] = useState<"produto" | "personalizado">("produto");
+	const [searchProduto, setSearchProduto] = useState("");
+	const [itens, setItens] = useState<ItemSelecionado[]>([]);
+	const [desconto, setDesconto] = useState("0");
+	const [dataVenda, setDataVenda] = useState(hojeISO());
+	const [canal, setCanal] = useState<Canal>("PRESENCIAL");
+	const [pagamento, setPagamento] = useState<Pagamento>("PIX");
+	const [clienteNome, setClienteNome] = useState("");
+	const [clienteContato, setClienteContato] = useState("");
+	const [observacao, setObservacao] = useState("");
+	const [saving, setSaving] = useState(false);
+	const [loadingPriceId, setLoadingPriceId] = useState<string | null>(null);
+	const [vendaConcluida, setVendaConcluida] = useState(false);
 
-// Custom item form state
-const [customDesc, setCustomDesc] = useState("");
-const [customQtd, setCustomQtd] = useState("1");
-const [customPreco, setCustomPreco] = useState("");
-const [calcOpen, setCalcOpen] = useState(false);
+	// Estado do formulário de item personalizado
+	const [customDesc, setCustomDesc] = useState("");
+	const [customQtd, setCustomQtd] = useState("1");
+	const [customPreco, setCustomPreco] = useState("");
+	const [calcOpen, setCalcOpen] = useState(false);
 
-const produtosFiltrados = useMemo(() => {
-const term = searchProduto.toLowerCase();
-return produtos
-.filter(
-p =>
-p.nome.toLowerCase().includes(term) ||
-(p.codigo ?? "").toLowerCase().includes(term)
-)
-.slice(0, 30);
-}, [produtos, searchProduto]);
+	const produtosFiltrados = useMemo(() => {
+		const term = searchProduto.toLowerCase();
+		return produtos
+			.filter(
+				p =>
+					p.nome.toLowerCase().includes(term) ||
+					(p.codigo ?? "").toLowerCase().includes(term)
+			)
+			.slice(0, 30);
+	}, [produtos, searchProduto]);
 
-const subtotal = useMemo(
-() => itens.reduce((acc, i) => acc + i.preco * i.quantidade, 0),
-[itens]
-);
-const descontoNum = Math.max(0, parseNum(desconto || "0"));
-const total = Math.max(0, subtotal - descontoNum);
+	const subtotal = useMemo(
+		() => itens.reduce((acc, i) => acc + i.preco * i.quantidade, 0),
+		[itens]
+	);
+	const descontoNum = Math.max(0, parseNum(desconto || "0"));
+	const total = Math.max(0, subtotal - descontoNum);
 
-async function adicionarProduto(produto: ProdutoDisponivel) {
-if (itens.some(i => i.modelo_id === produto.modelo_id)) {
-showToast("Produto ja adicionado", "info");
-return;
+	async function adicionarProduto(produto: ProdutoDisponivel) {
+		if (itens.some(i => i.modelo_id === produto.modelo_id)) {
+			showToast("Produto já adicionado", "info");
+			return;
+		}
+
+		setLoadingPriceId(produto.modelo_id);
+		try {
+			const preco = await resolverPrecoVendaDireta(produto.modelo_id);
+			setItens(prev => [
+				...prev,
+				{
+					uid: produto.modelo_id,
+					tipo: "produto" as const,
+					modelo_id: produto.modelo_id,
+					descricao_livre: null,
+					nome: produto.nome,
+					codigo: produto.codigo,
+					quantidade: 1,
+					preco: preco.preco ?? 0,
+					origem: "MODELO" as const,
+					estoque_disponivel: produto.estoque_disponivel,
+				},
+			]);
+		} catch {
+			showToast("Erro ao resolver preço", "error");
+		} finally {
+			setLoadingPriceId(null);
+		}
+	}
+
+	function adicionarItemPersonalizado() {
+		const desc = customDesc.trim();
+		if (!desc) {
+			showToast("Informe a descrição do item", "error");
+			return;
+		}
+		const preco = parseNum(customPreco);
+		const qtd = Math.max(1, parseInt(customQtd, 10) || 1);
+		setItens(prev => [
+			...prev,
+			{
+				uid: uid(),
+				tipo: "personalizado" as const,
+				modelo_id: null,
+				descricao_livre: desc,
+				nome: desc,
+				codigo: null,
+				quantidade: qtd,
+				preco,
+				origem: "MANUAL" as const,
+				estoque_disponivel: Infinity,
+			},
+		]);
+		setCustomDesc("");
+		setCustomQtd("1");
+		setCustomPreco("");
+	}
+
+	async function atualizarQuantidade(itemUid: string, quantidade: number) {
+		if (!Number.isFinite(quantidade) || quantidade <= 0) return;
+
+		setItens(prev =>
+			prev.map(i => (i.uid === itemUid ? { ...i, quantidade } : i))
+		);
+
+		const item = itens.find(i => i.uid === itemUid);
+		if (!item || item.tipo !== "produto" || item.origem === "MANUAL") return;
+
+		try {
+			const resolvido = await resolverPrecoVendaDireta(item.modelo_id!);
+			if (resolvido.preco !== null) {
+				setItens(prev =>
+					prev.map(i =>
+						i.uid === itemUid
+							? { ...i, preco: resolvido.preco ?? i.preco, origem: "MODELO" as const }
+							: i
+					)
+				);
+			}
+		} catch {
+			// mantém preço atual
+		}
+	}
+
+	function atualizarPrecoManual(itemUid: string, preco: number) {
+		setItens(prev =>
+			prev.map(i =>
+				i.uid === itemUid
+					? {
+							...i,
+							preco: Number.isFinite(preco) ? preco : 0,
+							origem: "MANUAL" as const,
+						}
+					: i
+			)
+		);
+	}
+
+	function removerItem(itemUid: string) {
+		setItens(prev => prev.filter(i => i.uid !== itemUid));
+	}
+
+	async function confirmarVenda() {
+		if (itens.length === 0) {
+			showToast("Adicione ao menos um item", "error");
+			return;
+		}
+
+		setSaving(true);
+		try {
+			await criarVendaDireta({
+				itens: itens.map(i => ({
+					modelId: i.modelo_id,
+					descricaoLivre: i.descricao_livre,
+					quantidade: i.quantidade,
+					preco: i.preco,
+					origem: i.origem,
+				})),
+				desconto: descontoNum,
+				canal,
+				forma_pagamento: pagamento,
+				cliente_nome: clienteNome,
+				cliente_contato: clienteContato,
+				observacao: observacao,
+				data_venda: dataVenda,
+			});
+			showToast("Venda registrada com sucesso", "success");
+			setVendaConcluida(true);
+		} catch (err) {
+			showToast(
+				err instanceof Error ? err.message : "Erro ao registrar venda",
+				"error"
+			);
+		} finally {
+			setSaving(false);
+		}
+	}
+
+	function registrarOutra() {
+		setItens([]);
+		setDesconto("0");
+		setCanal("PRESENCIAL");
+		setPagamento("PIX");
+		setClienteNome("");
+		setClienteContato("");
+		setObservacao("");
+		setDataVenda(hojeISO());
+		setVendaConcluida(false);
+	}
+
+	if (vendaConcluida) {
+		return (
+			<Card className="flex flex-col gap-3">
+				<p className="text-sm text-ink">
+					Venda confirmada no valor de{" "}
+					<strong className="font-semibold tabular-nums">{fmtBRL(total)}</strong>.
+				</p>
+				<div className="flex flex-wrap items-center gap-2">
+					<Button onClick={registrarOutra}>
+						<Plus aria-hidden />
+						Registrar outra venda
+					</Button>
+					<Button variant="outline" onClick={() => router.push("/venda-direta")}>
+						Voltar
+					</Button>
+				</div>
+			</Card>
+		);
+	}
+
+	return (
+		<Card className="flex flex-col gap-6">
+			<div className="flex flex-col gap-3">
+				<h2 className="text-sm font-semibold tracking-wide text-mid-gray uppercase">Itens</h2>
+
+				<SegmentedControl
+					label="De onde vem o item"
+					options={ABAS_ITEM}
+					value={tab}
+					onChange={setTab}
+					className="self-start"
+				/>
+
+				{/* Busca de produtos do catálogo */}
+				{tab === "produto" && (
+					<>
+						<Input
+							type="search"
+							aria-label="Buscar produto no catálogo"
+							placeholder="Buscar por nome ou código"
+							value={searchProduto}
+							onChange={e => setSearchProduto(e.target.value)}
+						/>
+						{produtosFiltrados.length === 0 ? (
+							<EmptyState
+								titulo="Nenhum produto com essa busca"
+								descricao="Tente outro nome ou outro código — ou cadastre o item como personalizado."
+							/>
+						) : (
+							<ul className="max-h-52 overflow-y-auto rounded-nested border border-hairline">
+								{produtosFiltrados.map(p => (
+									<li key={p.modelo_id}>
+										<button
+											type="button"
+											onClick={() => adicionarProduto(p)}
+											disabled={loadingPriceId === p.modelo_id}
+											className="w-full cursor-pointer border-b border-hairline px-3 py-2 text-left transition-colors duration-150 outline-none last:border-b-0 not-disabled:hover:bg-surface-alt focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
+										>
+											<span className="block text-sm font-medium text-ink">
+												{p.codigo ? `${p.codigo} - ` : ""}
+												{p.nome}
+											</span>
+											<span className="block text-xs text-mid-gray">
+												Estoque disponível: {fmtQtd(p.estoque_disponivel)}
+											</span>
+										</button>
+									</li>
+								))}
+							</ul>
+						)}
+					</>
+				)}
+
+				{/* Formulário de item personalizado */}
+				{tab === "personalizado" && (
+					<div className="flex flex-col gap-3 rounded-nested bg-canvas p-3">
+						<p className="text-xs text-ink/70">
+							Para vender algo avulso ou sob encomenda, sem cadastrar um produto.
+						</p>
+						<Input
+							label="Descrição do item"
+							placeholder="Ex: Vaso personalizado azul com nome"
+							value={customDesc}
+							onChange={e => setCustomDesc(e.target.value)}
+						/>
+						<div className="grid grid-cols-2 gap-3">
+							<Input
+								label="Qtd"
+								type="number"
+								min={1}
+								value={customQtd}
+								onChange={e => setCustomQtd(e.target.value)}
+							/>
+							<Input
+								label="Preço unitário (R$)"
+								type="number"
+								step="0.01"
+								min={0}
+								placeholder="0,00"
+								value={customPreco}
+								onChange={e => setCustomPreco(e.target.value)}
+							/>
+						</div>
+						<Button
+							variant="ghost"
+							size="sm"
+							onClick={() => setCalcOpen(v => !v)}
+							className="self-start"
+						>
+							{calcOpen ? "Ocultar calculadora" : "Calcular custo"}
+						</Button>
+						{calcOpen && (
+							<CustoCalculadoraInline
+								config={configCalculadora}
+								quantidade={Math.max(1, Number.parseInt(customQtd, 10) || 1)}
+								onUsarPreco={preco => setCustomPreco(String(preco))}
+							/>
+						)}
+						<Button variant="outline" onClick={adicionarItemPersonalizado} type="button">
+							<Plus aria-hidden />
+							Adicionar item
+						</Button>
+					</div>
+				)}
+
+				{/* Lista de itens adicionados */}
+				{itens.length === 0 ? (
+					<EmptyState
+						titulo="Nenhum item nesta venda ainda"
+						descricao="Escolha um produto do catálogo ou crie um item personalizado."
+					/>
+				) : (
+					<ul className="flex flex-col gap-2">
+						{itens.map(item => (
+							<li key={item.uid} className="rounded-nested border border-hairline p-3">
+								<div className="flex items-start justify-between gap-2">
+									<div className="min-w-0">
+										<p className="text-sm font-semibold text-ink">
+											{item.codigo ? `${item.codigo} - ` : ""}
+											{item.nome}
+										</p>
+										{item.tipo === "produto" && (
+											<p className="text-xs text-mid-gray">
+												Estoque: {fmtQtd(item.estoque_disponivel)}
+											</p>
+										)}
+									</div>
+									<Badge
+										variant={item.tipo === "personalizado" ? "warning" : "neutral"}
+										className="shrink-0"
+									>
+										{getRotuloItem(item)}
+									</Badge>
+								</div>
+
+								<div className="mt-3 grid grid-cols-2 items-end gap-2 sm:grid-cols-4">
+									<Input
+										label="Qtd"
+										type="number"
+										min={1}
+										value={item.quantidade}
+										onChange={e =>
+											atualizarQuantidade(item.uid, parseInt(e.target.value || "1", 10))
+										}
+									/>
+									<Input
+										label="Preço"
+										type="number"
+										step="0.01"
+										min={0}
+										value={item.preco}
+										onChange={e => atualizarPrecoManual(item.uid, parseNum(e.target.value))}
+									/>
+									<p className="text-sm text-mid-gray sm:col-span-2">
+										Subtotal:{" "}
+										<span className="font-semibold text-ink tabular-nums">
+											{fmtBRL(item.preco * item.quantidade)}
+										</span>
+									</p>
+								</div>
+
+								<div className="mt-2 flex justify-end">
+									<button
+										type="button"
+										onClick={() => removerItem(item.uid)}
+										className={BOTAO_PERIGO}
+									>
+										<Trash2 aria-hidden />
+										Remover
+									</button>
+								</div>
+							</li>
+						))}
+					</ul>
+				)}
+
+				<Input
+					label="Desconto (R$)"
+					type="number"
+					step="0.01"
+					value={desconto}
+					onChange={e => setDesconto(e.target.value)}
+					className="sm:max-w-xs"
+				/>
+			</div>
+
+			<div className="flex flex-col gap-3 border-t border-hairline pt-5">
+				<h2 className="text-sm font-semibold tracking-wide text-mid-gray uppercase">
+					Detalhes
+				</h2>
+
+				<Select
+					label="Canal"
+					options={CANAIS.map(c => ({ value: c.value, label: c.label }))}
+					value={canal}
+					onChange={e => setCanal(e.target.value as Canal)}
+					className="sm:max-w-xs"
+				/>
+
+				<div className="flex flex-col gap-1.5">
+					<span className={LABEL}>Pagamento</span>
+					<SegmentedControl
+						label="Forma de pagamento"
+						options={PAGAMENTOS}
+						value={pagamento}
+						onChange={setPagamento}
+					/>
+				</div>
+
+				<div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+					<Input
+						label="Data da venda"
+						type="date"
+						value={dataVenda}
+						onChange={e => setDataVenda(e.target.value)}
+					/>
+					<Input
+						label="Cliente (opcional)"
+						value={clienteNome}
+						onChange={e => setClienteNome(e.target.value)}
+					/>
+					<Input
+						label="Contato (opcional)"
+						value={clienteContato}
+						onChange={e => setClienteContato(e.target.value)}
+					/>
+				</div>
+
+				<div className="flex flex-col gap-1.5">
+					<label className={LABEL} htmlFor="venda-observacao">
+						Observação
+					</label>
+					<textarea
+						id="venda-observacao"
+						rows={3}
+						className={TEXTAREA}
+						placeholder="Combinados de entrega, troco, detalhes do pedido."
+						value={observacao}
+						onChange={e => setObservacao(e.target.value)}
+					/>
+				</div>
+			</div>
+
+			<dl className="flex flex-col gap-1 rounded-nested bg-canvas p-4 text-sm">
+				<div className="flex items-baseline justify-between gap-3">
+					<dt className="text-ink/70">Subtotal</dt>
+					<dd className="font-medium text-ink tabular-nums">{fmtBRL(subtotal)}</dd>
+				</div>
+				<div className="flex items-baseline justify-between gap-3">
+					<dt className="text-ink/70">Desconto</dt>
+					<dd className="font-medium text-ink tabular-nums">{fmtBRL(descontoNum)}</dd>
+				</div>
+				<div className="mt-1 flex items-baseline justify-between gap-3 border-t border-hairline pt-2">
+					<dt className="font-medium text-ink">Total</dt>
+					<dd className="text-lg font-semibold text-ink tabular-nums">{fmtBRL(total)}</dd>
+				</div>
+			</dl>
+
+			<Button className="w-full" size="lg" onClick={confirmarVenda} loading={saving}>
+				Confirmar venda
+			</Button>
+		</Card>
+	);
 }
 
-setLoadingPriceId(produto.modelo_id);
-try {
-const preco = await resolverPrecoVendaDireta(produto.modelo_id);
-setItens(prev => [
-...prev,
-{
-uid: produto.modelo_id,
-tipo: "produto" as const,
-modelo_id: produto.modelo_id,
-descricao_livre: null,
-nome: produto.nome,
-codigo: produto.codigo,
-quantidade: 1,
-preco: preco.preco ?? 0,
-origem: "MODELO" as const,
-estoque_disponivel: produto.estoque_disponivel,
-},
-]);
-} catch {
-showToast("Erro ao resolver preco", "error");
-} finally {
-setLoadingPriceId(null);
-}
-}
-
-function adicionarItemPersonalizado() {
-const desc = customDesc.trim();
-if (!desc) {
-showToast("Informe a descricao do item", "error");
-return;
-}
-const preco = parseNum(customPreco);
-const qtd = Math.max(1, parseInt(customQtd, 10) || 1);
-setItens(prev => [
-...prev,
-{
-uid: uid(),
-tipo: "personalizado" as const,
-modelo_id: null,
-descricao_livre: desc,
-nome: desc,
-codigo: null,
-quantidade: qtd,
-preco,
-origem: "MANUAL" as const,
-estoque_disponivel: Infinity,
-},
-]);
-setCustomDesc("");
-setCustomQtd("1");
-setCustomPreco("");
-}
-
-async function atualizarQuantidade(itemUid: string, quantidade: number) {
-if (!Number.isFinite(quantidade) || quantidade <= 0) return;
-
-setItens(prev =>
-prev.map(i => (i.uid === itemUid ? { ...i, quantidade } : i))
-);
-
-const item = itens.find(i => i.uid === itemUid);
-if (!item || item.tipo !== "produto" || item.origem === "MANUAL") return;
-
-try {
-const resolvido = await resolverPrecoVendaDireta(item.modelo_id!);
-if (resolvido.preco !== null) {
-setItens(prev =>
-prev.map(i =>
-i.uid === itemUid
-? { ...i, preco: resolvido.preco ?? i.preco, origem: "MODELO" as const }
-: i
-)
-);
-}
-} catch {
-// mantém preço atual
-}
-}
-
-function atualizarPrecoManual(itemUid: string, preco: number) {
-setItens(prev =>
-prev.map(i =>
-i.uid === itemUid
-? {
-...i,
-preco: Number.isFinite(preco) ? preco : 0,
-origem: "MANUAL" as const,
-}
-: i
-)
-);
-}
-
-function removerItem(itemUid: string) {
-setItens(prev => prev.filter(i => i.uid !== itemUid));
-}
-
-async function confirmarVenda() {
-if (itens.length === 0) {
-showToast("Adicione ao menos um item", "error");
-return;
-}
-
-setSaving(true);
-try {
-await criarVendaDireta({
-itens: itens.map(i => ({
-modelId: i.modelo_id,
-descricaoLivre: i.descricao_livre,
-quantidade: i.quantidade,
-preco: i.preco,
-origem: i.origem,
-})),
-desconto: descontoNum,
-canal,
-forma_pagamento: pagamento,
-cliente_nome: clienteNome,
-cliente_contato: clienteContato,
-observacao: observacao,
-data_venda: dataVenda,
-});
-showToast("Venda registrada com sucesso", "success");
-setVendaConcluida(true);
-} catch (err) {
-showToast(
-err instanceof Error ? err.message : "Erro ao registrar venda",
-"error"
-);
-} finally {
-setSaving(false);
-}
-}
-
-function registrarOutra() {
-setItens([]);
-setDesconto("0");
-setCanal("PRESENCIAL");
-setPagamento("PIX");
-setClienteNome("");
-setClienteContato("");
-setObservacao("");
-setDataVenda(todayISO());
-setVendaConcluida(false);
-}
-
-if (vendaConcluida) {
-return (
-<div className="rounded-xl border border-[#B5D4F4] bg-white p-4 flex flex-col gap-3">
-<p className="text-sm text-gray-800">
-Venda confirmada com sucesso no valor de{" "}
-<strong>{fmtCurrency(total)}</strong>.
-</p>
-<div className="flex items-center gap-2">
-<Button onClick={registrarOutra}>Registrar outra venda</Button>
-<Button
-variant="secondary"
-onClick={() => router.push("/venda-direta")}
->
-Voltar
-</Button>
-</div>
-</div>
-);
-}
-
-return (
-<div className="rounded-xl border border-[#B5D4F4] bg-white p-4 md:p-5 flex flex-col gap-4">
-<div className="flex flex-col gap-3">
-<p className="text-xs font-semibold uppercase tracking-wide text-gray-600">
-Itens
-</p>
-
-{/* Abas: catalogo vs personalizado */}
-<div className="inline-flex rounded-lg border border-[#B5D4F4] bg-white p-1 self-start">
-<button
-type="button"
-onClick={() => setTab("produto")}
-className={[
-"rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
-tab === "produto"
-? "bg-[#185FA5] text-white"
-: "text-gray-700 hover:bg-[#E6F1FB]",
-].join(" ")}
->
-Do catalogo
-</button>
-<button
-type="button"
-onClick={() => setTab("personalizado")}
-className={[
-"rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
-tab === "personalizado"
-? "bg-[#185FA5] text-white"
-: "text-gray-700 hover:bg-[#E6F1FB]",
-].join(" ")}
->
-Item personalizado
-</button>
-</div>
-
-{/* Busca de produtos do catalogo */}
-{tab === "produto" && (
-<>
-<Input
-placeholder="Buscar produto..."
-value={searchProduto}
-onChange={e => setSearchProduto(e.target.value)}
-/>
-<div className="max-h-52 overflow-y-auto rounded-lg border border-[#B5D4F4]">
-{produtosFiltrados.map(p => (
-<button
-key={p.modelo_id}
-type="button"
-onClick={() => adicionarProduto(p)}
-disabled={loadingPriceId === p.modelo_id}
-className="w-full border-b border-[#B5D4F4] last:border-b-0 px-3 py-2 text-left hover:bg-[#F4F8FD] disabled:opacity-50"
->
-<p className="text-sm font-medium text-gray-900">
-{p.codigo ? `${p.codigo} - ` : ""}
-{p.nome}
-</p>
-<p className="text-xs text-gray-700">
-Estoque disponivel: {p.estoque_disponivel}
-</p>
-</button>
-))}
-</div>
-</>
-)}
-
-{/* Formulario de item personalizado */}
-{tab === "personalizado" && (
-<div className="rounded-lg border border-[#B5D4F4] bg-[#F4F8FD] p-3 flex flex-col gap-3">
-<p className="text-xs text-gray-500">
-Use para vender algo personalizado ou avulso sem cadastrar produto.
-</p>
-<Input
-label="Descricao do item"
-placeholder="Ex: Vaso personalizado azul com nome"
-value={customDesc}
-onChange={e => setCustomDesc(e.target.value)}
-/>
-<div className="grid grid-cols-2 gap-3">
-<Input
-label="Qtd"
-type="number"
-min={1}
-value={customQtd}
-onChange={e => setCustomQtd(e.target.value)}
-/>
-<Input
-label="Preco unitario (R$)"
-type="number"
-step="0.01"
-min={0}
-placeholder="0,00"
-value={customPreco}
-onChange={e => setCustomPreco(e.target.value)}
-/>
-</div>
-<button
-type="button"
-onClick={() => setCalcOpen(v => !v)}
-className="text-xs text-[#378ADD] hover:underline self-start"
->
-{calcOpen ? "Ocultar calculadora" : "Calcular custo"}
-</button>
-{calcOpen && (
-<CustoCalculadoraInline
-config={configCalculadora}
-quantidade={Math.max(1, Number.parseInt(customQtd, 10) || 1)}
-onUsarPreco={preco => setCustomPreco(String(preco))}
-/>
-)}
-<Button
-variant="secondary"
-onClick={adicionarItemPersonalizado}
-type="button"
->
-Adicionar item
-</Button>
-</div>
-)}
-
-{/* Lista de itens adicionados */}
-<div className="flex flex-col gap-2">
-{itens.map(item => (
-<div
-key={item.uid}
-className="rounded-lg border border-[#B5D4F4] p-3"
->
-<div className="flex items-start justify-between gap-2">
-<div>
-<p className="text-sm font-semibold text-gray-900">
-{item.codigo ? `${item.codigo} - ` : ""}
-{item.nome}
-</p>
-{item.tipo === "produto" && (
-<p className="text-xs text-gray-700">
-Estoque: {item.estoque_disponivel}
-</p>
-)}
-</div>
-<span
-className={[
-"text-xs rounded-full px-2 py-0.5 shrink-0",
-item.tipo === "personalizado"
-? "bg-amber-50 text-amber-800"
-: "bg-gray-100 text-gray-700",
-].join(" ")}
->
-{item.tipo === "personalizado"
-? "Personalizado"
-: item.origem === "MODELO"
-? "Padrao"
-: "Manual"}
-</span>
-</div>
-
-<div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3 items-end">
-<div>
-<label className="text-[11px] text-gray-700">Qtd</label>
-<input
-type="number"
-min={1}
-value={item.quantidade}
-onChange={e =>
-atualizarQuantidade(
-item.uid,
-parseInt(e.target.value || "1", 10)
-)
-}
-className="w-full h-9 rounded-md border border-[#B5D4F4] px-2 text-sm"
-/>
-</div>
-<div>
-<label className="text-[11px] text-gray-700">Preco</label>
-<input
-type="number"
-step="0.01"
-min={0}
-value={item.preco}
-onChange={e =>
-atualizarPrecoManual(
-item.uid,
-parseFloat(e.target.value || "0")
-)
-}
-className="w-full h-9 rounded-md border border-[#B5D4F4] px-2 text-sm"
-/>
-</div>
-<div className="sm:col-span-2 text-sm text-gray-700">
-Subtotal:{" "}
-<span className="font-semibold">
-{fmtCurrency(item.preco * item.quantidade)}
-</span>
-</div>
-</div>
-
-<div className="mt-2 flex justify-end">
-<Button
-variant="ghost"
-size="sm"
-onClick={() => removerItem(item.uid)}
->
-Remover
-</Button>
-</div>
-</div>
-))}
-</div>
-
-<Input
-label="Desconto (R$)"
-type="number"
-step="0.01"
-value={desconto}
-onChange={e => setDesconto(e.target.value)}
-/>
-</div>
-
-<div className="flex flex-col gap-3">
-<p className="text-xs font-semibold uppercase tracking-wide text-gray-600">
-Detalhes
-</p>
-
-<div className="flex flex-col gap-1">
-<span className="text-[13px] text-gray-600 font-medium">Canal</span>
-<div className="inline-flex rounded-lg border border-[#B5D4F4] bg-white p-1 flex-wrap">
-{(
-[
-"PRESENCIAL",
-"WHATSAPP",
-"FEIRA",
-"EVENTO",
-"INSTAGRAM",
-"OUTRO",
-] as const
-).map(c => (
-<button
-key={c}
-type="button"
-onClick={() => setCanal(c)}
-className={[
-"rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
-canal === c
-? "bg-[#185FA5] text-white"
-: "text-gray-700 hover:bg-[#E6F1FB]",
-].join(" ")}
->
-{c}
-</button>
-))}
-</div>
-</div>
-
-<div className="flex flex-col gap-1">
-<span className="text-[13px] text-gray-600 font-medium">
-Pagamento
-</span>
-<div className="inline-flex rounded-lg border border-[#B5D4F4] bg-white p-1 flex-wrap">
-{(["PIX", "DINHEIRO", "CARTAO", "OUTRO"] as const).map(p => (
-<button
-key={p}
-type="button"
-onClick={() => setPagamento(p)}
-className={[
-"rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
-pagamento === p
-? "bg-[#185FA5] text-white"
-: "text-gray-700 hover:bg-[#E6F1FB]",
-].join(" ")}
->
-{p}
-</button>
-))}
-</div>
-</div>
-
-<Input
-label="Data da venda"
-type="date"
-value={dataVenda}
-onChange={e => setDataVenda(e.target.value)}
-/>
-<Input
-label="Cliente (opcional)"
-value={clienteNome}
-onChange={e => setClienteNome(e.target.value)}
-/>
-<Input
-label="Contato (opcional)"
-value={clienteContato}
-onChange={e => setClienteContato(e.target.value)}
-/>
-
-<div className="flex flex-col gap-1">
-<label className="text-[13px] text-gray-600 font-medium">
-Observacao
-</label>
-<textarea
-rows={3}
-className="w-full rounded-md border border-[#B5D4F4] px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-1 focus:border-[#185FA5] focus:ring-[#185FA5]"
-value={observacao}
-onChange={e => setObservacao(e.target.value)}
-/>
-</div>
-</div>
-
-<div className="rounded-xl border border-[#B5D4F4] bg-[#E6F1FB] p-3 flex flex-col gap-1 text-sm">
-<p className="text-[#0C447C]">
-Subtotal: <strong>{fmtCurrency(subtotal)}</strong>
-</p>
-<p className="text-[#0C447C]">
-Desconto: <strong>{fmtCurrency(descontoNum)}</strong>
-</p>
-<p className="text-[#185FA5] text-base">
-Total: <strong>{fmtCurrency(total)}</strong>
-</p>
-</div>
-
-<Button className="w-full" onClick={confirmarVenda} loading={saving}>
-Confirmar venda
-</Button>
-</div>
-);
+function getRotuloItem(item: ItemSelecionado) {
+	if (item.tipo === "personalizado") return "Personalizado";
+	return item.origem === "MODELO" ? "Padrão" : "Manual";
 }

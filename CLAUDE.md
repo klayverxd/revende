@@ -411,10 +411,13 @@ anexos e capa no card, mensagens prontas de WhatsApp, tabela reutilizável e bus
 
 ## Pendências conhecidas
 
-- **Renomear para "imprimimos":** `package.json`/`package-lock.json`, `public/manifest.json`,
-  `src/app/layout.tsx`, `Sidebar.tsx`, `login/page.tsx`, `register/page.tsx`,
-  `nav-config.ts`, `supabase/config.toml`, `tests/e2e/dashboard.spec.ts`, `README.md`.
-  Renomear o projeto na Vercel exige atualizar URLs no Supabase Auth e no Google OAuth.
+- **Renomear para "imprimimos": feito no código.** Sobrou o que está fora dele: o
+  repositório no GitHub (`klayverxd/revende`), a pasta local e o projeto na Vercel —
+  renomear na Vercel exige atualizar as URLs no Supabase Auth e no Google OAuth.
+  O comentário da migration `001` ainda diz "Revendê": é imutável, já foi aplicada.
+- **"Imprimimos" × "Imprimimos 3D":** a marca é *Imprimimos 3D*, mas a interface mostra
+  *Imprimimos* em 10 pontos, incluindo o extrato que o consignatário vê. Falta decidir
+  o nome de exibição e aplicar de uma vez.
 - **Calculadora:** bug de IDs de placa duplicados (contador `_placaIdSeq` reinicia ao
   recarregar; placas restauradas do localStorage colidem) → `crypto.randomUUID()`;
   **dois motores de custo** divergentes; `custo_extra` com semântica contraditória.

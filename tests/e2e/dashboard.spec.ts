@@ -7,7 +7,7 @@ test.describe("Dashboard", () => {
 		await expect(page).not.toHaveURL(/\/login/);
 		// Should have the main heading
 		await expect(
-			page.getByRole("heading", { name: /dashboard|revendê/i })
+			page.getByRole("heading", { name: /dashboard|imprimimos/i })
 		).toBeVisible({ timeout: 10000 });
 	});
 

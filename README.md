@@ -1,36 +1,77 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Imprimimos 3D
 
-## Getting Started
+Sistema de gestão da Imprimimos 3D, uma oficina de impressão 3D FDM. Cobre a
+cadeia inteira — orçamento, cálculo de custo, produção, acabamento, entrega e
+financeiro — mais o consignado em lojas parceiras (envios, conferências, acertos)
+e o controle de insumos.
 
-First, run the development server:
+O repositório ainda se chama `revende`, nome do projeto antigo, que cobria só a
+consignação.
+
+## Como rodar
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev          # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Antes de commitar:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run verify       # typecheck, lint, tipos do banco, testes e build
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Comando | O que faz |
+|---|---|
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run lint` | ESLint |
+| `npm run test` | testes unitários (`node --test`, importando do fonte) |
+| `npm run test:db` | aplica as migrations num PostgreSQL real (PGlite/WASM, sem Docker) |
+| `npm run test:e2e` | Playwright (precisa das variáveis de teste, abaixo) |
+| `npm run db:types` | regera `src/lib/db/types.ts` a partir das migrations |
+| `npm run db:types:check` | falha se os tipos divergirem das migrations |
+| `npm run build` | build de produção |
 
-## Learn More
+## Variáveis de ambiente
 
-To learn more about Next.js, take a look at the following resources:
+Os **nomes** ficam aqui; os valores, nunca. Copie `.env.local.example` para
+`.env.local` e preencha.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Variável | Onde é usada |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | navegador e servidor |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | navegador e servidor (protegida por RLS) |
+| `SUPABASE_SERVICE_ROLE_KEY` | **só no servidor**; ignora RLS, usada apenas na rota pública por token |
+| `TEST_USER_EMAIL`, `TEST_USER_PASSWORD` | só para `npm run test:e2e` |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Variável nova: documente o nome aqui e cadastre na Vercel (Production e Preview).
 
-## Deploy on Vercel
+## Banco de dados
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+As migrations ficam em `supabase/migrations/` e são aplicadas **à mão, uma por vez,
+no SQL Editor do Supabase**, em ordem de nome de arquivo. O push não aplica
+migration nenhuma. A ordem é sempre **migration primeiro, deploy depois**.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Mexeu numa migration? Rode `npm run db:types`. O CI confere.
+
+## Estrutura
+
+```
+src/app/        rotas (App Router): (auth), (app), (public)/r/[token]
+src/modules/    domínio puro, com testes — não importa Supabase, React nem Next
+src/lib/        formatação, validação, queries e clients do Supabase
+src/components/ ui (paleta antiga), oficina (identidade nova), layout
+supabase/       migrations e consultas de conferência
+docs/           requisitos, decisões de design e registros de execução
+```
+
+A regra que sustenta o resto: **`src/modules/**` recebe dados e devolve números**.
+É o que torna o cálculo testável e impede que a mesma fórmula reapareça em cinco
+telas.
+
+## Onde continuar
+
+- `CLAUDE.md` — contexto completo do projeto, convenções e pendências.
+- `docs/requisitos-ecossistema.md` — requisitos por módulo.
+- `docs/design-decisoes.md` — decisões visuais já tomadas.
+- `.claude/skills/` — regras de negócio e de design por assunto.

@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+/**
+ * Base comum às amostras da Vitrine.
+ *
+ * Aqui mora só o que **não** varia com a direção visual: o azul da marca e os
+ * temas sazonais. Cada amostra (`/amostras/brutalista`, `/retropop`,
+ * `/organica`) traz a própria paleta, tipografia e forma, no CSS da sua rota.
+ *
+ * Regras em `.claude/skills/design-vitrine/SKILL.md`.
+ */
+
+@theme {
+	/* Âncora da marca — igual em todas as direções */
+	--color-marca: #1e56d6;
+	--color-marca-escuro: #1847b3;
+	--color-marca-claro: #eaf1ff;
+}
+
+/**
+ * Tema sazonal como "pele": muda a cor de destaque e o fundo da capa, e nada
+ * mais. Tipografia, grade e componentes não mudam com a época do ano.
+ *
+ * Aplicado por `data-tema` no site inteiro ou só numa seção.
+ */
+:root,
+[data-tema="neutro"] {
+	--tema-destaque: #1e56d6;
+	--tema-capa: #eaf1ff;
+	--tema-capa-tinta: #0a0a0a;
+}
+
+[data-tema="natal"] {
+	--tema-destaque: #0f7a3d;
+	--tema-capa: #eaf6ee;
+	--tema-capa-tinta: #0a0a0a;
+}
+
+[data-tema="professores"] {
+	--tema-destaque: #b45309;
+	--tema-capa: #fdf4e3;
+	--tema-capa-tinta: #0a0a0a;
+}
+
+[data-tema="religioso"] {
+	--tema-destaque: #5b4bb5;
+	--tema-capa: #efecfb;
+	--tema-capa-tinta: #0a0a0a;
+}
+
+body {
+	background: #ffffff;
+	color: #0a0a0a;
+	/* O corpo da Vitrine nunca desce de 16px: é leitura no celular. */
+	font-size: 16px;
+	line-height: 1.5;
+}
+
+/* Foco visível em todas as direções, mesmo nas que escondem borda */
+:focus-visible {
+	outline: 3px solid var(--tema-destaque, #1e56d6);
+	outline-offset: 2px;
+}
+
+/* Carrossel que encaixa ao deslizar — o gesto natural no celular */
+.trilho {
+	display: flex;
+	gap: 12px;
+	overflow-x: auto;
+	scroll-snap-type: x mandatory;
+	scrollbar-width: none;
+	-webkit-overflow-scrolling: touch;
+}
+.trilho::-webkit-scrollbar {
+	display: none;
+}
+.trilho > * {
+	scroll-snap-align: start;
+	flex: 0 0 auto;
+}
+
+/**
+ * Assinatura da marca: as linhas de camada da impressão 3D.
+ * Serve de textura de capa, de skeleton de carregamento e de moldura.
+ */
+.camadas {
+	background-image: repeating-linear-gradient(
+		to bottom,
+		rgb(0 0 0 / 0.06) 0 1px,
+		transparent 1px 4px
+	);
+}
+
+@keyframes imprimir {
+	from {
+		clip-path: inset(100% 0 0 0);
+	}
+	to {
+		clip-path: inset(0 0 0 0);
+	}
+}
+
+/** A peça "sendo impressa" camada por camada — uma vez, ao entrar na tela. */
+.imprimindo {
+	animation: imprimir 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+	}
+	.imprimindo {
+		animation: none;
+		clip-path: none;
+	}
+}

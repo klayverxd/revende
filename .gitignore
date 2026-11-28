@@ -52,3 +52,9 @@ next-env.d.ts
 backup-*.sql
 *.dump
 *.backup
+
+# Workspaces: build e dependências de cada app
+/apps/*/.next/
+/apps/*/out/
+/apps/*/node_modules/
+/packages/*/node_modules/

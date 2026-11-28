@@ -16,10 +16,14 @@ const compat = new FlatCompat({
 
 export default defineConfig([
 	globalIgnores([
-		".next/**",
-		"out/**",
-		"build/**",
-		"next-env.d.ts",
+		// Com os workspaces ligados, o lint da raiz enxerga apps/ e packages/.
+		// Os padrões precisam valer em qualquer profundidade, senão o `.next`
+		// de um app filho entra na varredura.
+		"**/.next/**",
+		"**/node_modules/**",
+		"**/out/**",
+		"**/build/**",
+		"**/next-env.d.ts",
 		"playwright-report/**",
 		"test-results/**",
 		// Gerado a partir das migrations — nao editar, nao lintar.

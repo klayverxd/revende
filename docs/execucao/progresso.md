@@ -31,9 +31,9 @@ Legenda: ⬜ pendente · 🔄 em andamento · ✅ concluída · ⏭️ pulada (v
 
 | # | Etapa | Estado | Commit | verify |
 |---|---|---|---|---|
-| 2.1 | Varredura de todas as rotas/componentes → `docs/execucao/varredura.md` | ⬜ | | |
-| 2.2 | Renomeação para "imprimimos" (código e textos) | ⬜ | | |
-| 2.3 | Bug de IDs de placa duplicados + teste | ⬜ | | |
+| 2.1 | Varredura de todas as rotas/componentes → `docs/execucao/varredura.md` | ✅ | `6ef005a` | verde |
+| 2.2 | Renomeação para "imprimimos" (código e textos) | ✅ | `8f0b1f0` | verde |
+| 2.3 | Bug de IDs de placa duplicados + teste | ✅ | `85d3f51` | verde |
 
 ## Fase 3 — Layout novo em todo o sistema
 
@@ -93,3 +93,16 @@ Legenda: ⬜ pendente · 🔄 em andamento · ✅ concluída · ⏭️ pulada (v
   e `impeccable` listada como skill do repositório. Decisões concretas da
   implementação da calculadora registradas em `docs/design-decisoes.md`.
   `verify` verde.
+
+- **2.1** `6ef005a` — varredura das 36 rotas feita por quatro leituras paralelas,
+  com os achados conferidos por mim antes de virarem documento. Além do
+  layout, apareceram problemas de dinheiro: cinco cópias do cálculo financeiro
+  do pedido, `pct_falhas` dividido por 100 duas vezes na venda direta,
+  divergência de 1000x na unidade do material entre os dois motores de custo e
+  dois `fmtDate` com bug de fuso.
+- **2.2** `8f0b1f0` — a renomeação já estava feita em tudo que o usuário vê.
+  Sobravam o teste E2E (que ainda aceitava o título antigo) e o README, que era
+  o texto cru do `create-next-app`. `verify` verde.
+- **2.3** `85d3f51` — bug das placas corrigido com `crypto.randomUUID()` num
+  módulo testável, mais `normalizarPlacas` para sanear o localStorage já
+  corrompido. Conferido que o teste pega o bug. `verify` verde.

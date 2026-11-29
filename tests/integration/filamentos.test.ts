@@ -27,6 +27,8 @@ import {
 } from "@/modules/filamento/estoque";
 
 const RAIZ = process.cwd();
+/** As migrations que já estão aplicadas em produção. */
+const JA_APLICADAS = (f: string) => f <= "024_";
 const PRELUDIO = readFileSync(path.join(RAIZ, "scripts", "preludio.sql"), "utf8");
 const IMPORTACAO = readFileSync(
 	path.join(RAIZ, "supabase", "consultas", "importar_filamentos.sql"),
@@ -260,5 +262,90 @@ describe("os cálculos do módulo rodam sobre os dados reais", () => {
 		const linhas = consumoPorMes(r.rows);
 		const total = linhas.reduce((s, l) => s + l.rolos, 0);
 		assert.equal(total, 4);
+	});
+});
+
+
+/**
+ * O arquivo único que o usuário vai colar no SQL Editor.
+ *
+ * É a concatenação das pendentes, gerada por `scripts/juntar-pendentes.mjs`.
+ * Testar as partes separadas não prova que a colagem funciona: basta um
+ * `$$` mal fechado numa delas para a seguinte virar texto de uma função. Por
+ * isso ele é aplicado inteiro, num banco que está exatamente onde a produção
+ * está hoje — até a 024.
+ */
+describe("o arquivo de aplicar pendentes", () => {
+	let banco: PGlite;
+
+	before(async () => {
+		banco = await PGlite.create({ extensions: { uuid_ossp } });
+		await banco.exec(PRELUDIO);
+
+		const dir = path.join(RAIZ, "supabase", "migrations");
+		for (const arquivo of readdirSync(dir)
+			.filter(f => f.endsWith(".sql"))
+			.sort()
+			.filter(JA_APLICADAS)) {
+			await banco.exec(readFileSync(path.join(dir, arquivo), "utf8"));
+		}
+
+		// O cenário do usuário: já existe produto cadastrado, que é como as
+		// sementes descobrem de quem é o workspace.
+		await banco.exec(
+			`INSERT INTO modelo (nome, user_id) VALUES ('Produto de teste', '${UID}');`,
+		);
+
+		await banco.exec(
+			readFileSync(path.join(RAIZ, "supabase", "consultas", "aplicar_pendentes.sql"), "utf8"),
+		);
+	});
+
+	after(async () => {
+		await banco?.close();
+	});
+
+	test("deixa o banco pronto numa colagem só", async () => {
+		const r = await banco.query<{
+			rolos: number;
+			compras: number;
+			grupos: number;
+			categorias: number;
+			views: number;
+		}>(
+			`SELECT
+         (SELECT count(*) FROM filamento_rolo)      ::int AS rolos,
+         (SELECT count(*) FROM filamento_compra)    ::int AS compras,
+         (SELECT count(*) FROM filamento_grupo_cor) ::int AS grupos,
+         (SELECT count(*) FROM vitrine_categoria)   ::int AS categorias,
+         (SELECT count(*) FROM information_schema.views
+           WHERE table_schema = 'public'
+             AND table_name IN ('catalogo_publico', 'secoes_publicas',
+                                'categorias_publicas', 'tags_publicas',
+                                'marca_publica'))   ::int AS views`,
+		);
+		const linha = r.rows[0];
+		assert.equal(linha.rolos, 113, "109 na prateleira + 4 acabados");
+		assert.equal(linha.compras, 6);
+		assert.equal(linha.grupos, 21);
+		assert.equal(linha.categorias, 11);
+		assert.equal(linha.views, 5);
+	});
+
+	test("traz o lema que o usuário definiu", async () => {
+		const r = await banco.query<{ lema: string }>("SELECT lema FROM marca_config");
+		assert.equal(r.rows[0]?.lema, "Carinho impresso em 3D");
+	});
+
+	test("rodar o arquivo inteiro de novo não duplica nada", async () => {
+		await banco.exec(
+			readFileSync(path.join(RAIZ, "supabase", "consultas", "aplicar_pendentes.sql"), "utf8"),
+		);
+		const r = await banco.query<{ rolos: number; grupos: number }>(
+			`SELECT (SELECT count(*) FROM filamento_rolo)::int AS rolos,
+              (SELECT count(*) FROM filamento_grupo_cor)::int AS grupos`,
+		);
+		assert.equal(r.rows[0].rolos, 113);
+		assert.equal(r.rows[0].grupos, 21);
 	});
 });

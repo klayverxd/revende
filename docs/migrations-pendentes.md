@@ -1,13 +1,33 @@
 # O que falta aplicar no banco
 
-Duas migrations e uma importação, nesta ordem. Tudo à mão, no SQL Editor do
+## O caminho curto: uma colagem só
+
+```
+supabase/consultas/aplicar_pendentes.sql
+```
+
+É tudo o que falta, na ordem certa, num arquivo. Abra, copie inteiro, cole no
+SQL Editor do Supabase e execute. Rodar duas vezes não duplica nada.
+
+O arquivo é **gerado** por `scripts/juntar-pendentes.mjs` a partir dos
+originais, e é aplicado inteiro num Postgres limpo pelo teste
+`tests/integration/filamentos.test.ts` — num banco no estado exato da
+produção de hoje. Depois de aplicar uma migration à mão, tire-a de
+`PENDENTES` no script e rode de novo.
+
+Se preferir ir uma a uma — ou se a colagem única falhar no meio e você quiser
+isolar onde —, o caminho longo está abaixo.
+
+## O caminho longo, um arquivo por vez
+
+Três migrations e uma importação, nesta ordem. Tudo à mão, no SQL Editor do
 Supabase — é como as migrations deste projeto sempre foram aplicadas.
 
 Até isso rodar, as telas novas (`/vitrine` e `/insumos/filamentos`) mostram uma
 caixa dizendo qual arquivo falta, em vez de um código de erro. O resto do
 sistema continua funcionando normalmente.
 
-## A ordem
+### A ordem
 
 | # | Arquivo | O que traz | Pode rodar duas vezes? |
 |---|---|---|---|

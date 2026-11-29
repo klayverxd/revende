@@ -1,0 +1,1104 @@
+-- ==========================================================================
+-- APLICAR PENDENTES — gerado por scripts/juntar-pendentes.mjs
+-- ==========================================================================
+-- Cole tudo de uma vez no SQL Editor do Supabase e execute.
+--
+-- Contém, nesta ordem:
+--   1. supabase/migrations/025_vitrine.sql
+--   2. supabase/migrations/026_filamentos.sql
+--   3. supabase/migrations/027_identidade.sql
+--   4. supabase/consultas/importar_filamentos.sql
+--
+-- A ordem importa: a 027 cria uma view que usa uma tabela da 025, e a
+-- importação precisa das listas que a 026 semeia.
+--
+-- Rodar duas vezes não duplica nada.
+--
+-- NÃO EDITE À MÃO: é derivado dos arquivos acima.
+-- ==========================================================================
+
+
+-- ==========================================================================
+-- supabase/migrations/025_vitrine.sql
+-- ==========================================================================
+
+-- =============================================================
+-- 025_vitrine.sql — a estrutura do site de vendas, montada no sistema
+-- =============================================================
+-- O usuário pediu "uma área para montar a estrutura do site: seções,
+-- produtos, tags de categorização, o que é sob encomenda". Esta migration
+-- cria o que falta para isso, e nada além.
+--
+-- A divisão vem dos requisitos (5.2) e é de propósito:
+--
+--   CATEGORIA  — *o que a peça é*. Uma por produto, vira menu e grade.
+--   TAG        — *para que serve* (ocasião) e *de que fala* (tema). Várias
+--                por produto, viram filtro. Separá-las em duas tabelas
+--                travaria o dia em que aparecer um terceiro tipo; o `tipo`
+--                resolve com um CHECK.
+--   SEÇÃO      — um trecho da home: capa + lista de produtos escolhidos à
+--                mão. A chamada da capa abre o catálogo já filtrado, então a
+--                seção guarda também o filtro que ela representa.
+--
+-- E a `disponibilidade`, que é regra de negócio antes de ser design: numa
+-- oficina sob demanda nada "acaba" — o que não está pronto volta a ser feito.
+-- Por isso três estados de prazo, e nenhum estado de "esgotado".
+--
+-- TUDO É ADITIVO. Nenhuma coluna ou tabela em uso é removida ou renomeada, e
+-- o código anterior continua funcionando com esta migration aplicada.
+--
+-- ATENÇÃO: aplicar à mão, no SQL Editor do Supabase, antes de publicar o
+-- código que depende dela. Ver `fluxo-git-deploy`.
+-- =============================================================
+
+-- ─── Categorias ──────────────────────────────────────────────────────────
+
+CREATE TABLE IF NOT EXISTS vitrine_categoria (
+  categoria_id UUID             PRIMARY KEY DEFAULT uuid_generate_v4(),
+  nome         TEXT             NOT NULL,
+  -- Pedaço da URL (`/produtos?categoria=chaveiros`). Minúsculas, sem acento
+  -- e sem espaço: o CHECK existe para a URL nunca depender de quem digitou.
+  slug         TEXT             NOT NULL CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+  resumo       TEXT,
+  ordem        DOUBLE PRECISION NOT NULL DEFAULT 0,
+  ativo        BOOLEAN          NOT NULL DEFAULT TRUE,
+  user_id      UUID             REFERENCES auth.users(id) ON DELETE CASCADE,
+  deleted_at   TIMESTAMPTZ,
+  created_at   TIMESTAMPTZ      NOT NULL DEFAULT NOW(),
+  updated_at   TIMESTAMPTZ      NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_vitrine_categoria_slug
+  ON vitrine_categoria (user_id, slug)
+  WHERE deleted_at IS NULL;
+
+-- ─── Tags de ocasião e de tema ───────────────────────────────────────────
+
+CREATE TABLE IF NOT EXISTS vitrine_tag (
+  tag_id     UUID             PRIMARY KEY DEFAULT uuid_generate_v4(),
+  nome       TEXT             NOT NULL,
+  slug       TEXT             NOT NULL CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+  tipo       TEXT             NOT NULL DEFAULT 'OCASIAO'
+                              CHECK (tipo IN ('OCASIAO', 'TEMA')),
+  ordem      DOUBLE PRECISION NOT NULL DEFAULT 0,
+  ativo      BOOLEAN          NOT NULL DEFAULT TRUE,
+  user_id    UUID             REFERENCES auth.users(id) ON DELETE CASCADE,
+  deleted_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ      NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ      NOT NULL DEFAULT NOW()
+);
+
+-- O slug é único por tipo: "religioso" pode ser ocasião e tema ao mesmo
+-- tempo, e são coisas diferentes na hora de filtrar.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_vitrine_tag_slug
+  ON vitrine_tag (user_id, tipo, slug)
+  WHERE deleted_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS modelo_tag (
+  modelo_id  UUID        NOT NULL REFERENCES modelo(modelo_id) ON DELETE CASCADE,
+  tag_id     UUID        NOT NULL REFERENCES vitrine_tag(tag_id) ON DELETE CASCADE,
+  user_id    UUID        REFERENCES auth.users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (modelo_id, tag_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_modelo_tag_tag ON modelo_tag(tag_id);
+
+-- ─── O que o produto precisa para aparecer no site ───────────────────────
+
+ALTER TABLE modelo
+  ADD COLUMN IF NOT EXISTS categoria_id    UUID REFERENCES vitrine_categoria(categoria_id) ON DELETE SET NULL,
+  -- Começa FALSE: um produto só vai ao ar quando alguém disser que vai.
+  -- O contrário mandaria o catálogo inteiro para a rua na primeira migration.
+  ADD COLUMN IF NOT EXISTS vitrine_visivel BOOLEAN NOT NULL DEFAULT FALSE,
+  ADD COLUMN IF NOT EXISTS disponibilidade TEXT NOT NULL DEFAULT 'SOB_ENCOMENDA'
+                           CHECK (disponibilidade IN ('PRONTA_ENTREGA', 'EM_PRODUCAO', 'SOB_ENCOMENDA')),
+  ADD COLUMN IF NOT EXISTS slug            TEXT CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+  -- A descrição interna fala de material, bico e tempo; a do site fala com
+  -- quem compra. São textos diferentes e não devem disputar o mesmo campo.
+  ADD COLUMN IF NOT EXISTS descricao_site  TEXT,
+  ADD COLUMN IF NOT EXISTS prazo_producao  TEXT,
+  ADD COLUMN IF NOT EXISTS medidas         TEXT,
+  ADD COLUMN IF NOT EXISTS personalizavel  BOOLEAN NOT NULL DEFAULT FALSE,
+  ADD COLUMN IF NOT EXISTS destaque        BOOLEAN NOT NULL DEFAULT FALSE,
+  ADD COLUMN IF NOT EXISTS atacado         BOOLEAN NOT NULL DEFAULT FALSE,
+  -- Qual desenho de linha representa a peça enquanto não há foto real.
+  ADD COLUMN IF NOT EXISTS forma           TEXT;
+
+COMMENT ON COLUMN modelo.disponibilidade IS
+  'Quando chega: PRONTA_ENTREGA (impresso e embalado), EM_PRODUCAO (na '
+  'impressora agora) ou SOB_ENCOMENDA (feito depois do pedido). Não existe '
+  '"esgotado": numa oficina sob demanda o que acabou volta a ser feito, e o '
+  'que muda é o prazo. A lista é a mesma de apps/vitrine/src/dados/loja.ts.';
+
+COMMENT ON COLUMN modelo.vitrine_visivel IS
+  'Marcação "exibir na vitrine pública" dos requisitos 5.2. É o único '
+  'portão entre o catálogo interno e o site: a view catalogo_publico só '
+  'devolve linha com isto TRUE.';
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_modelo_slug
+  ON modelo (user_id, slug)
+  WHERE deleted_at IS NULL AND slug IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_modelo_categoria ON modelo(categoria_id);
+CREATE INDEX IF NOT EXISTS idx_modelo_vitrine
+  ON modelo(vitrine_visivel)
+  WHERE deleted_at IS NULL;
+
+-- ─── Seções da home ──────────────────────────────────────────────────────
+
+CREATE TABLE IF NOT EXISTS vitrine_secao (
+  secao_id   UUID             PRIMARY KEY DEFAULT uuid_generate_v4(),
+  titulo     TEXT             NOT NULL,
+  subtitulo  TEXT,
+  chamada    TEXT             NOT NULL DEFAULT 'Ver a coleção',
+  -- A "pele" da época. Trocar de estação é trocar isto, nunca o template.
+  tema       TEXT             NOT NULL DEFAULT 'neutro'
+                              CHECK (tema IN ('neutro', 'natal', 'professores', 'religioso')),
+  ordem      DOUBLE PRECISION NOT NULL DEFAULT 0,
+  ativo      BOOLEAN          NOT NULL DEFAULT TRUE,
+
+  -- O filtro que a chamada da capa abre no catálogo. Fica na seção porque a
+  -- capa e o filtro são a mesma ideia dita duas vezes: separá-los garante
+  -- que um dia a capa "Natal" leve para uma lista sem Natal nenhum.
+  filtro_categoria_id    UUID REFERENCES vitrine_categoria(categoria_id) ON DELETE SET NULL,
+  filtro_tag_id          UUID REFERENCES vitrine_tag(tag_id) ON DELETE SET NULL,
+  filtro_disponibilidade TEXT CHECK (filtro_disponibilidade IN ('PRONTA_ENTREGA', 'EM_PRODUCAO', 'SOB_ENCOMENDA')),
+  filtro_personalizavel  BOOLEAN NOT NULL DEFAULT FALSE,
+
+  user_id    UUID             REFERENCES auth.users(id) ON DELETE CASCADE,
+  deleted_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ      NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ      NOT NULL DEFAULT NOW()
+);
+
+-- Os produtos da seção são escolhidos à mão, não derivados do filtro: a
+-- vitrine da loja é curadoria, e a ordem em que as peças aparecem na capa é
+-- decisão de quem vende.
+CREATE TABLE IF NOT EXISTS vitrine_secao_item (
+  secao_id   UUID             NOT NULL REFERENCES vitrine_secao(secao_id) ON DELETE CASCADE,
+  modelo_id  UUID             NOT NULL REFERENCES modelo(modelo_id) ON DELETE CASCADE,
+  ordem      DOUBLE PRECISION NOT NULL DEFAULT 0,
+  user_id    UUID             REFERENCES auth.users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ      NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (secao_id, modelo_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_vitrine_secao_item_modelo ON vitrine_secao_item(modelo_id);
+
+-- ─── Configuração da loja ────────────────────────────────────────────────
+-- Uma linha por workspace. Existe por dois motivos: dá à Vitrine um jeito de
+-- dizer *de qual loja* ela é (sem expor o `user_id` numa URL pública) e tira
+-- o número do WhatsApp do código.
+
+CREATE TABLE IF NOT EXISTS vitrine_config (
+  config_id  UUID        PRIMARY KEY DEFAULT uuid_generate_v4(),
+  loja_slug  TEXT        NOT NULL CHECK (loja_slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+  whatsapp   TEXT        CHECK (whatsapp IS NULL OR whatsapp ~ '^[0-9]{10,15}$'),
+  instagram  TEXT,
+  -- Desligar isto tira a loja do ar sem mexer em produto nenhum.
+  publicado  BOOLEAN     NOT NULL DEFAULT FALSE,
+  user_id    UUID        REFERENCES auth.users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_vitrine_config_slug ON vitrine_config(loja_slug);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_vitrine_config_user ON vitrine_config(user_id);
+
+-- ─── RLS ─────────────────────────────────────────────────────────────────
+-- ENABLE ROW LEVEL SECURITY em todas as tabelas novas.
+
+ALTER TABLE vitrine_categoria  ENABLE ROW LEVEL SECURITY;
+ALTER TABLE vitrine_tag        ENABLE ROW LEVEL SECURITY;
+ALTER TABLE modelo_tag         ENABLE ROW LEVEL SECURITY;
+ALTER TABLE vitrine_secao      ENABLE ROW LEVEL SECURITY;
+ALTER TABLE vitrine_secao_item ENABLE ROW LEVEL SECURITY;
+ALTER TABLE vitrine_config     ENABLE ROW LEVEL SECURITY;
+
+DO $$
+DECLARE
+  t TEXT;
+BEGIN
+  FOR t IN
+    SELECT unnest(ARRAY[
+      'vitrine_categoria', 'vitrine_tag', 'modelo_tag',
+      'vitrine_secao', 'vitrine_secao_item', 'vitrine_config'
+    ])
+  LOOP
+    EXECUTE format(
+      'ALTER TABLE %I ALTER COLUMN user_id SET DEFAULT workspace_owner_id()', t
+    );
+    EXECUTE format('CREATE INDEX IF NOT EXISTS idx_%s_user_id ON %I(user_id)', t, t);
+    EXECUTE format('DROP POLICY IF EXISTS "Users manage own data" ON %I', t);
+    EXECUTE format(
+      'CREATE POLICY "Users manage own data" ON %I
+       FOR ALL TO authenticated
+       USING  (user_id = workspace_owner_id())
+       WITH CHECK (user_id = workspace_owner_id())', t
+    );
+  END LOOP;
+
+  -- Ligações (modelo_tag, vitrine_secao_item) não têm updated_at: existem
+  -- ou não existem.
+  FOR t IN
+    SELECT unnest(ARRAY[
+      'vitrine_categoria', 'vitrine_tag', 'vitrine_secao', 'vitrine_config'
+    ])
+  LOOP
+    EXECUTE format(
+      'CREATE OR REPLACE TRIGGER trg_%s_updated_at
+         BEFORE UPDATE ON %I
+         FOR EACH ROW EXECUTE FUNCTION set_updated_at()', t, t
+    );
+  END LOOP;
+END;
+$$;
+
+-- ─── As views públicas ───────────────────────────────────────────────────
+-- A Vitrine lê SÓ daqui, com a chave anônima. São views normais (sem
+-- `security_invoker`), e isso é deliberado: o visitante não tem workspace,
+-- então a RLS das tabelas de baixo nunca o deixaria ler nada. O portão
+-- passa a ser a própria definição da view, e por isso ela precisa ser lida
+-- com atenção — é a única coisa entre o catálogo interno e a internet.
+--
+-- O que NUNCA entra aqui: custo_producao, estoque, margem, user_id, qualquer
+-- coluna de `calculo_custo`, `pedido`, `acerto` ou `revendedor`.
+
+CREATE OR REPLACE VIEW catalogo_publico AS
+SELECT
+  cfg.loja_slug,
+  m.slug,
+  m.nome,
+  m.descricao_site                        AS descricao,
+  m.disponibilidade,
+  m.personalizavel,
+  m.destaque,
+  m.atacado,
+  m.prazo_producao                        AS prazo,
+  m.medidas,
+  m.forma,
+  m.foto_url,
+  cat.slug                                AS categoria,
+  cat.nome                                AS categoria_nome,
+  -- Preço de venda e, quando há promoção ativa, o preço cheio ao lado.
+  COALESCE(promo.preco, base.preco)       AS preco,
+  CASE WHEN promo.preco IS NOT NULL THEN base.preco END AS preco_de,
+  COALESCE(
+    (SELECT array_agg(t.slug ORDER BY t.ordem, t.nome)
+       FROM modelo_tag mt
+       JOIN vitrine_tag t ON t.tag_id = mt.tag_id
+      WHERE mt.modelo_id = m.modelo_id AND t.ativo AND t.deleted_at IS NULL
+        AND t.tipo = 'OCASIAO'),
+    ARRAY[]::TEXT[]
+  )                                       AS ocasioes,
+  COALESCE(
+    (SELECT array_agg(t.slug ORDER BY t.ordem, t.nome)
+       FROM modelo_tag mt
+       JOIN vitrine_tag t ON t.tag_id = mt.tag_id
+      WHERE mt.modelo_id = m.modelo_id AND t.ativo AND t.deleted_at IS NULL
+        AND t.tipo = 'TEMA'),
+    ARRAY[]::TEXT[]
+  )                                       AS temas
+FROM modelo m
+JOIN vitrine_config cfg
+  ON cfg.user_id = m.user_id AND cfg.publicado
+LEFT JOIN vitrine_categoria cat
+  ON cat.categoria_id = m.categoria_id AND cat.ativo AND cat.deleted_at IS NULL
+-- O preço de varejo: faixa de uma unidade, sem promoção.
+LEFT JOIN LATERAL (
+  SELECT mp.preco FROM modelo_preco mp
+   WHERE mp.modelo_id = m.modelo_id AND mp.ativo AND mp.deleted_at IS NULL
+     AND mp.quantidade_minima <= 1 AND NOT mp.eh_promocao
+   ORDER BY mp.quantidade_minima DESC LIMIT 1
+) base ON TRUE
+LEFT JOIN LATERAL (
+  SELECT mp.preco FROM modelo_preco mp
+   WHERE mp.modelo_id = m.modelo_id AND mp.ativo AND mp.deleted_at IS NULL
+     AND mp.quantidade_minima <= 1 AND mp.eh_promocao
+   ORDER BY mp.quantidade_minima DESC LIMIT 1
+) promo ON TRUE
+WHERE m.ativo
+  AND m.deleted_at IS NULL
+  AND m.vitrine_visivel
+  AND m.slug IS NOT NULL
+  -- Sem preço não há o que mostrar, e mostrar "R$ 0,00" é pior do que não
+  -- aparecer: o produto some do site até alguém cadastrar o preço.
+  AND COALESCE(promo.preco, base.preco) IS NOT NULL;
+
+COMMENT ON VIEW catalogo_publico IS
+  'Única porta de entrada da Vitrine. Só produtos com vitrine_visivel, de '
+  'lojas com publicado = TRUE, e só colunas de cliente. Qualquer coluna '
+  'nova aqui vai para a internet — pense duas vezes antes de adicionar.';
+
+CREATE OR REPLACE VIEW secoes_publicas AS
+SELECT
+  cfg.loja_slug,
+  s.secao_id,
+  s.titulo,
+  s.subtitulo,
+  s.chamada,
+  s.tema,
+  s.ordem,
+  fc.slug AS filtro_categoria,
+  ft.slug AS filtro_tag,
+  ft.tipo AS filtro_tag_tipo,
+  s.filtro_disponibilidade,
+  s.filtro_personalizavel,
+  COALESCE(
+    (SELECT array_agg(m.slug ORDER BY si.ordem)
+       FROM vitrine_secao_item si
+       JOIN modelo m ON m.modelo_id = si.modelo_id
+      WHERE si.secao_id = s.secao_id
+        AND m.ativo AND m.deleted_at IS NULL AND m.vitrine_visivel
+        AND m.slug IS NOT NULL),
+    ARRAY[]::TEXT[]
+  ) AS produtos
+FROM vitrine_secao s
+JOIN vitrine_config cfg
+  ON cfg.user_id = s.user_id AND cfg.publicado
+LEFT JOIN vitrine_categoria fc ON fc.categoria_id = s.filtro_categoria_id
+LEFT JOIN vitrine_tag ft       ON ft.tag_id = s.filtro_tag_id
+WHERE s.ativo AND s.deleted_at IS NULL;
+
+CREATE OR REPLACE VIEW categorias_publicas AS
+SELECT cfg.loja_slug, c.slug, c.nome, c.resumo, c.ordem
+FROM vitrine_categoria c
+JOIN vitrine_config cfg ON cfg.user_id = c.user_id AND cfg.publicado
+WHERE c.ativo AND c.deleted_at IS NULL;
+
+CREATE OR REPLACE VIEW tags_publicas AS
+SELECT cfg.loja_slug, t.slug, t.nome, t.tipo, t.ordem
+FROM vitrine_tag t
+JOIN vitrine_config cfg ON cfg.user_id = t.user_id AND cfg.publicado
+WHERE t.ativo AND t.deleted_at IS NULL;
+
+-- Leitura anônima só das views. As tabelas continuam fechadas pela RLS.
+GRANT SELECT ON catalogo_publico, secoes_publicas, categorias_publicas, tags_publicas
+  TO anon, authenticated;
+
+-- ─── Semente: as categorias e tags dos requisitos (5.2) ──────────────────
+-- Só para quem já tem workspace e ainda não tem categoria nenhuma. Sem isto,
+-- a primeira tela da área de vitrine abre vazia e exige onze cadastros à mão
+-- antes de qualquer coisa aparecer.
+
+DO $$
+DECLARE
+  dono UUID;
+BEGIN
+  FOR dono IN SELECT DISTINCT user_id FROM modelo WHERE user_id IS NOT NULL
+  LOOP
+    IF EXISTS (SELECT 1 FROM vitrine_categoria WHERE user_id = dono) THEN
+      CONTINUE;
+    END IF;
+
+    INSERT INTO vitrine_categoria (nome, slug, resumo, ordem, user_id)
+    VALUES
+      ('Chaveiros',                 'chaveiros',     'Nome, time, bichinho — o presente que cabe no bolso.', 1, dono),
+      ('Lembrancinhas',             'lembrancinhas', 'Para a turma inteira, com o nome de cada um.',         2, dono),
+      ('Letreiros',                 'letreiros',     'De mesa, de parede e de fachada.',                     3, dono),
+      ('Decoração',                 'decoracao',     'Para a estante, a mesa e a parede de casa.',           4, dono),
+      ('Luminárias',                'luminarias',    'Luz quente dentro de uma peça impressa.',              5, dono),
+      ('Brinquedos',                'brinquedos',    'Articulados, sensoriais e de encaixe.',                6, dono),
+      ('Miniaturas e colecionáveis','miniaturas',    'Pintadas à mão, uma de cada vez.',                     7, dono),
+      ('Action figures',            'action-figures','Articuladas, em escala.',                              8, dono),
+      ('Religioso',                 'religioso',     'Batizado, primeira comunhão, crisma e devoção.',       9, dono),
+      ('Utilidades e organização',  'utilidades',    'Resolve uma coisa chata da casa ou do trabalho.',     10, dono),
+      ('Carimbos e cortadores',     'cozinha',       'Para confeitaria, artesanato e pequenos negócios.',   11, dono);
+
+    INSERT INTO vitrine_tag (nome, slug, tipo, ordem, user_id)
+    VALUES
+      ('Natal',              'natal',       'OCASIAO',  1, dono),
+      ('Páscoa',             'pascoa',      'OCASIAO',  2, dono),
+      ('Dia das Mães',       'maes',        'OCASIAO',  3, dono),
+      ('Dia dos Pais',       'pais',        'OCASIAO',  4, dono),
+      ('Dia dos Professores','professores', 'OCASIAO',  5, dono),
+      ('Dia das Crianças',   'criancas',    'OCASIAO',  6, dono),
+      ('Batizado',           'batizado',    'OCASIAO',  7, dono),
+      ('Primeira comunhão',  'comunhao',    'OCASIAO',  8, dono),
+      ('Crisma',             'crisma',      'OCASIAO',  9, dono),
+      ('Aniversário',        'aniversario', 'OCASIAO', 10, dono),
+      ('Casamento',          'casamento',   'OCASIAO', 11, dono),
+      ('Infantil',           'infantil',    'TEMA',     1, dono),
+      ('Geek',               'geek',        'TEMA',     2, dono),
+      ('Games',              'games',       'TEMA',     3, dono),
+      ('Anime',              'anime',       'TEMA',     4, dono),
+      ('Super-heróis',       'herois',      'TEMA',     5, dono),
+      ('Times',              'times',       'TEMA',     6, dono),
+      ('Fé',                 'fe',          'TEMA',     7, dono),
+      ('Para negócios',      'negocios',    'TEMA',     8, dono);
+  END LOOP;
+END;
+$$;
+
+
+-- ==========================================================================
+-- supabase/migrations/026_filamentos.sql
+-- ==========================================================================
+
+-- =============================================================
+-- 026_filamentos.sql — controle de filamentos por rolo numerado
+-- =============================================================
+-- Substitui a planilha de 9 abas (`docs/referencias/filamentos-planilha-base.xlsx`).
+-- A estrutura segue o documento de especificação do usuário e a skill
+-- `regras-filamentos`.
+--
+-- A DECISÃO QUE MUDA TUDO: **um registro por rolo, do começo ao fim.**
+--
+-- Na planilha, um rolo era copiado de aba em aba — nascia em "Compras", era
+-- transcrito em "Estoque completo" e depois recortado para "Acabados". Três
+-- linhas para a mesma coisa física, e nenhuma delas sabia das outras: por isso
+-- quatro registros antigos estão sem data, e por isso não dá para saber quanto
+-- tempo um rolo durou.
+--
+-- Aqui o rolo é uma linha só, com `status` (ATIVO ou ACABADO) e as datas de
+-- cada passo. O Nº fica com ele a vida inteira, e **nunca é reaproveitado**:
+-- é o número escrito na etiqueta do carretel.
+--
+-- `filamento_pesagem` é novidade em relação à planilha: cada atualização de
+-- peso vira uma linha. É o que permite ver o ritmo de consumo de cada cor, em
+-- vez de só o peso de hoje.
+--
+-- TUDO É ADITIVO. Nenhuma tabela ou coluna existente é tocada.
+--
+-- ATENÇÃO: aplicar à mão, no SQL Editor do Supabase. Os **dados** da planilha
+-- (109 rolos, 6 compras, 4 acabados) não estão aqui — ficam em
+-- `supabase/consultas/importar_filamentos.sql`, que roda uma vez só.
+-- =============================================================
+
+-- ─── Listas de apoio ─────────────────────────────────────────────────────
+
+CREATE TABLE IF NOT EXISTS filamento_tipo (
+  tipo_id    UUID             PRIMARY KEY DEFAULT uuid_generate_v4(),
+  nome       TEXT             NOT NULL,
+  ordem      DOUBLE PRECISION NOT NULL DEFAULT 0,
+  ativo      BOOLEAN          NOT NULL DEFAULT TRUE,
+  user_id    UUID             REFERENCES auth.users(id) ON DELETE CASCADE,
+  deleted_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ      NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ      NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_filamento_tipo_nome
+  ON filamento_tipo (user_id, nome) WHERE deleted_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS filamento_grupo_cor (
+  grupo_id   UUID             PRIMARY KEY DEFAULT uuid_generate_v4(),
+  nome       TEXT             NOT NULL,
+  -- Amostra de cor da interface. Validada aqui para a tela não tratar lixo.
+  cor_hex    TEXT             NOT NULL DEFAULT '#9AA0A6'
+                              CHECK (cor_hex ~ '^#[0-9A-Fa-f]{6}$'),
+  ordem      DOUBLE PRECISION NOT NULL DEFAULT 0,
+  ativo      BOOLEAN          NOT NULL DEFAULT TRUE,
+  user_id    UUID             REFERENCES auth.users(id) ON DELETE CASCADE,
+  deleted_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ      NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ      NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_filamento_grupo_nome
+  ON filamento_grupo_cor (user_id, nome) WHERE deleted_at IS NULL;
+
+-- O tom é o que se lê no rolo ("Vermelho bordô", "Azul e roxo, dual color").
+-- O grupo não é digitado: vem daqui, pelo tom escolhido.
+CREATE TABLE IF NOT EXISTS filamento_tom (
+  tom_id     UUID             PRIMARY KEY DEFAULT uuid_generate_v4(),
+  grupo_id   UUID             NOT NULL REFERENCES filamento_grupo_cor(grupo_id) ON DELETE CASCADE,
+  nome       TEXT             NOT NULL,
+  -- Dentro do grupo, do mais claro ao mais escuro.
+  ordem      DOUBLE PRECISION NOT NULL DEFAULT 0,
+  ativo      BOOLEAN          NOT NULL DEFAULT TRUE,
+  user_id    UUID             REFERENCES auth.users(id) ON DELETE CASCADE,
+  deleted_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ      NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ      NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_filamento_tom_nome
+  ON filamento_tom (user_id, nome) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_filamento_tom_grupo ON filamento_tom(grupo_id);
+
+CREATE TABLE IF NOT EXISTS filamento_marca (
+  marca_id   UUID        PRIMARY KEY DEFAULT uuid_generate_v4(),
+  nome       TEXT        NOT NULL,
+  -- Peso do carretel vazio, para pesar o rolo na balança e descontar.
+  -- Opcional: só algumas marcas publicam, e dá para medir com um rolo que
+  -- acabou.
+  peso_carretel_g INTEGER CHECK (peso_carretel_g IS NULL OR peso_carretel_g BETWEEN 0 AND 2000),
+  ativo      BOOLEAN     NOT NULL DEFAULT TRUE,
+  user_id    UUID        REFERENCES auth.users(id) ON DELETE CASCADE,
+  deleted_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_filamento_marca_nome
+  ON filamento_marca (user_id, nome) WHERE deleted_at IS NULL;
+
+-- ─── Compras ─────────────────────────────────────────────────────────────
+
+CREATE TABLE IF NOT EXISTS filamento_compra (
+  compra_id       UUID        PRIMARY KEY DEFAULT uuid_generate_v4(),
+  data_compra     DATE,
+  tipo_id         UUID        NOT NULL REFERENCES filamento_tipo(tipo_id),
+  tom_id          UUID        NOT NULL REFERENCES filamento_tom(tom_id),
+  marca_id        UUID        NOT NULL REFERENCES filamento_marca(marca_id),
+  rolos           INTEGER     NOT NULL DEFAULT 1 CHECK (rolos > 0 AND rolos <= 200),
+  gramas_por_rolo INTEGER     NOT NULL DEFAULT 1000 CHECK (gramas_por_rolo > 0 AND gramas_por_rolo <= 20000),
+  loja            TEXT,
+  previsao        DATE,
+  status          TEXT        NOT NULL DEFAULT 'COMPRADO'
+                              CHECK (status IN ('COMPRADO', 'ENVIADO', 'RECEBIDO')),
+  -- Valor pago com frete, para o custo por kg da calculadora. Opcional: boa
+  -- parte das compras antigas não tem nota à mão.
+  valor_pago      NUMERIC(10,2) CHECK (valor_pago IS NULL OR valor_pago >= 0),
+  recebida_em     DATE,
+  observacao      TEXT,
+  user_id         UUID        REFERENCES auth.users(id) ON DELETE CASCADE,
+  criado_por      UUID        REFERENCES auth.users(id) ON DELETE SET NULL,
+  deleted_at      TIMESTAMPTZ,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_filamento_compra_status
+  ON filamento_compra(status) WHERE deleted_at IS NULL;
+
+COMMENT ON COLUMN filamento_compra.status IS
+  'COMPRADO → ENVIADO → RECEBIDO. "A caminho" e "Atrasado" não são status: '
+  'são situações calculadas a partir daqui e da previsão. Ver '
+  'src/modules/filamento/estoque.ts.';
+
+-- ─── O rolo, do começo ao fim ────────────────────────────────────────────
+
+CREATE TABLE IF NOT EXISTS filamento_rolo (
+  rolo_id      UUID        PRIMARY KEY DEFAULT uuid_generate_v4(),
+  -- O número da etiqueta no carretel. Sequencial, único e nunca reaproveitado
+  -- depois que o rolo acaba — é por ele que se confere o rolo na mão.
+  numero       INTEGER     NOT NULL CHECK (numero > 0),
+  tipo_id      UUID        NOT NULL REFERENCES filamento_tipo(tipo_id),
+  tom_id       UUID        NOT NULL REFERENCES filamento_tom(tom_id),
+  marca_id     UUID        NOT NULL REFERENCES filamento_marca(marca_id),
+  gramas       INTEGER     NOT NULL DEFAULT 1000 CHECK (gramas >= 0 AND gramas <= 20000),
+  status       TEXT        NOT NULL DEFAULT 'ATIVO'
+                           CHECK (status IN ('ATIVO', 'ACABADO')),
+  -- Quando entrou na prateleira. A planilha não guardava, e sem isso não dá
+  -- para saber quanto tempo um rolo dura.
+  data_entrada DATE        NOT NULL DEFAULT CURRENT_DATE,
+  data_fim     DATE,
+  -- O peso que o estoque mostrava quando o rolo acabou. Congelado: `gramas`
+  -- vai a zero, e este guarda o que realmente sobrou sem ser registrado.
+  ultimo_peso  INTEGER     CHECK (ultimo_peso IS NULL OR ultimo_peso >= 0),
+  observacao   TEXT,
+  compra_id    UUID        REFERENCES filamento_compra(compra_id) ON DELETE SET NULL,
+  user_id      UUID        REFERENCES auth.users(id) ON DELETE CASCADE,
+  criado_por   UUID        REFERENCES auth.users(id) ON DELETE SET NULL,
+  deleted_at   TIMESTAMPTZ,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+  -- Acabado tem data; ativo não tem. O CHECK existe porque o "consumo por
+  -- mês" depende disso, e foi exatamente onde a planilha escorregou.
+  CONSTRAINT rolo_acabado_tem_data
+    CHECK ((status = 'ACABADO') = (data_fim IS NOT NULL))
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_filamento_rolo_numero
+  ON filamento_rolo (user_id, numero) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_filamento_rolo_status
+  ON filamento_rolo (status) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_filamento_rolo_tom ON filamento_rolo(tom_id);
+CREATE INDEX IF NOT EXISTS idx_filamento_rolo_marca ON filamento_rolo(marca_id);
+
+-- ─── Histórico de pesagens ───────────────────────────────────────────────
+-- Cada ajuste de peso vira uma linha. É o que mostra o ritmo de consumo —
+-- a planilha só guardava o peso de hoje, e o de ontem se perdia.
+
+CREATE TABLE IF NOT EXISTS filamento_pesagem (
+  pesagem_id UUID        PRIMARY KEY DEFAULT uuid_generate_v4(),
+  rolo_id    UUID        NOT NULL REFERENCES filamento_rolo(rolo_id) ON DELETE CASCADE,
+  gramas     INTEGER     NOT NULL CHECK (gramas >= 0),
+  origem     TEXT        NOT NULL DEFAULT 'MANUAL'
+                         CHECK (origem IN ('MANUAL', 'BAIXA_RAPIDA', 'PRODUCAO', 'IMPORTACAO')),
+  user_id    UUID        REFERENCES auth.users(id) ON DELETE CASCADE,
+  criado_por UUID        REFERENCES auth.users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_filamento_pesagem_rolo
+  ON filamento_pesagem(rolo_id, created_at DESC);
+
+-- ─── Configuração ────────────────────────────────────────────────────────
+
+CREATE TABLE IF NOT EXISTS filamento_config (
+  config_id        UUID        PRIMARY KEY DEFAULT uuid_generate_v4(),
+  limite_acabando  INTEGER     NOT NULL DEFAULT 200 CHECK (limite_acabando > 0),
+  limite_medio     INTEGER     NOT NULL DEFAULT 500 CHECK (limite_medio > 0),
+  user_id          UUID        REFERENCES auth.users(id) ON DELETE CASCADE,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+  -- "Acabando" precisa ser mais apertado que "médio", senão a faixa amarela
+  -- não existe e todo rolo pula de vermelho para verde.
+  CONSTRAINT limites_coerentes CHECK (limite_acabando < limite_medio)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_filamento_config_user
+  ON filamento_config(user_id);
+
+-- ─── RLS ─────────────────────────────────────────────────────────────────
+-- ENABLE ROW LEVEL SECURITY em todas as tabelas novas.
+
+ALTER TABLE filamento_tipo      ENABLE ROW LEVEL SECURITY;
+ALTER TABLE filamento_grupo_cor ENABLE ROW LEVEL SECURITY;
+ALTER TABLE filamento_tom       ENABLE ROW LEVEL SECURITY;
+ALTER TABLE filamento_marca     ENABLE ROW LEVEL SECURITY;
+ALTER TABLE filamento_compra    ENABLE ROW LEVEL SECURITY;
+ALTER TABLE filamento_rolo      ENABLE ROW LEVEL SECURITY;
+ALTER TABLE filamento_pesagem   ENABLE ROW LEVEL SECURITY;
+ALTER TABLE filamento_config    ENABLE ROW LEVEL SECURITY;
+
+DO $$
+DECLARE
+  t TEXT;
+BEGIN
+  FOR t IN
+    SELECT unnest(ARRAY[
+      'filamento_tipo', 'filamento_grupo_cor', 'filamento_tom', 'filamento_marca',
+      'filamento_compra', 'filamento_rolo', 'filamento_pesagem', 'filamento_config'
+    ])
+  LOOP
+    EXECUTE format(
+      'ALTER TABLE %I ALTER COLUMN user_id SET DEFAULT workspace_owner_id()', t
+    );
+    EXECUTE format('CREATE INDEX IF NOT EXISTS idx_%s_user_id ON %I(user_id)', t, t);
+    EXECUTE format('DROP POLICY IF EXISTS "Users manage own data" ON %I', t);
+    EXECUTE format(
+      'CREATE POLICY "Users manage own data" ON %I
+       FOR ALL TO authenticated
+       USING  (user_id = workspace_owner_id())
+       WITH CHECK (user_id = workspace_owner_id())', t
+    );
+  END LOOP;
+
+  FOR t IN
+    SELECT unnest(ARRAY['filamento_compra', 'filamento_rolo', 'filamento_pesagem'])
+  LOOP
+    EXECUTE format('ALTER TABLE %I ALTER COLUMN criado_por SET DEFAULT auth.uid()', t);
+  END LOOP;
+
+  -- `filamento_pesagem` não tem updated_at: uma pesagem é um fato datado,
+  -- não um registro que se corrige.
+  FOR t IN
+    SELECT unnest(ARRAY[
+      'filamento_tipo', 'filamento_grupo_cor', 'filamento_tom', 'filamento_marca',
+      'filamento_compra', 'filamento_rolo', 'filamento_config'
+    ])
+  LOOP
+    EXECUTE format(
+      'CREATE OR REPLACE TRIGGER trg_%s_updated_at
+         BEFORE UPDATE ON %I
+         FOR EACH ROW EXECUTE FUNCTION set_updated_at()', t, t
+    );
+  END LOOP;
+END;
+$$;
+
+-- ─── Semente: as listas da planilha ──────────────────────────────────────
+-- Os 3 tipos, os 21 grupos na ordem do usuário, os tons que a planilha usa e
+-- as 15 marcas. Só para quem ainda não tem nada: rodar de novo não duplica.
+--
+-- Os **dados** (rolos, compras, acabados) não entram aqui — ver
+-- `supabase/consultas/importar_filamentos.sql`.
+
+DO $$
+DECLARE
+  dono    UUID;
+  g       RECORD;
+  grupo   UUID;
+BEGIN
+  FOR dono IN SELECT DISTINCT user_id FROM modelo WHERE user_id IS NOT NULL
+  LOOP
+    IF EXISTS (SELECT 1 FROM filamento_grupo_cor WHERE user_id = dono) THEN
+      CONTINUE;
+    END IF;
+
+    INSERT INTO filamento_tipo (nome, ordem, user_id) VALUES
+      ('PLA', 1, dono), ('Silk', 2, dono), ('PETG', 3, dono);
+
+    INSERT INTO filamento_marca (nome, user_id) VALUES
+      ('3D Brothers', dono), ('BambuLab', dono), ('Cliever', dono),
+      ('Creality', dono), ('Elegoo', dono), ('eSUN', dono), ('F3D', dono),
+      ('GTMax 3D', dono), ('Masterprint', dono), ('Multfila', dono),
+      ('Onyon 3D', dono), ('PrintPulse', dono), ('Sol 3D', dono),
+      ('Sunlu', dono), ('Volt', dono);
+
+    -- Grupo e seus tons, na ordem em que o usuário os lista. A ordem importa:
+    -- é a ordem da prateleira na tela.
+    FOR g IN
+      SELECT * FROM (VALUES
+        ( 1, 'Amarelo',       '#F2C200', ARRAY['Amarelo']),
+        ( 2, 'Dourado',       '#C9A227', ARRAY['Dourado']),
+        ( 3, 'Bronze',        '#A9742F', ARRAY['Bronze']),
+        ( 4, 'Laranja',       '#F07820', ARRAY['Laranja', 'Laranja, troca de cor']),
+        ( 5, 'Vermelho',      '#D32F2F', ARRAY['Vermelho', 'Vermelho bordô']),
+        ( 6, 'Rosa',          '#E8558F', ARRAY['Rosa']),
+        ( 7, 'Roxo',          '#7B4BC4', ARRAY['Lilás', 'Roxo', 'Roxo galáxia']),
+        ( 8, 'Azul',          '#1E63C8', ARRAY['Azul claro', 'Azul', 'Azul royal', 'Azul escuro']),
+        ( 9, 'Verde',         '#2E9E44', ARRAY['Verde neon', 'Verde menta', 'Verde', 'Verde oliva']),
+        (10, 'Multicolor',    '#C2185B', ARRAY['Azul e verde, troca de cor', 'Azul e roxo, dual color', 'Verde e roxo, dual color', 'Arco-íris']),
+        (11, 'Pele',          '#E8B48E', ARRAY['Pele']),
+        (12, 'Bege',          '#D9C29A', ARRAY['Bege', 'Bege caucasiano']),
+        (13, 'Marrom',        '#7A4B2A', ARRAY['Marrom', 'Chocolate', 'Marrom escuro']),
+        (14, 'Madeira',       '#B0824A', ARRAY['Madeira']),
+        (15, 'Branco',        '#F2F2F0', ARRAY['Branco', 'Branco pérola']),
+        (16, 'Transparente',  '#D8E6EE', ARRAY['Transparente', 'Branco translúcido']),
+        (17, 'Prata',         '#BFC4C9', ARRAY['Prata']),
+        (18, 'Cinza',         '#8A9098', ARRAY['Cinza']),
+        (19, 'Granito',       '#6E6A66', ARRAY['Granito']),
+        (20, 'Preto',         '#1A1A1A', ARRAY['Preto', 'Preto HS matte']),
+        (21, 'Não informado', '#9AA0A6', ARRAY['Não informado'])
+      ) AS v(ordem, nome, cor, tons)
+    LOOP
+      INSERT INTO filamento_grupo_cor (nome, cor_hex, ordem, user_id)
+      VALUES (g.nome, g.cor, g.ordem, dono)
+      RETURNING grupo_id INTO grupo;
+
+      INSERT INTO filamento_tom (grupo_id, nome, ordem, user_id)
+      SELECT grupo, t.nome, t.i, dono
+      FROM unnest(g.tons) WITH ORDINALITY AS t(nome, i);
+    END LOOP;
+
+    INSERT INTO filamento_config (limite_acabando, limite_medio, user_id)
+    VALUES (200, 500, dono);
+  END LOOP;
+END;
+$$;
+
+
+-- ==========================================================================
+-- supabase/migrations/027_identidade.sql
+-- ==========================================================================
+
+-- =============================================================
+-- 027_identidade.sql — as logos da marca, usadas pelo sistema e pela Vitrine
+-- =============================================================
+-- Um lugar só para subir as artes da Imprimimos 3D. O sistema e o site leem
+-- daqui em vez de cada um trazer a sua cópia — era o que estava acontecendo
+-- com o nome e o azul antes do `packages/tokens`.
+--
+-- Cinco formatos, porque são cinco usos de verdade e nenhum serve para o
+-- outro:
+--
+--   HORIZONTAL_CLARA  logo com o nome ao lado, para fundo claro
+--   HORIZONTAL_ESCURA a mesma, para fundo escuro (o tema padrão do sistema
+--                     é escuro, e uma logo preta nele some)
+--   QUADRADA          logo em quadrado — redes sociais, ícone do app
+--   SIMBOLO           só o símbolo, sem texto — favicon grande, marca d'água,
+--                     selo em etiqueta pequena
+--   FAVICON           o ícone da aba, que precisa funcionar em 16px
+--
+-- Formato é cadastro, não arquivo: trocar uma logo é subir outra no mesmo
+-- formato, e tudo que a usa muda junto.
+--
+-- ATENÇÃO: aplicar à mão, no SQL Editor do Supabase.
+-- =============================================================
+
+CREATE TABLE IF NOT EXISTS marca_arquivo (
+  arquivo_id UUID        PRIMARY KEY DEFAULT uuid_generate_v4(),
+  formato    TEXT        NOT NULL
+                         CHECK (formato IN (
+                           'HORIZONTAL_CLARA', 'HORIZONTAL_ESCURA',
+                           'QUADRADA', 'SIMBOLO', 'FAVICON'
+                         )),
+  url        TEXT        NOT NULL,
+  -- Caminho dentro do bucket. Guardado separado da URL porque é por ele que
+  -- se apaga o arquivo antigo — a URL pública carrega parâmetros e domínio.
+  caminho    TEXT        NOT NULL,
+  -- Para o `alt`: quem usa leitor de tela precisa saber o que a imagem diz.
+  descricao  TEXT,
+  largura    INTEGER CHECK (largura IS NULL OR largura > 0),
+  altura     INTEGER CHECK (altura  IS NULL OR altura  > 0),
+  user_id    UUID        REFERENCES auth.users(id) ON DELETE CASCADE,
+  criado_por UUID        REFERENCES auth.users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Um arquivo por formato, por workspace: subir de novo substitui.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_marca_arquivo_formato
+  ON marca_arquivo (user_id, formato);
+
+-- ─── Lema e nome de exibição ─────────────────────────────────────────────
+-- O lema fica no banco e não no código porque é texto de marca: muda sem
+-- deploy, e aparece no site, no rodapé dos documentos e no login.
+
+CREATE TABLE IF NOT EXISTS marca_config (
+  config_id   UUID        PRIMARY KEY DEFAULT uuid_generate_v4(),
+  nome        TEXT        NOT NULL DEFAULT 'Imprimimos 3D',
+  nome_curto  TEXT        NOT NULL DEFAULT 'Imprimimos',
+  lema        TEXT        NOT NULL DEFAULT 'Carinho impresso em 3D',
+  user_id     UUID        REFERENCES auth.users(id) ON DELETE CASCADE,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_marca_config_user
+  ON marca_config(user_id);
+
+-- ─── RLS ─────────────────────────────────────────────────────────────────
+-- ENABLE ROW LEVEL SECURITY nas duas tabelas novas.
+
+ALTER TABLE marca_arquivo ENABLE ROW LEVEL SECURITY;
+ALTER TABLE marca_config  ENABLE ROW LEVEL SECURITY;
+
+DO $$
+DECLARE
+  t TEXT;
+BEGIN
+  FOR t IN SELECT unnest(ARRAY['marca_arquivo', 'marca_config'])
+  LOOP
+    EXECUTE format(
+      'ALTER TABLE %I ALTER COLUMN user_id SET DEFAULT workspace_owner_id()', t
+    );
+    EXECUTE format('CREATE INDEX IF NOT EXISTS idx_%s_user_id ON %I(user_id)', t, t);
+    EXECUTE format('DROP POLICY IF EXISTS "Users manage own data" ON %I', t);
+    EXECUTE format(
+      'CREATE POLICY "Users manage own data" ON %I
+       FOR ALL TO authenticated
+       USING  (user_id = workspace_owner_id())
+       WITH CHECK (user_id = workspace_owner_id())', t
+    );
+    EXECUTE format(
+      'CREATE OR REPLACE TRIGGER trg_%s_updated_at
+         BEFORE UPDATE ON %I
+         FOR EACH ROW EXECUTE FUNCTION set_updated_at()', t, t
+    );
+  END LOOP;
+END;
+$$;
+
+ALTER TABLE marca_arquivo ALTER COLUMN criado_por SET DEFAULT auth.uid();
+
+-- ─── Bucket das artes ────────────────────────────────────────────────────
+-- Público na leitura: é logo, aparece no site. SVG entra na lista porque uma
+-- logo vetorial é o formato certo para escalar de 16px a uma faixada.
+
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES (
+  'marca',
+  'marca',
+  true,
+  2097152,  -- 2 MB: logo que passa disso está mal exportada
+  ARRAY['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml', 'image/x-icon']
+)
+ON CONFLICT (id) DO UPDATE
+  SET public = EXCLUDED.public,
+      file_size_limit = EXCLUDED.file_size_limit,
+      allowed_mime_types = EXCLUDED.allowed_mime_types;
+
+DROP POLICY IF EXISTS "auth users manage marca"  ON storage.objects;
+DROP POLICY IF EXISTS "public can read marca"    ON storage.objects;
+
+CREATE POLICY "auth users manage marca"
+  ON storage.objects
+  FOR ALL
+  TO authenticated
+  USING (bucket_id = 'marca')
+  WITH CHECK (bucket_id = 'marca');
+
+CREATE POLICY "public can read marca"
+  ON storage.objects
+  FOR SELECT
+  TO public
+  USING (bucket_id = 'marca');
+
+-- ─── A view pública, para a Vitrine ler com a chave anônima ──────────────
+-- Mesmo portão das outras: só de loja publicada, e só o que é de cliente.
+
+CREATE OR REPLACE VIEW marca_publica AS
+SELECT
+  cfg.loja_slug,
+  mc.nome,
+  mc.lema,
+  COALESCE(
+    (SELECT jsonb_object_agg(a.formato, jsonb_build_object('url', a.url, 'descricao', a.descricao))
+       FROM marca_arquivo a WHERE a.user_id = mc.user_id),
+    '{}'::jsonb
+  ) AS logos
+FROM marca_config mc
+JOIN vitrine_config cfg ON cfg.user_id = mc.user_id AND cfg.publicado;
+
+GRANT SELECT ON marca_publica TO anon, authenticated;
+
+-- ─── Semente ─────────────────────────────────────────────────────────────
+-- A linha de configuração, com o lema que o usuário definiu.
+
+INSERT INTO marca_config (nome, nome_curto, lema, user_id)
+SELECT 'Imprimimos 3D', 'Imprimimos', 'Carinho impresso em 3D', m.user_id
+FROM (SELECT DISTINCT user_id FROM modelo WHERE user_id IS NOT NULL) m
+ON CONFLICT (user_id) DO NOTHING;
+
+
+-- ==========================================================================
+-- supabase/consultas/importar_filamentos.sql
+-- ==========================================================================
+
+-- Gerado por scripts/importar-filamentos.mjs a partir de
+-- docs/referencias/filamentos-planilha-base.xlsx. NÃO EDITE À MÃO: rode o script de novo.
+--
+-- 109 rolos em estoque · 6 compras a caminho · 4 acabados.
+--
+-- Roda UMA VEZ, depois da migration 026. É protegido: se já houver
+-- rolo cadastrado, não faz nada — rodar duas vezes não duplica.
+--
+-- Marca e tom são resolvidos por nome, contra o que a 026 semeou. Um nome
+-- que não exista lá entra como NULL e o INSERT falha na hora, em vez de
+-- gravar um rolo sem cor.
+
+DO $$
+DECLARE
+  dono UUID;
+BEGIN
+  FOR dono IN SELECT DISTINCT user_id FROM filamento_grupo_cor WHERE user_id IS NOT NULL
+  LOOP
+    IF EXISTS (SELECT 1 FROM filamento_rolo WHERE user_id = dono) THEN
+      RAISE NOTICE 'Workspace % já tem rolos; pulando.', dono;
+      CONTINUE;
+    END IF;
+
+    -- Rolos em estoque, com o Nº da etiqueta preservado.
+    INSERT INTO filamento_rolo (numero, tipo_id, tom_id, marca_id, gramas, status, user_id) VALUES
+      (55, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Amarelo' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Cliever' AND user_id = dono), 1000, 'ATIVO', dono),
+      (38, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Amarelo' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = '3D Brothers' AND user_id = dono), 400, 'ATIVO', dono),
+      (57, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Amarelo' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Cliever' AND user_id = dono), 80, 'ATIVO', dono),
+      (62, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Bronze' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = '3D Brothers' AND user_id = dono), 300, 'ATIVO', dono),
+      (19, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Laranja' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'F3D' AND user_id = dono), 1000, 'ATIVO', dono),
+      (109, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Laranja' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'PrintPulse' AND user_id = dono), 1000, 'ATIVO', dono),
+      (75, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Laranja' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Cliever' AND user_id = dono), 100, 'ATIVO', dono),
+      (43, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Laranja, troca de cor' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Volt' AND user_id = dono), 900, 'ATIVO', dono),
+      (92, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Laranja, troca de cor' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Volt' AND user_id = dono), 900, 'ATIVO', dono),
+      (4, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Vermelho' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Sunlu' AND user_id = dono), 1000, 'ATIVO', dono),
+      (47, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Vermelho' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'eSUN' AND user_id = dono), 300, 'ATIVO', dono),
+      (113, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Vermelho bordô' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = '3D Brothers' AND user_id = dono), 1000, 'ATIVO', dono),
+      (67, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Vermelho bordô' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = '3D Brothers' AND user_id = dono), 800, 'ATIVO', dono),
+      (58, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Rosa' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Volt' AND user_id = dono), 900, 'ATIVO', dono),
+      (74, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Rosa' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'F3D' AND user_id = dono), 250, 'ATIVO', dono),
+      (66, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Rosa' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Multfila' AND user_id = dono), 200, 'ATIVO', dono),
+      (70, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Rosa' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = '3D Brothers' AND user_id = dono), 20, 'ATIVO', dono),
+      (76, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Lilás' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = '3D Brothers' AND user_id = dono), 200, 'ATIVO', dono),
+      (15, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Roxo' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Elegoo' AND user_id = dono), 800, 'ATIVO', dono),
+      (14, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Roxo' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = '3D Brothers' AND user_id = dono), 700, 'ATIVO', dono),
+      (23, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Roxo galáxia' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Elegoo' AND user_id = dono), 900, 'ATIVO', dono),
+      (42, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Azul claro' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'F3D' AND user_id = dono), 900, 'ATIVO', dono),
+      (41, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Azul' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'F3D' AND user_id = dono), 800, 'ATIVO', dono),
+      (99, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Azul' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'F3D' AND user_id = dono), 200, 'ATIVO', dono),
+      (104, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Azul escuro' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'PrintPulse' AND user_id = dono), 1000, 'ATIVO', dono),
+      (29, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Verde menta' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Multfila' AND user_id = dono), 1000, 'ATIVO', dono),
+      (18, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Verde' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'F3D' AND user_id = dono), 900, 'ATIVO', dono),
+      (36, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Verde' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'F3D' AND user_id = dono), 300, 'ATIVO', dono),
+      (85, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Verde' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = '3D Brothers' AND user_id = dono), 50, 'ATIVO', dono),
+      (77, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Verde oliva' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'F3D' AND user_id = dono), 1000, 'ATIVO', dono),
+      (78, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Azul e roxo, dual color' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Elegoo' AND user_id = dono), 1000, 'ATIVO', dono),
+      (88, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Verde e roxo, dual color' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Volt' AND user_id = dono), 200, 'ATIVO', dono),
+      (103, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Bege' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Elegoo' AND user_id = dono), 1000, 'ATIVO', dono),
+      (12, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Bege' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'F3D' AND user_id = dono), 100, 'ATIVO', dono),
+      (22, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Bege' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'F3D' AND user_id = dono), 100, 'ATIVO', dono),
+      (89, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Bege' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'F3D' AND user_id = dono), 10, 'ATIVO', dono),
+      (97, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Bege caucasiano' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Volt' AND user_id = dono), 150, 'ATIVO', dono),
+      (95, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Marrom' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Onyon 3D' AND user_id = dono), 1000, 'ATIVO', dono),
+      (93, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Marrom' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'eSUN' AND user_id = dono), 900, 'ATIVO', dono),
+      (10, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Marrom' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'eSUN' AND user_id = dono), 100, 'ATIVO', dono),
+      (65, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Marrom' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = '3D Brothers' AND user_id = dono), 80, 'ATIVO', dono),
+      (34, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Marrom' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Cliever' AND user_id = dono), 10, 'ATIVO', dono),
+      (3, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Chocolate' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Sunlu' AND user_id = dono), 1000, 'ATIVO', dono),
+      (27, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Branco' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'BambuLab' AND user_id = dono), 1000, 'ATIVO', dono),
+      (7, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Branco' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Sunlu' AND user_id = dono), 1000, 'ATIVO', dono),
+      (46, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Branco' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Volt' AND user_id = dono), 700, 'ATIVO', dono),
+      (40, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Branco' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Volt' AND user_id = dono), 500, 'ATIVO', dono),
+      (51, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Branco' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'BambuLab' AND user_id = dono), 150, 'ATIVO', dono),
+      (72, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Branco' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'BambuLab' AND user_id = dono), 50, 'ATIVO', dono),
+      (91, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Branco' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Volt' AND user_id = dono), 10, 'ATIVO', dono),
+      (86, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Branco' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'eSUN' AND user_id = dono), 10, 'ATIVO', dono),
+      (28, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Cinza' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'eSUN' AND user_id = dono), 900, 'ATIVO', dono),
+      (81, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Cinza' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'F3D' AND user_id = dono), 800, 'ATIVO', dono),
+      (80, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Granito' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'F3D' AND user_id = dono), 600, 'ATIVO', dono),
+      (60, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Preto' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Elegoo' AND user_id = dono), 1000, 'ATIVO', dono),
+      (5, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Preto' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Sunlu' AND user_id = dono), 1000, 'ATIVO', dono),
+      (6, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Preto' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Sunlu' AND user_id = dono), 1000, 'ATIVO', dono),
+      (56, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Preto' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Volt' AND user_id = dono), 1000, 'ATIVO', dono),
+      (61, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Preto' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Volt' AND user_id = dono), 500, 'ATIVO', dono),
+      (24, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Preto' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'GTMax 3D' AND user_id = dono), 150, 'ATIVO', dono),
+      (35, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Preto' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Sunlu' AND user_id = dono), 150, 'ATIVO', dono),
+      (45, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Preto' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Volt' AND user_id = dono), 150, 'ATIVO', dono),
+      (64, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Preto' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Volt' AND user_id = dono), 80, 'ATIVO', dono),
+      (111, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Preto HS matte' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Sunlu' AND user_id = dono), 1000, 'ATIVO', dono),
+      (112, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Preto HS matte' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Sunlu' AND user_id = dono), 1000, 'ATIVO', dono),
+      (2, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'Silk' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Dourado' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'F3D' AND user_id = dono), 1000, 'ATIVO', dono),
+      (25, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'Silk' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Dourado' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Sunlu' AND user_id = dono), 1000, 'ATIVO', dono),
+      (37, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'Silk' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Dourado' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Cliever' AND user_id = dono), 800, 'ATIVO', dono),
+      (94, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'Silk' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Dourado' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Sunlu' AND user_id = dono), 500, 'ATIVO', dono),
+      (73, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'Silk' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Dourado' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'F3D' AND user_id = dono), 10, 'ATIVO', dono),
+      (110, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'Silk' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Bronze' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'PrintPulse' AND user_id = dono), 1000, 'ATIVO', dono),
+      (48, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'Silk' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Vermelho' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Sunlu' AND user_id = dono), 900, 'ATIVO', dono),
+      (52, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'Silk' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Vermelho' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Multfila' AND user_id = dono), 200, 'ATIVO', dono),
+      (30, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'Silk' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Rosa' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Volt' AND user_id = dono), 1000, 'ATIVO', dono),
+      (83, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'Silk' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Roxo' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Sol 3D' AND user_id = dono), 1000, 'ATIVO', dono),
+      (101, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'Silk' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Azul royal' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'F3D' AND user_id = dono), 1000, 'ATIVO', dono),
+      (11, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'Silk' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Azul royal' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'F3D' AND user_id = dono), 500, 'ATIVO', dono),
+      (39, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'Silk' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Azul escuro' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'PrintPulse' AND user_id = dono), 1000, 'ATIVO', dono),
+      (98, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'Silk' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Verde neon' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Volt' AND user_id = dono), 900, 'ATIVO', dono),
+      (49, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'Silk' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Verde' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Volt' AND user_id = dono), 900, 'ATIVO', dono),
+      (68, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'Silk' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Verde' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Volt' AND user_id = dono), 80, 'ATIVO', dono),
+      (20, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'Silk' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Azul e verde, troca de cor' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Elegoo' AND user_id = dono), 200, 'ATIVO', dono),
+      (1, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'Silk' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Branco pérola' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Volt' AND user_id = dono), 1000, 'ATIVO', dono),
+      (33, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'Silk' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Branco pérola' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Multfila' AND user_id = dono), 100, 'ATIVO', dono),
+      (13, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'Silk' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Branco pérola' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Volt' AND user_id = dono), 50, 'ATIVO', dono),
+      (84, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'Silk' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Branco pérola' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Volt' AND user_id = dono), 50, 'ATIVO', dono),
+      (21, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'Silk' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Prata' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Multfila' AND user_id = dono), 300, 'ATIVO', dono),
+      (9, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Amarelo' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Masterprint' AND user_id = dono), 1000, 'ATIVO', dono),
+      (96, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Dourado' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Masterprint' AND user_id = dono), 1000, 'ATIVO', dono),
+      (79, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Bronze' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Masterprint' AND user_id = dono), 1000, 'ATIVO', dono),
+      (54, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Vermelho' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Masterprint' AND user_id = dono), 250, 'ATIVO', dono),
+      (17, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Rosa' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Masterprint' AND user_id = dono), 1000, 'ATIVO', dono),
+      (32, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Azul' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Masterprint' AND user_id = dono), 900, 'ATIVO', dono),
+      (26, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Verde' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Masterprint' AND user_id = dono), 900, 'ATIVO', dono),
+      (87, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Arco-íris' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'PrintPulse' AND user_id = dono), 1000, 'ATIVO', dono),
+      (8, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Pele' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Masterprint' AND user_id = dono), 100, 'ATIVO', dono),
+      (108, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Bege' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Elegoo' AND user_id = dono), 1000, 'ATIVO', dono),
+      (53, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Marrom escuro' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Masterprint' AND user_id = dono), 500, 'ATIVO', dono),
+      (107, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Madeira' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Masterprint' AND user_id = dono), 1000, 'ATIVO', dono),
+      (63, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Branco' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Masterprint' AND user_id = dono), 1000, 'ATIVO', dono),
+      (82, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Branco' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Masterprint' AND user_id = dono), 1000, 'ATIVO', dono),
+      (105, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Branco' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Masterprint' AND user_id = dono), 1000, 'ATIVO', dono),
+      (106, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Branco' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Masterprint' AND user_id = dono), 1000, 'ATIVO', dono),
+      (71, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Transparente' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Creality' AND user_id = dono), 1000, 'ATIVO', dono),
+      (16, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Branco translúcido' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Masterprint' AND user_id = dono), 1000, 'ATIVO', dono),
+      (100, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Cinza' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Masterprint' AND user_id = dono), 1000, 'ATIVO', dono),
+      (90, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Preto' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Masterprint' AND user_id = dono), 1000, 'ATIVO', dono),
+      (102, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Preto' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Masterprint' AND user_id = dono), 1000, 'ATIVO', dono),
+      (31, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Não informado' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Masterprint' AND user_id = dono), 50, 'ATIVO', dono);
+
+    -- Rolos que já acabaram. `data_fim` nulo não é permitido pelo CHECK,
+    -- e os 4 registros antigos da planilha não têm data — entram como
+    -- ACABADO na data da importação, com a observação original.
+    INSERT INTO filamento_rolo (numero, tipo_id, tom_id, marca_id, gramas, status, data_fim, ultimo_peso, observacao, user_id) VALUES
+      (44, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Bege' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'F3D' AND user_id = dono), 0, 'ACABADO', COALESCE(NULL::DATE, CURRENT_DATE), 150, 'Data não registrada — preencha se lembrar', dono),
+      (50, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Preto' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Masterprint' AND user_id = dono), 0, 'ACABADO', COALESCE(NULL::DATE, CURRENT_DATE), 5, 'Data não registrada — preencha se lembrar', dono),
+      (59, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'Silk' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Dourado' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Sunlu' AND user_id = dono), 0, 'ACABADO', COALESCE(NULL::DATE, CURRENT_DATE), 150, 'Data não registrada — preencha se lembrar', dono),
+      (69, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Preto' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Masterprint' AND user_id = dono), 0, 'ACABADO', COALESCE(NULL::DATE, CURRENT_DATE), 300, 'Data não registrada — preencha se lembrar', dono);
+
+    -- Compras que ainda não chegaram.
+    INSERT INTO filamento_compra (data_compra, tipo_id, tom_id, marca_id, rolos, gramas_por_rolo, loja, previsao, status, user_id) VALUES
+      (NULL::DATE, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Bege' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'F3D' AND user_id = dono), 1, 1000, NULL, NULL::DATE, 'COMPRADO', dono),
+      (NULL::DATE, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Branco' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Volt' AND user_id = dono), 1, 1000, NULL, NULL::DATE, 'COMPRADO', dono),
+      (NULL::DATE, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'Silk' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Verde' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Volt' AND user_id = dono), 1, 1000, NULL, NULL::DATE, 'COMPRADO', dono),
+      (NULL::DATE, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Vermelho' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'PrintPulse' AND user_id = dono), 1, 1000, NULL, NULL::DATE, 'COMPRADO', dono),
+      (NULL::DATE, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Bege' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Masterprint' AND user_id = dono), 1, 1000, NULL, NULL::DATE, 'COMPRADO', dono),
+      (NULL::DATE, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Preto' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Masterprint' AND user_id = dono), 1, 1000, NULL, NULL::DATE, 'COMPRADO', dono);
+
+    RAISE NOTICE 'Importados % rolos, % acabados e % compras.', 109, 4, 6;
+  END LOOP;
+END;
+$$;
+

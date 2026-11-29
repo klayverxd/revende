@@ -63,8 +63,17 @@ export default function Select({
 					className={`${FIELD} campo-select cursor-pointer appearance-none truncate pl-3 pr-9`}
 					{...rest}
 				>
+					{/*
+					 * O placeholder só é bloqueado num campo OBRIGATÓRIO, onde ele é
+					 * um convite ("Selecione um revendedor") e não um valor.
+					 *
+					 * Num filtro ele é um valor de verdade — "Todos os tipos" — e
+					 * precisa poder ser escolhido de novo. Bloqueado sempre, como
+					 * estava, filtrar por PLA no estoque de filamento virava uma
+					 * armadilha: não havia como voltar a ver todos.
+					 */}
 					{placeholder && (
-						<option value="" disabled>
+						<option value="" disabled={rest.required}>
 							{placeholder}
 						</option>
 					)}

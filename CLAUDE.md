@@ -221,7 +221,8 @@ rodar, confira pela consulta se foram criados.
 `supabase/consultas/conferir_migrations_aplicadas.sql` (12 de 12). Use essa consulta
 para saber o que está aplicado: o histórico do Supabase não serve.
 
-**A `025_vitrine.sql` e a `026_filamentos.sql` ainda NÃO foram aplicadas.** Depois
+**A `025_vitrine.sql` e a `026_filamentos.sql` ainda NÃO foram aplicadas.** O passo
+a passo, com as consultas de conferência, está em `docs/migrations-pendentes.md`. Depois
 da `026` vem `supabase/consultas/importar_filamentos.sql`, que traz os 109 rolos da
 planilha e roda **uma vez só**.
 

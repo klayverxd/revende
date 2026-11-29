@@ -1,0 +1,78 @@
+# O que falta aplicar no banco
+
+Duas migrations e uma importação, nesta ordem. Tudo à mão, no SQL Editor do
+Supabase — é como as migrations deste projeto sempre foram aplicadas.
+
+Até isso rodar, as telas novas (`/vitrine` e `/insumos/filamentos`) mostram uma
+caixa dizendo qual arquivo falta, em vez de um código de erro. O resto do
+sistema continua funcionando normalmente.
+
+## A ordem
+
+| # | Arquivo | O que traz | Pode rodar duas vezes? |
+|---|---|---|---|
+| 1 | `supabase/migrations/025_vitrine.sql` | categorias, tags, seções, campos de vitrine no produto, config da loja e as 4 views públicas | Sim |
+| 2 | `supabase/migrations/026_filamentos.sql` | rolos, compras, marcas, grupos de cor, tons, pesagens e limites — com as listas da planilha já semeadas | Sim |
+| 3 | `supabase/consultas/importar_filamentos.sql` | os **dados** da planilha: 109 rolos, 6 compras a caminho e 4 acabados | Sim (não duplica — para se já houver rolo) |
+
+As duas migrations são aditivas: não removem nem renomeiam nada em uso, e o
+código que está no ar hoje continua funcionando depois delas.
+
+## Depois de cada uma
+
+**025** — confira que as quatro views existem:
+
+```sql
+select table_name from information_schema.views
+ where table_schema = 'public'
+   and table_name in ('catalogo_publico','secoes_publicas','categorias_publicas','tags_publicas');
+```
+
+Esperado: 4 linhas. Depois, siga [colocar-no-ar.md](vitrine/colocar-no-ar.md).
+
+**026** — confira a semente:
+
+```sql
+select
+  (select count(*) from filamento_tipo)      as tipos,      -- 3
+  (select count(*) from filamento_grupo_cor) as grupos,     -- 21
+  (select count(*) from filamento_tom)       as tons,       -- 40
+  (select count(*) from filamento_marca)     as marcas,     -- 15
+  (select count(*) from filamento_config)    as config;     -- 1
+```
+
+> A semente só roda para um workspace que já tenha produto cadastrado (é assim
+> que ela descobre quem é o dono). Se vier tudo zero, é isso — e aí o cadastro
+> fica em `/insumos/filamentos/config`.
+
+**Importação** — confira os números:
+
+```sql
+select
+  (select count(*) from filamento_rolo where status = 'ATIVO')   as na_prateleira, -- 109
+  (select count(*) from filamento_rolo where status = 'ACABADO') as acabados,      -- 4
+  (select count(*) from filamento_compra)                        as compras,       -- 6
+  (select max(numero) from filamento_rolo)                       as maior_numero;  -- 113
+```
+
+Se a planilha mudou desde 2026-11-29, regenere o SQL antes de importar:
+
+```powershell
+node scripts/importar-filamentos.mjs > supabase/consultas/importar_filamentos.sql
+```
+
+## O que eu não consegui verificar
+
+As telas de `/vitrine` e `/insumos/filamentos` **nunca rodaram contra um banco
+de verdade** — não há sessão de teste nesta máquina, e eu não uso a sua senha.
+O que foi verificado:
+
+- as migrations aplicam num PostgreSQL limpo (62 testes de banco);
+- a importação inteira roda sobre elas e os números batem com a planilha;
+- as regras de negócio têm 224 testes;
+- as telas renderizam, conferidas com os dados reais da planilha numa página
+  temporária que foi apagada depois.
+
+O que falta é o encontro das duas coisas: abrir as telas com o banco atrás. Se
+algo quebrar, o erro vai aparecer como "Código do erro: …" — me mande o número
+junto com o que você estava fazendo, que eu acho no log do servidor.

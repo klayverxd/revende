@@ -35,6 +35,7 @@ import {
 import { piso as calcularPiso } from "@/modules/custo/preco";
 import type { ConfigCalculadora } from "@/lib/queries/calculadora";
 import ConsignadoInverso from "./ConsignadoInverso";
+import MensagemOrcamento from "./MensagemOrcamento";
 import TabelaPrecos from "./TabelaPrecos";
 import { atualizarCustoProduto, type CalculoSnapshot } from "./actions";
 import ProdutoModal, { type ProdutoInitialValues } from "@/app/(app)/produtos/ProdutoModal";
@@ -825,6 +826,23 @@ export default function CalculadoraView({
 											{ value: "peca" as const, label: "Por peça" },
 											{ value: "lote" as const, label: `Lote (${fmtQtd(qtdTotal)})` },
 										]}
+									/>
+								)}
+								{/*
+								  * `lucroReferencia` e não `lucroDesejado`: com o campo de
+								  * lucro em branco o desejado é ZERO, e a mensagem saía sem
+								  * dizer qual é o NOSSO preço — justamente a linha que ela
+								  * precisa para responder o cliente.
+								  */}
+								{temCusto && (
+									<MensagemOrcamento
+										custo={custo}
+										canais={config.canais}
+										markups={lucrosDaTabela}
+										markupSugerido={lucroReferencia}
+										piso={piso}
+										quantidade={qtdTotal}
+										nomeSugerido={novoNome}
 									/>
 								)}
 							</div>

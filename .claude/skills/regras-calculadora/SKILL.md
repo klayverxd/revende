@@ -130,6 +130,30 @@ custo_unitario       = soma de tudo acima
 - **Lucro por hora de impressora:** lucro ÷ horas de máquina, por produto.
 - **Impostos:** percentual sobre o faturamento por regime, quando formalizados.
 
+## Orçamento por WhatsApp
+
+`src/modules/custo/orcamento.ts` monta o texto de um orçamento a partir do
+MESMO resultado que alimenta a tabela da tela, e a calculadora só copia o que
+sai dali. A razão de existir é não digitar preço de novo: a conversa "quanto
+fica essa peça?" acabava com alguém relendo a tabela e redigitando os números
+no WhatsApp, que é onde um 2 vira 3 sem ninguém descobrir.
+
+- **Um canal só**, escolhido no modal (padrão: o de `slug = "direto"`, nunca
+  "o primeiro da lista", que quebra ao reordenar o cadastro). A tabela mostra
+  todos porque ali o assunto é comparar; numa mensagem de celular, cinco
+  colunas não se lê.
+- **Leva custo e ganho por peça.** É mensagem entre os dois donos, para
+  decidir até onde dá para baixar numa negociação — não é o texto do cliente.
+- **Preço arredondado em centavos ANTES de multiplicar pelo lote.** Quem lê
+  multiplica o preço mostrado de cabeça: com a fração cheia o total saía
+  quatro centavos acima, e a conta de cabeça é a certa, porque não se cobra
+  fração de centavo por peça. A coluna de lote da tabela segue a mesma regra,
+  e há teste prendendo as duas.
+- **Só `*negrito*`** — o WhatsApp não tem markdown além disso, e `#` ou `|`
+  numa mensagem aparecem literais. Nada de espaço para alinhar coluna: a
+  fonte é proporcional. Nada de caractere invisível, que vira quadradinho.
+- O `wa.me` vai **sem número**: abre o WhatsApp e deixa escolher a conversa.
+
 ## Entradas e conveniências
 
 - Calculadora **pré-configurada** (impressora, material, energia, falhas, mão de obra);

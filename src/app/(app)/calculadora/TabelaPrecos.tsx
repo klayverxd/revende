@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertTriangle } from "lucide-react";
-import { fmtBRL, fmtPct, fmtQtd } from "@/lib/format";
+import { arredondar, fmtBRL, fmtPct, fmtQtd } from "@/lib/format";
 import { precoPorPeca, type ResultadoCusto } from "@/modules/custo";
 import {
 	abaixoDoPiso,
@@ -24,7 +24,13 @@ import {
  * por peça é igual em todos — só a etiqueta muda. É por isso que "Você ganha"
  * aparece uma vez só.
  *
- * **Sem arredondamento.** O preço sai com centavos. Fechar em inteiro ou em
+ * **O lote é o preço da peça, em centavos, vezes a quantidade.** Multiplicar
+ * a fração cheia dava um total quatro centavos acima da conta que qualquer
+ * um faz de cabeça a partir do preço mostrado — e a de cabeça é a certa:
+ * não se cobra fração de centavo por peça. A mensagem de orçamento usa a
+ * mesma regra, e há teste prendendo as duas.
+ *
+ * **Sem arredondamento de canal.** O preço sai com centavos. Fechar em inteiro ou em
  * ,90 colapsava linhas: com custo de R$0,86, 50% e 100% de lucro davam os
  * mesmos R$2,00. A tabela existe para mostrar a diferença entre um markup e
  * outro, e era justamente ela que sumia.
@@ -134,7 +140,7 @@ export default function TabelaPrecos({
 										{destacada && <span className="sr-only"> (lucro desejado)</span>}
 									</th>
 									<td className="px-2 py-2 text-right align-middle whitespace-nowrap text-ink/75">
-										{fmtBRL(linha.ganho * fator)}
+										{fmtBRL(arredondar(linha.ganho, 2) * fator)}
 										<span className="ml-1.5 text-xs text-ink/55">
 											{fmtPct(linha.margem)}
 										</span>
@@ -146,7 +152,7 @@ export default function TabelaPrecos({
 												i === linha.canais.length - 1 ? "pr-4 sm:pr-5" : ""
 											} ${destacada ? "font-semibold" : "font-medium"}`}
 										>
-											{fmtBRL(c.preco * fator)}
+											{fmtBRL(arredondar(c.preco, 2) * fator)}
 										</td>
 									))}
 								</tr>

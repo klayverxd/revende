@@ -143,6 +143,13 @@ export interface FaixaCanal {
 export interface Canal {
 	readonly id: string;
 	readonly nome: string;
+	/**
+	 * O apelido estável do canal (`direto`, `shopee`), que sobrevive a
+	 * renomear "Venda direta" para outra coisa. Quem precisa escolher um canal
+	 * por padrão usa isto — "o primeiro da lista" quebra na primeira vez que
+	 * alguém reordena o cadastro.
+	 */
+	readonly slug?: string;
 	/** Fração: 20% é 0.2. Vale quando o canal não tem faixas. */
 	readonly comissaoFrac: number;
 	readonly taxaFixa: number;

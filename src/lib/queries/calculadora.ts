@@ -63,9 +63,10 @@ export interface ConfigCalculadora {
  */
 export const CONFIG_PADRAO: ConfigCalculadora = {
 	canais: [
-		{ id: "direto", nome: "Venda direta", comissaoFrac: 0, taxaFixa: 0 },
+		{ id: "direto", slug: "direto", nome: "Venda direta", comissaoFrac: 0, taxaFixa: 0 },
 		{
 			id: "shopee",
+			slug: "shopee",
 			nome: "Shopee",
 			comissaoFrac: 0.2,
 			taxaFixa: 4,
@@ -74,7 +75,7 @@ export const CONFIG_PADRAO: ConfigCalculadora = {
 				{ ateValor: null, comissaoFrac: 0.14, taxaFixa: 20 },
 			],
 		},
-		{ id: "consignado", nome: "Consignado", comissaoFrac: 0.3, taxaFixa: 0 },
+		{ id: "consignado", slug: "consignado", nome: "Consignado", comissaoFrac: 0.3, taxaFixa: 0 },
 	],
 	preco: { markupVarejoPct: 300, markupAtacadoPct: 175, markupMinimoPct: 80 },
 	faixasAtacado: [],
@@ -151,6 +152,7 @@ export async function carregarConfigCalculadora(): Promise<ConfigCalculadora> {
 		const listaCanais: Canal[] = (canais.data ?? []).map(c => ({
 			id: c.canal_id as string,
 			nome: c.nome as string,
+			slug: (c.slug as string | null) ?? undefined,
 			comissaoFrac: Number(c.comissao_pct ?? 0) / 100,
 			taxaFixa: Number(c.taxa_fixa ?? 0),
 			faixas: porCanal.get(c.canal_id as string) ?? [],

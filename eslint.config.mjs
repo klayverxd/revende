@@ -26,6 +26,11 @@ export default defineConfig([
 		"**/next-env.d.ts",
 		"playwright-report/**",
 		"test-results/**",
+		// As skills instaladas em .claude/ são MATERIAL DE REFERÊNCIA, não fonte
+		// deste projeto: a do Motion traz templates .tsx de exemplo, com as
+		// aspas e apóstrofos que o `react/no-unescaped-entities` recusa. Lintar
+		// o manual de outra pessoa reprova o nosso build por nada.
+		".claude/**",
 		// Gerado a partir das migrations — nao editar, nao lintar.
 		"src/lib/db/types.ts",
 		// Temporarios do teste de contrato, caso uma execucao seja interrompida.

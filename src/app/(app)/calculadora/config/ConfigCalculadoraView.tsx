@@ -25,6 +25,7 @@ import {
 	salvarCustoExtra,
 	toggleCustoExtra,
 } from "../actions";
+import { definirEquipamentoPadrao, definirMateriaPadrao } from "./preco-actions";
 
 export interface EquipamentoRow {
 	equipamento_id: string;
@@ -36,6 +37,8 @@ export interface EquipamentoRow {
 	horas_por_dia: number | null;
 	dias_por_mes: number | null;
 	ativa: boolean;
+	/** A que a calculadora abre selecionada. Vem da migration 028. */
+	padrao?: boolean;
 }
 
 export type UnidadeMedida = "kg" | "litro" | "metro" | "unidade";
@@ -46,6 +49,7 @@ export interface MateriaPrimaRow {
 	preco_por_unidade: number;
 	unidade_medida: UnidadeMedida;
 	ativo: boolean;
+	padrao?: boolean;
 }
 
 export interface CustoExtraRow {
@@ -215,6 +219,29 @@ export default function ConfigCalculadoraView({
 				),
 			},
 			{
+				/**
+				 * Qual a calculadora abre selecionada. Antes era "o primeiro da
+				 * lista", e qual é o primeiro depende da ordenação da consulta.
+				 */
+				id: "padrao",
+				cabecalho: "Padrão",
+				ordenarPor: e => (e.padrao ? 1 : 0),
+				celula: e =>
+					e.padrao ? (
+						<Badge variant="success">Padrão</Badge>
+					) : (
+						<Button
+							size="sm"
+							variant="ghost"
+							onClick={() =>
+								alternarAtivo(() => definirEquipamentoPadrao(e.equipamento_id))
+							}
+						>
+							Tornar padrão
+						</Button>
+					),
+			},
+			{
 				id: "acoes",
 				cabecalho: <span className="sr-only">Ações</span>,
 				alinhamento: "direita",
@@ -269,6 +296,23 @@ export default function ConfigCalculadoraView({
 						{m.ativo ? "Ativo" : "Inativo"}
 					</Badge>
 				),
+			},
+			{
+				id: "padrao",
+				cabecalho: "Padrão",
+				ordenarPor: m => (m.padrao ? 1 : 0),
+				celula: m =>
+					m.padrao ? (
+						<Badge variant="success">Padrão</Badge>
+					) : (
+						<Button
+							size="sm"
+							variant="ghost"
+							onClick={() => alternarAtivo(() => definirMateriaPadrao(m.materia_prima_id))}
+						>
+							Tornar padrão
+						</Button>
+					),
 			},
 			{
 				id: "acoes",

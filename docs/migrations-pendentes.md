@@ -20,12 +20,14 @@ isolar onde —, o caminho longo está abaixo.
 
 ## O caminho longo, um arquivo por vez
 
-Três migrations e uma importação, nesta ordem. Tudo à mão, no SQL Editor do
+Quatro migrations e uma importação, nesta ordem. Tudo à mão, no SQL Editor do
 Supabase — é como as migrations deste projeto sempre foram aplicadas.
 
-Até isso rodar, as telas novas (`/vitrine` e `/insumos/filamentos`) mostram uma
-caixa dizendo qual arquivo falta, em vez de um código de erro. O resto do
-sistema continua funcionando normalmente.
+Até isso rodar, as telas novas (`/vitrine`, `/insumos/filamentos` e
+`/calculadora/config/preco`) mostram uma caixa dizendo qual arquivo falta, em
+vez de um código de erro. O resto do sistema continua funcionando normalmente —
+inclusive a calculadora, que sem a `028` usa os valores de fábrica e diz isso
+numa linha embaixo da tabela de preços.
 
 ### A ordem
 
@@ -34,12 +36,13 @@ sistema continua funcionando normalmente.
 | 1 | `supabase/migrations/025_vitrine.sql` | categorias, tags, seções, campos de vitrine no produto, config da loja e as 4 views públicas | Sim |
 | 2 | `supabase/migrations/026_filamentos.sql` | rolos, compras, marcas, grupos de cor, tons, pesagens e limites — com as listas da planilha já semeadas | Sim |
 | 3 | `supabase/migrations/027_identidade.sql` | as logos da marca, o lema e o bucket onde elas ficam | Sim |
-| 4 | `supabase/consultas/importar_filamentos.sql` | os **dados** da planilha: 109 rolos, 6 compras a caminho e 4 acabados | Sim (não duplica — para se já houver rolo) |
+| 4 | `supabase/migrations/028_calculadora.sql` | canais de venda com faixas, preço mínimo, atacado, mão de obra, insumos, embalagem e a impressora padrão | Sim |
+| 5 | `supabase/consultas/importar_filamentos.sql` | os **dados** da planilha: 109 rolos, 6 compras a caminho e 4 acabados | Sim (não duplica — para se já houver rolo) |
 
 A ordem importa: a `027` cria uma view que usa uma tabela da `025`, e a
 importação precisa das listas que a `026` semeia.
 
-As duas migrations são aditivas: não removem nem renomeiam nada em uso, e o
+As quatro migrations são aditivas: não removem nem renomeiam nada em uso, e o
 código que está no ar hoje continua funcionando depois delas.
 
 ## Depois de cada uma
@@ -79,6 +82,25 @@ select
 
 Depois, em **Configurações → Identidade**, suba as logos. A horizontal para
 fundo escuro é a que a barra lateral usa.
+
+**028** — uma consulta só confere a migration inteira:
+
+```
+supabase/consultas/conferir_calculadora.sql
+```
+
+Esperado: `tabelas` 7, `col_padrao` 2, `col_snapshot` 4, `indices_padrao` 2,
+`rls` 7, `politicas` 7, `canais` 6, `preco` 1.
+
+> Como a da `026`, a semente desta migration precisa de um workspace que já
+> tenha equipamento, matéria-prima ou produto cadastrado — é assim que ela
+> descobre quem é o dono. Vindo tudo zero em `canais`, cadastre pela tela:
+> **Calculadora → Configurar custos → Preço e canais**.
+
+Depois dela, duas coisas que só existem com ela aplicada: marcar a **impressora
+e a matéria-prima padrão** (a calculadora abre com elas, em vez de "a primeira
+da lista") e conferir se as **faixas da Shopee** no cadastro batem com a tabela
+que a plataforma cobra hoje.
 
 **Importação dos filamentos** — é o passo que traz os seus dados de hoje.
 Confira os números depois:
@@ -155,15 +177,15 @@ versão deste arquivo tinha três — a checagem que importava ficava escondida.
 
 ## O que eu não consegui verificar
 
-As telas de `/vitrine` e `/insumos/filamentos` **nunca rodaram contra um banco
-de verdade** — não há sessão de teste nesta máquina, e eu não uso a sua senha.
-O que foi verificado:
+As telas de `/vitrine`, `/insumos/filamentos` e `/calculadora/config/preco`
+**nunca rodaram contra um banco de verdade** — não há sessão de teste nesta
+máquina, e eu não uso a sua senha. O que foi verificado:
 
-- as migrations aplicam num PostgreSQL limpo (62 testes de banco);
+- as migrations aplicam num PostgreSQL limpo (70 testes de banco);
 - a importação inteira roda sobre elas e os números batem com a planilha;
-- as regras de negócio têm 224 testes;
-- as telas renderizam, conferidas com os dados reais da planilha numa página
-  temporária que foi apagada depois.
+- as regras de negócio têm 312 testes, entre eles o caso de referência da
+  calculadora, que é um print do seu próprio uso;
+- tudo compila e o build passa.
 
 O que falta é o encontro das duas coisas: abrir as telas com o banco atrás. Se
 algo quebrar, o erro vai aparecer como "Código do erro: …" — me mande o número

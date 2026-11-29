@@ -103,6 +103,7 @@ src/
                      financeiro.ts — receita, custo e lucro do pedido
     preco/           canais.ts — preço na Shopee e no consignado a partir do líquido
     custo/           calcular.ts — motor ÚNICO de custo, usado por todas as telas
+                     preco.ts — piso, arredondamento por canal, atacado, consignado
     vitrine/         estrutura.ts — estados de entrega, temas, slug e ordem
     filamento/       estoque.ts — situação do rolo e da compra, ordem, indicadores
   lib/
@@ -182,6 +183,8 @@ merge na `main`, senão o deploy de produção quebra.
 | Dados da área do site | `@/lib/queries/vitrine` | consultar `vitrine_*` na página |
 | Situação de rolo, alerta de marca, consumo | `@/modules/filamento/estoque` | recalcular na tela |
 | Tela que depende de migration não aplicada | `MigrationPendente` + `carregarOuPedirMigration` | deixar cair no `error.tsx` |
+| Piso, atacado, canal, arredondamento | `@/modules/custo/preco` | tabela de taxa no componente |
+| Canais e markups configurados | `@/lib/queries/calculadora` | ler `config_canal` na página |
 
 ---
 
@@ -221,10 +224,11 @@ rodar, confira pela consulta se foram criados.
 `supabase/consultas/conferir_migrations_aplicadas.sql` (12 de 12). Use essa consulta
 para saber o que está aplicado: o histórico do Supabase não serve.
 
-**A `025_vitrine.sql` e a `026_filamentos.sql` ainda NÃO foram aplicadas.** O passo
-a passo, com as consultas de conferência, está em `docs/migrations-pendentes.md`. Depois
-da `026` vem `supabase/consultas/importar_filamentos.sql`, que traz os 109 rolos da
-planilha e roda **uma vez só**.
+**A `025_vitrine.sql`, a `026_filamentos.sql`, a `027_identidade.sql` e a
+`028_calculadora.sql` ainda NÃO foram aplicadas.** O passo a passo, com as consultas de
+conferência, está em `docs/migrations-pendentes.md`; `supabase/consultas/aplicar_pendentes.sql`
+junta tudo numa colagem só. Depois da `026` vem `supabase/consultas/importar_filamentos.sql`,
+que traz os 109 rolos da planilha e roda **uma vez só**.
 
 **A `025_vitrine.sql`:** Ela cria o que o site de vendas
 precisa (categorias, tags, seções, campos de vitrine no `modelo`, config da loja e
@@ -280,6 +284,13 @@ pedido_comentario, pedido_anexo
 -- Calculadora
 config_equipamento, config_materia_prima, config_energia (preco_kwh, pct_falhas),
 config_custo_extra, calculo_custo (snapshot)
+
+-- Preço e canais (migration 028 — ainda não aplicada)
+config_canal (+ config_canal_faixa: comissão por faixa de preço, como a Shopee)
+config_preco (markup varejo/atacado/mínimo), config_faixa_atacado (qtd → markup)
+config_mao_de_obra, config_insumo, config_embalagem
+config_equipamento.padrao, config_materia_prima.padrao (o que a calculadora abre)
+calculo_custo.custo_mao_de_obra / custo_insumos / custo_embalagem / custo_modelagem
 
 -- Site de vendas (migration 025 — ainda não aplicada em produção)
 vitrine_categoria (o que a peça é: uma por produto, vira menu)
@@ -465,13 +476,17 @@ anexos e capa no card, mensagens prontas de WhatsApp, tabela reutilizável e bus
 - **"Imprimimos" × "Imprimimos 3D":** a marca é *Imprimimos 3D*, mas a interface mostra
   *Imprimimos* em 10 pontos, incluindo o extrato que o consignatário vê. Falta decidir
   o nome de exibição e aplicar de uma vez.
-- **Calculadora: motor único feito.** `src/modules/custo/` com 34 testes; calculadora e
-  venda direta usam o mesmo código. Resolvidos junto: IDs de placa duplicados, a
-  conversão de unidade que fazia a venda direta errar por mil, o arredondamento no meio
-  da conta, o snapshot que misturava placa e lote, o custo extra entrando na margem e a
-  base das falhas. **Faltam:** faixas da Shopee configuráveis, preço mínimo,
-  impressora/matéria padrão, e a funcionalidade da skill (mão de obra, insumos,
-  embalagem, atacado, .3mf). Ver `regras-calculadora`.
+- **Calculadora: motor único feito, e a configuração saiu do código.**
+  `src/modules/custo/` (`calcular.ts` + `preco.ts`) com 66 testes; calculadora e venda
+  direta usam o mesmo código. Resolvidos: IDs de placa duplicados, a conversão de
+  unidade que fazia a venda direta errar por mil, o arredondamento no meio da conta, o
+  snapshot que misturava placa e lote, o custo extra entrando na margem e a base das
+  falhas. Depois disso, pela **migration 028**: canais de venda com faixas por preço (a
+  tabela da Shopee saiu de `FAIXAS_SHOPEE`), preço mínimo com alerta, faixas de atacado,
+  mão de obra, insumos, embalagem, modelagem rateada, consignado no sentido
+  preço → lucro, e impressora/matéria **padrão** (era "o primeiro da lista"). Telas:
+  `SecaoAcabamento`, `TabelaPrecos`, `ConsignadoInverso` e `/calculadora/config/preco`.
+  **Falta:** importação de `.3mf`/`.gcode` — ver `regras-calculadora`.
 - **Consignado:** modelo centrado no envio exige conferência por envio e não permite
   devolução isolada → remodelar para saldo por loja. Bugs conhecidos: botão de
   devolução com condição invertida (`envios/[id]/page.tsx`), `modo_valor` sempre

@@ -76,8 +76,8 @@ export default function Home() {
 					</div>
 
 					{/* A peça se imprime uma vez, ao abrir — o único gesto do herói. */}
-					<div className="lj-heroi-palco lj-entra mt-9 lg:mt-0" style={passo(4)}>
-						<div className="lj-palco camadas aspect-[4/3]">
+					<div className="lj-moldura lj-entra mt-9 lg:mt-0" style={passo(4)}>
+						<div className="lj-palco camadas aspect-[4/3] lg:aspect-[5/4]">
 							<ArteHeroi />
 						</div>
 						<p className="lj-olho absolute right-4 top-4 text-[var(--lj-azul)]">

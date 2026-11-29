@@ -77,7 +77,7 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
 					  * `lg:items-start` no grid acima é o que permite: sem ele o item
 					  * estica até a altura da linha e não há o que grudar.
 					  */}
-					<div className="lj-grude relative overflow-hidden rounded-[var(--lj-r-grande)] bg-[var(--lj-papel)] shadow-[var(--lj-relevo),var(--lj-contorno)]">
+					<div className="lj-moldura lj-grude">
 						{off !== null && <span className="lj-selo">-{off}%</span>}
 						<div className="lj-palco camadas">
 							<Peca forma={produto.forma} titulo={produto.nome} />

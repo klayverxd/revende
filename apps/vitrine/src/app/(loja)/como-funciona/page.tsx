@@ -41,8 +41,8 @@ export default function ComoFunciona() {
 							as mesmas duas pessoas que vão imprimir a sua peça.
 						</p>
 					</div>
-					<div className="mt-8 overflow-hidden rounded-[var(--lj-r-grande)] bg-[var(--lj-papel)] shadow-[var(--lj-relevo),var(--lj-contorno)] lg:mt-0">
-						<div className="lj-palco camadas aspect-[4/3]">
+					<div className="lj-moldura mt-8 lg:mt-0">
+						<div className="lj-palco camadas aspect-[4/3] lg:aspect-[5/4]">
 							<ArteHeroi />
 						</div>
 					</div>

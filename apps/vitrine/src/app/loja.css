@@ -705,7 +705,14 @@ body:has(.loja) {
 	display: inline-flex;
 	align-items: center;
 	gap: 8px;
-	min-height: 42px;
+	/*
+	 * 44px, não 42: é o alvo mínimo de toque da folha, e 42 também estava
+	 * fora da escala de 4. Os chips de ocasião e tema da ficha de produto
+	 * eram os únicos alvos pequenos de verdade que a auditoria apontava — os
+	 * do painel de filtros escapavam só porque a gaveta nasce fechada e um
+	 * elemento de largura zero não é medido.
+	 */
+	min-height: 44px;
 	padding-inline: 16px;
 	border: 0;
 	border-radius: 999px;
@@ -1710,18 +1717,25 @@ body:has(.loja) {
 }
 
 
-/* ----------------------------------------------------------- palco do herói --- */
+/* -------------------------------------------------------------- moldura --- */
 
 /**
- * A peça do herói, emoldurada.
+ * A peça grande, emoldurada: herói, ficha de produto, "como funciona".
  *
  * Era uma caixa branca de canto redondo com um desenho de fio dentro, e no
- * desktop isso lia como wireframe: a maior superfície da tela sem nenhum
+ * desktop isso lia como wireframe — a maior superfície da tela sem nenhum
  * material. Agora tem a sombra alta (a peça está POUSADA na bancada, não
- * colada nela), um anel fino de contorno e uma vinheta interna que escurece
- * só os cantos — a mesma luz de cima e da esquerda de todo o resto.
+ * colada nela), um anel fino de contorno e uma vinheta que escurece só os
+ * cantos, com a mesma luz de cima e da esquerda de todo o resto.
+ *
+ * As três telas repetiam a mesma receita solta de utilitárias
+ * (`rounded-[var(--lj-r-grande)] bg-[…] shadow-[…]`), e por isso a melhora
+ * teria de ser feita três vezes — ou, mais provável, em duas.
+ *
+ * NÃO serve para o cartão do catálogo: numa grade de 26, a sombra alta
+ * empilhada 26 vezes vira sujeira. O cartão tem o relevo normal.
  */
-.lj-heroi-palco {
+.lj-moldura {
 	position: relative;
 	overflow: hidden;
 	border-radius: var(--lj-r-grande);
@@ -1729,8 +1743,20 @@ body:has(.loja) {
 	box-shadow: var(--lj-relevo-alto), var(--lj-contorno), var(--lj-brilho);
 }
 
+/**
+ * Na ficha de produto a moldura também gruda enquanto se lê a descrição.
+ *
+ * `.lj-grude` está ANTES desta regra na folha e tem a mesma especificidade,
+ * então `position: relative` daqui venceria pela ordem e a peça pararia de
+ * grudar — sem erro nenhum, só deixando de funcionar. `sticky` já cria o
+ * contexto de posicionamento de que a vinheta precisa.
+ */
+.lj-moldura.lj-grude {
+	position: sticky;
+}
+
 /** A vinheta: fecha os cantos e empurra o olho para o centro, onde a peça está. */
-.lj-heroi-palco::after {
+.lj-moldura::after {
 	content: "";
 	position: absolute;
 	inset: 0;
@@ -1740,13 +1766,6 @@ body:has(.loja) {
 		transparent 52%,
 		rgb(21 23 28 / 0.07) 100%
 	);
-}
-
-@media (min-width: 1024px) {
-	/* Mais alto no desktop: 4/3 deixava a peça pequena numa tela larga. */
-	.lj-heroi-palco .lj-palco {
-		aspect-ratio: 5 / 4;
-	}
 }
 
 /* ------------------------------------------------------ entrada do herói --- */

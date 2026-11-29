@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { linkProduto, type Cor, type Produto } from "@/dados/loja";
-import { Carretel, Whats } from "./arte";
+import { Sacola, Whats } from "./arte";
 import { useCarrinho } from "./carrinho";
 
 /**
@@ -51,7 +51,7 @@ export function AcoesProduto({ produto }: { produto: Produto }) {
 						abrir();
 					}}
 				>
-					<Carretel tamanho={18} />
+					<Sacola tamanho={18} />
 					Adicionar ao carrinho
 				</button>
 				<a

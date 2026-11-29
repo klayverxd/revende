@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { MARCA } from "@imprimimos/tokens";
-import { Carretel, Fechar, Lupa, Menu } from "./arte";
+import { Fechar, Lupa, Menu, Sacola } from "./arte";
 import { useCarrinho } from "./carrinho";
 
 const LINKS = [
@@ -104,7 +104,7 @@ export function Cabecalho() {
 							quantidade === 0 ? "Carrinho vazio" : `Carrinho com ${quantidade} itens`
 						}
 					>
-						<Carretel />
+						<Sacola />
 						{quantidade > 0 && <span className="lj-contador">{quantidade}</span>}
 					</button>
 

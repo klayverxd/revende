@@ -10,7 +10,7 @@ import {
 	type ItemCarrinho,
 	type Produto,
 } from "@/dados/loja";
-import { Carretel, Certo, Fechar, Mais, Menos, Peca, Whats } from "./arte";
+import { Certo, Fechar, Mais, Menos, Peca, Sacola, Whats } from "./arte";
 
 /**
  * O carrinho da Vitrine.
@@ -131,7 +131,7 @@ export function BarraCarrinho() {
 			<div className="lj-barra-interno">
 				<button type="button" className="lj-barra-resumo" onClick={abrir}>
 					<span className="relative inline-grid place-items-center">
-						<Carretel tamanho={24} />
+						<Sacola tamanho={24} />
 						<span className="lj-contador">{quantidade}</span>
 					</span>
 					<span className="min-w-0">

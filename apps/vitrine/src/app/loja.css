@@ -44,6 +44,14 @@
 	--lj-suave: #585d69; /* 6,9:1 sobre a bancada */
 	--lj-linha: #e3dfd8;
 	--lj-linha-forte: #cfc9c0;
+	/*
+	 * O fio de DENTRO: separa partes de um mesmo bloco (as duas linhas do
+	 * cabeçalho, as duas bordas da régua de promessas), enquanto `--lj-linha`
+	 * desenha a borda de uma coisa inteira. Nasceu de dois `color-mix` soltos
+	 * com porcentagens diferentes, que é como duas tonalidades de cinza
+	 * entram numa folha sem ninguém decidir.
+	 */
+	--lj-linha-fraca: #ebe7e0;
 
 	/* ---------------------------------------------------------------- cor */
 	--lj-azul: var(--color-marca);
@@ -175,6 +183,53 @@ body:has(.loja) {
 }
 
 @layer components {
+
+/* ------------------------------------------- o que o navegador desenha --- */
+
+/**
+ * As partes que a gente não desenhou, mas que o visitante vê.
+ *
+ * Seleção, cursor de texto, barra de rolagem e o sublinhado dos links vêm com
+ * o padrão do navegador — um azul de sistema que não é o nosso, uma barra
+ * cinza do Windows, um sublinhado colado na letra. É o detalhe mais barato
+ * que separa uma página montada de uma página construída, e o mais fácil de
+ * esquecer, porque nenhuma delas aparece num print parado.
+ */
+
+.loja ::selection {
+	/* Tinta cheia sobre o azul da marca: o contraste não depende do tom do
+	   texto selecionado, que pode ser título, preço ou corpo. */
+	background-color: color-mix(in srgb, var(--lj-azul) 26%, transparent);
+	color: var(--lj-tinta);
+}
+
+/* Dentro da capa e do rodapé o fundo é cheio: a seleção inverte. */
+.lj-capa ::selection,
+.lj-rodape ::selection {
+	background-color: color-mix(in srgb, var(--tema-capa-traco) 38%, transparent);
+	color: var(--tema-capa-tinta);
+}
+
+.loja input,
+.loja textarea {
+	caret-color: var(--lj-azul);
+}
+
+.loja {
+	/* Só a cor; a largura fica com o sistema, que é onde o visitante já tem
+	   o hábito dele. */
+	scrollbar-color: var(--lj-linha-forte) transparent;
+}
+
+/**
+ * Link dentro de frase: o sublinhado desencosta da letra e afina. Colado na
+ * base, ele corta as descidas do "p" e do "q" e a palavra fica suja.
+ */
+.loja a:where([class*="underline"]),
+.loja p a {
+	text-underline-offset: 0.2em;
+	text-decoration-thickness: 1px;
+}
 
 /* ------------------------------------------------------------------ texto --- */
 
@@ -408,12 +463,16 @@ body:has(.loja) {
 	.lj-topo-nav {
 		display: flex;
 		align-items: center;
+		/*
+		 * Centralizada, debaixo da busca que também é centralizada. A linha
+		 * de cima já carrega os dois cantos (marca à esquerda, carrinho à
+		 * direita); a de baixo encostada à esquerda deixava o canto direito
+		 * do cabeçalho vazio e a navegação parecia sobra da linha de cima.
+		 */
+		justify-content: center;
 		gap: 4px;
 		min-height: var(--lj-topo-nav-altura);
-		/* Recuo de 12px: alinha o texto do primeiro link com o da marca,
-		   que o `padding-inline` do item empurraria para fora. */
-		margin-inline-start: -12px;
-		border-top: 1px solid color-mix(in srgb, var(--lj-linha) 70%, transparent);
+		border-top: 1px solid var(--lj-linha-fraca);
 	}
 	/*
 	 * Centralizada, não encostada à direita: colada no carrinho ela deixava
@@ -541,8 +600,8 @@ body:has(.loja) {
 	background-color: var(--lj-papel);
 	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6760' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 	background-repeat: no-repeat;
-	background-position: right 14px center;
-	background-size: 18px;
+	background-position: right 16px center;
+	background-size: 16px;
 	color: var(--lj-tinta);
 	font: inherit;
 	font-size: 1rem; /* abaixo de 16px o iOS dá zoom ao focar */
@@ -602,7 +661,7 @@ body:has(.loja) {
 	align-items: center;
 	justify-content: center;
 	gap: 8px;
-	min-height: 50px;
+	min-height: 48px;
 	padding-inline: 24px;
 	border: 0;
 	border-radius: 999px;
@@ -783,8 +842,8 @@ body:has(.loja) {
 
 .lj-entrega::before {
 	content: "";
-	width: 7px;
-	height: 7px;
+	width: 8px;
+	height: 8px;
 	border-radius: 999px;
 	background-color: currentColor;
 	flex: none;
@@ -944,8 +1003,8 @@ body:has(.loja) {
 
 .lj-selo {
 	position: absolute;
-	top: 9px;
-	left: 9px;
+	top: 8px;
+	left: 8px;
 	z-index: 1;
 	padding: 4px 8px;
 	border-radius: 999px;
@@ -1098,8 +1157,8 @@ body:has(.loja) {
 
 .lj-capa-figura {
 	position: absolute;
-	top: 18px;
-	right: 18px;
+	top: 16px;
+	right: 16px;
 	width: 92px;
 	height: 92px;
 	color: var(--tema-capa-traco);
@@ -1195,8 +1254,8 @@ body:has(.loja) {
 }
 
 .lj-categoria-palco svg {
-	width: 46px;
-	height: 46px;
+	width: 44px;
+	height: 44px;
 }
 
 .lj-categoria-nome {
@@ -1260,8 +1319,8 @@ body:has(.loja) {
 .lj-passo-num {
 	display: grid;
 	place-items: center;
-	width: 42px;
-	height: 42px;
+	width: 40px;
+	height: 40px;
 	flex: none;
 	border-radius: 999px;
 	background-color: var(--lj-papel);
@@ -1366,8 +1425,8 @@ body:has(.loja) {
 .lj-cor::after {
 	content: "";
 	position: absolute;
-	width: 7px;
-	height: 7px;
+	width: 8px;
+	height: 8px;
 	border-radius: 999px;
 	background-color: var(--lj-papel);
 	box-shadow: inset 0 0 0 1px rgb(21 23 28 / 0.22);
@@ -1427,6 +1486,11 @@ body:has(.loja) {
 	background-color: var(--lj-palco);
 }
 
+/*
+ * -3px / -5px são ajuste ÓPTICO, não espaçamento: o contador é um círculo
+ * sobre o canto de um quadrado de 44px, e a diagonal do encontro não cai em
+ * múltiplo de 4. Em -4/-4 ele parece baixo demais de um lado.
+ */
 .lj-contador {
 	position: absolute;
 	top: -3px;
@@ -1530,8 +1594,8 @@ body:has(.loja) {
 }
 
 .lj-mini-palco {
-	width: 54px;
-	height: 54px;
+	width: 56px;
+	height: 56px;
 	flex: none;
 	border-radius: var(--lj-r-mini);
 	background-image: radial-gradient(110% 100% at 25% 12%, #ffffff 0%, var(--lj-palco) 100%);
@@ -1841,7 +1905,7 @@ body:has(.loja) {
 	 */
 	display: grid;
 	place-items: center;
-	height: 34px;
+	height: 32px;
 	padding-inline: 16px;
 	font-size: 0.6875rem;
 	font-weight: 600;
@@ -1871,6 +1935,21 @@ body:has(.loja) {
 		transform 170ms var(--lj-saida);
 }
 
+/**
+ * O emoji não leva o espacejamento da caixa alta: 0,2em depois de um
+ * pictograma abre um buraco que parece erro de digitação. Ele traz o próprio
+ * respiro, em 8px.
+ */
+.lj-aviso-emoji {
+	display: inline-block;
+	margin-inline-end: 8px;
+	letter-spacing: normal;
+	/* Um fio maior que o texto: no tamanho da fita o emoji some. */
+	font-size: 1.05em;
+	/* Alinha o centro óptico do pictograma com a linha de base das maiúsculas. */
+	transform: translateY(0.08em);
+}
+
 .lj-aviso-item[data-ativo] {
 	opacity: 1;
 	transform: none;
@@ -1897,8 +1976,8 @@ body:has(.loja) {
 	 * entre o herói e as categorias; vazada, lê como a régua que separa um
 	 * capítulo do outro — e deixa a gradação da bancada passar por baixo.
 	 */
-	border-block: 1px solid color-mix(in srgb, var(--lj-linha) 85%, transparent);
-	padding-block: 14px;
+	border-block: 1px solid var(--lj-linha-fraca);
+	padding-block: 12px;
 }
 
 /** As pontas desbotam: a frase entra e sai, em vez de ser cortada no fio. */
@@ -1948,7 +2027,7 @@ body:has(.loja) {
 .loja .lj-promessa {
 	display: inline-flex;
 	align-items: center;
-	gap: 10px;
+	gap: 8px;
 	white-space: nowrap;
 	font-size: 0.6875rem;
 	font-weight: 600;

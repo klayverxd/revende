@@ -54,13 +54,27 @@ export function Lupa({ tamanho = 20 }: IconeProps) {
 	);
 }
 
-/** Carretel de filamento — o ícone do carrinho. A marca é o carretel. */
-export function Carretel({ tamanho = 22 }: IconeProps) {
+/**
+ * Sacola — o ícone do carrinho.
+ *
+ * Era o carretel de filamento, que é a assinatura da marca e por isso parecia
+ * a escolha certa. Só que ali em cima, do tamanho de 22px e ao lado de uma
+ * lupa, ele vira dois círculos concêntricos: lê como alvo, botão de gravar ou
+ * disco — qualquer coisa menos "o que eu já escolhi". O carretel continua
+ * sendo a marca no resto do site; o lugar de dizer "carrinho" não é o lugar
+ * de ser original.
+ *
+ * Os lados abaulam de leve e o fundo é arredondado: a forma da identidade não
+ * tem canto vivo, nem aqui.
+ */
+export function Sacola({ tamanho = 22 }: IconeProps) {
 	return (
 		<Icone tamanho={tamanho}>
-			<circle cx="12" cy="12" r="9" {...TRACO} />
-			<circle cx="12" cy="12" r="3" {...TRACO} />
-			<path d="M 12 3 L 12 6 M 21 12 L 18 12" {...TRACO} />
+			<path
+				d="M5.9 8h12.2a1 1 0 0 1 1 1.1l-.88 9.1A2.9 2.9 0 0 1 15.34 21H8.66a2.9 2.9 0 0 1-2.88-2.8L4.9 9.1A1 1 0 0 1 5.9 8z"
+				{...TRACO}
+			/>
+			<path d="M9.2 10.3V7.6a2.8 2.8 0 0 1 5.6 0v2.7" {...TRACO} />
 		</Icone>
 	);
 }

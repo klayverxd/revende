@@ -18,10 +18,17 @@ import { useEffect, useState } from "react";
  * empurraria a página inteira no meio da leitura.
  */
 
+/**
+ * O emoji fica SEPARADO do texto de propósito.
+ *
+ * Ele é decoração: na fita entra antes da frase, e na linha que o leitor de
+ * tela anuncia não entra nenhuma vez — "caminhão Enviamos para todo o
+ * Brasil" é o tipo de ruído que faz alguém desligar o leitor.
+ */
 const AVISOS = [
-	"Enviamos para todo o Brasil",
-	"Pronta entrega sai no mesmo dia",
-	"Escolha a cor e o nome da sua peça",
+	{ emoji: "🚚", texto: "Enviamos para todo o Brasil" },
+	{ emoji: "⚡", texto: "Pronta entrega sai no mesmo dia" },
+	{ emoji: "🎨", texto: "Escolha a cor e o nome da sua peça" },
 ];
 
 /** Tempo de cada aviso na tela. Longo o bastante para ler sem correr. */
@@ -47,12 +54,17 @@ export function AvisoTopo() {
 			 * novo a cada quatro segundos atrapalha. Os três textos ficam no
 			 * DOM, lidos de uma vez, e o palco fica escondido.
 			 */}
-			<p className="sr-only">{AVISOS.join(". ")}.</p>
+			<p className="sr-only">{AVISOS.map(a => a.texto).join(". ")}.</p>
 
 			<div className="lj-aviso-palco" aria-hidden="true">
-				{AVISOS.map((texto, n) => (
-					<span key={texto} className="lj-aviso-item" data-ativo={n === i ? "1" : undefined}>
-						{texto}
+				{AVISOS.map((a, n) => (
+					<span
+						key={a.texto}
+						className="lj-aviso-item"
+						data-ativo={n === i ? "1" : undefined}
+					>
+						<span className="lj-aviso-emoji">{a.emoji}</span>
+						{a.texto}
 					</span>
 				))}
 			</div>

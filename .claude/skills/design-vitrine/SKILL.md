@@ -82,6 +82,7 @@ avaliada **primeiro em 390px** (com teste em 360px); o desktop é adaptação.
 | Ação | `--lj-azul` (`#1E56D6`) | Botão, foco, contador, `+` do cartão, link de ênfase — sempre **sobre papel claro**. |
 | Superfície cheia | `--tema-capa` + `--tema-capa-tinta` + `--tema-capa-traco` | Capa de seção, rodapé, bloco de revendedores. No ano todo é o azul da marca; na época, a cor da época. |
 | Época sobre papel | `--tema-destaque` | Elo do fio, sublinhado de link, selo. **Não serve dentro da capa** — ali a cor da época é o fundo, e o destaque some nele; use `--tema-capa-traco`. |
+| Fio de borda | `--lj-linha` (borda de uma coisa), `--lj-linha-fraca` (separador DENTRO de um bloco: as duas linhas do cabeçalho, a régua de promessas) | Nasceram dois `color-mix` soltos com porcentagens diferentes antes de o token existir. |
 | Papel/bancada | `--lj-papel`, `--lj-bancada` | Branco no cartão, quente na bancada. Branco puro no fundo fica de laboratório. |
 | Promoção | `--lj-promo` (`#b42318`) | Selo de desconto e preço riscado. |
 
@@ -204,6 +205,11 @@ evita, e por isso o rótulo diz "(opcional)".
 Na mensagem, a observação vai **depois** do total: ela é a parte que pode ser
 longa, e a prévia do WhatsApp corta. Itens e total ficam em cima.
 
+O ícone do carrinho é a **sacola** (`Sacola`), não o carretel. O carretel é a
+assinatura da marca, mas a 22px, ao lado de uma lupa, ele vira dois círculos
+concêntricos e lê como alvo ou botão de gravar. O lugar de dizer "carrinho"
+não é o lugar de ser original.
+
 **Cor tem nome e hex, os dois.** A bolinha é desenhada com o hex, mas o
 cliente escolhe "Azul" e a mensagem precisa dizer "Azul" — chegou a sair
 "cor #1E56D6" num teste, que é o que ninguém consegue ler.
@@ -310,6 +316,12 @@ melhor assim" não é.
    topo, parecendo colada de outro site. Controle novo ganha classe `.lj-*`.
 
 ## Qualidade mínima — e como conferir
+
+**As superfícies que o navegador desenha também são da marca:** seleção de
+texto, cursor, barra de rolagem e o deslocamento do sublinhado dos links estão
+tematizados em `loja.css`. É o detalhe mais barato que separa uma página
+construída de uma página montada, e o que não aparece em print parado — por
+isso é o primeiro a sumir numa folha nova.
 
 Contraste WCAG AA, foco visível, responsivo até 360px, sem rolagem horizontal.
 Depois de mexer, rode isto no console com a página aberta em 390px:

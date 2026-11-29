@@ -5,9 +5,32 @@ description: Regras do controle de filamentos da Imprimimos 3D (rolos numerados,
 
 # Controle de filamentos
 
-Baseado na planilha que o usuário usa hoje: `docs/referencias/filamentos-planilha-base.xlsx`
-(abas Resumo, Marcas, Compras, Acabados, Estoque completo, PLA, Silk, PETG, Listas).
-O sistema substitui a planilha com uma interface **interativa**, não com uma tabela editável.
+**Implementado** em 2026-11-29, a partir da planilha
+(`docs/referencias/filamentos-planilha-base.xlsx`) e do documento de especificação
+do usuário. Onde esta skill e o código divergirem num detalhe, siga o código e
+registre a divergência.
+
+| Onde | O quê |
+|---|---|
+| `supabase/migrations/026_filamentos.sql` | estrutura + semente (3 tipos, 21 grupos, 40 tons, 15 marcas, limites) |
+| `supabase/consultas/importar_filamentos.sql` | os dados da planilha — roda **uma vez** |
+| `scripts/importar-filamentos.mjs` | gera o SQL acima lendo o .xlsx; sem dependência |
+| `src/modules/filamento/estoque.ts` | domínio puro: situação, ordem, indicadores, consumo |
+| `src/lib/queries/filamentos.ts` | leitura |
+| `src/app/(app)/insumos/filamentos/` | as cinco telas |
+| `tests/unit/filamento-estoque.test.ts` | 36 testes das regras |
+| `tests/integration/filamentos.test.ts` | a importação inteira num Postgres real |
+
+**A decisão que mudou a modelagem: um registro por rolo, do começo ao fim.** Na
+planilha o rolo era copiado de aba em aba (Compras → Estoque → Acabados), três
+linhas para a mesma coisa física, e por isso quatro registros ficaram sem data e
+não dá para saber quanto um rolo durou. Aqui o rolo é uma linha com `status`
+(ATIVO ou ACABADO) e as datas de cada passo; o Nº fica com ele a vida inteira.
+
+**Novidades em relação à planilha:** `filamento_pesagem` (cada ajuste de peso vira
+uma linha, que é o que mostra o ritmo de consumo), `data_entrada`,
+`peso_carretel_g` por marca (pesar o rolo inteiro e descontar) e data obrigatória
+na baixa.
 
 ## Conceitos
 
@@ -79,6 +102,12 @@ Tabelas sugeridas (com RLS por workspace): `filamento_tipo`, `filamento_grupo_co
 gramas, status ativo/acabado, data_acabou, ultimo_peso), `filamento_compra`,
 `filamento_config` (limites de acabando e médio).
 
-**Importação inicial:** script único que lê a planilha base (aba "Estoque completo" para os
-rolos, preservando o Nº; "Compras"; "Acabados"; "Marcas"; "Listas") e gera os dados
-iniciais. Rodar primeiro no banco de testes; em produção, só quando o usuário pedir.
+**Importação inicial — já escrita, ainda não aplicada.**
+`node scripts/importar-filamentos.mjs > supabase/consultas/importar_filamentos.sql`
+regenera o SQL a partir da planilha; o arquivo versionado traz 109 rolos, 6 compras
+e 4 acabados. Ele é protegido (não faz nada se já houver rolo) e é ensaiado inteiro
+em `tests/integration/filamentos.test.ts`, contra as mesmas migrations — porque em
+produção ele roda uma vez só e um nome de tom fora da lista o quebraria no meio.
+
+Em produção: **primeiro a 026, depois a importação**, as duas à mão, e só quando o
+usuário pedir.

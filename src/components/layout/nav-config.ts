@@ -3,7 +3,7 @@
  *
  * Organizada **por módulo**, na ordem da skill `design-sistema`. Rotas que
  * ainda não existem não aparecem: nada de item "em breve". Por isso os grupos
- * Geradores e Insumos, previstos na skill, ainda não estão aqui.
+ * Geradores, previsto na skill, ainda não está aqui.
  */
 
 import {
@@ -18,6 +18,7 @@ import {
 	Store,
 	Sun,
 	MonitorSmartphone,
+	Layers,
 	Truck,
 	Wallet,
 	type LucideIcon,
@@ -69,6 +70,17 @@ export const navGroups: NavGroup[] = [
 				label: "Site de vendas",
 				descricao: "Seções, categorias e o que aparece no site",
 				icon: MonitorSmartphone,
+			},
+		],
+	},
+	{
+		label: "Insumos",
+		items: [
+			{
+				href: "/insumos/filamentos",
+				label: "Filamentos",
+				descricao: "Rolos por número, compras a caminho e consumo",
+				icon: Layers,
 			},
 		],
 	},

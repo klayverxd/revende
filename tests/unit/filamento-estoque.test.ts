@@ -1,0 +1,298 @@
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+	alertaMarca,
+	consumoPorMes,
+	ehPendente,
+	gramasPelaBalanca,
+	indicadores,
+	LIMITES_PADRAO,
+	ordenarRolos,
+	proximoNumero,
+	rotuloMes,
+	situacaoCompra,
+	situacaoRolo,
+	STATUS_COMPRA,
+	textoAlertaMarca,
+	TOTAL,
+	type CompraContavel,
+	type RoloContavel,
+} from "@/modules/filamento/estoque";
+
+describe("situação do rolo", () => {
+	test("os cortes são inclusivos, como na planilha", () => {
+		assert.equal(situacaoRolo(200), "ACABANDO");
+		assert.equal(situacaoRolo(201), "MEDIO");
+		assert.equal(situacaoRolo(500), "MEDIO");
+		assert.equal(situacaoRolo(501), "OK");
+	});
+
+	test("rolo vazio está acabando, não OK", () => {
+		assert.equal(situacaoRolo(0), "ACABANDO");
+	});
+
+	test("limites do usuário valem por cima do padrão", () => {
+		assert.equal(situacaoRolo(300, { acabando: 400, medio: 800 }), "ACABANDO");
+		assert.equal(situacaoRolo(900, { acabando: 400, medio: 800 }), "OK");
+	});
+});
+
+describe("situação da compra", () => {
+	const HOJE = "2026-11-29";
+
+	test("recebida é recebida, mesmo com previsão vencida", () => {
+		assert.equal(situacaoCompra("RECEBIDO", "2026-01-01", HOJE), "RECEBIDO");
+	});
+
+	test("previsão no passado e não recebida = atrasada", () => {
+		assert.equal(situacaoCompra("COMPRADO", "2026-11-28", HOJE), "ATRASADO");
+		assert.equal(situacaoCompra("ENVIADO", "2026-11-28", HOJE), "ATRASADO");
+	});
+
+	test("previsão de hoje ainda não está atrasada", () => {
+		assert.equal(situacaoCompra("ENVIADO", HOJE, HOJE), "A_CAMINHO");
+	});
+
+	test("sem previsão, fica a caminho para sempre — nunca atrasada", () => {
+		assert.equal(situacaoCompra("COMPRADO", null, HOJE), "A_CAMINHO");
+	});
+
+	/**
+	 * O bug que a comparação por `Date` traria: `new Date("2026-11-29")` é
+	 * meia-noite UTC, que no Brasil é 21h do dia 28 — e a compra que vence
+	 * hoje apareceria como atrasada. Comparar texto não tem fuso.
+	 */
+	test("a virada do dia não depende do fuso", () => {
+		for (const dia of ["2026-01-01", "2026-06-15", "2026-12-31"]) {
+			assert.equal(situacaoCompra("COMPRADO", dia, dia), "A_CAMINHO");
+		}
+	});
+
+	test("só a não recebida conta como pendente", () => {
+		assert.equal(ehPendente("COMPRADO"), true);
+		assert.equal(ehPendente("ENVIADO"), true);
+		assert.equal(ehPendente("RECEBIDO"), false);
+	});
+});
+
+describe("ordem da prateleira", () => {
+	const r = (
+		tipoOrdem: number,
+		grupoOrdem: number,
+		tomOrdem: number,
+		gramas: number,
+		marca: string,
+	) => ({ tipoOrdem, grupoOrdem, tomOrdem, gramas, marca });
+
+	test("tipo manda antes de tudo", () => {
+		const fora = [r(3, 1, 1, 1000, "A"), r(1, 9, 9, 50, "Z")];
+		assert.deepEqual(
+			ordenarRolos(fora).map(x => x.tipoOrdem),
+			[1, 3],
+		);
+	});
+
+	test("dentro do grupo, o tom; dentro do tom, mais cheio primeiro", () => {
+		const lista = [
+			r(1, 1, 2, 1000, "A"),
+			r(1, 1, 1, 100, "A"),
+			r(1, 1, 1, 900, "A"),
+		];
+		assert.deepEqual(
+			ordenarRolos(lista).map(x => [x.tomOrdem, x.gramas]),
+			[
+				[1, 900],
+				[1, 100],
+				[2, 1000],
+			],
+		);
+	});
+
+	test("empate total desempata por marca, em pt-BR", () => {
+		const lista = [r(1, 1, 1, 500, "Órion"), r(1, 1, 1, 500, "Alfa")];
+		assert.deepEqual(
+			ordenarRolos(lista).map(x => x.marca),
+			["Alfa", "Órion"],
+		);
+	});
+
+	test("não altera a lista recebida", () => {
+		const lista = [r(2, 1, 1, 1, "B"), r(1, 1, 1, 1, "A")];
+		const copia = [...lista];
+		ordenarRolos(lista);
+		assert.deepEqual(lista, copia);
+	});
+});
+
+describe("indicadores", () => {
+	const ativos: RoloContavel[] = [
+		{ gramas: 1000, tipo: "PLA", marca: "Volt" },
+		{ gramas: 400, tipo: "PLA", marca: "Volt" },
+		{ gramas: 80, tipo: "PLA", marca: "F3D" },
+		{ gramas: 1000, tipo: "PETG", marca: "F3D" },
+	];
+	const acabados: RoloContavel[] = [{ gramas: 0, tipo: "PLA", marca: "Volt" }];
+	const compras: CompraContavel[] = [
+		{ status: "COMPRADO", tipo: "PLA", marca: "F3D", rolos: 2, gramasPorRolo: 1000 },
+		{ status: "RECEBIDO", tipo: "PLA", marca: "F3D", rolos: 5, gramasPorRolo: 1000 },
+	];
+
+	test("por tipo, com total", () => {
+		const m = indicadores("tipo", ativos, acabados, compras, LIMITES_PADRAO);
+		assert.equal(m.get("PLA")?.rolos, 3);
+		assert.equal(m.get("PLA")?.gramas, 1480);
+		assert.equal(m.get("PLA")?.acabando, 1);
+		assert.equal(m.get("PLA")?.medio, 1);
+		assert.equal(m.get("PLA")?.ok, 1);
+		assert.equal(m.get("PETG")?.rolos, 1);
+		assert.equal(m.get(TOTAL)?.rolos, 4);
+		assert.equal(m.get(TOTAL)?.gramas, 2480);
+	});
+
+	test("compra recebida não entra em “a caminho”", () => {
+		const m = indicadores("tipo", ativos, acabados, compras);
+		assert.equal(m.get("PLA")?.rolosACaminho, 2);
+		assert.equal(m.get("PLA")?.gramasACaminho, 2000);
+	});
+
+	test("acabados contam só na coluna de acabados", () => {
+		const m = indicadores("tipo", ativos, acabados, compras);
+		assert.equal(m.get("PLA")?.acabaram, 1);
+		// e não inflam o estoque
+		assert.equal(m.get("PLA")?.rolos, 3);
+	});
+
+	test("por marca usa as mesmas contas", () => {
+		const m = indicadores("marca", ativos, acabados, compras);
+		assert.equal(m.get("Volt")?.rolos, 2);
+		assert.equal(m.get("F3D")?.rolos, 2);
+		assert.equal(m.get("F3D")?.rolosACaminho, 2);
+	});
+});
+
+describe("alerta da marca", () => {
+	const ind = (rolos: number, acabando: number) => ({
+		rolos,
+		acabando,
+		gramas: 0,
+		medio: 0,
+		ok: 0,
+		rolosACaminho: 0,
+		gramasACaminho: 0,
+		acabaram: 0,
+	});
+
+	test("sem rolo nenhum é “sem estoque”, não “OK”", () => {
+		assert.equal(alertaMarca(ind(0, 0)), "SEM_ESTOQUE");
+		assert.equal(textoAlertaMarca(ind(0, 0)), "Sem estoque");
+	});
+
+	test("nenhum acabando é OK", () => {
+		assert.equal(alertaMarca(ind(5, 0)), "OK");
+	});
+
+	test("alguns acabando é amarelo e diz quantos", () => {
+		assert.equal(alertaMarca(ind(5, 2)), "ALGUNS");
+		assert.equal(textoAlertaMarca(ind(5, 2)), "2 rolos acabando");
+		assert.equal(textoAlertaMarca(ind(5, 1)), "1 rolo acabando");
+	});
+
+	test("todos acabando é o caso vermelho", () => {
+		assert.equal(alertaMarca(ind(3, 3)), "TODOS");
+		assert.equal(textoAlertaMarca(ind(3, 3)), "Todos acabando");
+	});
+});
+
+describe("consumo por mês", () => {
+	test("agrupa por mês e por tipo, em ordem", () => {
+		const linhas = consumoPorMes([
+			{ dataFim: "2026-11-02", tipo: "PLA" },
+			{ dataFim: "2026-11-28", tipo: "PETG" },
+			{ dataFim: "2026-10-15", tipo: "PLA" },
+		]);
+		assert.deepEqual(
+			linhas.map(l => [l.mes, l.rolos]),
+			[
+				["2026-10", 1],
+				["2026-11", 2],
+			],
+		);
+		assert.equal(linhas[1].porTipo.PLA, 1);
+		assert.equal(linhas[1].porTipo.PETG, 1);
+	});
+
+	/** A planilha tem 4 registros sem data; somá-los a um mês mentiria. */
+	test("sem data vira uma linha própria, no fim", () => {
+		const linhas = consumoPorMes([
+			{ dataFim: null, tipo: "PLA" },
+			{ dataFim: "2026-11-02", tipo: "PLA" },
+		]);
+		assert.equal(linhas.length, 2);
+		assert.equal(linhas[1].mes, null);
+		assert.equal(rotuloMes(linhas[1].mes), "Sem data");
+	});
+
+	test("lista vazia não inventa linha", () => {
+		assert.deepEqual(consumoPorMes([]), []);
+	});
+
+	test("o rótulo do mês não escorrega de mês por fuso", () => {
+		assert.equal(rotuloMes("2026-01"), "jan/2026");
+		assert.equal(rotuloMes("2026-12"), "dez/2026");
+	});
+});
+
+describe("número do rolo", () => {
+	test("continua do maior já usado, nunca reaproveita", () => {
+		assert.equal(proximoNumero([1, 2, 3]), 4);
+		// 2 e 3 acabaram; o próximo ainda é 4
+		assert.equal(proximoNumero([1, 4]), 5);
+	});
+
+	test("estoque vazio começa em 1", () => {
+		assert.equal(proximoNumero([]), 1);
+	});
+});
+
+describe("peso pela balança", () => {
+	test("desconta o carretel", () => {
+		assert.equal(gramasPelaBalanca(1250, 220), 1030);
+	});
+
+	test("nunca devolve negativo", () => {
+		assert.equal(gramasPelaBalanca(100, 220), 0);
+	});
+
+	test("sem o peso do carretel, não chuta", () => {
+		assert.equal(gramasPelaBalanca(1250, null), null);
+	});
+});
+
+describe("as listas batem com o banco", () => {
+	/**
+	 * Status e situação vivem em dois lugares que não se falam: este módulo e
+	 * o CHECK da migration. Divergir significa um valor que a tela oferece e o
+	 * banco recusa.
+	 */
+	test("o CHECK de status da compra usa exatamente esta lista", () => {
+		const sql = readFileSync("supabase/migrations/026_filamentos.sql", "utf8");
+		const m = sql.match(/CHECK \(status IN \('COMPRADO'[^)]*\)\)/);
+		assert.ok(m, "não achei o CHECK de status da compra");
+		const doBanco = m[0]
+			.replace(/.*IN \(/, "")
+			.replace(/\)\)$/, "")
+			.split(",")
+			.map(s => s.trim().replace(/'/g, ""));
+		assert.deepEqual(doBanco, [...STATUS_COMPRA]);
+	});
+
+	test("os limites padrão são os mesmos do DEFAULT da migration", () => {
+		const sql = readFileSync("supabase/migrations/026_filamentos.sql", "utf8");
+		const acabando = sql.match(/limite_acabando\s+INTEGER\s+NOT NULL DEFAULT (\d+)/);
+		const medio = sql.match(/limite_medio\s+INTEGER\s+NOT NULL DEFAULT (\d+)/);
+		assert.ok(acabando && medio);
+		assert.equal(Number(acabando[1]), LIMITES_PADRAO.acabando);
+		assert.equal(Number(medio[1]), LIMITES_PADRAO.medio);
+	});
+});

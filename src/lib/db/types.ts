@@ -5,7 +5,7 @@
  * Regenerar:  npm run db:types
  * Verificar:  npm run db:types:check   (usado no CI)
  *
- * 27 migrations · 32 tabelas · 7 enums
+ * 28 migrations · 40 tabelas · 7 enums
  */
 
 export type Json =
@@ -542,6 +542,391 @@ export type Database = {
 					updated_at?: string;
 				};
 				Relationships: [];
+			};
+			filamento_compra: {
+				Row: {
+					compra_id: string;
+					data_compra: string | null;
+					tipo_id: string;
+					tom_id: string;
+					marca_id: string;
+					rolos: number;
+					gramas_por_rolo: number;
+					loja: string | null;
+					previsao: string | null;
+					status: string;
+					valor_pago: number | null;
+					recebida_em: string | null;
+					observacao: string | null;
+					user_id: string | null;
+					criado_por: string | null;
+					deleted_at: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					compra_id?: string;
+					data_compra?: string | null;
+					tipo_id: string;
+					tom_id: string;
+					marca_id: string;
+					rolos?: number;
+					gramas_por_rolo?: number;
+					loja?: string | null;
+					previsao?: string | null;
+					status?: string;
+					valor_pago?: number | null;
+					recebida_em?: string | null;
+					observacao?: string | null;
+					user_id?: string | null;
+					criado_por?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					compra_id?: string;
+					data_compra?: string | null;
+					tipo_id?: string;
+					tom_id?: string;
+					marca_id?: string;
+					rolos?: number;
+					gramas_por_rolo?: number;
+					loja?: string | null;
+					previsao?: string | null;
+					status?: string;
+					valor_pago?: number | null;
+					recebida_em?: string | null;
+					observacao?: string | null;
+					user_id?: string | null;
+					criado_por?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "filamento_compra_marca_id_fkey";
+						columns: ["marca_id"];
+						isOneToOne: false;
+						referencedRelation: "filamento_marca";
+						referencedColumns: ["marca_id"];
+					},
+					{
+						foreignKeyName: "filamento_compra_tipo_id_fkey";
+						columns: ["tipo_id"];
+						isOneToOne: false;
+						referencedRelation: "filamento_tipo";
+						referencedColumns: ["tipo_id"];
+					},
+					{
+						foreignKeyName: "filamento_compra_tom_id_fkey";
+						columns: ["tom_id"];
+						isOneToOne: false;
+						referencedRelation: "filamento_tom";
+						referencedColumns: ["tom_id"];
+					},
+				];
+			};
+			filamento_config: {
+				Row: {
+					config_id: string;
+					limite_acabando: number;
+					limite_medio: number;
+					user_id: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					config_id?: string;
+					limite_acabando?: number;
+					limite_medio?: number;
+					user_id?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					config_id?: string;
+					limite_acabando?: number;
+					limite_medio?: number;
+					user_id?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [];
+			};
+			filamento_grupo_cor: {
+				Row: {
+					grupo_id: string;
+					nome: string;
+					cor_hex: string;
+					ordem: number;
+					ativo: boolean;
+					user_id: string | null;
+					deleted_at: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					grupo_id?: string;
+					nome: string;
+					cor_hex?: string;
+					ordem?: number;
+					ativo?: boolean;
+					user_id?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					grupo_id?: string;
+					nome?: string;
+					cor_hex?: string;
+					ordem?: number;
+					ativo?: boolean;
+					user_id?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [];
+			};
+			filamento_marca: {
+				Row: {
+					marca_id: string;
+					nome: string;
+					peso_carretel_g: number | null;
+					ativo: boolean;
+					user_id: string | null;
+					deleted_at: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					marca_id?: string;
+					nome: string;
+					peso_carretel_g?: number | null;
+					ativo?: boolean;
+					user_id?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					marca_id?: string;
+					nome?: string;
+					peso_carretel_g?: number | null;
+					ativo?: boolean;
+					user_id?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [];
+			};
+			filamento_pesagem: {
+				Row: {
+					pesagem_id: string;
+					rolo_id: string;
+					gramas: number;
+					origem: string;
+					user_id: string | null;
+					criado_por: string | null;
+					created_at: string;
+				};
+				Insert: {
+					pesagem_id?: string;
+					rolo_id: string;
+					gramas: number;
+					origem?: string;
+					user_id?: string | null;
+					criado_por?: string | null;
+					created_at?: string;
+				};
+				Update: {
+					pesagem_id?: string;
+					rolo_id?: string;
+					gramas?: number;
+					origem?: string;
+					user_id?: string | null;
+					criado_por?: string | null;
+					created_at?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "filamento_pesagem_rolo_id_fkey";
+						columns: ["rolo_id"];
+						isOneToOne: false;
+						referencedRelation: "filamento_rolo";
+						referencedColumns: ["rolo_id"];
+					},
+				];
+			};
+			filamento_rolo: {
+				Row: {
+					rolo_id: string;
+					numero: number;
+					tipo_id: string;
+					tom_id: string;
+					marca_id: string;
+					gramas: number;
+					status: string;
+					data_entrada: string;
+					data_fim: string | null;
+					ultimo_peso: number | null;
+					observacao: string | null;
+					compra_id: string | null;
+					user_id: string | null;
+					criado_por: string | null;
+					deleted_at: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					rolo_id?: string;
+					numero: number;
+					tipo_id: string;
+					tom_id: string;
+					marca_id: string;
+					gramas?: number;
+					status?: string;
+					data_entrada?: string;
+					data_fim?: string | null;
+					ultimo_peso?: number | null;
+					observacao?: string | null;
+					compra_id?: string | null;
+					user_id?: string | null;
+					criado_por?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					rolo_id?: string;
+					numero?: number;
+					tipo_id?: string;
+					tom_id?: string;
+					marca_id?: string;
+					gramas?: number;
+					status?: string;
+					data_entrada?: string;
+					data_fim?: string | null;
+					ultimo_peso?: number | null;
+					observacao?: string | null;
+					compra_id?: string | null;
+					user_id?: string | null;
+					criado_por?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "filamento_rolo_compra_id_fkey";
+						columns: ["compra_id"];
+						isOneToOne: false;
+						referencedRelation: "filamento_compra";
+						referencedColumns: ["compra_id"];
+					},
+					{
+						foreignKeyName: "filamento_rolo_marca_id_fkey";
+						columns: ["marca_id"];
+						isOneToOne: false;
+						referencedRelation: "filamento_marca";
+						referencedColumns: ["marca_id"];
+					},
+					{
+						foreignKeyName: "filamento_rolo_tipo_id_fkey";
+						columns: ["tipo_id"];
+						isOneToOne: false;
+						referencedRelation: "filamento_tipo";
+						referencedColumns: ["tipo_id"];
+					},
+					{
+						foreignKeyName: "filamento_rolo_tom_id_fkey";
+						columns: ["tom_id"];
+						isOneToOne: false;
+						referencedRelation: "filamento_tom";
+						referencedColumns: ["tom_id"];
+					},
+				];
+			};
+			filamento_tipo: {
+				Row: {
+					tipo_id: string;
+					nome: string;
+					ordem: number;
+					ativo: boolean;
+					user_id: string | null;
+					deleted_at: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					tipo_id?: string;
+					nome: string;
+					ordem?: number;
+					ativo?: boolean;
+					user_id?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					tipo_id?: string;
+					nome?: string;
+					ordem?: number;
+					ativo?: boolean;
+					user_id?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [];
+			};
+			filamento_tom: {
+				Row: {
+					tom_id: string;
+					grupo_id: string;
+					nome: string;
+					ordem: number;
+					ativo: boolean;
+					user_id: string | null;
+					deleted_at: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					tom_id?: string;
+					grupo_id: string;
+					nome: string;
+					ordem?: number;
+					ativo?: boolean;
+					user_id?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					tom_id?: string;
+					grupo_id?: string;
+					nome?: string;
+					ordem?: number;
+					ativo?: boolean;
+					user_id?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "filamento_tom_grupo_id_fkey";
+						columns: ["grupo_id"];
+						isOneToOne: false;
+						referencedRelation: "filamento_grupo_cor";
+						referencedColumns: ["grupo_id"];
+					},
+				];
 			};
 			membro_equipe: {
 				Row: {

@@ -1,0 +1,621 @@
+"use client";
+
+import { useMemo, useState, useTransition } from "react";
+import { Plus, Search } from "lucide-react";
+import {
+	Button,
+	Card,
+	EmptyState,
+	Input,
+	Modal,
+	Select,
+	Stat,
+	useToast,
+} from "@/components/ui";
+import type { DadosFilamentos, Rolo } from "@/lib/queries/filamentos";
+import {
+	indicadores,
+	ordenarRolos,
+	ROTULO_SITUACAO,
+	situacaoRolo,
+	SITUACOES_ROLO,
+	TOTAL,
+	type SituacaoRolo,
+} from "@/modules/filamento/estoque";
+import {
+	ajustarPeso,
+	baixarRolo,
+	corrigirRolo,
+	criarRolos,
+	type EntradaRolo,
+} from "./actions";
+import CartaoRolo from "./CartaoRolo";
+
+/**
+ * A prateleira.
+ *
+ * Substitui quatro abas da planilha (Estoque completo, PLA, Silk e PETG), que
+ * eram a mesma lista copiada três vezes — aqui o tipo é um chip.
+ *
+ * O filtro é estado local e nada vai para a URL: diferente do catálogo da
+ * vitrine, ninguém manda "olha esse filtro" de estoque de filamento pelo
+ * WhatsApp. O que se faz aqui é procurar um rolo, mexer nele e seguir.
+ */
+
+const HOJE = () => new Date().toISOString().slice(0, 10);
+
+interface Filtro {
+	busca: string;
+	tipo: string | null;
+	grupo: string | null;
+	marca: string | null;
+	situacao: SituacaoRolo | null;
+}
+
+const VAZIO: Filtro = { busca: "", tipo: null, grupo: null, marca: null, situacao: null };
+
+export default function EstoqueView({ dados }: { dados: DadosFilamentos }) {
+	const { showToast } = useToast();
+	const [ocupado, iniciar] = useTransition();
+	const [filtro, setFiltro] = useState<Filtro>(VAZIO);
+
+	const [novo, setNovo] = useState<EntradaRolo | null>(null);
+	const [pesando, setPesando] = useState<Rolo | null>(null);
+	const [baixando, setBaixando] = useState<Rolo | null>(null);
+	const [corrigindo, setCorrigindo] = useState<Rolo | null>(null);
+
+	const ativos = useMemo(
+		() => dados.rolos.filter(r => r.status === "ATIVO"),
+		[dados.rolos],
+	);
+	const acabados = useMemo(
+		() => dados.rolos.filter(r => r.status === "ACABADO"),
+		[dados.rolos],
+	);
+
+	const porTipo = useMemo(
+		() => indicadores("tipo", ativos, acabados, dados.compras.map(toContavel), dados.limites),
+		[ativos, acabados, dados.compras, dados.limites],
+	);
+	const total = porTipo.get(TOTAL);
+
+	const lista = useMemo(() => {
+		const termo = filtro.busca.trim().toLowerCase();
+		const filtrados = ativos.filter(r => {
+			if (filtro.tipo && r.tipo_id !== filtro.tipo) return false;
+			if (filtro.marca && r.marca_id !== filtro.marca) return false;
+			if (filtro.grupo && r.grupo !== filtro.grupo) return false;
+			if (filtro.situacao && situacaoRolo(r.gramas, dados.limites) !== filtro.situacao)
+				return false;
+			if (!termo) return true;
+			return (
+				String(r.numero) === termo ||
+				r.tom.toLowerCase().includes(termo) ||
+				r.marca.toLowerCase().includes(termo) ||
+				r.grupo.toLowerCase().includes(termo)
+			);
+		});
+		return ordenarRolos(filtrados);
+	}, [ativos, filtro, dados.limites]);
+
+	function rodar(acao: () => Promise<void>, ok: string) {
+		iniciar(async () => {
+			try {
+				await acao();
+				showToast(ok, "success");
+			} catch (e) {
+				showToast(e instanceof Error ? e.message : "Deu erro", "error");
+			}
+		});
+	}
+
+	/** Os chips do topo filtram: contar e não deixar clicar seria desperdício. */
+	function alternarSituacao(s: SituacaoRolo) {
+		setFiltro(f => ({ ...f, situacao: f.situacao === s ? null : s }));
+	}
+
+	const tonsDoGrupo = (grupoId: string | null) =>
+		dados.tons.filter(t => !grupoId || t.grupo_id === grupoId);
+
+	return (
+		<>
+			<div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+				<Card>
+					<Stat
+						rotulo="Rolos na prateleira"
+						valor={total?.rolos ?? 0}
+						nota={`${(total?.gramas ?? 0).toLocaleString("pt-BR")} g`}
+					/>
+				</Card>
+				{SITUACOES_ROLO.map(s => {
+					const quantos =
+						s === "ACABANDO" ? total?.acabando : s === "MEDIO" ? total?.medio : total?.ok;
+					const ativo = filtro.situacao === s;
+					return (
+						<button
+							key={s}
+							type="button"
+							aria-pressed={ativo}
+							onClick={() => alternarSituacao(s)}
+							className={`cursor-pointer rounded-card border p-4 text-left transition-colors ${
+								ativo
+									? "border-primary bg-primary-soft"
+									: "border-hairline bg-paper shadow-card hover:bg-canvas"
+							}`}
+						>
+							<Stat rotulo={ROTULO_SITUACAO[s]} valor={quantos ?? 0} />
+						</button>
+					);
+				})}
+			</div>
+
+			<Card
+				title="Estoque"
+				description={`${lista.length} de ${ativos.length} rolos`}
+				action={
+					<Button
+						onClick={() =>
+							setNovo({
+								tipo_id: dados.tipos[0]?.tipo_id ?? "",
+								tom_id: dados.tons[0]?.tom_id ?? "",
+								marca_id: dados.marcas[0]?.marca_id ?? "",
+								gramas: 1000,
+								quantidade: 1,
+								observacao: "",
+							})
+						}
+						disabled={dados.tipos.length === 0 || dados.marcas.length === 0}
+					>
+						<Plus /> Novo rolo
+					</Button>
+				}
+			>
+				<div className="flex flex-wrap gap-2">
+					<div className="relative min-w-[200px] flex-1">
+						<Search
+							aria-hidden
+							className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-mid-gray"
+						/>
+						<Input
+							value={filtro.busca}
+							onChange={e => setFiltro({ ...filtro, busca: e.target.value })}
+							placeholder="Nº, cor ou marca"
+							aria-label="Buscar rolo"
+							className="[&_input]:pl-9"
+						/>
+					</div>
+					<Select
+						value={filtro.tipo ?? ""}
+						onChange={e => setFiltro({ ...filtro, tipo: e.target.value || null })}
+						placeholder="Todos os tipos"
+						aria-label="Filtrar por tipo"
+						options={dados.tipos.map(t => ({ value: t.tipo_id, label: t.nome }))}
+						className="min-w-[8.5rem] flex-1 sm:max-w-36"
+					/>
+					<Select
+						value={filtro.grupo ?? ""}
+						onChange={e => setFiltro({ ...filtro, grupo: e.target.value || null })}
+						placeholder="Todas as cores"
+						aria-label="Filtrar por grupo de cor"
+						options={dados.grupos.map(g => ({ value: g.nome, label: g.nome }))}
+						className="min-w-[8.5rem] flex-1 sm:max-w-40"
+					/>
+					<Select
+						value={filtro.marca ?? ""}
+						onChange={e => setFiltro({ ...filtro, marca: e.target.value || null })}
+						placeholder="Todas as marcas"
+						aria-label="Filtrar por marca"
+						options={dados.marcas.map(m => ({ value: m.marca_id, label: m.nome }))}
+						className="min-w-[8.5rem] flex-1 sm:max-w-40"
+					/>
+					{(filtro.tipo ||
+						filtro.grupo ||
+						filtro.marca ||
+						filtro.situacao ||
+						filtro.busca) && (
+						<Button variant="ghost" onClick={() => setFiltro(VAZIO)}>
+							Limpar
+						</Button>
+					)}
+				</div>
+
+				<div className="mt-5">
+					{lista.length === 0 ? (
+						<EmptyState
+							titulo={
+								ativos.length === 0 ? "Nenhum rolo cadastrado" : "Nenhum rolo com esse filtro"
+							}
+							descricao={
+								ativos.length === 0
+									? "Importe a planilha ou cadastre o primeiro rolo."
+									: "Tire um filtro para ver o resto da prateleira."
+							}
+						/>
+					) : (
+						<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+							{lista.map(r => (
+								<CartaoRolo
+									key={r.rolo_id}
+									rolo={r}
+									limites={dados.limites}
+									ocupado={ocupado}
+									aoAjustar={delta =>
+										rodar(() => ajustarPeso(r.rolo_id, { delta }), `Rolo ${r.numero} atualizado`)
+									}
+									aoDefinirPeso={() => setPesando(r)}
+									aoBaixar={() => setBaixando(r)}
+									aoCorrigir={() => setCorrigindo(r)}
+									aoDuplicar={() =>
+										setNovo({
+											tipo_id: r.tipo_id,
+											tom_id: r.tom_id,
+											marca_id: r.marca_id,
+											gramas: 1000,
+											quantidade: 1,
+											observacao: "",
+										})
+									}
+								/>
+							))}
+						</div>
+					)}
+				</div>
+			</Card>
+
+			{/* ------------------------------------------------------ novo rolo --- */}
+			{novo && (
+				<Modal
+					open
+					onClose={() => setNovo(null)}
+					title="Novo rolo"
+					footer={
+						<>
+							<Button variant="outline" onClick={() => setNovo(null)} disabled={ocupado}>
+								Cancelar
+							</Button>
+							<Button
+								disabled={ocupado || !novo.tom_id || !novo.marca_id}
+								onClick={() =>
+									rodar(async () => {
+										await criarRolos(novo);
+										setNovo(null);
+									}, "Rolo cadastrado")
+								}
+							>
+								Cadastrar
+							</Button>
+						</>
+					}
+				>
+					<div className="grid gap-4 sm:grid-cols-2">
+						<Select
+							label="Tipo"
+							value={novo.tipo_id}
+							onChange={e => setNovo({ ...novo, tipo_id: e.target.value })}
+							options={dados.tipos.map(t => ({ value: t.tipo_id, label: t.nome }))}
+						/>
+						<Select
+							label="Marca"
+							value={novo.marca_id}
+							onChange={e => setNovo({ ...novo, marca_id: e.target.value })}
+							options={dados.marcas
+								.filter(m => m.ativo)
+								.map(m => ({ value: m.marca_id, label: m.nome }))}
+						/>
+						<Select
+							label="Cor / tom"
+							className="sm:col-span-2"
+							value={novo.tom_id}
+							onChange={e => setNovo({ ...novo, tom_id: e.target.value })}
+							options={tonsDoGrupo(null).map(t => ({
+								value: t.tom_id,
+								label: `${dados.grupos.find(g => g.grupo_id === t.grupo_id)?.nome ?? "?"} · ${t.nome}`,
+							}))}
+							hint="O grupo de cor vem do tom — não precisa escolher os dois."
+						/>
+						<Input
+							label="Gramas"
+							type="number"
+							suffix="g"
+							value={novo.gramas}
+							onChange={e => setNovo({ ...novo, gramas: Number(e.target.value) })}
+						/>
+						<Input
+							label="Quantos rolos iguais"
+							type="number"
+							value={novo.quantidade}
+							onChange={e => setNovo({ ...novo, quantidade: Number(e.target.value) })}
+							hint="Cada um ganha o próprio Nº."
+						/>
+					</div>
+				</Modal>
+			)}
+
+			{/* ---------------------------------------------------- definir peso --- */}
+			{pesando && (
+				<ModalPeso
+					rolo={pesando}
+					pesoCarretel={
+						dados.marcas.find(m => m.marca_id === pesando.marca_id)?.peso_carretel_g ?? null
+					}
+					ocupado={ocupado}
+					aoFechar={() => setPesando(null)}
+					aoSalvar={gramas =>
+						rodar(async () => {
+							await ajustarPeso(pesando.rolo_id, { gramas });
+							setPesando(null);
+						}, `Rolo ${pesando.numero} com ${gramas} g`)
+					}
+				/>
+			)}
+
+			{/* ------------------------------------------------------------ baixa --- */}
+			{baixando && (
+				<ModalBaixa
+					rolo={baixando}
+					ocupado={ocupado}
+					aoFechar={() => setBaixando(null)}
+					aoSalvar={(data, obs) =>
+						rodar(async () => {
+							await baixarRolo(baixando.rolo_id, data, obs || undefined);
+							setBaixando(null);
+						}, `Rolo ${baixando.numero} foi para o histórico`)
+					}
+				/>
+			)}
+
+			{/* --------------------------------------------------------- corrigir --- */}
+			{corrigindo && (
+				<ModalCorrigir
+					rolo={corrigindo}
+					dados={dados}
+					ocupado={ocupado}
+					aoFechar={() => setCorrigindo(null)}
+					aoSalvar={valores =>
+						rodar(async () => {
+							await corrigirRolo({ rolo_id: corrigindo.rolo_id, ...valores });
+							setCorrigindo(null);
+						}, `Rolo ${corrigindo.numero} corrigido`)
+					}
+				/>
+			)}
+		</>
+	);
+}
+
+function toContavel(c: DadosFilamentos["compras"][number]) {
+	return {
+		status: c.status,
+		tipo: c.tipo,
+		marca: c.marca,
+		rolos: c.rolos,
+		gramasPorRolo: c.gramas_por_rolo,
+	};
+}
+
+/* ---------------------------------------------------------------- modais --- */
+
+function ModalPeso({
+	rolo,
+	pesoCarretel,
+	ocupado,
+	aoFechar,
+	aoSalvar,
+}: {
+	rolo: Rolo;
+	pesoCarretel: number | null;
+	ocupado: boolean;
+	aoFechar: () => void;
+	aoSalvar: (gramas: number) => void;
+}) {
+	const [gramas, setGramas] = useState(rolo.gramas);
+	const [balanca, setBalanca] = useState("");
+
+	// Pesar o rolo inteiro e descontar o carretel é o jeito honesto; "no olho"
+	// é o que a planilha tinha. Só aparece quando a marca tem o peso vazio
+	// cadastrado — sem ele a conta não existe.
+	const daBalanca =
+		pesoCarretel !== null && balanca !== ""
+			? Math.max(0, Math.round(Number(balanca) - pesoCarretel))
+			: null;
+
+	return (
+		<Modal
+			open
+			onClose={aoFechar}
+			title={`Peso do rolo ${rolo.numero}`}
+			footer={
+				<>
+					<Button variant="outline" onClick={aoFechar} disabled={ocupado}>
+						Cancelar
+					</Button>
+					<Button onClick={() => aoSalvar(gramas)} disabled={ocupado}>
+						Salvar
+					</Button>
+				</>
+			}
+		>
+			<div className="flex flex-col gap-4">
+				<p className="text-sm text-mid-gray">
+					{rolo.tipo} · {rolo.tom} · {rolo.marca}
+				</p>
+
+				<Input
+					label="Gramas restantes"
+					type="number"
+					suffix="g"
+					value={gramas}
+					onChange={e => setGramas(Number(e.target.value))}
+					autoFocus
+				/>
+
+				<div className="flex flex-wrap gap-1.5">
+					{[1000, 800, 600, 400, 200, 100, 50].map(v => (
+						<button
+							key={v}
+							type="button"
+							onClick={() => setGramas(v)}
+							className="cursor-pointer rounded-full border border-hairline px-3 py-1 text-sm text-ink transition-colors hover:bg-canvas"
+						>
+							{v} g
+						</button>
+					))}
+				</div>
+
+				{pesoCarretel !== null ? (
+					<div className="rounded-nested border border-hairline p-3">
+						<Input
+							label="Ou pese o rolo inteiro na balança"
+							type="number"
+							suffix="g"
+							value={balanca}
+							onChange={e => setBalanca(e.target.value)}
+							hint={`O carretel da ${rolo.marca} pesa ${pesoCarretel} g.`}
+						/>
+						{daBalanca !== null && (
+							<div className="mt-2 flex items-center justify-between gap-3">
+								<span className="text-sm text-ink">
+									Dá <strong className="font-semibold tabular-nums">{daBalanca} g</strong> de
+									filamento.
+								</span>
+								<Button variant="outline" size="sm" onClick={() => setGramas(daBalanca)}>
+									Usar
+								</Button>
+							</div>
+						)}
+					</div>
+				) : (
+					<p className="text-xs text-mid-gray">
+						Cadastre o peso do carretel vazio da {rolo.marca} em Marcas para poder pesar o
+						rolo inteiro na balança e descontar.
+					</p>
+				)}
+			</div>
+		</Modal>
+	);
+}
+
+function ModalBaixa({
+	rolo,
+	ocupado,
+	aoFechar,
+	aoSalvar,
+}: {
+	rolo: Rolo;
+	ocupado: boolean;
+	aoFechar: () => void;
+	aoSalvar: (data: string, observacao: string) => void;
+}) {
+	const [data, setData] = useState(HOJE());
+	const [obs, setObs] = useState("");
+
+	return (
+		<Modal
+			open
+			onClose={aoFechar}
+			title={`O rolo ${rolo.numero} acabou`}
+			footer={
+				<>
+					<Button variant="outline" onClick={aoFechar} disabled={ocupado}>
+						Cancelar
+					</Button>
+					<Button onClick={() => aoSalvar(data, obs)} disabled={ocupado || !data}>
+						Dar baixa
+					</Button>
+				</>
+			}
+		>
+			<div className="flex flex-col gap-4">
+				<p className="text-sm text-mid-gray">
+					{rolo.tipo} · {rolo.tom} · {rolo.marca} — o estoque mostrava{" "}
+					<strong className="font-medium text-ink tabular-nums">{rolo.gramas} g</strong>.
+				</p>
+				<Input
+					label="Data em que acabou"
+					type="date"
+					required
+					value={data}
+					onChange={e => setData(e.target.value)}
+					hint="Obrigatória: é ela que monta o consumo por mês."
+				/>
+				<Input
+					label="Observação"
+					value={obs}
+					onChange={e => setObs(e.target.value)}
+					placeholder="Rendeu menos que o normal"
+				/>
+			</div>
+		</Modal>
+	);
+}
+
+function ModalCorrigir({
+	rolo,
+	dados,
+	ocupado,
+	aoFechar,
+	aoSalvar,
+}: {
+	rolo: Rolo;
+	dados: DadosFilamentos;
+	ocupado: boolean;
+	aoFechar: () => void;
+	aoSalvar: (v: { tipo_id: string; tom_id: string; marca_id: string; observacao: string }) => void;
+}) {
+	const [v, setV] = useState({
+		tipo_id: rolo.tipo_id,
+		tom_id: rolo.tom_id,
+		marca_id: rolo.marca_id,
+		observacao: rolo.observacao ?? "",
+	});
+
+	return (
+		<Modal
+			open
+			onClose={aoFechar}
+			title={`Corrigir o rolo ${rolo.numero}`}
+			footer={
+				<>
+					<Button variant="outline" onClick={aoFechar} disabled={ocupado}>
+						Cancelar
+					</Button>
+					<Button onClick={() => aoSalvar(v)} disabled={ocupado}>
+						Salvar
+					</Button>
+				</>
+			}
+		>
+			<div className="flex flex-col gap-4">
+				<p className="text-xs text-mid-gray">
+					O Nº não muda: ele está escrito na etiqueta do carretel.
+				</p>
+				<Select
+					label="Tipo"
+					value={v.tipo_id}
+					onChange={e => setV({ ...v, tipo_id: e.target.value })}
+					options={dados.tipos.map(t => ({ value: t.tipo_id, label: t.nome }))}
+				/>
+				<Select
+					label="Cor / tom"
+					value={v.tom_id}
+					onChange={e => setV({ ...v, tom_id: e.target.value })}
+					options={dados.tons.map(t => ({
+						value: t.tom_id,
+						label: `${dados.grupos.find(g => g.grupo_id === t.grupo_id)?.nome ?? "?"} · ${t.nome}`,
+					}))}
+				/>
+				<Select
+					label="Marca"
+					value={v.marca_id}
+					onChange={e => setV({ ...v, marca_id: e.target.value })}
+					options={dados.marcas.map(m => ({ value: m.marca_id, label: m.nome }))}
+				/>
+				<Input
+					label="Observação"
+					value={v.observacao}
+					onChange={e => setV({ ...v, observacao: e.target.value })}
+				/>
+			</div>
+		</Modal>
+	);
+}

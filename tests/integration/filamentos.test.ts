@@ -1,0 +1,264 @@
+/**
+ * A importação da planilha de filamentos, num Postgres de verdade.
+ *
+ * `supabase/consultas/importar_filamentos.sql` é gerado por
+ * `scripts/importar-filamentos.mjs` a partir da planilha do usuário, e roda
+ * **uma vez só**, em produção, à mão. Não há segunda chance: se um nome de
+ * tom ou de marca não bater com o que a migration 026 semeou, a subconsulta
+ * devolve NULL e o INSERT quebra no meio — com metade dos rolos dentro.
+ *
+ * Então ele é ensaiado aqui, inteiro, contra as mesmas migrations: aplica
+ * tudo num PGlite limpo, importa e confere os números contra a planilha.
+ */
+import { test, describe, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+
+import { PGlite } from "@electric-sql/pglite";
+import { uuid_ossp } from "@electric-sql/pglite/contrib/uuid_ossp";
+
+import {
+	consumoPorMes,
+	indicadores,
+	ordenarRolos,
+	situacaoRolo,
+	TOTAL,
+} from "@/modules/filamento/estoque";
+
+const RAIZ = process.cwd();
+const PRELUDIO = readFileSync(path.join(RAIZ, "scripts", "preludio.sql"), "utf8");
+const IMPORTACAO = readFileSync(
+	path.join(RAIZ, "supabase", "consultas", "importar_filamentos.sql"),
+	"utf8",
+);
+const UID = "00000000-0000-4000-8000-000000000001";
+
+let db: PGlite;
+
+before(async () => {
+	db = await PGlite.create({ extensions: { uuid_ossp } });
+	await db.exec(PRELUDIO);
+
+	const dir = path.join(RAIZ, "supabase", "migrations");
+	for (const arquivo of readdirSync(dir).filter(f => f.endsWith(".sql")).sort()) {
+		await db.exec(readFileSync(path.join(dir, arquivo), "utf8"));
+	}
+
+	// A semente da 026 só roda para quem já tem produto. Um banco limpo não
+	// tem nenhum, então o cenário do usuário é montado aqui.
+	await db.exec(
+		`INSERT INTO modelo (nome, user_id) VALUES ('Produto de teste', '${UID}');`,
+	);
+	await db.exec(readFileSync(path.join(dir, "026_filamentos.sql"), "utf8"));
+});
+
+after(async () => {
+	await db?.close();
+});
+
+async function umaLinha<T = Record<string, unknown>>(sql: string): Promise<T> {
+	const r = await db.query<T>(sql);
+	assert.ok(r.rows[0], `query sem resultado: ${sql}`);
+	return r.rows[0];
+}
+
+describe("a semente da 026", () => {
+	test("cria os 3 tipos, 21 grupos, 40 tons e 15 marcas", async () => {
+		const r = await umaLinha<{
+			tipos: number;
+			grupos: number;
+			tons: number;
+			marcas: number;
+			configs: number;
+		}>(`SELECT
+         (SELECT count(*) FROM filamento_tipo)      ::int AS tipos,
+         (SELECT count(*) FROM filamento_grupo_cor) ::int AS grupos,
+         (SELECT count(*) FROM filamento_tom)       ::int AS tons,
+         (SELECT count(*) FROM filamento_marca)     ::int AS marcas,
+         (SELECT count(*) FROM filamento_config)    ::int AS configs`);
+
+		assert.equal(r.tipos, 3);
+		assert.equal(r.grupos, 21);
+		assert.equal(r.tons, 40);
+		assert.equal(r.marcas, 15);
+		assert.equal(r.configs, 1);
+	});
+
+	test("os grupos estão na ordem que o usuário usa", async () => {
+		const r = await db.query<{ nome: string }>(
+			"SELECT nome FROM filamento_grupo_cor ORDER BY ordem",
+		);
+		assert.equal(r.rows[0].nome, "Amarelo");
+		assert.equal(r.rows[7].nome, "Azul");
+		assert.equal(r.rows[19].nome, "Preto");
+		assert.equal(r.rows[20].nome, "Não informado");
+	});
+
+	test("rodar a semente de novo não duplica nada", async () => {
+		const dir = path.join(RAIZ, "supabase", "migrations");
+		await db.exec(readFileSync(path.join(dir, "026_filamentos.sql"), "utf8"));
+		const r = await umaLinha<{ grupos: number }>(
+			"SELECT count(*)::int AS grupos FROM filamento_grupo_cor",
+		);
+		assert.equal(r.grupos, 21);
+	});
+});
+
+describe("a importação da planilha", () => {
+	before(async () => {
+		await db.exec(IMPORTACAO);
+	});
+
+	test("entra inteira: 109 rolos, 4 acabados e 6 compras", async () => {
+		const r = await umaLinha<{ ativos: number; acabados: number; compras: number }>(
+			`SELECT
+         (SELECT count(*) FROM filamento_rolo WHERE status = 'ATIVO')   ::int AS ativos,
+         (SELECT count(*) FROM filamento_rolo WHERE status = 'ACABADO') ::int AS acabados,
+         (SELECT count(*) FROM filamento_compra)                        ::int AS compras`,
+		);
+		assert.equal(r.ativos, 109);
+		assert.equal(r.acabados, 4);
+		assert.equal(r.compras, 6);
+	});
+
+	/**
+	 * O erro que arruinaria a importação sem ninguém ver: um nome de tom ou de
+	 * marca que não exista na semente vira NULL na subconsulta. A coluna é NOT
+	 * NULL, então o INSERT quebraria — mas se um dia deixar de ser, este teste
+	 * é o que avisa.
+	 */
+	test("nenhum rolo ficou sem tom, marca ou tipo", async () => {
+		const r = await umaLinha<{ orfaos: number }>(
+			`SELECT count(*)::int AS orfaos FROM filamento_rolo
+        WHERE tom_id IS NULL OR marca_id IS NULL OR tipo_id IS NULL`,
+		);
+		assert.equal(r.orfaos, 0);
+	});
+
+	test("o Nº da etiqueta foi preservado, e nenhum se repete", async () => {
+		const r = await umaLinha<{ distintos: number; total: number; maior: number }>(
+			`SELECT count(DISTINCT numero)::int AS distintos,
+              count(*)::int AS total,
+              max(numero)::int AS maior
+         FROM filamento_rolo`,
+		);
+		assert.equal(r.distintos, r.total);
+		assert.equal(r.maior, 113);
+	});
+
+	test("rodar a importação duas vezes não duplica", async () => {
+		await db.exec(IMPORTACAO);
+		const r = await umaLinha<{ rolos: number }>(
+			"SELECT count(*)::int AS rolos FROM filamento_rolo",
+		);
+		assert.equal(r.rolos, 113);
+	});
+
+	/** Os 4 acabados antigos da planilha não têm data; o CHECK exige uma. */
+	test("todo acabado tem data de fim, como o CHECK obriga", async () => {
+		const r = await umaLinha<{ sem: number }>(
+			`SELECT count(*)::int AS sem FROM filamento_rolo
+        WHERE status = 'ACABADO' AND data_fim IS NULL`,
+		);
+		assert.equal(r.sem, 0);
+	});
+
+	test("o CHECK recusa um acabado sem data", async () => {
+		await assert.rejects(
+			() =>
+				db.exec(
+					`UPDATE filamento_rolo SET data_fim = NULL WHERE status = 'ACABADO';`,
+				),
+			/rolo_acabado_tem_data/,
+		);
+	});
+});
+
+describe("os cálculos do módulo rodam sobre os dados reais", () => {
+	test("a situação de cada rolo bate com o que a planilha calculava", async () => {
+		const r = await db.query<{ gramas: number; acabando: number; medio: number }>(
+			`SELECT gramas,
+              (gramas <= 200)::int AS acabando,
+              (gramas > 200 AND gramas <= 500)::int AS medio
+         FROM filamento_rolo WHERE status = 'ATIVO'`,
+		);
+		for (const linha of r.rows) {
+			const s = situacaoRolo(linha.gramas);
+			assert.equal(s === "ACABANDO", Boolean(linha.acabando));
+			assert.equal(s === "MEDIO", Boolean(linha.medio));
+		}
+	});
+
+	test("os indicadores somam o estoque inteiro", async () => {
+		const rolos = await db.query<{ gramas: number; tipo: string; marca: string }>(
+			`SELECT r.gramas, t.nome AS tipo, m.nome AS marca
+         FROM filamento_rolo r
+         JOIN filamento_tipo t ON t.tipo_id = r.tipo_id
+         JOIN filamento_marca m ON m.marca_id = r.marca_id
+        WHERE r.status = 'ATIVO'`,
+		);
+		const acabados = await db.query<{ gramas: number; tipo: string; marca: string }>(
+			`SELECT 0 AS gramas, t.nome AS tipo, m.nome AS marca
+         FROM filamento_rolo r
+         JOIN filamento_tipo t ON t.tipo_id = r.tipo_id
+         JOIN filamento_marca m ON m.marca_id = r.marca_id
+        WHERE r.status = 'ACABADO'`,
+		);
+
+		const porTipo = indicadores("tipo", rolos.rows, acabados.rows, []);
+		assert.equal(porTipo.get(TOTAL)?.rolos, 109);
+		assert.equal(porTipo.get(TOTAL)?.acabaram, 4);
+
+		const soma = rolos.rows.reduce((s, r) => s + r.gramas, 0);
+		assert.equal(porTipo.get(TOTAL)?.gramas, soma);
+
+		// As somas por tipo precisam fechar com o total.
+		const tipos = ["PLA", "Silk", "PETG"];
+		const somaTipos = tipos.reduce((s, t) => s + (porTipo.get(t)?.rolos ?? 0), 0);
+		assert.equal(somaTipos, 109);
+	});
+
+	test("a ordem da prateleira roda sobre o catálogo real sem empatar tudo", async () => {
+		const r = await db.query<{
+			tipoOrdem: number;
+			grupoOrdem: number;
+			tomOrdem: number;
+			gramas: number;
+			marca: string;
+		}>(
+			`SELECT t.ordem AS "tipoOrdem", g.ordem AS "grupoOrdem", tom.ordem AS "tomOrdem",
+              r.gramas, m.nome AS marca
+         FROM filamento_rolo r
+         JOIN filamento_tipo t ON t.tipo_id = r.tipo_id
+         JOIN filamento_tom tom ON tom.tom_id = r.tom_id
+         JOIN filamento_grupo_cor g ON g.grupo_id = tom.grupo_id
+         JOIN filamento_marca m ON m.marca_id = r.marca_id
+        WHERE r.status = 'ATIVO'`,
+		);
+
+		const ordenados = ordenarRolos(r.rows);
+		assert.equal(ordenados.length, 109);
+		// O primeiro é PLA (tipo 1) e o último, PETG (tipo 3).
+		assert.equal(ordenados[0].tipoOrdem, 1);
+		assert.equal(ordenados[ordenados.length - 1].tipoOrdem, 3);
+		// Dentro de cada tipo, o grupo nunca anda para trás.
+		for (let i = 1; i < ordenados.length; i++) {
+			const a = ordenados[i - 1];
+			const b = ordenados[i];
+			if (a.tipoOrdem === b.tipoOrdem) assert.ok(a.grupoOrdem <= b.grupoOrdem);
+		}
+	});
+
+	test("o consumo por mês separa os registros sem data da planilha", async () => {
+		const r = await db.query<{ dataFim: string | null; tipo: string }>(
+			`SELECT to_char(r.data_fim, 'YYYY-MM-DD') AS "dataFim", t.nome AS tipo
+         FROM filamento_rolo r
+         JOIN filamento_tipo t ON t.tipo_id = r.tipo_id
+        WHERE r.status = 'ACABADO'`,
+		);
+		const linhas = consumoPorMes(r.rows);
+		const total = linhas.reduce((s, l) => s + l.rolos, 0);
+		assert.equal(total, 4);
+	});
+});

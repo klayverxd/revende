@@ -104,6 +104,7 @@ src/
     preco/           canais.ts — preço na Shopee e no consignado a partir do líquido
     custo/           [A CRIAR] motor único de custo — ver regras-calculadora
     vitrine/         estrutura.ts — estados de entrega, temas, slug e ordem
+    filamento/       estoque.ts — situação do rolo e da compra, ordem, indicadores
   lib/
     format.ts        fmtBRL, fmtData, parseNum, parseTempo, clamp, arredondar
     validacao.ts     primitivas zod + validar() para Server Actions
@@ -179,6 +180,8 @@ merge na `main`, senão o deploy de produção quebra.
 | IDs gerados no cliente | `crypto.randomUUID()` | contador em variável de módulo |
 | Estado de entrega, tema sazonal, slug, ordem | `@/modules/vitrine/estrutura` | repetir a lista numa tela |
 | Dados da área do site | `@/lib/queries/vitrine` | consultar `vitrine_*` na página |
+| Situação de rolo, alerta de marca, consumo | `@/modules/filamento/estoque` | recalcular na tela |
+| Tela que depende de migration não aplicada | `MigrationPendente` + `carregarOuPedirMigration` | deixar cair no `error.tsx` |
 
 ---
 
@@ -218,7 +221,11 @@ rodar, confira pela consulta se foram criados.
 `supabase/consultas/conferir_migrations_aplicadas.sql` (12 de 12). Use essa consulta
 para saber o que está aplicado: o histórico do Supabase não serve.
 
-**A `025_vitrine.sql` ainda NÃO foi aplicada.** Ela cria o que o site de vendas
+**A `025_vitrine.sql` e a `026_filamentos.sql` ainda NÃO foram aplicadas.** Depois
+da `026` vem `supabase/consultas/importar_filamentos.sql`, que traz os 109 rolos da
+planilha e roda **uma vez só**.
+
+**A `025_vitrine.sql`:** Ela cria o que o site de vendas
 precisa (categorias, tags, seções, campos de vitrine no `modelo`, config da loja e
 as views públicas). É aditiva e o código anterior continua funcionando com ela
 aplicada — mas as telas de `/vitrine` só funcionam **depois** dela. Aplique à mão
@@ -282,6 +289,14 @@ modelo.vitrine_visivel, disponibilidade, categoria_id, slug, descricao_site,
        prazo_producao, medidas, personalizavel, destaque, atacado, forma
 -- views públicas (anon): catalogo_publico, secoes_publicas,
 --                        categorias_publicas, tags_publicas
+
+-- Filamentos (migration 026 — ainda não aplicada)
+filamento_tipo, filamento_grupo_cor, filamento_tom, filamento_marca
+filamento_rolo (numero único e nunca reaproveitado, gramas, status ATIVO/ACABADO,
+                data_entrada, data_fim, ultimo_peso)
+filamento_compra (COMPRADO → ENVIADO → RECEBIDO; "a caminho" e "atrasado" são calculados)
+filamento_pesagem (cada ajuste de peso — é o que mostra o ritmo de consumo)
+filamento_config (limites de acabando e médio)
 
 -- Equipe
 membro_equipe (dono_id, membro_id, email_convidado)
@@ -462,8 +477,11 @@ anexos e capa no card, mensagens prontas de WhatsApp, tabela reutilizável e bus
   `git log`; repetir a conferência antes de migrations grandes.
 - `DataTable` não existe; tabelas montadas à mão.
 - Sem service worker (necessário para a contagem offline do consignado).
-- **Filamentos:** hoje controlados numa planilha (`docs/referencias/filamentos-planilha-base.xlsx`);
-  o módulo novo e a importação estão descritos em `regras-filamentos`.
+- **Filamentos: módulo escrito** (`/insumos/filamentos`), com cinco telas, 36 testes de
+  domínio e a importação da planilha ensaiada num Postgres real. **Depende da migration
+  `026`, não aplicada**, e depois dela da importação. Nenhuma tela foi vista contra o
+  banco de verdade — a conferência visual foi feita com dados da própria planilha numa
+  página temporária.
 - **Vitrine: direção escolhida** (junção de Minimalista + Orgânica + Playful 3D, tese
   "a linha vira objeto"). O site existe em `apps/vitrine/src/app/(loja)/` com home,
   catálogo com busca e filtros, ficha de produto, como funciona, revendedores e

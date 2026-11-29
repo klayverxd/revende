@@ -151,8 +151,11 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_conferencia_item_modelo
 CREATE TABLE IF NOT EXISTS conferencia_foto (
   foto_id        UUID        PRIMARY KEY DEFAULT uuid_generate_v4(),
   conferencia_id UUID        NOT NULL REFERENCES conferencia(conferencia_id) ON DELETE CASCADE,
-  url            TEXT        NOT NULL,
-  -- Caminho no bucket: é por ele que se apaga o arquivo, não pela URL.
+  -- O bucket é PRIVADO, então não existe URL permanente: a tela assina uma
+  -- URL de curta duração na hora de mostrar. A coluna fica para o dia em que
+  -- alguma foto vier de fora do bucket.
+  url            TEXT,
+  -- O caminho no bucket é a verdade: é por ele que se assina e se apaga.
   caminho        TEXT        NOT NULL,
   descricao      TEXT,
   ordem          SMALLINT    NOT NULL DEFAULT 1 CHECK (ordem BETWEEN 1 AND 2),

@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fmtBRL, fmtData, fmtDataHora, fmtQtd } from "@/lib/format";
 import { validarToken } from "@/lib/tokens";
+import { saldoPorModelo, type Movimento, type TipoMovimento } from "@/modules/consignado";
 
 /**
  * Superfície de papel sem padding próprio: as listas desta tela desenham o
@@ -48,6 +49,59 @@ export default async function RevendedorExtrato({ params }: Props) {
 	if (!revendedor) notFound();
 
 	const revendedor_id = revendedor.revendedor_id as string;
+
+	/**
+	 * O saldo pelo LIVRO — o modelo novo, centrado na loja.
+	 *
+	 * Fica isolado num try: enquanto a migration 029 não roda, a tabela não
+	 * existe, e o extrato que o lojista já usa não pode quebrar por causa de
+	 * uma seção nova. Sem livro, a seção simplesmente não aparece.
+	 *
+	 * O escopo continua estrito: só movimentos DESTA loja, resolvida do token.
+	 */
+	let saldoDoLivro: { nome: string; codigo: string | null; saldo: number; preco: number | null }[] =
+		[];
+	let temLivro = false;
+	try {
+		const { data: movs, error: erroMovs } = await supabase
+			.from("loja_movimento")
+			.select("modelo_id, tipo, delta, data, preco_unitario, modelo:modelo_id(nome, codigo)")
+			.eq("revendedor_id", revendedor_id)
+			.is("deleted_at", null);
+
+		if (!erroMovs && movs) {
+			const nomes = new Map<string, { nome: string; codigo: string | null }>();
+			const precos = new Map<string, number>();
+			const lista: Movimento[] = [];
+			for (const m of movs) {
+				const modeloId = m.modelo_id as string;
+				const bruto = m.modelo as unknown;
+				const modelo = (Array.isArray(bruto) ? bruto[0] : bruto) as
+					| { nome: string; codigo: string | null }
+					| null;
+				if (modelo) nomes.set(modeloId, modelo);
+				if (m.preco_unitario != null) precos.set(modeloId, Number(m.preco_unitario));
+				lista.push({
+					modeloId,
+					tipo: m.tipo as TipoMovimento,
+					delta: Number(m.delta ?? 0),
+					data: m.data as string,
+				});
+			}
+			temLivro = lista.length > 0;
+			saldoDoLivro = [...saldoPorModelo(lista)]
+				.map(([modeloId, saldo]) => ({
+					nome: nomes.get(modeloId)?.nome ?? "Produto",
+					codigo: nomes.get(modeloId)?.codigo ?? null,
+					saldo,
+					preco: precos.get(modeloId) ?? null,
+				}))
+				.filter(l => l.saldo > 0)
+				.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+		}
+	} catch {
+		// Sem a 029 não há livro, e o extrato antigo basta.
+	}
 
 	// Step 1: envios e acertos em paralelo (ambos com deleted_at IS NULL)
 	const [{ data: enviosBaseRaw }, { data: acertosRaw }] = await Promise.all([
@@ -175,6 +229,47 @@ export default async function RevendedorExtrato({ params }: Props) {
 
 			<div className="mx-auto flex max-w-lg flex-col gap-6 px-4 py-5">
 				<p className="-mb-3 text-xs text-ink/60">Consultado em {agora}</p>
+
+				{temLivro && (
+					<section className="flex flex-col gap-3">
+						<h2 className="text-sm font-semibold tracking-wide text-ink/70 uppercase">
+							Na sua loja agora
+						</h2>
+						{saldoDoLivro.length === 0 ? (
+							<div className={`${PAPEL} p-6 text-center`}>
+								<p className="text-sm text-mid-gray">Nenhuma peça no momento.</p>
+							</div>
+						) : (
+							<ul className={`${PAPEL} divide-y divide-hairline`}>
+								{saldoDoLivro.map(l => (
+									<li
+										key={l.nome + (l.codigo ?? "")}
+										className="flex items-baseline justify-between gap-3 px-4 py-3"
+									>
+										<span className="min-w-0">
+											<span className="block truncate text-sm font-medium text-ink">
+												{l.nome}
+											</span>
+											{l.codigo && (
+												<span className="block text-xs text-mid-gray">{l.codigo}</span>
+											)}
+										</span>
+										<span className="shrink-0 text-right tabular-nums">
+											<span className="block text-sm font-semibold text-ink">
+												{fmtQtd(l.saldo)}
+											</span>
+											{l.preco !== null && (
+												<span className="block text-xs text-mid-gray">
+													{fmtBRL(l.preco)} cada
+												</span>
+											)}
+										</span>
+									</li>
+								))}
+							</ul>
+						)}
+					</section>
+				)}
 
 				{/* ── Em consignação ── */}
 				<section className="flex flex-col gap-3">

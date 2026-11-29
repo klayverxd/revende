@@ -209,9 +209,20 @@ export default function SaldoDaLojaView({
 			<Card
 				title="Na prateleira"
 				description={
-					ultimaConferencia
-						? `Última conferência em ${fmtData(ultimaConferencia.data)}.`
-						: "Nenhuma conferência ainda."
+					ultimaConferencia ? (
+						<>
+							Última conferência em{" "}
+							<Link
+								href={`/revendedores/${revendedorId}/conferencias/${ultimaConferencia.conferenciaId}`}
+								className="font-medium text-accent underline underline-offset-2"
+							>
+								{fmtData(ultimaConferencia.data)}
+							</Link>
+							.
+						</>
+					) : (
+						"Nenhuma conferência ainda."
+					)
 				}
 			>
 				{saldos.length === 0 ? (
@@ -296,6 +307,14 @@ export default function SaldoDaLojaView({
 									)}
 								</span>
 								<span className="flex shrink-0 items-baseline gap-3 tabular-nums">
+									{m.conferenciaId && m.tipo === "VENDA" && (
+										<Link
+											href={`/revendedores/${revendedorId}/conferencias/${m.conferenciaId}`}
+											className="text-xs text-accent underline underline-offset-2"
+										>
+											ver acerto
+										</Link>
+									)}
 									<span
 										className={
 											m.delta > 0 ? "font-medium text-ink" : "font-medium text-mid-gray"

@@ -296,7 +296,7 @@ export type Database = {
 				Row: {
 					foto_id: string;
 					conferencia_id: string;
-					url: string;
+					url: string | null;
 					caminho: string;
 					descricao: string | null;
 					ordem: number;
@@ -307,7 +307,7 @@ export type Database = {
 				Insert: {
 					foto_id?: string;
 					conferencia_id: string;
-					url: string;
+					url?: string | null;
 					caminho: string;
 					descricao?: string | null;
 					ordem?: number;
@@ -318,7 +318,7 @@ export type Database = {
 				Update: {
 					foto_id?: string;
 					conferencia_id?: string;
-					url?: string;
+					url?: string | null;
 					caminho?: string;
 					descricao?: string | null;
 					ordem?: number;

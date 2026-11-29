@@ -1,0 +1,502 @@
+/**
+ * Soft 3D / Claymorphism — amostra da Vitrine.
+ *
+ * Tudo aqui vive dentro de `.clay`, para não vazar para as outras amostras.
+ *
+ * A tese da direção: a peça impressa tem volume de verdade, então a interface
+ * também tem. Cada superfície é um pedaço de massinha — canto muito
+ * arredondado, luz de cima por dentro, sombra por dentro embaixo e sombra
+ * macia por fora, tudo no mesmo elemento.
+ *
+ * O pecado nativo do estilo é contraste baixo. As duas regras que seguram o
+ * WCAG AA aqui:
+ *
+ * 1. **Sombra macia nunca é o único sinal de que algo é clicável.** Todo
+ *    controle tem borda de 2px em tom escuro (`--barro-borda`, 9,5:1 sobre a
+ *    superfície) OU preenchimento saturado com texto branco. A sombra é
+ *    acabamento, não informação.
+ * 2. **Pastel é fundo, nunca tinta.** Todo texto sai em `--barro-tinta`
+ *    (#171a35) ou `--barro-tinta-2` (#4f5478), que passam 4,5:1 em qualquer
+ *    um dos pastéis e das capas de tema. Razões conferidas no relatório.
+ *
+ * Desempenho: sombra macia só com `box-shadow`. Nenhum `filter: blur()` em
+ * elemento que se move — no 4G isso custa caro. O que anima é `transform`,
+ * `opacity` e `box-shadow` em `:active` (evento único, nunca em laço).
+ */
+
+.clay {
+	/* ---- Barro: a base que não muda com a época do ano ---- */
+	--barro-fundo: #f1edf8;
+	--barro-superficie: #fbf9ff;
+	--barro-tinta: #171a35;
+	--barro-tinta-2: #4f5478;
+	--barro-borda: #3b4068;
+	--barro-borda-leve: rgb(23 26 53 / 0.16);
+	--barro-promo: #b3123a;
+	--barro-esgotado-fundo: #e8e6ef;
+	--barro-esgotado-tinta: #5a5a6e;
+
+	/* ---- Massinhas: só fundo de peça e de decoração ---- */
+	--massa-rosa: #f7c6d9;
+	--massa-menta: #bde8d6;
+	--massa-ceu: #c3d9ff;
+	--massa-manteiga: #ffe0a3;
+	--massa-lavanda: #dccff6;
+	--massa-pessego: #ffd0b8;
+	--massa-tema: var(--massa-ceu);
+
+	/* ---- Volume: a receita da massinha ---- */
+	--volume-fora: 5px 7px 14px rgb(23 26 53 / 0.13);
+	--volume-dentro: inset 2px 3px 5px rgb(255 255 255 / 0.9),
+		inset -3px -5px 9px rgb(23 26 53 / 0.1);
+	--volume-afundado: inset 3px 5px 9px rgb(23 26 53 / 0.26),
+		inset -2px -3px 7px rgb(255 255 255 / 0.55);
+
+	font-family: var(--fonte-corpo), ui-sans-serif, system-ui, sans-serif;
+	color: var(--barro-tinta);
+	background-color: var(--barro-fundo);
+	min-height: 100%;
+}
+
+/**
+ * A pele sazonal mexe na massinha decorativa — e em nada mais da base.
+ *
+ * Vale na raiz e em qualquer trecho com `data-tema` próprio, porque uma seção
+ * pode fixar a pele dela (a capa neutra faz isso) enquanto o resto da página
+ * veste a época escolhida lá em cima.
+ */
+.clay[data-tema="neutro"],
+.clay [data-tema="neutro"] {
+	--massa-tema: var(--massa-ceu);
+}
+.clay[data-tema="natal"],
+.clay [data-tema="natal"] {
+	--massa-tema: var(--massa-menta);
+}
+.clay[data-tema="professores"],
+.clay [data-tema="professores"] {
+	--massa-tema: var(--massa-manteiga);
+}
+.clay[data-tema="religioso"],
+.clay [data-tema="religioso"] {
+	--massa-tema: var(--massa-lavanda);
+}
+
+.clay h1,
+.clay h2,
+.clay h3 {
+	font-family: var(--fonte-titulo), var(--fonte-corpo), ui-sans-serif, sans-serif;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+	line-height: 1.12;
+	text-wrap: balance;
+}
+
+/**
+ * Tintas. São só três, e todas passam 4,5:1 sobre qualquer superfície e
+ * qualquer pastel desta amostra. Nenhum texto sai em cor pastel.
+ */
+.t-1 {
+	color: var(--barro-tinta);
+}
+.t-2 {
+	color: var(--barro-tinta-2);
+}
+.t-destaque {
+	color: var(--tema-destaque);
+}
+
+/* ------------------------------------------------------------------ *
+ * Superfícies
+ * ------------------------------------------------------------------ */
+
+/** Pedaço de massinha: volume por fora e por dentro no mesmo elemento. */
+.barro {
+	background-color: var(--barro-superficie);
+	border-radius: 26px;
+	box-shadow: var(--volume-fora), var(--volume-dentro);
+}
+
+/**
+ * Capa de seção em duas peças, por causa da animação de impressão.
+ *
+ * `.imprimindo` usa `clip-path`, que corta tudo o que passa da caixa do
+ * elemento — inclusive a sombra externa. Então a sombra de fora fica no leito
+ * (que não é animado) e a placa, que é a parte que sobe camada por camada,
+ * leva só o volume de dentro. De quebra, durante a animação dá para ver a
+ * peça crescendo dentro do leito, que é exatamente o gesto da impressão.
+ */
+.barro-leito {
+	border-radius: 26px;
+	box-shadow: var(--volume-fora);
+}
+.barro-placa {
+	border-radius: 26px;
+	box-shadow: var(--volume-dentro);
+}
+
+/** Cova: o oposto da massinha, para trilhos, preços e campos. */
+.barro-cova {
+	background-color: color-mix(in srgb, var(--barro-fundo) 86%, #ffffff);
+	border-radius: 999px;
+	box-shadow: var(--volume-afundado);
+}
+
+/**
+ * Textura de camadas por cima de uma superfície, sem matar o
+ * `background-color` dela (a classe global `.camadas` usa background-image).
+ */
+.barro-camadas {
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	pointer-events: none;
+	opacity: 0.75;
+}
+
+/* ------------------------------------------------------------------ *
+ * Controles — onde o AA é decidido
+ * ------------------------------------------------------------------ */
+
+.barro-botao {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-height: 48px;
+	padding: 12px 20px;
+	border-radius: 999px;
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.2;
+	/* A borda é o que sustenta o contraste quando a sombra some. */
+	border: 2px solid var(--barro-borda);
+	background-color: var(--barro-superficie);
+	color: var(--barro-tinta);
+	box-shadow: var(--volume-fora), var(--volume-dentro);
+	text-align: center;
+	text-decoration: none;
+	cursor: pointer;
+	touch-action: manipulation;
+	-webkit-tap-highlight-color: transparent;
+	transition:
+		transform 140ms ease,
+		box-shadow 140ms ease,
+		background-color 140ms ease;
+}
+
+/** Afundar: a sombra interna inverte e a peça desce. Vale no toque e no clique. */
+.barro-botao:active,
+.barro-botao[data-pressionado="sim"] {
+	transform: translateY(2px);
+	box-shadow: var(--volume-afundado);
+	background-color: color-mix(in srgb, var(--barro-superficie) 88%, var(--barro-tinta));
+}
+
+@media (hover: hover) {
+	.barro-botao:hover {
+		transform: translateY(-1px);
+		box-shadow:
+			7px 10px 20px rgb(23 26 53 / 0.16),
+			var(--volume-dentro);
+	}
+}
+
+/** Dentro do cartão o alvo encolhe até o mínimo de 44px, nunca abaixo. */
+.barro-botao-pequeno {
+	min-height: 44px;
+	padding: 10px 12px;
+	gap: 6px;
+}
+
+/** Ação principal: azul da marca chapado, texto branco (6,25:1). */
+.barro-botao-marca {
+	background-color: var(--color-marca);
+	border-color: var(--color-marca-escuro);
+	color: #ffffff;
+	box-shadow:
+		var(--volume-fora),
+		inset 2px 3px 6px rgb(255 255 255 / 0.4),
+		inset -3px -5px 10px rgb(10 20 60 / 0.3);
+}
+.barro-botao-marca:active,
+.barro-botao-marca[data-pressionado="sim"] {
+	background-color: var(--color-marca-escuro);
+	box-shadow:
+		inset 3px 5px 10px rgb(8 20 60 / 0.5),
+		inset -2px -3px 7px rgb(255 255 255 / 0.22);
+}
+@media (hover: hover) {
+	.barro-botao-marca:hover {
+		background-color: var(--color-marca-escuro);
+	}
+}
+
+/** Ação principal vestida pelo tema sazonal. */
+.barro-botao-tema {
+	background-color: var(--tema-destaque);
+	border-color: color-mix(in srgb, var(--tema-destaque) 70%, #000000);
+	color: #ffffff;
+	box-shadow:
+		var(--volume-fora),
+		inset 2px 3px 6px rgb(255 255 255 / 0.4),
+		inset -3px -5px 10px rgb(0 0 0 / 0.26);
+}
+.barro-botao-tema:active,
+.barro-botao-tema[data-pressionado="sim"] {
+	background-color: color-mix(in srgb, var(--tema-destaque) 82%, #000000);
+	box-shadow:
+		inset 3px 5px 10px rgb(0 0 0 / 0.42),
+		inset -2px -3px 7px rgb(255 255 255 / 0.22);
+}
+
+/** Botão indisponível: continua legível (5,4:1) e some do foco. */
+.barro-botao:disabled {
+	cursor: not-allowed;
+	transform: none;
+	background-color: var(--barro-esgotado-fundo);
+	border-color: var(--barro-esgotado-tinta);
+	color: var(--barro-esgotado-tinta);
+	box-shadow: var(--volume-afundado);
+}
+
+/** Compressão da microinteração de adicionar (dispara uma vez). */
+@keyframes barro-comprime {
+	0% {
+		transform: scale(1);
+	}
+	45% {
+		transform: scale(0.93);
+	}
+	100% {
+		transform: scale(1);
+	}
+}
+.barro-comprimindo {
+	animation: barro-comprime 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/** Chip de tema: 44px de alvo, borda própria, texto que se sustenta sozinho. */
+.barro-chip {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 0 16px;
+	border-radius: 999px;
+	border: 2px solid var(--barro-borda);
+	background-color: var(--barro-superficie);
+	color: var(--barro-tinta);
+	font-size: 15px;
+	font-weight: 600;
+	white-space: nowrap;
+	cursor: pointer;
+	touch-action: manipulation;
+	-webkit-tap-highlight-color: transparent;
+	box-shadow: 3px 4px 9px rgb(23 26 53 / 0.1), var(--volume-dentro);
+	transition:
+		transform 140ms ease,
+		box-shadow 140ms ease;
+}
+.barro-chip:active {
+	transform: translateY(2px);
+	box-shadow: var(--volume-afundado);
+}
+/* Selecionado: cor + texto branco + borda escura. Nunca só a sombra. */
+.barro-chip[aria-pressed="true"] {
+	background-color: var(--tema-destaque);
+	border-color: color-mix(in srgb, var(--tema-destaque) 65%, #000000);
+	color: #ffffff;
+	box-shadow:
+		inset 2px 3px 7px rgb(0 0 0 / 0.3),
+		inset -2px -3px 7px rgb(255 255 255 / 0.25);
+}
+
+/* ------------------------------------------------------------------ *
+ * Cartão de produto
+ * ------------------------------------------------------------------ */
+
+.barro-cartao {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	background-color: var(--barro-superficie);
+	border-radius: 26px;
+	/* Contorno leve: define a forma sem competir com os controles. */
+	border: 1.5px solid var(--barro-borda-leve);
+	box-shadow: var(--volume-fora), var(--volume-dentro);
+	transition:
+		transform 160ms ease,
+		box-shadow 160ms ease;
+}
+.barro-cartao[data-pressionado="sim"] {
+	transform: translateY(2px) scale(0.985);
+	box-shadow: 2px 3px 7px rgb(23 26 53 / 0.12), var(--volume-afundado);
+}
+@media (hover: hover) {
+	.barro-cartao:hover {
+		transform: translateY(-2px);
+		box-shadow: 8px 12px 24px rgb(23 26 53 / 0.16), var(--volume-dentro);
+	}
+}
+
+/** Vitrine da peça: a massinha onde a peça descansa. */
+.barro-palco {
+	position: relative;
+	overflow: hidden;
+	border-radius: 24px 24px 8px 8px;
+	background-color: var(--massa-palco, var(--massa-ceu));
+	box-shadow: inset 0 -6px 12px rgb(23 26 53 / 0.08);
+}
+
+.barro-selo {
+	display: inline-flex;
+	align-items: center;
+	border-radius: 999px;
+	padding: 4px 11px;
+	font-size: 13px;
+	font-weight: 700;
+	line-height: 1.4;
+	letter-spacing: 0.01em;
+	border: 1.5px solid transparent;
+}
+.barro-selo-promo {
+	background-color: var(--barro-promo);
+	border-color: color-mix(in srgb, var(--barro-promo) 70%, #000000);
+	color: #ffffff;
+}
+.barro-selo-esgotado {
+	background-color: var(--barro-esgotado-fundo);
+	border-color: var(--barro-esgotado-tinta);
+	color: var(--barro-tinta);
+}
+
+/** Peça esgotada: perde a cor, mas o texto continua em 13,7:1. */
+.barro-cartao[data-esgotado="sim"] .barro-palco {
+	filter: grayscale(0.85);
+}
+
+/* ------------------------------------------------------------------ *
+ * Amostras de filamento
+ * ------------------------------------------------------------------ */
+
+.barro-filamento {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	/* Alvo de toque de 44px, bolinha visual de 34px. */
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border: none;
+	background: none;
+	border-radius: 999px;
+	cursor: pointer;
+	touch-action: manipulation;
+	-webkit-tap-highlight-color: transparent;
+}
+.barro-filamento > span {
+	display: block;
+	width: 34px;
+	height: 34px;
+	border-radius: 999px;
+	/* Aro escuro em toda amostra: o branco não some no fundo claro. */
+	border: 2px solid var(--barro-borda);
+	box-shadow:
+		inset 2px 3px 5px rgb(255 255 255 / 0.55),
+		inset -2px -4px 7px rgb(23 26 53 / 0.3),
+		2px 3px 6px rgb(23 26 53 / 0.18);
+	transition: transform 160ms ease;
+}
+.barro-filamento:active > span {
+	transform: scale(0.9);
+}
+/* Escolhida: anel externo grosso, não só a sombra. */
+.barro-filamento[aria-pressed="true"] > span {
+	transform: scale(0.88);
+	box-shadow:
+		0 0 0 3px var(--barro-superficie),
+		0 0 0 6px var(--barro-tinta),
+		inset -2px -4px 7px rgb(23 26 53 / 0.3);
+}
+
+/* ------------------------------------------------------------------ *
+ * Barra inferior, carrinho e aviso
+ * ------------------------------------------------------------------ */
+
+.barro-barra {
+	position: fixed;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 40;
+	padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+	background-color: #f6f3fb;
+	border-top: 1.5px solid var(--barro-borda-leve);
+	box-shadow: 0 -6px 18px rgb(23 26 53 / 0.12);
+}
+
+/**
+ * Tudo o que flutua acima da barra mede a altura dela contando a área segura
+ * do aparelho — num iPhone a faixa do gesto come 34px, e sem isso a gaveta
+ * ficaria por baixo do botão de pedir.
+ */
+.barro-sobre-barra {
+	bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+}
+
+/** Espaço no fim da página para o conteúdo não morrer debaixo da barra. */
+.barro-fim-da-pagina {
+	padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+}
+
+@keyframes barro-pula {
+	0% {
+		transform: translateY(0) scale(1);
+	}
+	40% {
+		transform: translateY(-7px) scale(1.22);
+	}
+	100% {
+		transform: translateY(0) scale(1);
+	}
+}
+.barro-contador {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 24px;
+	height: 24px;
+	padding: 0 6px;
+	border-radius: 999px;
+	background-color: var(--barro-promo);
+	border: 1.5px solid color-mix(in srgb, var(--barro-promo) 70%, #000000);
+	color: #ffffff;
+	font-size: 13px;
+	font-weight: 700;
+	animation: barro-pula 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes barro-sobe {
+	from {
+		opacity: 0;
+		transform: translateY(12px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+.barro-aviso {
+	animation: barro-sobe 220ms ease-out;
+}
+.barro-gaveta {
+	animation: barro-sobe 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.barro-cartao,
+	.barro-botao,
+	.barro-chip {
+		transition: none;
+	}
+}

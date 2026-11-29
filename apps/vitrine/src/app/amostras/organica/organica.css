@@ -1,0 +1,738 @@
+/**
+ * Amostra "Formas orgânicas" — paleta, formas e microinterações desta rota.
+ *
+ * Tudo aqui mora sob `.organica`: a amostra não vaza estilo para o resto da
+ * Vitrine nem para as outras duas direções. O que é da marca (azul) e o que é
+ * da época do ano (`--tema-*`) vem do `globals.css`, e não é redefinido aqui.
+ *
+ * Princípio da direção: a forma é fluida, mas a assinatura é a impressão 3D —
+ * toda mancha de cor é um blob com linhas de camada, e toda linha contínua é
+ * um filamento. Sem `blur` e sem `backdrop-filter`: borrão grande é o que
+ * trava o celular no 4G, e a forma orgânica aqui vem de raio e de path.
+ */
+
+.organica {
+	/* Papel quente, para o azul da marca não ficar frio e clínico */
+	--o-papel: #fbf7f2;
+	--o-creme: #f2ebe1;
+	--o-superficie: #ffffff;
+	--o-tinta: #15192b;
+	--o-suave: #5a6376; /* 5,6:1 sobre o papel */
+	--o-linha: #e8ded1;
+	--o-promo: #c2410c; /* 5,1:1 com texto branco */
+	--o-zap: #0e7a41; /* 5,4:1 com texto branco */
+
+	--o-marca: var(--color-marca);
+	--o-marca-escuro: var(--color-marca-escuro);
+	--o-marca-claro: var(--color-marca-claro);
+
+	/* Os três raios de blob. A troca entre eles é a deformação ao toque. */
+	--raio-a: 68% 32% 54% 46% / 42% 56% 44% 58%;
+	--raio-b: 38% 62% 40% 60% / 58% 38% 62% 42%;
+	--raio-c: 46% 54% 30% 70% / 62% 44% 56% 38%;
+
+	--mola: cubic-bezier(0.22, 1, 0.36, 1);
+
+	background-color: var(--o-papel);
+	color: var(--o-tinta);
+	font-family: var(--fonte-corpo), ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+	font-size: 16px;
+	line-height: 1.55;
+	min-height: 100dvh;
+	/* blobs decorativos saem da margem sem criar barra horizontal */
+	overflow-x: clip;
+}
+
+/**
+ * Títulos na Fraunces. A deformação orgânica aqui não é efeito de CSS: `SOFT`
+ * amolece os terminais e `WONK` troca glifos pelas versões tortas, que é o que
+ * os blobs fazem ao toque. `opsz` alto entrega o corte de display.
+ */
+.organica h1,
+.organica h2,
+.organica h3,
+.o-display {
+	font-family: var(--fonte-titulo), ui-serif, Georgia, "Times New Roman", serif;
+	font-weight: 700;
+	line-height: 1.08;
+	letter-spacing: -0.015em;
+}
+
+/* `opsz` é tamanho óptico de verdade: quanto menor o texto, mais grosso o
+ * traço fino precisa ser para não sumir no celular. */
+.organica h1 {
+	font-variation-settings:
+		"opsz" 96,
+		"SOFT" 60,
+		"WONK" 1;
+}
+
+.organica h2 {
+	font-variation-settings:
+		"opsz" 72,
+		"SOFT" 60,
+		"WONK" 1;
+}
+
+.organica h3 {
+	font-variation-settings:
+		"opsz" 48,
+		"SOFT" 55,
+		"WONK" 1;
+}
+
+/* A marca no topo e no rodapé é pequena: corte de texto, não de display. */
+.o-display {
+	font-variation-settings:
+		"opsz" 24,
+		"SOFT" 55,
+		"WONK" 1;
+	letter-spacing: -0.005em;
+}
+
+.o-faixa {
+	width: 100%;
+	max-width: 1120px;
+	margin-inline: auto;
+	padding-inline: 16px;
+}
+
+.o-suave {
+	color: var(--o-suave);
+}
+
+.o-destaque {
+	color: var(--tema-destaque);
+}
+
+/* ---------------------------------------------------------------- topo --- */
+
+.o-topo {
+	position: sticky;
+	top: 0;
+	z-index: 30;
+	background: rgb(251 247 242 / 0.94);
+	border-bottom: 1px solid var(--o-linha);
+}
+
+.o-busca {
+	display: flex;
+	align-items: center;
+	min-height: 46px;
+	width: 100%;
+	padding: 0 18px;
+	border-radius: 999px;
+	border: 1.5px solid var(--o-linha);
+	background: var(--o-superficie);
+	color: var(--o-tinta);
+	font: inherit;
+}
+
+.o-busca::placeholder {
+	color: var(--o-suave);
+}
+
+/* ------------------------------------------------------------- botões --- */
+
+.o-botao {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-height: 48px;
+	padding-inline: 22px;
+	border-radius: 999px;
+	font-family: var(--fonte-corpo), ui-sans-serif, system-ui, sans-serif;
+	font-size: 17px;
+	font-weight: 700;
+	cursor: pointer;
+	touch-action: manipulation;
+	transition:
+		transform 140ms var(--mola),
+		background-color 160ms ease,
+		border-color 160ms ease,
+		color 160ms ease;
+}
+
+.o-botao:active,
+.o-botao.o-comprime {
+	transform: scale(0.95);
+}
+
+.o-botao--principal {
+	background: var(--o-marca);
+	color: #ffffff;
+}
+
+.o-botao--tema {
+	background: var(--tema-destaque);
+	color: #ffffff;
+}
+
+.o-botao--zap {
+	background: var(--o-zap);
+	color: #ffffff;
+}
+
+.o-botao--contorno {
+	background: transparent;
+	color: var(--o-tinta);
+	border: 2px solid var(--o-tinta);
+}
+
+.o-botao:disabled {
+	background: var(--o-creme);
+	color: var(--o-suave);
+	cursor: not-allowed;
+	transform: none;
+}
+
+@media (hover: hover) {
+	.o-botao--principal:hover {
+		background: var(--o-marca-escuro);
+	}
+	.o-botao--contorno:hover {
+		background: var(--o-tinta);
+		color: var(--o-papel);
+	}
+}
+
+/* O "+" do card: alvo de 48px, redondo, que se deforma ao tocar. */
+.o-mais {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 48px;
+	height: 48px;
+	flex: 0 0 48px;
+	border-radius: 50%;
+	background: var(--o-marca);
+	color: #ffffff;
+	cursor: pointer;
+	touch-action: manipulation;
+	transition:
+		transform 140ms var(--mola),
+		border-radius 240ms var(--mola),
+		background-color 160ms ease;
+}
+
+.o-mais:active,
+.o-mais.o-comprime {
+	transform: scale(0.88);
+	border-radius: 42% 58% 55% 45% / 52% 44% 56% 48%;
+}
+
+.o-mais:disabled {
+	background: var(--o-creme);
+	color: var(--o-suave);
+	cursor: not-allowed;
+	transform: none;
+}
+
+@media (hover: hover) {
+	.o-mais:not(:disabled):hover {
+		background: var(--o-marca-escuro);
+		border-radius: 42% 58% 55% 45% / 52% 44% 56% 48%;
+	}
+}
+
+/* -------------------------------------------------------------- chips --- */
+
+.o-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 44px;
+	padding-inline: 16px;
+	border-radius: 999px;
+	border: 1.5px solid var(--o-linha);
+	background: var(--o-superficie);
+	color: var(--o-tinta);
+	font-weight: 600;
+	font-size: 15px;
+	white-space: nowrap;
+	cursor: pointer;
+	touch-action: manipulation;
+	transition:
+		transform 140ms var(--mola),
+		background-color 160ms ease,
+		color 160ms ease,
+		border-color 160ms ease;
+}
+
+.o-chip:active {
+	transform: scale(0.95);
+}
+
+.o-chip[aria-pressed="true"] {
+	background: var(--tema-destaque);
+	border-color: transparent;
+	color: #ffffff;
+}
+
+/* -------------------------------------------------------------- cards --- */
+
+.o-cartao {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 10px 12px 14px;
+	background: var(--o-superficie);
+	border: 1px solid var(--o-linha);
+	border-radius: 34px 26px 34px 26px;
+	box-shadow: 0 1px 2px rgb(21 25 43 / 0.04);
+	transition:
+		transform 200ms var(--mola),
+		border-radius 280ms var(--mola),
+		border-color 200ms ease,
+		box-shadow 200ms ease;
+}
+
+.o-cartao.o-pressionado,
+.o-cartao:active {
+	transform: scale(0.985);
+	border-radius: 26px 36px 26px 36px;
+	border-color: var(--tema-destaque);
+	box-shadow: 0 8px 20px -14px rgb(21 25 43 / 0.45);
+}
+
+@media (hover: hover) {
+	.o-cartao:hover {
+		transform: translateY(-3px);
+		border-radius: 26px 36px 26px 36px;
+		border-color: var(--tema-destaque);
+		box-shadow: 0 14px 28px -18px rgb(21 25 43 / 0.5);
+	}
+}
+
+/* A moldura é um blob: ela se deforma junto com o card. */
+.o-moldura {
+	position: relative;
+	aspect-ratio: 1 / 1;
+	overflow: hidden;
+	border-radius: var(--raio-a);
+	background-color: var(--o-creme);
+	transition: border-radius 320ms var(--mola);
+}
+
+.o-cartao.o-pressionado .o-moldura,
+.o-cartao:active .o-moldura {
+	border-radius: var(--raio-b);
+}
+
+@media (hover: hover) {
+	.o-cartao:hover .o-moldura {
+		border-radius: var(--raio-b);
+	}
+}
+
+.o-moldura svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+/* Metade dos cards nasce com o outro raio: a grade não vira fileira de círculos. */
+.o-moldura--b {
+	border-radius: var(--raio-c);
+}
+
+.o-cartao.o-pressionado .o-moldura--b,
+.o-cartao:active .o-moldura--b {
+	border-radius: var(--raio-a);
+}
+
+@media (hover: hover) {
+	.o-cartao:hover .o-moldura--b {
+		border-radius: var(--raio-a);
+	}
+}
+
+/* Esgotado: a arte apaga, o texto continua legível. */
+.o-moldura--apagada {
+	filter: grayscale(1);
+	opacity: 0.55;
+}
+
+.o-selo {
+	position: absolute;
+	top: 10px;
+	left: 10px;
+	z-index: 2;
+	display: inline-flex;
+	align-items: center;
+	min-height: 26px;
+	padding-inline: 10px;
+	border-radius: 999px;
+	font-family: var(--fonte-corpo), system-ui, sans-serif;
+	font-size: 14px;
+	font-weight: 700;
+	color: #ffffff;
+	background: var(--o-promo);
+}
+
+.o-selo--esgotado {
+	background: rgb(21 25 43 / 0.88);
+	left: auto;
+	right: 10px;
+}
+
+.o-nome {
+	font-family: var(--fonte-corpo), system-ui, sans-serif;
+	font-size: 17px;
+	font-weight: 700;
+	line-height: 1.25;
+	min-height: 2.5em;
+}
+
+.o-preco {
+	font-family: var(--fonte-titulo), ui-serif, Georgia, serif;
+	font-size: 19px;
+	font-weight: 700;
+	font-variation-settings:
+		"opsz" 36,
+		"SOFT" 50,
+		"WONK" 0;
+	line-height: 1.1;
+	letter-spacing: -0.01em;
+}
+
+.o-preco--grande {
+	font-size: 28px;
+}
+
+.o-preco--medio {
+	font-size: 24px;
+}
+
+.o-preco--pequeno {
+	font-size: 17px;
+}
+
+.o-nome--linha {
+	font-size: 16px;
+	min-height: 0;
+}
+
+.o-preco-de {
+	font-size: 14px;
+	color: var(--o-suave);
+	text-decoration: line-through;
+}
+
+/* -------------------------------------------------------------- capas --- */
+
+.o-capa {
+	position: relative;
+	overflow: hidden;
+	isolation: isolate;
+	padding: 26px 20px 24px;
+	border-radius: 44px 28px 44px 28px;
+	background-color: var(--tema-capa);
+	color: var(--tema-capa-tinta);
+}
+
+.o-capa__blob {
+	position: absolute;
+	z-index: 0;
+	background: var(--tema-destaque);
+	opacity: 0.16;
+	border-radius: var(--raio-c);
+	pointer-events: none;
+}
+
+.o-capa__conteudo {
+	position: relative;
+	z-index: 1;
+}
+
+.o-capa__titulo {
+	font-size: clamp(1.7rem, 7.5vw, 2.6rem);
+}
+
+/* ------------------------------------------------------------- trilho --- */
+
+.o-trilho {
+	padding-block: 4px;
+	scroll-padding-inline-start: 16px;
+}
+
+.o-trilho > * {
+	flex-basis: 74%;
+	max-width: 300px;
+}
+
+@media (min-width: 640px) {
+	.o-trilho > * {
+		flex-basis: 42%;
+	}
+}
+
+@media (min-width: 1024px) {
+	.o-trilho > * {
+		flex-basis: 27%;
+	}
+}
+
+/* --------------------------------------------------------- amostra cor --- */
+
+/* Carretel de filamento: furo no meio e a espiral do fio enrolado. */
+.o-cor {
+	position: relative;
+	width: 44px;
+	height: 44px;
+	flex: 0 0 44px;
+	border-radius: 50%;
+	cursor: pointer;
+	touch-action: manipulation;
+	border: 1px solid rgb(21 25 43 / 0.18);
+	background-color: var(--cor);
+	background-image:
+		radial-gradient(circle at 50% 50%, var(--o-papel) 0 17%, transparent 17%),
+		repeating-radial-gradient(
+			circle at 50% 50%,
+			rgb(255 255 255 / 0.34) 0 2px,
+			rgb(21 25 43 / 0.12) 2px 4px
+		);
+	transition:
+		transform 160ms var(--mola),
+		box-shadow 160ms ease;
+}
+
+.o-cor:active {
+	transform: scale(0.92);
+}
+
+.o-cor[aria-pressed="true"] {
+	transform: scale(1.08);
+	box-shadow:
+		0 0 0 3px var(--o-papel),
+		0 0 0 6px var(--tema-destaque);
+}
+
+/* ------------------------------------------------ barra, gaveta, toast --- */
+
+.o-conteudo {
+	padding-bottom: calc(104px + env(safe-area-inset-bottom));
+}
+
+.o-barra {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 50;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+	background: var(--o-superficie);
+	border-top: 1px solid var(--o-linha);
+	border-radius: 28px 28px 0 0;
+	box-shadow: 0 -10px 26px -20px rgb(21 25 43 / 0.7);
+}
+
+/* Na barra o botão aperta: em 360px os dois precisam caber lado a lado. */
+.o-barra .o-botao {
+	padding-inline: 14px;
+	font-size: 16px;
+}
+
+.o-carrinho-botao {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 48px;
+	padding-inline: 14px;
+	border-radius: 999px;
+	background: var(--o-creme);
+	color: var(--o-tinta);
+	cursor: pointer;
+	touch-action: manipulation;
+	transition:
+		transform 140ms var(--mola),
+		background-color 160ms ease;
+}
+
+.o-carrinho-botao:active {
+	transform: scale(0.95);
+}
+
+.o-bolha {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 26px;
+	height: 26px;
+	padding-inline: 7px;
+	border-radius: 999px;
+	background: var(--tema-destaque);
+	color: #ffffff;
+	font-family: var(--fonte-corpo), system-ui, sans-serif;
+	font-size: 15px;
+	font-weight: 700;
+}
+
+@keyframes o-pular {
+	0% {
+		transform: scale(1);
+	}
+	40% {
+		transform: scale(1.38) rotate(-4deg);
+	}
+	100% {
+		transform: scale(1);
+	}
+}
+
+.o-pula {
+	animation: o-pular 300ms var(--mola);
+}
+
+@keyframes o-subir {
+	from {
+		opacity: 0;
+		transform: translate3d(0, 16px, 0);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+@keyframes o-aparecer {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+.o-toast {
+	position: fixed;
+	z-index: 60;
+	left: 12px;
+	right: 12px;
+	bottom: calc(86px + env(safe-area-inset-bottom));
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 12px 16px;
+	border-radius: 26px 18px 26px 18px;
+	background: var(--o-tinta);
+	color: var(--o-papel);
+	box-shadow: 0 16px 32px -20px rgb(21 25 43 / 0.9);
+	animation: o-subir 220ms var(--mola) both;
+}
+
+.o-veu {
+	position: fixed;
+	inset: 0;
+	z-index: 65;
+	background: rgb(21 25 43 / 0.45);
+	animation: o-aparecer 180ms ease both;
+}
+
+.o-gaveta {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 70;
+	max-height: 82dvh;
+	overflow-y: auto;
+	padding: 8px 16px calc(20px + env(safe-area-inset-bottom));
+	background: var(--o-superficie);
+	border-radius: 34px 34px 0 0;
+	animation: o-subir 260ms var(--mola) both;
+}
+
+.o-pega {
+	width: 52px;
+	height: 5px;
+	border-radius: 999px;
+	background: var(--o-linha);
+	margin: 6px auto 12px;
+}
+
+/* ------------------------------------------------------------ detalhes --- */
+
+.o-pilula {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 12px;
+	border-radius: 999px;
+	background: var(--o-creme);
+	color: var(--o-tinta);
+	font-size: 15px;
+	font-weight: 600;
+}
+
+.o-bloco {
+	background: var(--o-superficie);
+	border: 1px solid var(--o-linha);
+	border-radius: 36px 24px 36px 24px;
+}
+
+/* O filamento que desenha: entra na tela sendo extrudado, uma vez só. */
+@keyframes o-extrudar {
+	from {
+		stroke-dashoffset: var(--traco);
+	}
+	to {
+		stroke-dashoffset: 0;
+	}
+}
+
+.o-fio {
+	stroke-dasharray: var(--traco);
+	animation: o-extrudar 1100ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes o-respirar {
+	0% {
+		transform: scale(1);
+	}
+	45% {
+		transform: scale(1.05) rotate(1.4deg);
+	}
+	100% {
+		transform: scale(1);
+	}
+}
+
+.o-respira {
+	animation: o-respirar 560ms var(--mola);
+}
+
+@keyframes o-entrar {
+	from {
+		opacity: 0;
+		transform: translate3d(0, 10px, 0);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+.o-entra {
+	animation: o-entrar 240ms var(--mola) both;
+}
+
+.o-esqueleto {
+	background-color: var(--o-creme);
+	border-radius: var(--raio-a);
+}
+
+/* Separador de seção: o fio do filamento costurando a página. */
+.o-costura {
+	display: block;
+	width: 100%;
+	height: 22px;
+	color: var(--tema-destaque);
+	opacity: 0.5;
+}

@@ -1,0 +1,1001 @@
+/**
+ * Amostra E — Minimalista divertido.
+ *
+ * Tudo mora sob `.mini`: a amostra não vaza estilo para as outras direções.
+ * O que é da marca (azul) e o que é da época do ano (`--tema-*`) vem do
+ * `globals.css` e não é redefinido aqui.
+ *
+ * A regra da direção, em uma frase: **tudo é a mesma linha de 2px**. O traço do
+ * filamento, a moldura, a borda do botão fantasma, o desenho de cada peça e o
+ * fio que costura a página inteira têm a mesma espessura — por isso todo SVG
+ * usa `vector-effect: non-scaling-stroke`, para a linha continuar com 2px no
+ * celular e no desktop. O resto é espaço em branco e hierarquia por tamanho.
+ *
+ * A cor aparece em três lugares e em nenhum outro: a ação (azul da marca), o
+ * fio (azul, que vira a cor da época dentro da seção sazonal) e o preço de
+ * promoção. Nada mais é colorido.
+ */
+
+.mini {
+	--mi-papel: #ffffff;
+	--mi-tinta: #0b0b0c;
+	--mi-suave: #5c5f66; /* 6,3:1 sobre branco */
+	--mi-linha: #e5e5e8;
+	--mi-lousa: #f5f5f6;
+	--mi-lousa-viva: #eef2fb;
+	--mi-escuro: #121214;
+	--mi-promo: #b42318; /* 6,2:1 sobre branco */
+	--mi-traco-frio: #9ba0a8; /* desenho em repouso, decorativo */
+
+	--mi-acao: var(--color-marca);
+	--mi-acao-escuro: var(--color-marca-escuro);
+
+	--mi-mola: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+	background-color: var(--mi-papel);
+	color: var(--mi-tinta);
+	font-family: var(--fonte-mini), ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+	font-size: 16px;
+	line-height: 1.55;
+	letter-spacing: -0.01em;
+	min-height: 100dvh;
+	overflow-x: clip;
+	/* a barra inferior fixa nunca pode cobrir o fim da página */
+	padding-bottom: 96px;
+}
+
+/* ---------------------------------------------------------------- texto --- */
+
+.mini h1,
+.mini h2,
+.mini h3 {
+	font-weight: 700;
+	line-height: 1.05;
+	letter-spacing: -0.035em;
+	text-wrap: balance;
+}
+
+.mi-h1 {
+	font-size: clamp(2.125rem, 9.5vw, 4rem);
+}
+
+.mi-h2 {
+	font-size: clamp(1.625rem, 7vw, 2.75rem);
+}
+
+.mi-h3 {
+	font-size: 1.0625rem;
+	letter-spacing: -0.02em;
+	line-height: 1.25;
+}
+
+/** Sobrancelha: o único texto em caixa alta da página. */
+.mi-olho {
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: var(--mi-suave);
+}
+
+.mi-suave {
+	color: var(--mi-suave);
+}
+
+.mi-corpo {
+	font-size: 1.0625rem;
+	line-height: 1.6;
+	color: var(--mi-suave);
+	max-width: 34ch;
+}
+
+.mi-medida {
+	font-size: 0.875rem;
+	color: var(--mi-suave);
+}
+
+/* ------------------------------------------------------------- estrutura --- */
+
+.mi-faixa {
+	width: 100%;
+	max-width: 1080px;
+	margin-inline: auto;
+	padding-inline: 16px;
+}
+
+.mi-secao {
+	padding-block: 48px;
+}
+
+@media (min-width: 640px) {
+	.mi-faixa {
+		padding-inline: 24px;
+	}
+	.mi-secao {
+		padding-block: 72px;
+	}
+}
+
+@media (min-width: 1024px) {
+	.mi-faixa {
+		padding-inline: 40px;
+	}
+	.mi-secao {
+		padding-block: 96px;
+	}
+}
+
+.mi-regra {
+	border: 0;
+	border-top: 1px solid var(--mi-linha);
+	margin: 0;
+}
+
+/* ------------------------------------------------------------ cabeçalho --- */
+
+.mi-topo {
+	position: sticky;
+	top: 0;
+	z-index: 30;
+	background-color: var(--mi-papel);
+	border-bottom: 1px solid var(--mi-linha);
+}
+
+.mi-topo-interno {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-height: 56px;
+}
+
+.mi-marca {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-weight: 700;
+	letter-spacing: -0.03em;
+	font-size: 1rem;
+}
+
+/** O fio da marca: o mesmo traço de 2px que atravessa a página. */
+.mi-fio-marca {
+	display: inline-block;
+	width: 18px;
+	height: 2px;
+	background-color: var(--mi-acao);
+	border-radius: 2px;
+}
+
+.mi-volta {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 44px;
+	min-height: 44px;
+	margin-left: -10px;
+	color: var(--mi-suave);
+	font-size: 0.875rem;
+}
+
+.mi-tema-agora {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 0.8125rem;
+	color: var(--mi-suave);
+	white-space: nowrap;
+}
+
+/* --------------------------------------------------------------- botões --- */
+
+.mi-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-height: 48px;
+	padding-inline: 20px;
+	border-radius: 999px;
+	border: 2px solid transparent;
+	background-color: var(--mi-acao);
+	color: #ffffff;
+	font: inherit;
+	font-size: 0.9375rem;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+	cursor: pointer;
+	touch-action: manipulation;
+	transition:
+		transform 140ms var(--mi-mola),
+		background-color 140ms linear,
+		border-color 140ms linear,
+		color 140ms linear;
+}
+
+/* Comprime e volta: o aperto é o retorno de toque, não o hover. */
+.mi-btn:active,
+.mi-btn[data-press="1"] {
+	transform: scale(0.965);
+	background-color: var(--mi-acao-escuro);
+}
+
+.mi-btn-fantasma {
+	background-color: transparent;
+	color: var(--mi-tinta);
+	border-color: var(--mi-linha);
+}
+
+.mi-btn-fantasma:active,
+.mi-btn-fantasma[data-press="1"] {
+	background-color: var(--mi-lousa);
+	border-color: var(--mi-tinta);
+}
+
+.mi-btn[aria-disabled="true"] {
+	background-color: var(--mi-lousa);
+	color: var(--mi-suave);
+	border-color: var(--mi-linha);
+	cursor: default;
+	transform: none;
+}
+
+@media (hover: hover) {
+	.mi-btn:hover {
+		background-color: var(--mi-acao-escuro);
+	}
+	.mi-btn-fantasma:hover {
+		background-color: var(--mi-lousa);
+		border-color: var(--mi-tinta);
+	}
+	.mi-btn[aria-disabled="true"]:hover {
+		background-color: var(--mi-lousa);
+	}
+}
+
+.mi-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 44px;
+	font-weight: 600;
+	color: var(--mi-tinta);
+	border-bottom: 2px solid var(--tema-destaque);
+	align-self: flex-start;
+	transition: gap 140ms var(--mi-mola);
+}
+
+.mi-link:active,
+.mi-link:hover {
+	gap: 12px;
+}
+
+/* ---------------------------------------------------------------- herói --- */
+
+.mi-heroi-arte {
+	position: relative;
+	margin-top: 28px;
+	border: 1px solid var(--mi-linha);
+	border-radius: 18px;
+	background-color: var(--mi-papel);
+	overflow: hidden;
+}
+
+.mi-heroi-arte svg {
+	display: block;
+	width: 100%;
+	height: 232px;
+	color: var(--mi-tinta);
+}
+
+/**
+ * No desktop o herói vira duas colunas. Numa coluna só, a peça ficava perdida
+ * no meio de uma caixa de 1000px — espaço em branco de sobra é minimalismo,
+ * espaço em branco sem motivo é descuido.
+ */
+@media (min-width: 900px) {
+	.mi-heroi {
+		display: grid;
+		grid-template-columns: 1.05fr 1fr;
+		column-gap: 48px;
+		align-items: start;
+	}
+	.mi-heroi-texto {
+		grid-column: 1;
+		grid-row: 1;
+	}
+	.mi-heroi-acoes {
+		grid-column: 1;
+		grid-row: 2;
+	}
+	.mi-heroi-arte {
+		grid-column: 2;
+		grid-row: 1 / span 2;
+		align-self: center;
+		margin-top: 0;
+	}
+	.mi-heroi-arte svg {
+		height: 320px;
+	}
+}
+
+/**
+ * A etiqueta do que está acontecendo ali: a cor no ponto exato, e em nenhum
+ * outro. Fica em cima — embaixo ela caía sobre a mesa de impressão.
+ */
+.mi-heroi-nota {
+	position: absolute;
+	right: 14px;
+	top: 14px;
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--mi-acao);
+}
+
+/* ------------------------------------------------------------------ fio --- */
+
+/**
+ * O fio que costura a página. Entre uma seção e outra ele continua, e dentro
+ * da seção sazonal ele muda de cor — é a prova visual de que a época é pele.
+ */
+.mi-fio {
+	display: block;
+	width: 60px;
+	height: 56px;
+	margin-inline: auto;
+	color: var(--mi-acao);
+}
+
+.mi-fio-tema {
+	color: var(--tema-destaque);
+}
+
+/* Traço desenhado uma vez, quando entra na tela. */
+.mi-desenho {
+	stroke-dasharray: var(--traco, 600);
+	stroke-dashoffset: var(--traco, 600);
+}
+
+.mi-desenho[data-visivel="1"] {
+	animation: mi-desenhar 800ms var(--mi-mola) both;
+}
+
+@keyframes mi-desenhar {
+	from {
+		stroke-dashoffset: var(--traco, 600);
+	}
+	to {
+		stroke-dashoffset: 0;
+	}
+}
+
+/* ------------------------------------------------------------------ capa --- */
+
+.mi-capa {
+	position: relative;
+	background-color: var(--tema-capa);
+	color: var(--tema-capa-tinta);
+	border-radius: 20px;
+	padding: 28px 20px 24px;
+	min-height: 212px;
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+@media (min-width: 768px) {
+	.mi-capa {
+		padding: 56px 48px;
+		min-height: 300px;
+		justify-content: center;
+	}
+}
+
+.mi-capa-figura {
+	position: absolute;
+	top: 16px;
+	right: 16px;
+	width: 84px;
+	height: 84px;
+	color: var(--tema-destaque);
+	pointer-events: none;
+}
+
+@media (min-width: 768px) {
+	.mi-capa-figura {
+		top: auto;
+		bottom: 48px;
+		right: 56px;
+		width: 160px;
+		height: 160px;
+	}
+}
+
+/** Textura de camada na capa, bem fraca: assinatura, não ornamento. */
+.mi-capa-camadas {
+	position: absolute;
+	inset: 0;
+	opacity: 0.55;
+	pointer-events: none;
+}
+
+/* Em 360px a figura ocupa o canto direito: o texto para antes dela. */
+.mi-capa-texto {
+	position: relative;
+	max-width: 20ch;
+}
+
+@media (min-width: 768px) {
+	.mi-capa-texto {
+		max-width: 26ch;
+	}
+}
+
+/* --------------------------------------------------------------- trilho --- */
+
+.mi-trilho {
+	padding-inline: 16px;
+	padding-block: 4px 8px;
+	scroll-padding-inline-start: 16px;
+}
+
+@media (min-width: 640px) {
+	.mi-trilho {
+		padding-inline: 24px;
+		scroll-padding-inline-start: 24px;
+	}
+}
+
+@media (min-width: 1024px) {
+	.mi-trilho {
+		padding-inline: 40px;
+		scroll-padding-inline-start: 40px;
+	}
+}
+
+/**
+ * Da largura máxima em diante o trilho sangra na tela inteira, mas o primeiro
+ * cartão tem de nascer na mesma coluna do título — senão a grade some.
+ * 1000px é a faixa (1080) menos os 40px de respiro de cada lado.
+ */
+@media (min-width: 1160px) {
+	.mi-trilho {
+		padding-inline: calc((100% - 1000px) / 2);
+		scroll-padding-inline-start: calc((100% - 1000px) / 2);
+	}
+}
+
+/* 168px deixa o terceiro cartão espiando em 390px: é o convite para arrastar. */
+.mi-item-trilho {
+	width: 168px;
+}
+
+@media (min-width: 640px) {
+	.mi-item-trilho {
+		width: 220px;
+	}
+}
+
+.mi-grade {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 24px 12px;
+}
+
+@media (min-width: 640px) {
+	.mi-grade {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 36px 24px;
+	}
+}
+
+/* --------------------------------------------------------------- cartão --- */
+
+.mi-cartao {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	min-width: 0;
+}
+
+.mi-tile {
+	position: relative;
+	aspect-ratio: 1;
+	border-radius: 14px;
+	border: 1px solid var(--mi-linha);
+	background-color: var(--mi-lousa);
+	overflow: hidden;
+	transition:
+		transform 160ms var(--mi-mola),
+		background-color 220ms linear,
+		border-color 160ms linear;
+}
+
+.mi-tile svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+	color: var(--mi-traco-frio);
+	transition: color 220ms linear;
+}
+
+/* Pressionado e hover dizem a mesma coisa: a peça acende em azul. */
+.mi-cartao:active .mi-tile,
+.mi-cartao[data-press="1"] .mi-tile {
+	transform: scale(0.975);
+	background-color: var(--mi-lousa-viva);
+	border-color: var(--color-marca-claro);
+}
+
+.mi-cartao:active .mi-tile svg,
+.mi-cartao[data-press="1"] .mi-tile svg {
+	color: var(--mi-acao);
+}
+
+@media (hover: hover) {
+	.mi-cartao:hover .mi-tile {
+		background-color: var(--mi-lousa-viva);
+		border-color: var(--color-marca-claro);
+	}
+	.mi-cartao:hover .mi-tile svg {
+		color: var(--mi-acao);
+	}
+}
+
+.mi-cartao[data-esgotado="1"] .mi-tile svg {
+	opacity: 0.35;
+}
+
+.mi-cartao[data-esgotado="1"]:active .mi-tile {
+	transform: none;
+	background-color: var(--mi-lousa);
+	border-color: var(--mi-linha);
+}
+
+/** O botão de adicionar: 44px de alvo no canto da peça, e só ele tem cor. */
+.mi-mais {
+	position: absolute;
+	right: 6px;
+	bottom: 6px;
+	width: 44px;
+	height: 44px;
+	display: grid;
+	place-items: center;
+	border-radius: 999px;
+	border: 2px solid var(--mi-linha);
+	background-color: var(--mi-papel);
+	color: var(--mi-tinta);
+	cursor: pointer;
+	touch-action: manipulation;
+	transition:
+		transform 140ms var(--mi-mola),
+		background-color 140ms linear,
+		color 140ms linear,
+		border-color 140ms linear;
+}
+
+.mi-mais:active,
+.mi-cartao[data-press="1"] .mi-mais {
+	transform: scale(0.88);
+	background-color: var(--mi-acao);
+	border-color: var(--mi-acao);
+	color: #ffffff;
+}
+
+@media (hover: hover) {
+	.mi-mais:hover {
+		border-color: var(--mi-acao);
+		color: var(--mi-acao);
+	}
+}
+
+.mi-selo {
+	position: absolute;
+	top: 8px;
+	left: 8px;
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	color: var(--mi-promo);
+	background-color: var(--mi-papel);
+	border-radius: 999px;
+	padding: 3px 9px;
+}
+
+.mi-veu {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	background-color: rgb(255 255 255 / 0.66);
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--mi-suave);
+}
+
+.mi-precos {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.mi-preco {
+	font-size: 1.0625rem;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+}
+
+.mi-de {
+	font-size: 0.875rem;
+	color: var(--mi-suave);
+}
+
+.mi-legenda {
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: var(--mi-suave);
+	margin-bottom: 10px;
+}
+
+/* --------------------------------------------------------------- produto --- */
+
+.mi-produto-tile {
+	position: relative;
+	aspect-ratio: 4 / 3;
+	border-radius: 20px;
+	border: 1px solid var(--mi-linha);
+	background-color: var(--mi-lousa);
+	overflow: hidden;
+	transition: background-color 240ms linear;
+}
+
+.mi-produto-tile svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+	transition: color 240ms linear;
+}
+
+/* Filamento claro pede fundo escuro — e a troca é parte da graça. */
+.mi-tile-escuro {
+	background-color: var(--mi-escuro);
+	border-color: var(--mi-escuro);
+}
+
+.mi-tile-escuro.camadas {
+	background-image: repeating-linear-gradient(
+		to bottom,
+		rgb(255 255 255 / 0.1) 0 1px,
+		transparent 1px 4px
+	);
+}
+
+/** Ficha técnica: fio de 1px separando cada dado, sem caixa nem fundo. */
+.mi-dado {
+	display: flex;
+	justify-content: space-between;
+	gap: 16px;
+	padding-block: 10px;
+	border-top: 1px solid var(--mi-linha);
+	font-size: 0.9375rem;
+}
+
+.mi-dado:last-child {
+	border-bottom: 1px solid var(--mi-linha);
+}
+
+/** Amostra de filamento: um carretel visto de frente. */
+.mi-cor {
+	position: relative;
+	width: 44px;
+	height: 44px;
+	display: grid;
+	place-items: center;
+	border-radius: 999px;
+	background-color: transparent;
+	border: 2px solid transparent;
+	cursor: pointer;
+	touch-action: manipulation;
+	transition:
+		border-color 160ms linear,
+		transform 160ms var(--mi-mola);
+}
+
+.mi-cor::before {
+	content: "";
+	width: 28px;
+	height: 28px;
+	border-radius: 999px;
+	background-color: var(--cor);
+	box-shadow:
+		inset 0 0 0 1px rgb(0 0 0 / 0.16),
+		inset 0 0 0 5px rgb(255 255 255 / 0.18);
+}
+
+.mi-cor::after {
+	content: "";
+	position: absolute;
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	background-color: var(--mi-papel);
+	box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.2);
+}
+
+.mi-cor:active {
+	transform: scale(0.9);
+}
+
+.mi-cor[aria-pressed="true"] {
+	border-color: var(--mi-tinta);
+}
+
+/* --------------------------------------------------------- barra e carrinho --- */
+
+.mi-barra {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 40;
+	background-color: var(--mi-papel);
+	border-top: 1px solid var(--mi-linha);
+	padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+}
+
+/* O conteúdo da barra segue a mesma faixa do resto: no desktop, a barra
+   esticada de ponta a ponta separava o carrinho do botão por 1200px. */
+.mi-barra-interno {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+	max-width: 1000px;
+	margin-inline: auto;
+}
+
+.mi-barra-resumo {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 48px;
+	padding-inline: 10px 14px;
+	border-radius: 999px;
+	background-color: transparent;
+	border: 0;
+	font: inherit;
+	color: inherit;
+	cursor: pointer;
+	flex: 1 1 auto;
+	min-width: 0;
+	text-align: left;
+	touch-action: manipulation;
+	transition: background-color 140ms linear;
+}
+
+.mi-barra-resumo:active {
+	background-color: var(--mi-lousa);
+}
+
+.mi-contador {
+	position: absolute;
+	top: -4px;
+	right: -6px;
+	min-width: 20px;
+	height: 20px;
+	padding-inline: 5px;
+	border-radius: 999px;
+	background-color: var(--mi-acao);
+	color: #ffffff;
+	font-size: 0.6875rem;
+	font-weight: 700;
+	display: grid;
+	place-items: center;
+	line-height: 1;
+}
+
+.mi-pula {
+	animation: mi-pular 300ms var(--mi-mola);
+}
+
+@keyframes mi-pular {
+	0% {
+		transform: scale(1);
+	}
+	45% {
+		transform: scale(1.35);
+	}
+	100% {
+		transform: scale(1);
+	}
+}
+
+.mi-fundo {
+	position: fixed;
+	inset: 0;
+	z-index: 50;
+	background-color: rgb(11 11 12 / 0.38);
+	border: 0;
+	animation: mi-surgir 180ms linear both;
+}
+
+.mi-gaveta {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 51;
+	background-color: var(--mi-papel);
+	border-radius: 20px 20px 0 0;
+	max-height: 82dvh;
+	overflow: auto;
+	padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
+	animation: mi-subir 220ms var(--mi-mola) both;
+}
+
+@media (min-width: 768px) {
+	.mi-gaveta {
+		left: auto;
+		right: 24px;
+		bottom: 24px;
+		width: 400px;
+		border-radius: 20px;
+	}
+}
+
+.mi-puxador {
+	width: 40px;
+	height: 4px;
+	border-radius: 999px;
+	background-color: var(--mi-linha);
+	margin: 0 auto 12px;
+}
+
+@keyframes mi-subir {
+	from {
+		opacity: 0;
+		transform: translateY(16px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+@keyframes mi-surgir {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+.mi-toast {
+	position: fixed;
+	left: 50%;
+	bottom: calc(86px + env(safe-area-inset-bottom));
+	z-index: 45;
+	transform: translateX(-50%);
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	background-color: var(--mi-tinta);
+	color: #ffffff;
+	font-size: 0.875rem;
+	font-weight: 600;
+	padding: 10px 16px;
+	border-radius: 999px;
+	white-space: nowrap;
+	animation: mi-toast-entra 220ms var(--mi-mola) both;
+}
+
+@keyframes mi-toast-entra {
+	from {
+		opacity: 0;
+		transform: translate(-50%, 10px);
+	}
+	to {
+		opacity: 1;
+		transform: translate(-50%, 0);
+	}
+}
+
+/* ---------------------------------------------------------------- chips --- */
+
+.mi-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 44px;
+	padding-inline: 14px;
+	border-radius: 999px;
+	border: 1px solid var(--mi-linha);
+	background-color: var(--mi-papel);
+	color: var(--mi-tinta);
+	font: inherit;
+	font-size: 0.875rem;
+	font-weight: 600;
+	white-space: nowrap;
+	cursor: pointer;
+	touch-action: manipulation;
+	transition:
+		background-color 140ms linear,
+		border-color 140ms linear,
+		color 140ms linear,
+		transform 140ms var(--mi-mola);
+}
+
+.mi-chip:active {
+	transform: scale(0.96);
+}
+
+.mi-chip[aria-pressed="true"] {
+	background-color: var(--mi-tinta);
+	border-color: var(--mi-tinta);
+	color: var(--mi-papel);
+}
+
+.mi-ponto {
+	width: 10px;
+	height: 10px;
+	border-radius: 999px;
+	background-color: var(--tema-destaque);
+	flex: none;
+}
+
+/* No chip escolhido o fundo é tinta: a bolinha ganha um anel para não sumir. */
+.mi-chip[aria-pressed="true"] .mi-ponto {
+	box-shadow: 0 0 0 2px rgb(255 255 255 / 0.9);
+}
+
+.mi-linha-item {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding-block: 12px;
+	border-bottom: 1px solid var(--mi-linha);
+}
+
+.mi-mini-tile {
+	width: 52px;
+	height: 52px;
+	flex: none;
+	border-radius: 10px;
+	border: 1px solid var(--mi-linha);
+	background-color: var(--mi-lousa);
+	overflow: hidden;
+	color: var(--mi-traco-frio);
+}
+
+.mi-mini-tile svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.mi-qtd {
+	width: 36px;
+	height: 36px;
+	border-radius: 999px;
+	border: 1px solid var(--mi-linha);
+	background-color: var(--mi-papel);
+	color: var(--mi-tinta);
+	font: inherit;
+	font-weight: 700;
+	cursor: pointer;
+	touch-action: manipulation;
+	transition: transform 140ms var(--mi-mola);
+}
+
+.mi-qtd:active {
+	transform: scale(0.9);
+}

@@ -1,0 +1,401 @@
+/**
+ * Retropop — paleta, formas e texturas da amostra.
+ *
+ * Tudo aqui vive sob `.rp`, para não vazar para as outras amostras. O que é da
+ * marca (`--color-marca`) e o que é da época (`--tema-destaque`, `--tema-capa`)
+ * continua vindo do `globals.css`; esta folha só acrescenta a direção visual.
+ *
+ * ────────────────────────────────────────────────────────────────────────────
+ * A REGRA QUE RESOLVE O RISCO DA DIREÇÃO
+ *
+ * A paleta quente (creme, laranja queimado, mostarda) disputa atenção com o
+ * azul da marca. Em vez de equilibrar no olho, a direção separa os papéis:
+ *
+ *   1. Os quentes DECORAM: fundo, capas, arcos, bolinhas, listras, grão.
+ *   2. O azul AGE: todo botão, link de ação, seleção, foco e contador é azul.
+ *      Nenhum laranja ou mostarda em elemento clicável. Nunca.
+ *   3. O azul NUNCA encosta no quente: todo elemento azul sobre área quente
+ *      ganha um halo creme (`.rp-halo`), que lhe devolve o espaço.
+ *   4. O azul é fixo (`--rp-acao`), não entra na troca de tema sazonal. Mesmo
+ *      no Natal verde ou no Religioso roxo, o botão de comprar continua azul.
+ * ────────────────────────────────────────────────────────────────────────────
+ */
+
+/* O creme precisa chegar até a área de overscroll, senão o branco do body
+   aparece ao puxar a página no celular. Só vale quando esta amostra está
+   na tela. */
+body:has(.rp) {
+	background-color: #fbf3e4;
+}
+
+.rp {
+	/* Papel e tinta */
+	--rp-creme: #fbf3e4;
+	--rp-creme-quente: #f5e7cd;
+	--rp-papel: #fffdf7;
+	--rp-tinta: #241a12;
+	--rp-tinta-suave: #5c4a3b;
+	--rp-contorno: rgb(36 26 18 / 0.16);
+	--rp-contorno-forte: rgb(36 26 18 / 0.32);
+
+	/* Quentes — decoração apenas */
+	--rp-laranja: #c4471a;
+	--rp-laranja-tinta: #a8380f; /* 5,2:1 sobre o creme — versão para texto */
+	--rp-mostarda: #e39b21;
+	--rp-terracota: #e0714a;
+
+	/* Tons de fundo da arte dos produtos */
+	--rp-tom-1: #f6ddb4;
+	--rp-tom-2: #f7cdb8;
+	--rp-tom-3: #e8e1ce;
+
+	/* Ação — azul da marca, imune ao tema sazonal */
+	--rp-acao: var(--color-marca);
+	--rp-acao-escuro: var(--color-marca-escuro);
+
+	/* Força da decoração quente; o tema religioso baixa (ver abaixo) */
+	--rp-decor: 0.9;
+
+	/* Capa de seção: o pastel do tema puxado para o creme da direção. A mistura
+	   é em sRGB de propósito — em oklab o pastel frio do tema cinzenta o creme
+	   e a capa perde o calor da direção. */
+	--rp-capa: color-mix(in srgb, var(--tema-capa) 35%, var(--rp-creme-quente) 65%);
+
+	--rp-sombra: 0 2px 0 rgb(36 26 18 / 0.08), 0 14px 26px -18px rgb(36 26 18 / 0.55);
+	--rp-sombra-alta: 0 4px 0 rgb(36 26 18 / 0.1), 0 22px 34px -20px rgb(36 26 18 / 0.6);
+
+	/* Grão: um azulejo de ruído de 140px, desenhado uma vez e repetido. */
+	--rp-grao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.42'/%3E%3C/svg%3E");
+
+	background-color: var(--rp-creme);
+	color: var(--rp-tinta);
+}
+
+/**
+ * Datas religiosas pedem sobriedade: o roxo do tema assume a capa e a
+ * decoração quente recua. A base (tipografia, grade, componentes) não muda.
+ */
+.rp[data-tema="religioso"] {
+	--rp-decor: 0.3;
+	--rp-capa: color-mix(in srgb, var(--tema-capa) 62%, var(--rp-creme-quente) 38%);
+}
+
+/* ─── Tipografia ─────────────────────────────────────────────────────────── */
+
+.rp {
+	font-family: var(--fonte-corpo), ui-sans-serif, system-ui, sans-serif;
+}
+
+.rp-display {
+	font-family: var(--fonte-display), var(--fonte-corpo), ui-sans-serif, sans-serif;
+	font-weight: 800;
+	letter-spacing: -0.01em;
+	line-height: 1.02;
+}
+
+.rp-titulo {
+	font-size: clamp(1.9rem, 10vw, 3.25rem);
+}
+
+.rp-titulo-secao {
+	font-size: clamp(1.75rem, 8vw, 2.5rem);
+}
+
+/* Etiqueta curta em caixa alta — a "legenda de embalagem" da direção */
+.rp-etiqueta {
+	font-family: var(--fonte-display), var(--fonte-corpo), sans-serif;
+	font-weight: 700;
+	font-size: 0.8125rem;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+
+/* ─── Texturas ───────────────────────────────────────────────────────────── */
+
+.rp-grao::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background-image: var(--rp-grao);
+	opacity: calc(0.5 * var(--rp-decor));
+	mix-blend-mode: multiply;
+	pointer-events: none;
+	border-radius: inherit;
+}
+
+.rp-bolinhas {
+	background-image: radial-gradient(currentColor 1.6px, transparent 1.7px);
+	background-size: 15px 15px;
+	opacity: calc(0.22 * var(--rp-decor));
+}
+
+.rp-listras {
+	background-image: repeating-linear-gradient(
+		135deg,
+		currentColor 0 7px,
+		transparent 7px 16px
+	);
+	opacity: calc(0.12 * var(--rp-decor));
+}
+
+/**
+ * O fundo da capa: o pastel do tema por baixo e uma lavagem mostarda por cima,
+ * que é o que mantém a capa quente em qualquer época. No tema religioso a
+ * lavagem vira o roxo do próprio tema, mais discreta.
+ */
+.rp-capa-fundo {
+	background-color: var(--rp-capa);
+	background-image: linear-gradient(180deg, rgb(227 155 33 / 0.16), rgb(227 155 33 / 0) 62%);
+	color: var(--tema-capa-tinta);
+}
+
+.rp[data-tema="religioso"] .rp-capa-fundo {
+	background-image: linear-gradient(180deg, rgb(91 75 181 / 0.1), rgb(91 75 181 / 0) 62%);
+}
+
+/* ─── Formas: pílulas e arcos ────────────────────────────────────────────── */
+
+.rp-pilula {
+	border-radius: 999px;
+}
+
+/* O arco: topo em meia-cana, base levemente arredondada. É a moldura da
+   arte dos produtos e das capas. */
+.rp-arco {
+	border-radius: 999px 999px 20px 20px;
+}
+
+.rp-cartao {
+	background-color: var(--rp-papel);
+	border: 1px solid var(--rp-contorno);
+	border-radius: 22px;
+	box-shadow: var(--rp-sombra);
+}
+
+/* ─── Toque e pressionado ────────────────────────────────────────────────── */
+
+/* Nada depende de hover: o mesmo efeito acontece no :active e no
+   [data-pressionado], que é como a amostra mostra o estado parado. */
+.rp-reage {
+	transition:
+		transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+		box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1);
+	will-change: transform;
+}
+
+@media (hover: hover) {
+	.rp-reage:hover {
+		transform: translateY(-3px);
+		box-shadow: var(--rp-sombra-alta);
+	}
+}
+
+.rp-reage:active,
+.rp-reage[data-pressionado="sim"] {
+	transform: translateY(2px) scale(0.985);
+	box-shadow: 0 1px 0 rgb(36 26 18 / 0.12);
+}
+
+/* ─── Botões ─────────────────────────────────────────────────────────────── */
+
+.rp-botao {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	min-height: 48px;
+	padding: 0 1.25rem;
+	border-radius: 999px;
+	font-family: var(--fonte-display), var(--fonte-corpo), sans-serif;
+	font-weight: 700;
+	font-size: 1rem;
+	line-height: 1;
+	cursor: pointer;
+	transition:
+		transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+		box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1),
+		background-color 140ms linear;
+}
+
+/* Ação principal: sempre o azul da marca, em qualquer tema. */
+.rp-botao-acao {
+	background-color: var(--rp-acao);
+	color: #fff;
+	box-shadow: 0 3px 0 var(--rp-acao-escuro);
+}
+
+@media (hover: hover) {
+	.rp-botao-acao:hover {
+		background-color: var(--rp-acao-escuro);
+	}
+}
+
+.rp-botao-acao:active,
+.rp-botao-acao[data-pressionado="sim"] {
+	transform: translateY(3px);
+	box-shadow: 0 0 0 var(--rp-acao-escuro);
+}
+
+.rp-botao-contorno {
+	background-color: var(--rp-papel);
+	color: var(--rp-tinta);
+	border: 2px solid var(--rp-contorno-forte);
+}
+
+.rp-botao-contorno:active,
+.rp-botao-contorno[data-pressionado="sim"] {
+	transform: translateY(2px);
+	background-color: var(--rp-creme-quente);
+}
+
+/* Botão quadrado (fechar, mais, menos). Vem depois de `.rp-botao` de
+   propósito: é ele que tem de ganhar o padding. */
+.rp-botao-quadrado {
+	width: 48px;
+	min-width: 48px;
+	padding: 0;
+	font-size: 1.25rem;
+}
+
+/* Versão estreita, para a barra de baixo caber em 360px. */
+.rp-botao-compacto {
+	padding: 0 0.875rem;
+}
+
+/* Quando o controle é um rádio escondido dentro do rótulo, o foco precisa
+   aparecer no rótulo — senão o teclado navega às cegas. */
+.rp-botao:has(input:focus-visible) {
+	outline: 3px solid var(--rp-acao);
+	outline-offset: 2px;
+}
+
+.rp-botao:disabled {
+	opacity: 0.55;
+	cursor: not-allowed;
+	transform: none;
+}
+
+/* O halo creme: o que impede o azul de encostar no laranja. */
+.rp-halo {
+	box-shadow: 0 0 0 4px var(--rp-creme);
+}
+
+.rp-botao-acao.rp-halo {
+	box-shadow:
+		0 3px 0 var(--rp-acao-escuro),
+		0 0 0 4px var(--rp-creme);
+}
+
+/* ─── Microinterações ────────────────────────────────────────────────────── */
+
+@keyframes rp-pular {
+	0% {
+		transform: scale(1);
+	}
+	45% {
+		transform: scale(1.35);
+	}
+	100% {
+		transform: scale(1);
+	}
+}
+
+.rp-pula {
+	animation: rp-pular 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes rp-entra-toast {
+	from {
+		opacity: 0;
+		transform: translateY(14px) scale(0.96);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+	}
+}
+
+.rp-toast {
+	animation: rp-entra-toast 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes rp-risca {
+	to {
+		stroke-dashoffset: 0;
+	}
+}
+
+.rp-risca {
+	stroke-dasharray: 26;
+	stroke-dashoffset: 26;
+	animation: rp-risca 260ms 80ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Skeleton com o padrão das linhas de camada */
+@keyframes rp-esqueleto {
+	to {
+		background-position: 0 -8px;
+	}
+}
+
+.rp-esqueleto {
+	background-color: var(--rp-creme-quente);
+	background-image: repeating-linear-gradient(
+		to bottom,
+		rgb(36 26 18 / 0.08) 0 1px,
+		transparent 1px 4px
+	);
+	animation: rp-esqueleto 900ms linear infinite;
+}
+
+/* ─── Trilho (carrossel) ─────────────────────────────────────────────────── */
+
+/* A `.trilho` global cuida do scroll-snap; aqui só o respiro das bordas,
+   para o primeiro e o último item não colarem na lateral do celular. */
+.rp-trilho {
+	padding-inline: 16px;
+	scroll-padding-inline: 16px;
+}
+
+/* Só o carrossel de produtos tem largura fixa — a linha de chips do tema
+   usa a largura do próprio texto. */
+.rp-trilho-cards > * {
+	width: 66vw;
+	max-width: 260px;
+}
+
+@media (min-width: 768px) {
+	.rp-trilho-cards > * {
+		width: 260px;
+	}
+}
+
+/* ─── Barra inferior (zona do polegar) ───────────────────────────────────── */
+
+.rp-barra {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 40;
+	background-color: color-mix(in oklab, var(--rp-papel) 92%, transparent);
+	backdrop-filter: blur(10px);
+	border-top: 1px solid var(--rp-contorno);
+	padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+}
+
+/* O conteúdo nunca fica embaixo da barra. */
+.rp-respiro-barra {
+	padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rp-esqueleto {
+		animation: none;
+	}
+	.rp-risca {
+		stroke-dasharray: none;
+		stroke-dashoffset: 0;
+		animation: none;
+	}
+}

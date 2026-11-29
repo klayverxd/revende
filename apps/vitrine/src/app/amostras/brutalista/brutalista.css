@@ -1,0 +1,1301 @@
+/**
+ * Amostra A — Neo-brutalismo divertido.
+ *
+ * Tudo aqui é da direção visual: fica fora do `globals.css` de propósito, para
+ * que as três amostras não disputem tokens. O que vem de fora e não se mexe:
+ * `--color-marca`, os temas `data-tema` (`--tema-destaque`, `--tema-capa`),
+ * `.trilho`, `.camadas`, `.imprimindo` e o `prefers-reduced-motion` global.
+ *
+ * A direção inteira é controlada por um punhado de variáveis — borda, sombra,
+ * giro, raio, caixa alta e grade. É assim que o tema "religioso" baixa o tom
+ * sem trocar de identidade: ele só reescreve essas variáveis.
+ */
+
+.brutal {
+	/* Tinta e papel */
+	--br-contorno: #0a0a0a;
+	--br-tinta: #0a0a0a;
+	--br-tinta-fraca: #5c5c5c;
+	--br-papel: #fdfbf3;
+	--br-papel-alto: #ffffff;
+
+	/* Cores chapadas — as mesmas do filamento do catálogo */
+	--br-azul: var(--color-marca, #1e56d6);
+	--br-amarelo: #ffc23d;
+	--br-vermelho: #e7000b;
+	--br-verde: #16a34a;
+
+	/* Gramática da direção */
+	--br-borda: 3px;
+	--br-sombra: 5px;
+	--br-sombra-max: 9px;
+	--br-sombra-min: 1px;
+	--br-sombra-cor: #0a0a0a;
+	--br-raio: 0px;
+	--br-giro: -2deg;
+	--br-giro-neg: 2deg;
+	--br-caixa: uppercase;
+	--br-tracking: -0.02em;
+	--br-grade: rgb(10 10 10 / 0.07);
+	--br-arte-fundo: #f1ede0;
+
+	font-family: var(--fonte-brutal), "Arial Black", system-ui, sans-serif;
+	font-weight: 500;
+	color: var(--br-tinta);
+	background-color: var(--br-papel);
+	/* Grade visível: a folha quadriculada por trás de tudo. */
+	background-image:
+		linear-gradient(to right, var(--br-grade) 0 1px, transparent 1px 100%),
+		linear-gradient(to bottom, var(--br-grade) 0 1px, transparent 1px 100%);
+	background-size: 28px 28px;
+	min-height: 100%;
+	/* Espaço para a barra fixa do polegar não cobrir o rodapé. */
+	padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+	/* Sem `overflow` aqui de propósito: `overflow-x: hidden` faz o outro eixo
+	   virar `auto`, o container vira rolagem e o que é `fixed` por dentro dele
+	   (barra do polegar, véu, gaveta) passa a depender dessa rolagem. Quem
+	   poderia vazar na horizontal — bolha, selo girado, sombra — já está
+	   recortado pelo `overflow: hidden` do próprio bloco. */
+}
+
+/**
+ * Tema religioso: a direção é barulhenta e uma crisma não é.
+ * Sombra curta e lavanda em vez de preta, nada girado, cantos levemente
+ * quebrados, sem caixa alta, sem grade, sem enfeite. Mesma grade, mesma
+ * tipografia, mesmos componentes — só o tom muda.
+ */
+.brutal[data-tema="religioso"] {
+	--br-contorno: #241f45;
+	--br-tinta: #1a1630;
+	--br-tinta-fraca: #585075;
+	--br-papel: #faf9fe;
+	--br-borda: 2px;
+	--br-sombra: 3px;
+	--br-sombra-max: 4px;
+	--br-sombra-min: 0px;
+	--br-sombra-cor: #cfc9ea;
+	--br-raio: 8px;
+	--br-giro: 0deg;
+	--br-giro-neg: 0deg;
+	--br-caixa: none;
+	--br-tracking: -0.005em;
+	--br-grade: transparent;
+	--br-arte-fundo: #f1eefb;
+}
+
+/* ---------------------------------------------------------------- estrutura */
+
+.br-casca {
+	width: 100%;
+	max-width: 480px;
+	margin-inline: auto;
+	padding-inline: 16px;
+}
+
+.br-secao {
+	margin-top: 36px;
+}
+
+/* ------------------------------------------------------------------- texto */
+
+.br-titulo {
+	font-weight: 900;
+	text-transform: var(--br-caixa);
+	letter-spacing: var(--br-tracking);
+	line-height: 0.95;
+	text-wrap: balance;
+}
+
+.br-titulo--hero {
+	font-size: clamp(2rem, 9.4vw, 3.4rem);
+	line-height: 0.92;
+}
+
+.br-titulo--capa {
+	font-size: clamp(1.85rem, 8.4vw, 2.6rem);
+}
+
+.br-titulo--bloco {
+	font-size: 1.5rem;
+}
+
+.br-olho {
+	font-size: 0.8125rem;
+	font-weight: 800;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.br-apoio {
+	font-size: 1rem;
+	font-weight: 500;
+	line-height: 1.45;
+	color: var(--br-tinta-fraca);
+}
+
+/* ------------------------------------------------- caixa, sombra e afundar */
+
+.br-caixa {
+	background-color: var(--br-papel-alto);
+	border: var(--br-borda) solid var(--br-contorno);
+	border-radius: var(--br-raio);
+}
+
+/**
+ * O "afundar": a sombra sólida cresce no hover e encurta no pressionado,
+ * com a peça deslocando junto. É o gesto que define a direção.
+ * `data-pressionado` existe porque no celular não há hover — o toque
+ * precisa do mesmo retorno.
+ */
+.br-elev {
+	box-shadow: var(--br-sombra) var(--br-sombra) 0 0 var(--br-sombra-cor);
+	transition:
+		box-shadow 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
+		transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
+		background-color 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.br-elev:hover {
+		transform: translate(-2px, -2px);
+		box-shadow: var(--br-sombra-max) var(--br-sombra-max) 0 0 var(--br-sombra-cor);
+	}
+}
+
+.br-elev:active,
+.br-elev[data-pressionado="true"] {
+	transform: translate(3px, 3px);
+	box-shadow: var(--br-sombra-min) var(--br-sombra-min) 0 0 var(--br-sombra-cor);
+}
+
+.br-elev[data-inerte="true"],
+.br-elev[data-inerte="true"]:hover {
+	transform: none;
+	box-shadow: var(--br-sombra-min) var(--br-sombra-min) 0 0 var(--br-sombra-cor);
+}
+
+/* --------------------------------------------------------------- botões */
+
+.br-botao {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-height: 48px;
+	padding: 12px 18px;
+	font-size: 1rem;
+	font-weight: 800;
+	text-transform: var(--br-caixa);
+	letter-spacing: 0.01em;
+	border: var(--br-borda) solid var(--br-contorno);
+	border-radius: var(--br-raio);
+	background-color: var(--br-papel-alto);
+	color: var(--br-tinta);
+	cursor: pointer;
+	text-align: center;
+	-webkit-tap-highlight-color: transparent;
+	touch-action: manipulation;
+}
+
+.br-botao--marca {
+	background-color: var(--br-azul);
+	color: #ffffff;
+}
+
+.br-botao--tema {
+	background-color: var(--tema-destaque);
+	color: #ffffff;
+}
+
+.br-botao--amarelo {
+	background-color: var(--br-amarelo);
+	color: #0a0a0a;
+}
+
+.br-botao--largo {
+	width: 100%;
+}
+
+.br-botao[disabled] {
+	cursor: not-allowed;
+	background-color: #e6e3d9;
+	color: #6b6b6b;
+	box-shadow: var(--br-sombra-min) var(--br-sombra-min) 0 0 var(--br-sombra-cor);
+	transform: none;
+}
+
+/* ------------------------------------------------------- selos e etiquetas */
+
+.br-selo {
+	display: inline-block;
+	padding: 5px 10px;
+	font-size: 0.75rem;
+	font-weight: 900;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	border: var(--br-borda) solid var(--br-contorno);
+	border-radius: var(--br-raio);
+	background-color: var(--br-amarelo);
+	color: #0a0a0a;
+	rotate: var(--br-giro);
+}
+
+.br-selo--neg {
+	rotate: var(--br-giro-neg);
+}
+
+.br-selo--promo {
+	background-color: var(--br-vermelho);
+	color: #ffffff;
+}
+
+.br-selo--esgotado {
+	background-color: var(--br-papel-alto);
+	color: var(--br-tinta);
+}
+
+/* Enfeite some no tema religioso, que é onde a direção precisa calar a boca. */
+.brutal[data-tema="religioso"] .br-enfeite {
+	display: none;
+}
+
+/* O vermelho de liquidação também sai: numa crisma ele grita alto demais. */
+.brutal[data-tema="religioso"] .br-selo--promo,
+.brutal[data-tema="religioso"] .br-contador {
+	background-color: var(--tema-destaque);
+	color: #ffffff;
+}
+
+/* ----------------------------------------------------------------- topo */
+
+.br-topo {
+	position: sticky;
+	top: 0;
+	z-index: 40;
+	background-color: var(--br-papel-alto);
+	border-bottom: var(--br-borda) solid var(--br-contorno);
+}
+
+.br-topo__linha {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-height: 60px;
+	padding-block: 8px;
+}
+
+.br-marca {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	white-space: nowrap;
+	font-weight: 900;
+	font-size: 1rem;
+	letter-spacing: -0.02em;
+	text-transform: uppercase;
+	color: var(--br-tinta);
+	text-decoration: none;
+}
+
+/* O quadrado azul é a âncora: não muda com o tema sazonal. */
+.br-marca__bico {
+	display: grid;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	flex: 0 0 auto;
+	background-color: var(--color-marca, #1e56d6);
+	border: var(--br-borda) solid var(--br-contorno);
+	border-radius: var(--br-raio);
+	color: #ffffff;
+}
+
+.br-topo__voltar {
+	white-space: nowrap;
+	font-size: 0.6875rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--br-tinta-fraca);
+	text-decoration: none;
+	padding: 10px 2px;
+}
+
+/* -------------------------------------------------------- chips / trilhos */
+
+.br-trilho-casca {
+	margin-inline: -16px;
+	padding-inline: 16px;
+	scroll-padding-left: 16px;
+}
+
+.br-chips {
+	padding-block: 10px;
+	align-items: center;
+}
+
+.br-chip {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 8px 14px;
+	font-size: 0.9375rem;
+	font-weight: 800;
+	text-transform: var(--br-caixa);
+	white-space: nowrap;
+	border: var(--br-borda) solid var(--br-contorno);
+	border-radius: var(--br-raio);
+	background-color: var(--br-papel-alto);
+	color: var(--br-tinta);
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+	touch-action: manipulation;
+	box-shadow: var(--br-sombra-min) var(--br-sombra-min) 0 0 var(--br-sombra-cor);
+	transition:
+		box-shadow 150ms ease,
+		transform 150ms ease,
+		background-color 150ms ease,
+		color 150ms ease;
+}
+
+.br-chip[aria-pressed="true"],
+.br-chip[aria-checked="true"] {
+	background-color: var(--tema-destaque);
+	color: #ffffff;
+	box-shadow: var(--br-sombra) var(--br-sombra) 0 0 var(--br-sombra-cor);
+	transform: translate(-1px, -1px);
+}
+
+.br-seletor {
+	padding-top: 14px;
+}
+
+.br-seletor__rotulo {
+	color: var(--br-tinta-fraca);
+}
+
+/* ------------------------------------------------------------------ hero */
+
+.br-hero {
+	position: relative;
+	margin-top: 16px;
+	padding: 18px 16px 16px;
+	background-color: var(--tema-destaque);
+	color: #ffffff;
+	border: var(--br-borda) solid var(--br-contorno);
+	border-radius: var(--br-raio);
+	box-shadow: var(--br-sombra-max) var(--br-sombra-max) 0 0 var(--br-sombra-cor);
+	overflow: hidden;
+}
+
+.br-hero__olho {
+	display: inline-block;
+	padding: 5px 10px;
+	background-color: #ffffff;
+	color: #0a0a0a;
+	border: var(--br-borda) solid var(--br-contorno);
+	border-radius: var(--br-raio);
+	rotate: var(--br-giro);
+}
+
+.br-hero__texto {
+	position: relative;
+	z-index: 2;
+}
+
+.br-hero .br-titulo--hero {
+	margin-top: 12px;
+}
+
+/* Branco cheio: 92% já reprova no contraste do tema dos professores. */
+.br-hero__apoio {
+	margin-top: 12px;
+	font-size: 1rem;
+	font-weight: 600;
+	line-height: 1.45;
+	color: #ffffff;
+	max-width: 36ch;
+}
+
+.br-hero__acoes {
+	position: relative;
+	z-index: 2;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin-top: 18px;
+}
+
+.br-hero__arte {
+	position: relative;
+	z-index: 1;
+	margin-top: 18px;
+	background-color: #ffffff;
+	border: var(--br-borda) solid var(--br-contorno);
+	border-radius: var(--br-raio);
+	padding: 8px;
+}
+
+.br-hero__bolha {
+	position: absolute;
+	z-index: 0;
+	width: 150px;
+	height: 150px;
+	border: var(--br-borda) solid var(--br-contorno);
+	border-radius: 999px;
+	background-color: var(--br-amarelo);
+	opacity: 0.9;
+	top: -70px;
+	right: -46px;
+}
+
+/* --------------------------------------------------------- capa de seção */
+
+.br-capa {
+	position: relative;
+	padding: 18px 16px;
+	background-color: var(--tema-capa);
+	color: var(--tema-capa-tinta);
+	border: var(--br-borda) solid var(--br-contorno);
+	border-radius: var(--br-raio);
+	box-shadow: var(--br-sombra) var(--br-sombra) 0 0 var(--br-sombra-cor);
+	overflow: hidden;
+}
+
+.br-capa__faixa {
+	position: absolute;
+	inset-inline: 0;
+	top: 0;
+	height: 10px;
+	background-color: var(--tema-destaque);
+	border-bottom: var(--br-borda) solid var(--br-contorno);
+}
+
+/* A arte fica à direita; o texto nunca passa por baixo dela. */
+.br-capa__corpo {
+	position: relative;
+	z-index: 2;
+	padding-top: 12px;
+	padding-right: 96px;
+}
+
+.br-capa__arte {
+	position: absolute;
+	right: -6px;
+	bottom: -10px;
+	width: 112px;
+	z-index: 1;
+	pointer-events: none;
+}
+
+.br-capa__sub {
+	color: #3a3a3a;
+	margin-top: 6px;
+}
+
+.br-capa__pontos {
+	position: absolute;
+	top: 22px;
+	right: 14px;
+	z-index: 2;
+	display: flex;
+	gap: 6px;
+}
+
+.br-capa__pontos > span {
+	width: 12px;
+	height: 12px;
+	border: var(--br-borda) solid var(--br-contorno);
+	border-radius: 999px;
+	background-color: var(--br-amarelo);
+}
+
+.br-capa__chamada {
+	--br-sombra: 3px;
+	--br-sombra-max: 5px;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin-top: 12px;
+	padding: 10px 14px;
+	min-height: 44px;
+	font-size: 0.9375rem;
+	font-weight: 900;
+	text-transform: var(--br-caixa);
+	background-color: var(--tema-destaque);
+	color: #ffffff;
+	border: var(--br-borda) solid var(--br-contorno);
+	border-radius: var(--br-raio);
+	text-decoration: none;
+}
+
+/* ------------------------------------------------------- card de produto */
+
+.br-grade {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 14px;
+}
+
+.br-card {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	text-align: left;
+	background-color: var(--br-papel-alto);
+	border: var(--br-borda) solid var(--br-contorno);
+	border-radius: var(--br-raio);
+	overflow: hidden;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.br-card--trilho {
+	width: 212px;
+}
+
+.br-card__alvo {
+	display: block;
+	color: inherit;
+	text-decoration: none;
+}
+
+.br-card__arte {
+	position: relative;
+	aspect-ratio: 1 / 1;
+	background-color: var(--br-arte-fundo);
+	border-bottom: var(--br-borda) solid var(--br-contorno);
+}
+
+.br-card__arte > svg {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+.br-card__marcas {
+	position: absolute;
+	top: 8px;
+	left: 8px;
+	z-index: 2;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 6px;
+}
+
+.br-card__corpo {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 10px 10px 12px;
+	flex: 1 1 auto;
+}
+
+.br-card__nome {
+	font-size: 1rem;
+	font-weight: 800;
+	line-height: 1.2;
+	letter-spacing: -0.01em;
+}
+
+.br-card__meta {
+	font-size: 0.8125rem;
+	font-weight: 600;
+	color: var(--br-tinta-fraca);
+}
+
+.br-card__precos {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 2px 8px;
+	margin-top: 2px;
+}
+
+.br-card__preco {
+	font-size: 1.1875rem;
+	font-weight: 900;
+	letter-spacing: -0.02em;
+}
+
+.br-card__de {
+	font-size: 0.8125rem;
+	font-weight: 600;
+	color: var(--br-tinta-fraca);
+	text-decoration: line-through;
+}
+
+/* Sombra menor dentro do card: duas sombras do mesmo tamanho brigam. */
+.br-card__acao {
+	--br-sombra: 3px;
+	--br-sombra-max: 5px;
+	margin-top: auto;
+	margin-bottom: 2px;
+	margin-right: 2px;
+	min-height: 44px;
+	padding: 10px 12px;
+	font-size: 0.9375rem;
+}
+
+.br-card__cores {
+	display: flex;
+	gap: 5px;
+	margin-top: 8px;
+	margin-bottom: 10px;
+}
+
+.br-card__cor {
+	width: 14px;
+	height: 14px;
+	border: 2px solid var(--br-contorno);
+	border-radius: 999px;
+}
+
+.br-card--esgotado .br-card__arte > svg {
+	filter: grayscale(1);
+	opacity: 0.55;
+}
+
+.br-card__veu {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	display: grid;
+	place-items: center;
+	background-color: rgb(253 251 243 / 0.55);
+}
+
+/* --------------------------------------------------- estados lado a lado */
+
+.br-estado {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	width: 212px;
+}
+
+.br-estado__rotulo {
+	font-size: 0.75rem;
+	font-weight: 800;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--br-tinta-fraca);
+}
+
+/* ---------------------------------------------------- trecho do produto */
+
+.br-detalhe__arte {
+	position: relative;
+	aspect-ratio: 4 / 3;
+	background-color: var(--br-arte-fundo);
+	border: var(--br-borda) solid var(--br-contorno);
+	border-radius: var(--br-raio);
+	box-shadow: var(--br-sombra) var(--br-sombra) 0 0 var(--br-sombra-cor);
+	overflow: hidden;
+}
+
+.br-detalhe__arte > svg {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+.br-detalhe__arte path,
+.br-detalhe__arte rect,
+.br-detalhe__arte circle {
+	transition: fill 200ms ease;
+}
+
+.br-cores {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 10px;
+}
+
+/* Amostra redonda de filamento: alvo de 44px, disco de 32px dentro. */
+.br-cor {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	background-color: none;
+	border: 0;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.br-cor__disco {
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	border: var(--br-borda) solid var(--br-contorno);
+	border-radius: 999px;
+	box-shadow: 0 0 0 0 var(--br-sombra-cor);
+	transition:
+		transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
+		box-shadow 150ms ease;
+}
+
+.br-cor[aria-checked="true"] .br-cor__disco {
+	transform: scale(1.18);
+	box-shadow: 3px 3px 0 0 var(--br-sombra-cor);
+}
+
+.br-ficha {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 8px;
+	margin-top: 14px;
+}
+
+.br-ficha__item {
+	padding: 10px;
+	background-color: var(--br-papel-alto);
+	border: var(--br-borda) solid var(--br-contorno);
+	border-radius: var(--br-raio);
+}
+
+.br-ficha__chave {
+	font-size: 0.6875rem;
+	font-weight: 800;
+	letter-spacing: 0.07em;
+	text-transform: uppercase;
+	color: var(--br-tinta-fraca);
+}
+
+.br-ficha__valor {
+	font-size: 0.9375rem;
+	font-weight: 800;
+}
+
+/* ------------------------------------------------- barra fixa do polegar */
+
+.br-barra {
+	position: fixed;
+	inset-inline: 0;
+	bottom: 0;
+	z-index: 50;
+	background-color: var(--br-papel-alto);
+	border-top: var(--br-borda) solid var(--br-contorno);
+	padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.br-barra__linha {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 10px 16px;
+	max-width: 480px;
+	margin-inline: auto;
+}
+
+.br-barra__carrinho {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 48px;
+	min-width: 48px;
+	padding: 10px 12px;
+	font-weight: 900;
+	font-size: 0.9375rem;
+	background-color: var(--br-papel-alto);
+	border: var(--br-borda) solid var(--br-contorno);
+	border-radius: var(--br-raio);
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.br-contador {
+	display: grid;
+	place-items: center;
+	min-width: 26px;
+	height: 26px;
+	padding-inline: 6px;
+	font-size: 0.875rem;
+	font-weight: 900;
+	background-color: var(--br-vermelho);
+	color: #ffffff;
+	border: 2px solid var(--br-contorno);
+	border-radius: 999px;
+}
+
+@keyframes br-pulo {
+	0% {
+		transform: translateY(0) scale(1);
+	}
+	45% {
+		transform: translateY(-7px) scale(1.22);
+	}
+	100% {
+		transform: translateY(0) scale(1);
+	}
+}
+
+.br-pulo {
+	animation: br-pulo 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ------------------------------------------------------- gaveta e toast */
+
+/**
+ * Véu: só existe no DOM enquanto a gaveta está aberta.
+ *
+ * Nada de alternar `opacity`/`visibility` por atributo — é um div vazio e
+ * `aria-hidden`, então montar e desmontar é mais simples e não deixa um estado
+ * preso. Entra com fade; na saída some junto com a gaveta, que é o que se vê.
+ */
+@keyframes br-surge {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+.br-veu {
+	position: fixed;
+	inset: 0;
+	z-index: 55;
+	background-color: rgb(10 10 10 / 0.45);
+	animation: br-surge 200ms ease both;
+}
+
+.br-gaveta {
+	position: fixed;
+	inset-inline: 0;
+	bottom: 0;
+	z-index: 60;
+	max-width: 480px;
+	margin-inline: auto;
+	max-height: 82vh;
+	overflow-y: auto;
+	background-color: var(--br-papel-alto);
+	border: var(--br-borda) solid var(--br-contorno);
+	border-bottom: 0;
+	border-radius: var(--br-raio) var(--br-raio) 0 0;
+	padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+	transform: translateY(101%);
+	visibility: hidden;
+	transition:
+		transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+		visibility 0s linear 220ms;
+}
+
+.br-gaveta[data-aberta="true"] {
+	transform: translateY(0);
+	visibility: visible;
+	transition:
+		transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+		visibility 0s;
+}
+
+.br-item {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding-block: 10px;
+	border-bottom: 2px dashed var(--br-contorno);
+}
+
+.br-item__arte {
+	position: relative;
+	width: 52px;
+	height: 52px;
+	flex: 0 0 auto;
+	background-color: var(--br-arte-fundo);
+	border: 2px solid var(--br-contorno);
+	border-radius: var(--br-raio);
+	overflow: hidden;
+}
+
+.br-item__arte > svg {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+.br-toast {
+	position: fixed;
+	left: 50%;
+	bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+	z-index: 70;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: max-content;
+	max-width: calc(100vw - 32px);
+	padding: 12px 14px;
+	font-weight: 800;
+	font-size: 0.9375rem;
+	background-color: var(--br-tinta);
+	color: #ffffff;
+	border: var(--br-borda) solid var(--br-contorno);
+	border-radius: var(--br-raio);
+	box-shadow: var(--br-sombra) var(--br-sombra) 0 0 var(--tema-destaque);
+	opacity: 0;
+	visibility: hidden;
+	transform: translate(-50%, 14px);
+	transition:
+		opacity 180ms ease,
+		transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+		visibility 0s linear 180ms;
+}
+
+.br-toast[data-visivel="true"] {
+	opacity: 1;
+	visibility: visible;
+	transform: translate(-50%, 0);
+	transition:
+		opacity 180ms ease,
+		transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+		visibility 0s;
+}
+
+/* ------------------------------------------------------- nota e rodapé */
+
+.br-nota {
+	margin-top: 8px;
+	padding: 8px 10px;
+	font-size: 0.75rem;
+	font-weight: 600;
+	line-height: 1.35;
+	color: var(--br-tinta);
+	background-color: var(--br-papel-alto);
+	border: 2px dashed var(--br-contorno);
+	border-radius: var(--br-raio);
+}
+
+.br-rodape {
+	margin-top: 40px;
+	padding: 20px 16px;
+	background-color: var(--br-tinta);
+	color: #ffffff;
+	border-top: var(--br-borda) solid var(--br-contorno);
+}
+
+.br-rodape__casca {
+	max-width: 480px;
+	margin-inline: auto;
+}
+
+/* ------------------------------------------------- seções, grade e trilhos */
+
+/* O cabeçalho é fixo: a âncora precisa parar abaixo dele. */
+.br-secao[id],
+.br-casca[id] {
+	scroll-margin-top: 76px;
+}
+
+.br-secao__olho {
+	color: var(--br-tinta-fraca);
+	margin-bottom: 4px;
+}
+
+.br-trilho-topo {
+	margin-top: 16px;
+}
+
+.br-vitrine,
+.br-estados {
+	padding-block: 6px 10px;
+	align-items: stretch;
+}
+
+.br-vitrine > *,
+.br-estados > * {
+	display: flex;
+}
+
+.br-vitrine > * > .br-card {
+	height: 100%;
+}
+
+@keyframes br-entra {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+.br-grade {
+	margin-top: 4px;
+}
+
+.br-grade > * {
+	animation: br-entra 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* ------------------------------------------------------ trecho do produto */
+
+.br-detalhe__selo {
+	position: absolute;
+	right: 10px;
+	bottom: 10px;
+	z-index: 2;
+	background-color: var(--br-papel-alto);
+}
+
+.br-detalhe__info {
+	margin-top: 18px;
+}
+
+.br-detalhe__preco {
+	margin-top: 6px;
+	font-size: 1.75rem;
+	font-weight: 900;
+	letter-spacing: -0.03em;
+}
+
+.br-detalhe__rotulo {
+	margin-top: 18px;
+	color: var(--br-tinta-fraca);
+}
+
+.br-detalhe__acao {
+	margin-top: 16px;
+}
+
+.br-detalhe .br-apoio {
+	margin-top: 8px;
+}
+
+/* -------------------------------------------------------- gaveta e itens */
+
+.br-gaveta__topo {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding-bottom: 10px;
+}
+
+.br-gaveta__fechar {
+	min-height: 44px;
+	padding: 10px 12px;
+	font-size: 0.875rem;
+	font-weight: 800;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	background-color: none;
+	border: 0;
+	color: var(--br-tinta-fraca);
+	cursor: pointer;
+}
+
+.br-gaveta__vazio {
+	padding-block: 10px 16px;
+}
+
+.br-gaveta__lista {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	border-top: 2px dashed var(--br-contorno);
+}
+
+.br-item__texto {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.br-item__nome {
+	font-size: 0.9375rem;
+	font-weight: 800;
+	line-height: 1.25;
+}
+
+.br-item__valor {
+	font-weight: 900;
+	font-size: 0.9375rem;
+	white-space: nowrap;
+}
+
+.br-item__tirar {
+	min-height: 44px;
+	min-width: 44px;
+	padding: 10px 6px;
+	font-size: 0.75rem;
+	font-weight: 800;
+	text-transform: uppercase;
+	background-color: none;
+	border: 0;
+	color: var(--br-tinta-fraca);
+	cursor: pointer;
+}
+
+.br-gaveta__total {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+	padding-block: 14px;
+}
+
+.br-gaveta__valor {
+	font-size: 1.5rem;
+	font-weight: 900;
+	letter-spacing: -0.02em;
+}
+
+.br-gaveta__acao {
+	margin-bottom: 10px;
+}
+
+.br-gaveta__rodape {
+	font-size: 0.8125rem;
+	font-weight: 600;
+	line-height: 1.4;
+	color: var(--br-tinta-fraca);
+}
+
+/* ---------------------------------------------------------------- rodapé */
+
+.br-rodape__marca {
+	color: #ffffff;
+}
+
+.br-rodape__texto {
+	margin-top: 12px;
+	font-size: 1rem;
+	font-weight: 500;
+	line-height: 1.5;
+	max-width: 46ch;
+}
+
+.br-rodape__nota {
+	margin-top: 14px;
+	font-size: 0.8125rem;
+	font-weight: 600;
+	color: #b9b9b9;
+}
+
+/* --------------------------------------------------------------- desktop */
+
+@media (min-width: 768px) {
+	.brutal {
+		--br-sombra: 6px;
+		--br-sombra-max: 11px;
+	}
+
+	/* A barra do polegar fica também no desktop: o carrinho nunca some. Mas o
+	   botão de pedir encolhe para o tamanho do texto e vai para a direita. */
+	.br-barra__linha {
+		justify-content: flex-end;
+	}
+
+	.br-barra__linha .br-botao--largo {
+		width: auto;
+		min-width: 300px;
+	}
+
+	.br-hero__acoes .br-botao {
+		white-space: nowrap;
+	}
+
+	.br-nota {
+		max-width: 72ch;
+	}
+
+	.br-casca,
+	.br-barra__linha,
+	.br-rodape__casca {
+		max-width: 1080px;
+		padding-inline: 28px;
+	}
+
+	.br-gaveta {
+		max-width: 520px;
+		margin-inline: auto 28px;
+		border-radius: var(--br-raio);
+		bottom: 16px;
+	}
+
+	.br-trilho-casca {
+		margin-inline: -28px;
+		padding-inline: 28px;
+		scroll-padding-left: 28px;
+	}
+
+	.br-hero {
+		display: grid;
+		grid-template-columns: 1.05fr 0.95fr;
+		align-items: center;
+		gap: 28px;
+		padding: 36px 32px;
+	}
+
+	.br-hero__arte {
+		margin-top: 0;
+	}
+
+	.br-hero__acoes {
+		flex-direction: row;
+	}
+
+	.br-titulo--hero {
+		font-size: clamp(3rem, 4.6vw, 4.25rem);
+	}
+
+	/* Altura mínima para a arte caber inteira em vez de aparecer cortada. */
+	.br-capa {
+		min-height: 184px;
+		padding: 30px 28px;
+	}
+
+	.br-capa__arte {
+		width: 190px;
+		right: 36px;
+		bottom: -14px;
+	}
+
+	.br-capa__corpo {
+		padding-right: 260px;
+	}
+
+	.br-capa__pontos {
+		top: 34px;
+		right: 28px;
+	}
+
+	.br-grade {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 20px;
+	}
+
+	.br-card--trilho {
+		width: 272px;
+	}
+
+	.br-estado {
+		width: 248px;
+	}
+
+	.br-detalhe {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 28px;
+		align-items: start;
+	}
+
+	.br-ficha {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+
+	.br-secao {
+		margin-top: 56px;
+	}
+}

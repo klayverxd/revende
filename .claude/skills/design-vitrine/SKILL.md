@@ -81,7 +81,39 @@ bolinhas e listras (que conversam com as linhas de camada), textura de grão sut
 Formas fluidas (blobs), cantos muito arredondados, cores mais suaves com o azul como
 âncora, tipografia amigável, elementos que se deformam levemente ao passar o mouse.
 
-Para as três, use fontes gratuitas (Google Fonts, licença OFL), com fallback. Evite
+**D. Tradicional (loja de confiança)**
+Serifa clássica nos títulos, grade simétrica, muito branco, molduras discretas, selos
+de garantia e prazo, o azul da marca como cor dominante e sóbria. Fala "negócio
+sério, entrega no prazo, pode comprar". *Risco:* vira e-commerce genérico de
+prateleira se o artesanal não aparecer — o feito à mão precisa estar visível.
+
+**E. Minimalista divertido**
+Base minimalista de verdade (muito espaço, poucos elementos, tipografia neutra bem
+ajustada) com **um** gesto divertido por tela: um detalhe que se move, uma cor que
+aparece só no ponto certo, um desenho de linha contínua. *Risco:* a diversão precisa
+ser real e intencional; senão é só minimalismo sem graça, e aí a direção não se
+distingue da Tradicional.
+
+**F. Soft 3D / Claymorphism**
+Superfícies de massinha: cantos muito arredondados, sombra interna **e** externa
+suaves, cores pastel saturadas, objetos que parecem moldáveis e com volume. É a
+direção que mais conversa com o produto — a peça impressa tem volume de verdade.
+*Risco:* contraste baixo é o pecado nativo do estilo, e sombra macia não pode ser o
+único sinal de que algo é clicável. Precisa de borda ou texto para sustentar o AA.
+
+**G. Swiss Modernism (estilo internacional)**
+Grade rígida e visível, tipografia grotesca neutra, hierarquia só por tamanho e peso,
+alinhamento à esquerda, muito espaço em branco, zero ornamento. A cor é sinal, nunca
+decoração. *Risco:* é fria, e o negócio é "feito à mão por um casal" — precisa de um
+ponto de calor deliberado para não parecer uma consultoria.
+
+**H. Playful 3D**
+Objetos tridimensionais de verdade na composição: peças em perspectiva, sombras com
+direção consistente, profundidade em camadas, elementos que giram e saltam levemente
+ao toque. *Risco:* peso e desempenho no 4G, e a tentação de usar render genérico em
+vez das peças que a oficina realmente faz.
+
+Para todas, use fontes gratuitas (Google Fonts, licença OFL), com fallback. Evite
 fontes onipresentes como única personalidade (Inter, Roboto, Poppins).
 
 ## Microinterações (catálogo para as amostras)
@@ -101,8 +133,9 @@ ou fades curtos. Use Motion (motion.dev).
 
 ## Entregável das amostras
 
-- Rota `/amostras` com um índice e uma página por direção (`/amostras/brutalista`,
-  `/amostras/retropop`, `/amostras/organica`).
+- Rota `/amostras` com um índice e uma página por direção: `/amostras/brutalista`,
+  `/amostras/retropop`, `/amostras/organica`, `/amostras/tradicional`,
+  `/amostras/minimalista`, `/amostras/clay`, `/amostras/swiss`, `/amostras/playful3d`.
 - Cada página contém: topo/hero, **duas capas de seção** (uma neutra e uma sazonal),
   grade de 6 produtos fictícios, um card de produto em todos os estados (normal, hover,
   promoção, esgotado), um trecho de página de produto com seletor de cor e o carrinho
@@ -113,11 +146,14 @@ ou fades curtos. Use Motion (motion.dev).
   CSS/SVG ou placeholders neutros; nenhuma marca ou personagem de terceiros.
 - As amostras são construídas **primeiro para o celular (390px)**; o desktop é a
   adaptação.
+- Todas usam o **mesmo catálogo fictício** (`src/dados/catalogo.ts`) e os mesmos
+  quatro temas sazonais: o que muda entre elas é só a direção visual, para a
+  comparação ser honesta.
 - Screenshots de cada amostra **primeiro em celular (390px)** e depois em desktop
   (1440px), com e sem tema sazonal, salvos em `docs/vitrine/amostras/`.
 - Cada amostra precisa mostrar no celular: a barra inferior com carrinho, o carrossel
   com deslizar, o estado pressionado dos botões e uma capa de seção legível.
-- `docs/vitrine/amostras.md` comparando as três, **começando pela experiência no
+- `docs/vitrine/amostras.md` comparando todas, **começando pela experiência no
   celular**: pontos fortes, riscos (legibilidade, contraste, desempenho, toque,
   adequação às datas religiosas) e uma recomendação.
 

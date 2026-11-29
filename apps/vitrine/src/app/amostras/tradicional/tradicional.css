@@ -1,0 +1,553 @@
+/**
+ * Direção D — Tradicional (loja de confiança).
+ *
+ * A regra da direção: nada aqui pode parecer decoração. Moldura de 1px, régua
+ * fina, grade simétrica, muito branco. O azul da marca manda — é o botão, o
+ * link, o letreiro — e a época do ano só empresta a cor do selo e o fundo da
+ * capa.
+ *
+ * O risco desta direção é virar e-commerce de prateleira. A resposta está em
+ * três lugares deste arquivo: `.t-prazo` (cada peça mostra o prazo dela),
+ * `.camadas` (a textura da impressão 3D encosta em tudo, inclusive na moldura)
+ * e `.t-nota` (a letra inclinada do ateliê, que diz o que a loja grande nunca
+ * diz).
+ *
+ * Carregado só na rota /amostras/tradicional.
+ */
+
+.tradicional {
+	/* Papel e tinta ---------------------------------------------------- */
+	--t-papel: #ffffff;
+	/* Creme levemente quente: é o que separa "loja séria" de "hospital". */
+	--t-creme: #faf8f5;
+	--t-tinta: #0f1f3d; /* 15,6:1 no branco — títulos em serifa */
+	--t-corpo: #2b3444; /* 12,5:1 — texto corrido */
+	--t-suave: #5a6577; /* 5,8:1 — apoio, ainda AA */
+	--t-linha: #dde3ec;
+	--t-linha-forte: #c3ccda;
+
+	/* Marca e época ---------------------------------------------------- */
+	--t-marca: var(--color-marca, #1e56d6);
+	--t-marca-escuro: var(--color-marca-escuro, #1847b3);
+	--t-marca-claro: var(--color-marca-claro, #eaf1ff);
+	/* A cor da época vem sempre de `--tema-destaque`, nunca de um apelido local:
+	 * uma propriedade customizada que embrulha outra resolve no elemento onde é
+	 * declarada e para de obedecer ao `data-tema` de dentro — e esta página tem
+	 * capas com tema próprio dentro de uma página com outro tema. */
+	/* Oferta tem cor própria e fixa: não muda com a época, para o cliente
+	 * aprender a reconhecer. 8,1:1 no branco. */
+	--t-oferta: #96172b;
+
+	background-color: var(--t-papel);
+	color: var(--t-corpo);
+	font-family: var(--fonte-corpo), ui-sans-serif, system-ui, sans-serif;
+	font-size: 16px;
+	letter-spacing: 0.005em;
+}
+
+/* Tipografia ---------------------------------------------------------- */
+
+.tradicional h1,
+.tradicional h2,
+.tradicional h3,
+.t-serif {
+	font-family: var(--fonte-titulo), ui-serif, Georgia, serif;
+	color: var(--t-tinta);
+	font-weight: 600;
+	line-height: 1.15;
+	letter-spacing: -0.01em;
+}
+
+.t-sobrancelha {
+	display: inline-block;
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: var(--tema-destaque, #1e56d6);
+}
+
+.t-nota {
+	font-family: var(--fonte-titulo), ui-serif, Georgia, serif;
+	font-style: italic;
+	color: var(--t-corpo);
+	font-size: 17px;
+	line-height: 1.55;
+}
+
+.t-suave {
+	color: var(--t-suave);
+}
+
+/* Estrutura ----------------------------------------------------------- */
+
+.t-faixa {
+	width: 100%;
+	max-width: 1120px;
+	margin-inline: auto;
+	padding-inline: 16px;
+}
+
+/* A grade simétrica: no celular o conteúdo é centrado e tem respiro igual
+ * dos dois lados. No desktop continua centrado — é o que dá o ar de catálogo. */
+.t-centro {
+	text-align: center;
+}
+
+.t-moldura {
+	border: 1px solid var(--t-linha);
+	background-color: var(--t-papel);
+	border-radius: 3px;
+}
+
+/* Botões -------------------------------------------------------------- */
+
+.t-botao {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-height: 48px;
+	padding: 12px 18px;
+	border-radius: 3px;
+	border: 1px solid transparent;
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.2;
+	text-align: center;
+	text-decoration: none;
+	cursor: pointer;
+	transition:
+		transform 140ms ease,
+		background-color 160ms ease,
+		border-color 160ms ease,
+		color 160ms ease;
+}
+
+/* Sem hover no celular: o dedo precisa do mesmo sinal que o mouse. */
+.t-botao:active,
+.t-botao[data-pressionado="true"] {
+	transform: scale(0.97);
+}
+
+.t-botao--principal {
+	background-color: var(--t-marca);
+	color: #ffffff;
+}
+.t-botao--principal:hover,
+.t-botao--principal[data-pressionado="true"] {
+	background-color: var(--t-marca-escuro);
+}
+
+.t-botao--contorno {
+	background-color: var(--t-papel);
+	color: var(--t-marca);
+	border-color: var(--t-marca);
+}
+.t-botao--contorno:hover,
+.t-botao--contorno[data-pressionado="true"] {
+	background-color: var(--t-marca-claro);
+}
+
+.t-botao--discreto {
+	background-color: var(--t-papel);
+	color: var(--t-corpo);
+	border-color: var(--t-linha-forte);
+}
+.t-botao--discreto:hover,
+.t-botao--discreto[data-pressionado="true"] {
+	border-color: var(--t-tinta);
+}
+
+.t-botao:disabled {
+	background-color: var(--t-papel);
+	color: var(--t-suave);
+	border-color: var(--t-linha-forte);
+	cursor: not-allowed;
+	transform: none;
+}
+
+/* Campo de busca ------------------------------------------------------ */
+
+.t-busca {
+	width: 100%;
+	min-height: 48px;
+	padding: 11px 14px;
+	border: 1px solid var(--t-linha-forte);
+	border-radius: 3px;
+	background-color: var(--t-papel);
+	color: var(--t-corpo);
+	font-size: 16px;
+}
+.t-busca::placeholder {
+	color: var(--t-suave);
+}
+
+/* Chips de filtro ----------------------------------------------------- */
+
+.t-chip {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 10px 16px;
+	border: 1px solid var(--t-linha-forte);
+	border-radius: 999px;
+	background-color: var(--t-papel);
+	color: var(--t-corpo);
+	font-size: 15px;
+	font-weight: 500;
+	white-space: nowrap;
+	cursor: pointer;
+	transition:
+		background-color 160ms ease,
+		border-color 160ms ease,
+		color 160ms ease;
+}
+.t-chip[aria-pressed="true"] {
+	background-color: var(--t-marca);
+	border-color: var(--t-marca);
+	color: #ffffff;
+}
+
+/* Cartão de produto --------------------------------------------------- */
+
+.t-cartao {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	background-color: var(--t-papel);
+	border: 1px solid var(--t-linha);
+	border-radius: 3px;
+	padding: 10px 10px 12px;
+	position: relative;
+	transition:
+		border-color 160ms ease,
+		box-shadow 160ms ease,
+		transform 160ms ease;
+}
+
+/* Hover e toque dizem a mesma coisa: a moldura escurece e o cartão sobe 1px.
+ * Discreto de propósito — a loja séria não pula na sua frente. */
+.t-cartao:hover,
+.t-cartao[data-pressionado="true"] {
+	border-color: var(--t-marca);
+	box-shadow: 0 2px 0 0 var(--t-marca-claro);
+	transform: translateY(-1px);
+}
+
+.t-cartao[data-esgotado="true"]:hover,
+.t-cartao[data-esgotado="true"][data-pressionado="true"] {
+	border-color: var(--t-linha-forte);
+	box-shadow: none;
+	transform: none;
+}
+
+.t-cartao--trilho {
+	width: clamp(150px, 45vw, 212px);
+}
+
+/* A arte fica numa moldura própria, com a textura de camada por baixo:
+ * é a assinatura da impressão 3D onde um e-commerce qualquer põe foto. */
+.t-arte {
+	position: relative;
+	background-color: var(--t-creme);
+	border: 1px solid var(--t-linha);
+	border-radius: 2px;
+	overflow: hidden;
+}
+.t-arte svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.t-etiqueta {
+	position: absolute;
+	top: 8px;
+	left: 8px;
+	z-index: 1;
+	padding: 4px 8px;
+	border-radius: 2px;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: #ffffff;
+	background-color: var(--t-oferta);
+}
+
+.t-faixa-esgotado {
+	position: absolute;
+	inset-inline: 0;
+	bottom: 0;
+	z-index: 1;
+	padding: 6px 8px;
+	text-align: center;
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: #ffffff;
+	background-color: rgb(15 31 61 / 0.82);
+}
+
+.t-nome {
+	font-family: var(--fonte-titulo), ui-serif, Georgia, serif;
+	color: var(--t-tinta);
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.25;
+}
+
+.t-preco {
+	font-size: 18px;
+	font-weight: 700;
+	color: var(--t-tinta);
+	font-variant-numeric: tabular-nums;
+}
+.t-preco-de {
+	font-size: 14px;
+	color: var(--t-suave);
+	text-decoration: line-through;
+	font-variant-numeric: tabular-nums;
+}
+.t-preco--oferta {
+	color: var(--t-oferta);
+}
+
+/* O prazo real de cada peça. É o detalhe que separa esta direção de uma
+ * prateleira: não existe "entrega rápida", existe o prazo daquele produto.
+ *
+ * O texto vem sempre dentro de um `<span>` só. Solto, cada pedaço vira um item
+ * do flex, o `gap` entra no meio das palavras e "Pronto em 4 a 6 dias" se
+ * parte em três colunas num cartão estreito. */
+.t-prazo {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 13px;
+	color: var(--t-suave);
+}
+.t-prazo > svg {
+	flex: 0 0 auto;
+}
+.t-prazo strong {
+	color: var(--t-corpo);
+	font-weight: 600;
+}
+
+/* Capa de seção ------------------------------------------------------- */
+
+.t-capa {
+	position: relative;
+	overflow: hidden;
+	border: 1px solid var(--t-linha);
+	border-radius: 3px;
+	background-color: var(--tema-capa, #eaf1ff);
+	color: var(--tema-capa-tinta, #0a0a0a);
+	padding: 22px 18px 20px;
+	text-align: center;
+}
+
+/* Moldura interna fina — o "quadro" das lojas antigas. */
+.t-capa::after {
+	content: "";
+	position: absolute;
+	inset: 6px;
+	border: 1px solid rgb(15 31 61 / 0.14);
+	border-radius: 2px;
+	pointer-events: none;
+}
+
+.t-capa h2 {
+	font-size: clamp(1.5rem, 7.4vw, 2.4rem);
+	color: inherit;
+}
+
+/* Selos de garantia --------------------------------------------------- */
+
+.t-selo {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	padding: 12px;
+	border: 1px solid var(--t-linha);
+	border-radius: 3px;
+	background-color: var(--t-papel);
+}
+.t-selo-titulo {
+	font-family: var(--fonte-titulo), ui-serif, Georgia, serif;
+	font-weight: 600;
+	color: var(--t-tinta);
+	font-size: 15px;
+	line-height: 1.3;
+}
+
+/* Amostra de filamento ------------------------------------------------ */
+
+.t-amostra {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	border: 1px solid var(--t-linha-forte);
+	background-color: var(--t-papel);
+	cursor: pointer;
+	transition:
+		border-color 160ms ease,
+		transform 160ms ease;
+}
+.t-amostra[aria-pressed="true"] {
+	border-color: var(--t-tinta);
+	border-width: 2px;
+}
+.t-amostra:active {
+	transform: scale(0.94);
+}
+
+/* Barra do polegar ---------------------------------------------------- */
+
+.t-barra {
+	position: fixed;
+	inset-inline: 0;
+	bottom: 0;
+	z-index: 30;
+	background-color: var(--t-papel);
+	border-top: 1px solid var(--t-linha-forte);
+	padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.t-contador {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 22px;
+	height: 22px;
+	padding-inline: 6px;
+	border-radius: 999px;
+	background-color: var(--t-oferta);
+	color: #ffffff;
+	font-size: 12px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+@keyframes t-pulo {
+	0% {
+		transform: scale(1);
+	}
+	45% {
+		transform: scale(1.32);
+	}
+	100% {
+		transform: scale(1);
+	}
+}
+.t-pula {
+	animation: t-pulo 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* Toast --------------------------------------------------------------- */
+
+@keyframes t-sobe {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+.t-toast {
+	position: fixed;
+	inset-inline: 16px;
+	bottom: calc(84px + env(safe-area-inset-bottom));
+	z-index: 40;
+	margin-inline: auto;
+	max-width: 420px;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 12px 14px;
+	border-radius: 3px;
+	background-color: var(--t-tinta);
+	color: #ffffff;
+	font-size: 15px;
+	box-shadow: 0 6px 20px rgb(15 31 61 / 0.22);
+	animation: t-sobe 220ms ease both;
+}
+
+/* Gaveta do carrinho -------------------------------------------------- */
+
+.t-sombra {
+	position: fixed;
+	inset: 0;
+	z-index: 50;
+	background-color: rgb(15 31 61 / 0.45);
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+}
+
+.t-gaveta {
+	width: 100%;
+	max-width: 520px;
+	max-height: 86vh;
+	overflow-y: auto;
+	background-color: var(--t-papel);
+	border-top-left-radius: 6px;
+	border-top-right-radius: 6px;
+	padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+	animation: t-sobe 220ms ease both;
+}
+
+/* Esqueleto com linhas de camada — sem brilho em loop. */
+.t-esqueleto {
+	background-color: #eef1f6;
+	border-radius: 2px;
+}
+
+/* Entrada da grade ao trocar o filtro --------------------------------- */
+
+@keyframes t-entra {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+.t-entra {
+	animation: t-entra 180ms ease both;
+}
+
+/* Desktop: a mesma página, com mais ar. A direção foi desenhada em 390px. */
+@media (min-width: 768px) {
+	.t-faixa {
+		padding-inline: 24px;
+	}
+	.t-capa {
+		padding: 44px 32px 40px;
+	}
+	/* No desktop a barra do polegar não faz sentido ocupando 1280px: vira uma
+	 * doca centrada, do tamanho do conteúdo. O lugar continua sendo embaixo,
+	 * porque é a mesma página — só deixa de gritar. */
+	.t-barra {
+		inset-inline: auto;
+		left: 50%;
+		transform: translateX(-50%);
+		width: min(560px, calc(100% - 48px));
+		border: 1px solid var(--t-linha-forte);
+		border-radius: 6px 6px 0 0;
+		box-shadow: 0 -2px 18px rgb(15 31 61 / 0.08);
+	}
+}

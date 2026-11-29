@@ -1,0 +1,1466 @@
+/**
+ * Amostra G — Swiss Modernism (estilo internacional).
+ *
+ * Tudo aqui é da direção visual e fica fora do `globals.css` de propósito,
+ * para as amostras não disputarem tokens. O que vem de fora e não se mexe:
+ * `--color-marca`, os temas `data-tema` (`--tema-destaque`, `--tema-capa`),
+ * `.trilho`, `.camadas`, `.imprimindo` e o `prefers-reduced-motion` global.
+ *
+ * Três decisões sustentam a direção inteira:
+ *
+ * 1. A GRADE É VISÍVEL. Fios de 1px marcam as colunas do celular ao desktop,
+ *    numa camada fixa atrás do conteúdo — 4 colunas a partir de 360px, 6 no
+ *    tablet, 12 no desktop. As réguas horizontais nascem e morrem exatamente
+ *    nos fios das bordas; nada "flutua".
+ * 2. A HIERARQUIA É SÓ TAMANHO E PESO. Uma família, alinhamento à esquerda,
+ *    zero ornamento, zero sombra, zero canto arredondado.
+ * 3. A COR É SINAL, EM TRÊS CANAIS QUE NUNCA SE MISTURAM:
+ *      --sw-acao          azul da marca = isto é clicável. Nada mais usa azul.
+ *      --tema-destaque    cor do tema sazonal = isto pertence à data.
+ *      cor do filamento   material da peça (arte e seletor de cor).
+ *    Tirar a cor é informação: o esgotado perde o azul porque perdeu a ação.
+ *
+ * `--tema-destaque` e `--tema-capa` são lidas DIRETO onde são usadas, sem
+ * apelido local. Um `--sw-campanha: var(--tema-destaque)` seria resolvido no
+ * `.sw` e herdado já congelado: um `data-tema` aninhado deixaria de funcionar.
+ *
+ * O calor, que o estilo internacional não tem de nascença, está concentrado em
+ * três lugares declarados: o papel levemente quente, as listras de camada em
+ * toda arte e o bloco `.sw-linha`, onde um filamento contínuo é o único traço
+ * autorizado a cruzar a grade.
+ */
+
+.sw {
+	/* ---------------------------------------------------------- grade --- */
+	--sw-colunas: 4;
+	--sw-margem: 16px;
+	--sw-max: 1240px;
+	--sw-linha: rgb(10 10 10 / 0.14); /* fio de coluna */
+	--sw-linha-forte: rgb(10 10 10 / 0.9); /* régua de assunto */
+	--sw-linha-fraca: rgb(10 10 10 / 0.18); /* separador interno */
+
+	/* ------------------------------------------------- papel e tinta --- */
+	/* Branco quente, não clínico: é o primeiro grau de calor da direção. */
+	--sw-papel: #fbfaf7;
+	--sw-papel-alto: #ffffff;
+	--sw-painel: #f1efe9;
+	--sw-tinta: #0a0a0a;
+	--sw-tinta-2: #5a5a5a; /* 6,9:1 no papel */
+	--sw-tinta-3: #8a8780;
+
+	/* ---------------------------------------------------------- sinal --- */
+	/* O azul da marca é constante; só ele pode virar apelido local. */
+	--sw-acao: var(--color-marca, #1e56d6);
+	--sw-acao-escuro: var(--color-marca-escuro, #1847b3);
+
+	/* --------------------------------------------------------- ritmo --- */
+	--sw-bloco: 28px;
+	--sw-barra: 64px;
+
+	position: relative;
+	min-height: 100%;
+	background-color: var(--sw-papel);
+	color: var(--sw-tinta);
+	font-family: var(--fonte-swiss), "Helvetica Neue", Helvetica, Arial, system-ui,
+		sans-serif;
+	font-weight: 400;
+	font-synthesis-weight: none;
+	letter-spacing: -0.011em;
+	/* A barra do polegar não pode cobrir o colofão. */
+	padding-bottom: calc(var(--sw-barra) + 28px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 768px) {
+	.sw {
+		--sw-colunas: 6;
+		--sw-margem: 28px;
+		--sw-bloco: 44px;
+	}
+}
+
+@media (min-width: 1100px) {
+	.sw {
+		--sw-colunas: 12;
+		--sw-margem: 40px;
+		--sw-bloco: 56px;
+	}
+}
+
+/* ====================================================================== */
+/* Grade visível                                                          */
+/* ====================================================================== */
+
+/**
+ * Os fios das colunas. Camada fixa, sem eventos de ponteiro, atrás de tudo:
+ * um elemento só, sem custo de rolagem. O segundo gradiente desenha o fio da
+ * margem direita, que o `repeating-linear-gradient` não alcança.
+ */
+.sw-fios {
+	position: fixed;
+	inset: 0;
+	z-index: 0;
+	pointer-events: none;
+}
+
+.sw-fios__interno {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: var(--sw-max);
+	height: 100%;
+	margin: 0 auto;
+	padding: 0 var(--sw-margem);
+}
+
+.sw-fios__campo {
+	height: 100%;
+	background-image:
+		repeating-linear-gradient(
+			to right,
+			var(--sw-linha) 0 1px,
+			transparent 1px calc(100% / var(--sw-colunas))
+		),
+		linear-gradient(to left, var(--sw-linha) 0 1px, transparent 1px);
+}
+
+.sw-faixa {
+	position: relative;
+	z-index: 1;
+	max-width: var(--sw-max);
+	margin: 0 auto;
+	padding: 0 var(--sw-margem);
+}
+
+/**
+ * Régua de assunto. Vive num pseudo-elemento para começar e terminar no mesmo
+ * lugar que os fios das colunas — uma borda no elemento invadiria a margem.
+ */
+.sw-regua::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	left: var(--sw-margem);
+	right: var(--sw-margem);
+	border-top: 1px solid var(--sw-linha-forte);
+}
+
+/** A grade de conteúdo: medianiz por dentro da célula, para encostar no fio. */
+.sw-grade {
+	display: grid;
+	grid-template-columns: repeat(var(--sw-colunas), minmax(0, 1fr));
+	gap: 0;
+}
+
+.sw-cel {
+	min-width: 0;
+	padding-right: 16px;
+}
+
+.sw-tudo {
+	grid-column: 1 / -1;
+}
+
+/**
+ * Colunas de arte: sem medianiz interna.
+ * Um painel que ocupa o campo inteiro tem de morrer no fio da borda — 16px a
+ * menos pareceria erro, não respiro. A medianiz só existe entre duas peças.
+ */
+.sw-hero__coluna-arte,
+.sw-capa__coluna-arte,
+.sw-ficha__coluna-arte {
+	padding-right: 0;
+}
+
+.sw-bloco {
+	padding-top: var(--sw-bloco);
+	padding-bottom: var(--sw-bloco);
+}
+
+/* ====================================================================== */
+/* Tipografia — hierarquia só por tamanho e peso                          */
+/* ====================================================================== */
+
+.sw-rotulo {
+	font-size: 0.75rem;
+	font-weight: 500;
+	line-height: 1.25;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: var(--sw-tinta-2);
+}
+
+.sw-rotulo--tinta {
+	color: var(--sw-tinta);
+}
+
+.sw-indice,
+.sw-num {
+	font-variant-numeric: tabular-nums;
+	font-feature-settings: "tnum" 1;
+}
+
+.sw-h1 {
+	font-size: clamp(2.75rem, 13.5vw, 6.25rem);
+	font-weight: 500;
+	line-height: 0.93;
+	letter-spacing: -0.04em;
+	text-wrap: balance;
+}
+
+.sw-h2 {
+	font-size: clamp(1.875rem, 8.5vw, 3.25rem);
+	font-weight: 500;
+	line-height: 1;
+	letter-spacing: -0.035em;
+}
+
+.sw-h3 {
+	font-size: 1.25rem;
+	font-weight: 500;
+	line-height: 1.1;
+	letter-spacing: -0.025em;
+}
+
+.sw-corpo {
+	font-size: 1rem;
+	line-height: 1.5;
+	max-width: 34em;
+}
+
+.sw-corpo--2 {
+	color: var(--sw-tinta-2);
+}
+
+.sw-destaque {
+	font-size: clamp(1.25rem, 5.4vw, 1.75rem);
+	font-weight: 400;
+	line-height: 1.26;
+	letter-spacing: -0.025em;
+	max-width: 21em;
+	margin-top: 12px;
+}
+
+/* ====================================================================== */
+/* Cabeçalho                                                              */
+/* ====================================================================== */
+
+.sw-topo {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 16px;
+	padding: 16px 0;
+}
+
+/* Nenhum dos dois pode quebrar linha: em 360px o cabeçalho é uma linha só. */
+.sw-topo > * {
+	white-space: nowrap;
+}
+
+.sw-marca {
+	font-size: 1rem;
+	font-weight: 600;
+	letter-spacing: -0.03em;
+	text-transform: uppercase;
+}
+
+/* ====================================================================== */
+/* Hero                                                                   */
+/* ====================================================================== */
+
+.sw-hero__texto,
+.sw-hero__coluna-arte {
+	grid-column: 1 / -1;
+}
+
+.sw-hero__titulo {
+	margin-top: 12px;
+}
+
+.sw-hero__corpo {
+	margin-top: 18px;
+}
+
+.sw-hero__arte {
+	position: relative;
+	margin-top: 24px;
+	aspect-ratio: 5 / 4;
+	background-color: var(--sw-painel);
+	overflow: hidden;
+}
+
+.sw-hero__arte svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.sw-hero__peca {
+	position: absolute;
+	inset: 0;
+}
+
+@media (min-width: 1100px) {
+	.sw-hero__texto {
+		grid-column: 1 / span 7;
+	}
+	.sw-hero__coluna-arte {
+		grid-column: 8 / -1;
+	}
+	.sw-hero__arte {
+		margin-top: 0;
+		aspect-ratio: auto;
+		height: 100%;
+		min-height: 320px;
+	}
+}
+
+/** Tabela de fatos: o jeito suíço de dizer prazo, pedido e quem faz. */
+.sw-fatos {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	margin-top: 28px;
+	border-top: 1px solid var(--sw-linha-forte);
+}
+
+.sw-fato {
+	padding: 12px 16px 14px 0;
+	border-bottom: 1px solid var(--sw-linha-fraca);
+}
+
+.sw-fato__valor {
+	margin-top: 6px;
+	font-size: 1.0625rem;
+	font-weight: 500;
+	letter-spacing: -0.02em;
+}
+
+@media (min-width: 768px) {
+	.sw-fatos {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+	.sw-fato {
+		border-bottom: 0;
+	}
+}
+
+/* ====================================================================== */
+/* Legenda de tema — o sazonal como estado, não como enfeite              */
+/* ====================================================================== */
+
+.sw-legenda__cabeca {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	max-width: 46ch;
+	margin-bottom: 20px;
+}
+
+.sw-legenda {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	border-top: 1px solid var(--sw-linha-fraca);
+}
+
+@media (min-width: 768px) {
+	.sw-legenda {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+
+.sw-legenda__item {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 56px;
+	padding: 8px 12px 8px 0;
+	border: 0;
+	border-bottom: 1px solid var(--sw-linha-fraca);
+	background: none;
+	font: inherit;
+	color: var(--sw-tinta-2);
+	text-align: left;
+	cursor: pointer;
+	transition: color 120ms linear;
+}
+
+.sw-legenda__item[aria-pressed="true"] {
+	color: var(--sw-tinta);
+}
+
+.sw-legenda__texto {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	min-width: 0;
+}
+
+.sw-legenda__nome {
+	font-size: 1rem;
+	line-height: 1.2;
+	letter-spacing: -0.02em;
+}
+
+.sw-legenda__item[aria-pressed="true"] .sw-legenda__nome {
+	font-weight: 500;
+}
+
+/** O carretel: a amostra herda a cor do próprio `data-tema` do botão. */
+.sw-carretel {
+	flex: 0 0 auto;
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	background-color: var(--tema-destaque);
+	background-image: repeating-radial-gradient(
+		circle at 50% 50%,
+		rgb(255 255 255 / 0.28) 0 1px,
+		transparent 1px 3px
+	);
+	box-shadow: inset 0 0 0 1px rgb(10 10 10 / 0.2);
+	transition: transform 140ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.sw-legenda__item[aria-pressed="true"] .sw-carretel {
+	transform: scale(1.14);
+	box-shadow:
+		inset 0 0 0 1px rgb(10 10 10 / 0.2),
+		0 0 0 2px var(--sw-papel),
+		0 0 0 4px var(--sw-tinta);
+}
+
+.sw-legenda__item[data-pressionado="true"] .sw-carretel {
+	transform: scale(0.9);
+}
+
+/* ====================================================================== */
+/* Capas de seção                                                         */
+/* ====================================================================== */
+
+.sw-capa {
+	position: relative;
+	overflow: hidden;
+}
+
+/** Capa sazonal: campo de cor do tema, sangrado, e 4px de régua da campanha. */
+.sw-capa--campo {
+	background-color: var(--tema-capa, #eaf1ff);
+	border-top: 4px solid var(--tema-destaque, #1e56d6);
+	color: var(--tema-capa-tinta, #0a0a0a);
+}
+
+.sw-capa__texto,
+.sw-capa__coluna-arte {
+	grid-column: 1 / -1;
+}
+
+.sw-capa__corpo {
+	padding-top: 26px;
+	padding-bottom: 26px;
+}
+
+.sw-capa__indice {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 20px;
+	margin-bottom: 16px;
+}
+
+.sw-capa__titulo {
+	margin-bottom: 12px;
+}
+
+.sw-capa__subtitulo {
+	margin-bottom: 10px;
+}
+
+.sw-capa__arte {
+	position: relative;
+	margin-top: 22px;
+	aspect-ratio: 16 / 7;
+}
+
+.sw-capa__arte svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+@media (min-width: 768px) {
+	.sw-capa__corpo {
+		padding-top: 44px;
+		padding-bottom: 44px;
+	}
+}
+
+@media (min-width: 1100px) {
+	.sw-capa__texto {
+		grid-column: 1 / span 7;
+	}
+	.sw-capa__coluna-arte {
+		display: flex;
+		align-items: flex-end;
+		grid-column: 8 / -1;
+	}
+	.sw-capa__arte {
+		width: 100%;
+		margin-top: 0;
+	}
+}
+
+/* ====================================================================== */
+/* Seções de produto                                                      */
+/* ====================================================================== */
+
+.sw-secao__cabeca {
+	margin-bottom: 24px;
+}
+
+.sw-secao__cabeca .sw-corpo {
+	margin-top: 8px;
+}
+
+.sw-secao__cabeca-linha {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 16px;
+	padding-bottom: 14px;
+	border-bottom: 1px solid var(--sw-linha-fraca);
+}
+
+.sw-trilho-faixa {
+	margin-right: calc(-1 * var(--sw-margem));
+	padding-right: var(--sw-margem);
+}
+
+/* O trilho encaixa nas colunas: sem medianiz externa, medianiz por dentro. */
+.sw .trilho {
+	gap: 0;
+	padding-bottom: 4px;
+}
+
+.sw-trilho-item {
+	width: 50%;
+	padding-right: 16px;
+}
+
+.sw-produto {
+	padding-bottom: 8px;
+	grid-column: span 2;
+}
+
+@media (min-width: 768px) {
+	.sw-trilho-item {
+		width: 33.3333%;
+	}
+	.sw-produto {
+		grid-column: span 2;
+	}
+}
+
+@media (min-width: 1100px) {
+	.sw-trilho-item {
+		width: 25%;
+	}
+	.sw-produto {
+		grid-column: span 4;
+	}
+}
+
+/* ====================================================================== */
+/* Card de produto                                                        */
+/* ====================================================================== */
+
+.sw-card {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	padding: 0 0 20px;
+	border: 0;
+	border-top: 1px solid var(--sw-linha-fraca);
+	background: none;
+	font: inherit;
+	color: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.sw-card[disabled] {
+	cursor: default;
+}
+
+.sw-card__topo {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	min-height: 26px;
+	padding-top: 10px;
+}
+
+.sw-card__arte {
+	position: relative;
+	margin-top: 12px;
+	aspect-ratio: 1 / 1;
+	background-color: var(--sw-painel);
+	overflow: hidden;
+	transition: background-color 120ms linear;
+}
+
+.sw-card__arte svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+	transition: transform 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Hover e toque dizem a mesma coisa: a peça recua um fio. */
+@media (hover: hover) {
+	.sw-card:hover .sw-card__arte svg {
+		transform: scale(0.97);
+	}
+}
+
+/**
+ * Pressionado: a peça recua e o painel escurece um tom. No celular o único
+ * retorno do toque é esse — o hover não existe, e a escala sozinha some num
+ * card de 170px.
+ */
+.sw-card[data-pressionado="true"] .sw-card__arte {
+	background-color: #e6e3db;
+}
+
+.sw-card[data-pressionado="true"] .sw-card__arte svg {
+	transform: scale(0.95);
+}
+
+.sw-card__nome {
+	/* Duas linhas reservadas: os preços da fileira ficam na mesma régua. */
+	min-height: 2.4em;
+	margin-top: 14px;
+	font-size: 1rem;
+	font-weight: 500;
+	line-height: 1.2;
+	letter-spacing: -0.02em;
+}
+
+.sw-card__meta {
+	margin-top: 4px;
+	font-size: 0.875rem;
+	line-height: 1.3;
+	color: var(--sw-tinta-2);
+}
+
+.sw-card__precos {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	margin-top: 10px;
+}
+
+.sw-preco {
+	font-size: 1.0625rem;
+	font-weight: 500;
+	letter-spacing: -0.02em;
+}
+
+.sw-preco--de {
+	font-size: 0.875rem;
+	font-weight: 400;
+	color: var(--sw-tinta-2);
+	text-decoration: line-through;
+}
+
+.sw-card__acao {
+	display: inline-flex;
+	align-items: center;
+	align-self: flex-start;
+	min-height: 26px;
+	margin-top: 12px;
+	font-size: 0.9375rem;
+	font-weight: 500;
+	color: var(--sw-acao);
+	border-bottom: 2px solid var(--sw-acao);
+	transition: color 120ms linear, border-color 120ms linear;
+}
+
+@media (hover: hover) {
+	.sw-card:hover .sw-card__acao {
+		color: var(--sw-acao-escuro);
+		border-color: var(--sw-acao-escuro);
+	}
+}
+
+.sw-card[data-pressionado="true"] .sw-card__acao {
+	color: var(--sw-acao-escuro);
+	border-color: var(--sw-acao-escuro);
+}
+
+/* Esgotado: a ação some junto com a cor. É esse o sinal. */
+.sw-card--esgotado .sw-card__arte {
+	opacity: 0.6;
+}
+
+.sw-card--esgotado .sw-card__nome,
+.sw-card--esgotado .sw-preco {
+	color: var(--sw-tinta-2);
+}
+
+.sw-card__acao--morta,
+.sw-card[data-pressionado="true"] .sw-card__acao--morta {
+	color: var(--sw-tinta-2);
+	border-bottom-color: var(--sw-tinta-3);
+}
+
+/** Selos: retângulos de texto, sem canto, sem cor nova. */
+.sw-selo {
+	display: inline-block;
+	padding: 3px 6px 2px;
+	font-size: 0.75rem;
+	font-weight: 500;
+	line-height: 1.25;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.sw-selo--promo {
+	background-color: var(--sw-tinta);
+	color: var(--sw-papel-alto);
+}
+
+.sw-selo--esgotado {
+	box-shadow: inset 0 0 0 1px var(--sw-tinta-2);
+	color: var(--sw-tinta-2);
+}
+
+.sw-selo--campanha {
+	background-color: var(--tema-destaque, #1e56d6);
+	color: #ffffff;
+}
+
+/* ====================================================================== */
+/* Prancha dos quatro estados                                             */
+/* ====================================================================== */
+
+.sw-estado {
+	padding-bottom: 12px;
+	grid-column: span 2;
+}
+
+.sw-estado__rotulo {
+	display: flex;
+	gap: 8px;
+	padding-bottom: 8px;
+}
+
+@media (min-width: 768px) {
+	.sw-estado {
+		grid-column: span 3;
+	}
+}
+
+@media (min-width: 1100px) {
+	.sw-estado {
+		grid-column: span 3;
+	}
+}
+
+/* ====================================================================== */
+/* A linha — o ponto de calor                                             */
+/* ====================================================================== */
+
+/**
+ * Único elemento da página autorizado a cruzar a grade: uma linha contínua de
+ * filamento que sai do texto da oficina e termina exatamente no botão de falar
+ * com a gente. Por isso ela é azul: é o canal da ação, desenhado.
+ */
+.sw-linha__texto {
+	grid-column: 1 / -1;
+}
+
+.sw-linha__banda {
+	display: block;
+	width: 100%;
+	height: 84px;
+	margin-top: 10px;
+	overflow: visible;
+}
+
+.sw-linha__traco {
+	fill: none;
+	stroke: var(--sw-acao);
+	stroke-width: 2;
+	stroke-linecap: round;
+}
+
+.sw-linha__pe {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 18px;
+}
+
+.sw-linha__dados {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 14px 28px;
+}
+
+.sw-linha__valor {
+	margin-top: 5px;
+	font-size: 1.125rem;
+	font-weight: 500;
+	letter-spacing: -0.02em;
+}
+
+.sw-linha__acao {
+	margin-left: auto;
+}
+
+@media (min-width: 768px) {
+	.sw-linha__banda {
+		height: 118px;
+	}
+}
+
+@media (min-width: 1100px) {
+	.sw-linha__texto {
+		grid-column: 1 / span 8;
+	}
+}
+
+/* ====================================================================== */
+/* Ficha de produto                                                       */
+/* ====================================================================== */
+
+.sw-ficha__cabeca {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 8px 20px;
+	padding-bottom: 18px;
+}
+
+.sw-ficha__coluna-arte {
+	grid-column: 1 / span 3;
+}
+
+.sw-ficha__coluna-texto {
+	grid-column: 1 / -1;
+}
+
+.sw-ficha__arte {
+	position: relative;
+	aspect-ratio: 1 / 1;
+	background-color: var(--sw-painel);
+	overflow: hidden;
+}
+
+.sw-ficha__arte svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+/* A peça troca de cor com transição curta, como pede o catálogo de interações. */
+.sw-ficha__peca * {
+	transition: fill 180ms linear, stroke 180ms linear;
+}
+
+.sw-ficha__nome {
+	margin-top: 22px;
+	font-size: clamp(1.5rem, 6.5vw, 2.25rem);
+	font-weight: 500;
+	line-height: 1.04;
+	letter-spacing: -0.035em;
+}
+
+.sw-ficha__precos {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 10px;
+	margin-top: 12px;
+}
+
+.sw-ficha__preco {
+	font-size: 1.5rem;
+	font-weight: 500;
+	letter-spacing: -0.03em;
+}
+
+.sw-ficha__descricao {
+	margin-top: 14px;
+}
+
+.sw-ficha__cores {
+	margin-top: 24px;
+}
+
+.sw-ficha__cores-cabeca {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+	padding-bottom: 4px;
+	border-bottom: 1px solid var(--sw-linha-fraca);
+}
+
+.sw-ficha__cor-nome {
+	font-size: 1rem;
+	font-weight: 500;
+}
+
+.sw-ficha__acao {
+	margin-top: 24px;
+}
+
+.sw-tabela {
+	width: 100%;
+	margin-top: 24px;
+	border-collapse: collapse;
+	font-size: 1rem;
+}
+
+.sw-tabela th,
+.sw-tabela td {
+	padding: 11px 0;
+	text-align: left;
+	vertical-align: baseline;
+	border-bottom: 1px solid var(--sw-linha-fraca);
+}
+
+.sw-tabela th {
+	width: 42%;
+	font-weight: 400;
+	color: var(--sw-tinta-2);
+}
+
+.sw-tabela td {
+	font-weight: 500;
+}
+
+.sw-cores {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	margin-top: 14px;
+}
+
+/** Amostra redonda de filamento, com alvo de toque de 44px. */
+.sw-cor {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: pointer;
+}
+
+.sw-cor__disco {
+	width: 32px;
+	height: 32px;
+	border-radius: 50%;
+	background-color: var(--sw-cor-valor);
+	background-image: repeating-radial-gradient(
+		circle at 50% 50%,
+		rgb(255 255 255 / 0.3) 0 1px,
+		transparent 1px 4px
+	);
+	box-shadow: inset 0 0 0 1px rgb(10 10 10 / 0.22);
+	transition: transform 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.sw-cor[aria-pressed="true"] .sw-cor__disco {
+	transform: scale(1.06);
+	box-shadow:
+		inset 0 0 0 1px rgb(10 10 10 / 0.22),
+		0 0 0 3px var(--sw-papel),
+		0 0 0 5px var(--sw-tinta);
+}
+
+.sw-cor[data-pressionado="true"] .sw-cor__disco {
+	transform: scale(0.88);
+}
+
+@media (min-width: 768px) {
+	.sw-ficha__coluna-arte {
+		grid-column: 1 / span 3;
+		/* Agora existe texto à direita: a medianiz volta. */
+		padding-right: 16px;
+	}
+	.sw-ficha__coluna-texto {
+		grid-column: 4 / -1;
+	}
+	.sw-ficha__nome {
+		margin-top: 0;
+	}
+}
+
+@media (min-width: 1100px) {
+	.sw-ficha__coluna-arte {
+		grid-column: 1 / span 5;
+	}
+	.sw-ficha__coluna-texto {
+		grid-column: 7 / -1;
+	}
+}
+
+/* ====================================================================== */
+/* Botões                                                                 */
+/* ====================================================================== */
+
+.sw-botao {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-height: 52px;
+	padding: 0 20px;
+	border: 0;
+	border-radius: 0;
+	background-color: var(--sw-acao);
+	color: #ffffff;
+	font: inherit;
+	font-size: 1rem;
+	font-weight: 600;
+	letter-spacing: 0.01em;
+	text-align: center;
+	text-decoration: none;
+	cursor: pointer;
+	transition:
+		background-color 120ms linear,
+		transform 110ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (hover: hover) {
+	.sw-botao:hover {
+		background-color: var(--sw-acao-escuro);
+	}
+}
+
+/* O botão comprime e volta: o mesmo gesto no toque e no clique. */
+.sw-botao[data-pressionado="true"] {
+	background-color: var(--sw-acao-escuro);
+	transform: scale(0.975);
+}
+
+.sw-botao--largo {
+	width: 100%;
+}
+
+.sw-botao--vazado {
+	background-color: transparent;
+	color: var(--sw-tinta);
+	box-shadow: inset 0 0 0 1px var(--sw-linha-forte);
+}
+
+@media (hover: hover) {
+	.sw-botao--vazado:hover {
+		background-color: rgb(10 10 10 / 0.05);
+	}
+}
+
+.sw-botao--vazado[data-pressionado="true"] {
+	background-color: rgb(10 10 10 / 0.08);
+}
+
+.sw-botao[disabled],
+.sw-botao[aria-disabled="true"] {
+	background-color: #e7e5e0;
+	color: var(--sw-tinta-2);
+	box-shadow: none;
+	cursor: not-allowed;
+	transform: none;
+}
+
+.sw-link {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	font-size: 1rem;
+	font-weight: 500;
+	color: var(--sw-acao);
+	text-decoration: none;
+	border-bottom: 2px solid var(--sw-acao);
+	transition: color 120ms linear, border-color 120ms linear;
+}
+
+@media (hover: hover) {
+	.sw-link:hover {
+		color: var(--sw-acao-escuro);
+		border-color: var(--sw-acao-escuro);
+	}
+}
+
+.sw-link[data-pressionado="true"] {
+	color: var(--sw-acao-escuro);
+	border-color: var(--sw-acao-escuro);
+}
+
+/* ====================================================================== */
+/* Barra inferior, gaveta e toast                                         */
+/* ====================================================================== */
+
+.sw-barra-inferior {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 40;
+	background-color: var(--sw-papel-alto);
+	border-top: 1px solid var(--sw-linha-forte);
+	padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.sw-barra-inferior__interno {
+	display: flex;
+	align-items: stretch;
+	max-width: var(--sw-max);
+	margin: 0 auto;
+	padding: 0 var(--sw-margem);
+}
+
+.sw-barra__carrinho {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	flex: 1 1 auto;
+	min-width: 0;
+	min-height: var(--sw-barra);
+	padding: 0 12px 0 0;
+	border: 0;
+	background: none;
+	font: inherit;
+	color: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.sw-contador {
+	display: grid;
+	place-items: center;
+	flex: 0 0 auto;
+	width: 30px;
+	height: 30px;
+	background-color: var(--sw-tinta);
+	color: var(--sw-papel-alto);
+	font-size: 0.9375rem;
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
+	font-feature-settings: "tnum" 1;
+}
+
+.sw-contador[data-vazio="true"] {
+	background-color: transparent;
+	color: var(--sw-tinta-2);
+	box-shadow: inset 0 0 0 1px var(--sw-linha-fraca);
+}
+
+@keyframes sw-pular {
+	0% {
+		transform: translateY(0);
+	}
+	45% {
+		transform: translateY(-6px);
+	}
+	100% {
+		transform: translateY(0);
+	}
+}
+
+.sw-contador[data-pulou="true"] {
+	animation: sw-pular 240ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.sw-barra__resumo {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	min-width: 0;
+}
+
+.sw-barra__total {
+	font-size: 1rem;
+	font-weight: 500;
+	letter-spacing: -0.02em;
+	font-variant-numeric: tabular-nums;
+	font-feature-settings: "tnum" 1;
+}
+
+.sw-barra__pedir {
+	flex: 0 0 auto;
+	align-self: center;
+	min-height: 48px;
+	padding: 0 18px;
+}
+
+/* Rótulo curto no celular estreito, completo a partir de 420px. */
+.sw-so-grande {
+	display: none;
+}
+
+@media (min-width: 420px) {
+	.sw-so-grande {
+		display: inline;
+	}
+	.sw-so-pequeno {
+		display: none;
+	}
+}
+
+/* --------------------------------------------------------- gaveta --- */
+
+.sw-fundo {
+	position: fixed;
+	inset: 0;
+	z-index: 50;
+	background-color: rgb(10 10 10 / 0.35);
+	animation: sw-surgir 160ms linear;
+}
+
+@keyframes sw-surgir {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+.sw-gaveta {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 60;
+	max-height: 86vh;
+	overflow-y: auto;
+	background-color: var(--sw-papel-alto);
+	border-top: 4px solid var(--sw-tinta);
+	padding: 0 var(--sw-margem) calc(24px + env(safe-area-inset-bottom, 0px));
+	animation: sw-subir 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@keyframes sw-subir {
+	from {
+		transform: translateY(16px);
+		opacity: 0;
+	}
+	to {
+		transform: translateY(0);
+		opacity: 1;
+	}
+}
+
+@keyframes sw-entrar {
+	from {
+		transform: translateX(16px);
+		opacity: 0;
+	}
+	to {
+		transform: translateX(0);
+		opacity: 1;
+	}
+}
+
+@media (min-width: 768px) {
+	.sw-gaveta {
+		left: auto;
+		top: 0;
+		width: min(440px, 100%);
+		max-height: 100vh;
+		border-top: 0;
+		border-left: 4px solid var(--sw-tinta);
+		animation-name: sw-entrar;
+	}
+}
+
+.sw-gaveta__topo {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	padding: 16px 0 12px;
+	border-bottom: 1px solid var(--sw-linha-forte);
+}
+
+.sw-gaveta__vazio {
+	padding: 28px 0;
+}
+
+.sw-gaveta__lista {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.sw-item {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	gap: 8px 16px;
+	padding: 16px 0;
+	border-bottom: 1px solid var(--sw-linha-fraca);
+}
+
+.sw-item__nome {
+	font-weight: 500;
+}
+
+.sw-item__preco {
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
+	font-feature-settings: "tnum" 1;
+	text-align: right;
+}
+
+.sw-item__acoes {
+	grid-column: 1 / -1;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.sw-item__qtd {
+	min-width: 2ch;
+	text-align: center;
+	font-size: 1rem;
+	font-weight: 500;
+}
+
+.sw-item__unit {
+	margin-left: auto;
+	letter-spacing: 0.06em;
+}
+
+.sw-qtd {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border: 0;
+	background: none;
+	box-shadow: inset 0 0 0 1px var(--sw-linha-fraca);
+	font: inherit;
+	font-size: 1.25rem;
+	line-height: 1;
+	color: var(--sw-tinta);
+	cursor: pointer;
+}
+
+.sw-qtd[data-pressionado="true"] {
+	background-color: rgb(10 10 10 / 0.08);
+}
+
+.sw-total {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 16px;
+	margin-top: 4px;
+	padding: 18px 0;
+	border-top: 2px solid var(--sw-tinta);
+}
+
+.sw-total__valor {
+	font-size: 1.5rem;
+	font-weight: 500;
+	letter-spacing: -0.03em;
+	font-variant-numeric: tabular-nums;
+	font-feature-settings: "tnum" 1;
+}
+
+.sw-gaveta__nota {
+	margin-top: 10px;
+	font-size: 0.875rem;
+	letter-spacing: 0;
+	text-transform: none;
+}
+
+.sw-gaveta__esvaziar {
+	margin-top: 12px;
+}
+
+/* ---------------------------------------------------------- toast --- */
+
+.sw-toast {
+	position: fixed;
+	left: var(--sw-margem);
+	right: var(--sw-margem);
+	bottom: calc(var(--sw-barra) + 14px + env(safe-area-inset-bottom, 0px));
+	z-index: 70;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	max-width: 520px;
+	margin: 0 auto;
+	padding: 13px 14px;
+	background-color: var(--sw-tinta);
+	color: var(--sw-papel-alto);
+	font-size: 0.9375rem;
+	animation: sw-subir 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.sw-toast__marca {
+	flex: 0 0 auto;
+	width: 18px;
+	height: 18px;
+	background-image: repeating-linear-gradient(
+		to bottom,
+		currentColor 0 2px,
+		transparent 2px 4px
+	);
+}
+
+/* ====================================================================== */
+/* Colofão                                                                */
+/* ====================================================================== */
+
+.sw-colofao {
+	font-size: 0.875rem;
+	line-height: 1.5;
+	color: var(--sw-tinta-2);
+	max-width: 46ch;
+}
+
+.sw-colofao__marca,
+.sw-colofao__nota {
+	grid-column: 1 / -1;
+}
+
+.sw-colofao__marca .sw-colofao {
+	margin-top: 10px;
+}
+
+.sw-colofao__nota {
+	margin-top: 22px;
+}
+
+@media (min-width: 1100px) {
+	.sw-colofao__marca {
+		grid-column: 1 / span 5;
+	}
+	.sw-colofao__nota {
+		grid-column: 7 / -1;
+		margin-top: 0;
+	}
+}
+
+/* ====================================================================== */
+/* Utilidades mínimas                                                     */
+/* ====================================================================== */
+
+.sw-so-leitor {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+	border: 0;
+}

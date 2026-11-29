@@ -1,0 +1,1358 @@
+/**
+ * Playful 3D — paleta, volume e movimento da amostra.
+ *
+ * Tudo vive sob `.p3`, para não vazar para as outras amostras. O azul da marca
+ * (`--color-marca`) e a pele da estação (`--tema-destaque`, `--tema-capa`)
+ * continuam vindo do `globals.css`.
+ *
+ * ────────────────────────────────────────────────────────────────────────────
+ * AS DUAS REGRAS QUE SEGURAM A DIREÇÃO
+ *
+ * 1. LUZ ÚNICA. A luz vem de cima e da esquerda, em todo lugar: topo claro,
+ *    face esquerda no tom cheio, face direita escura, sombra caindo para a
+ *    direita e para baixo. Nenhum componente inventa a própria iluminação —
+ *    é o que impede a página de virar colagem de ícones 3D.
+ *
+ * 2. SÓ TRANSFORM E OPACITY SE MEXEM. Nada de `box-shadow`, `filter` ou
+ *    `blur` animados; nada de sombra desfocada em elemento grande. As sombras
+ *    são elipses e gradientes pintados uma vez, e quando precisam "crescer"
+ *    é a opacidade de um elemento separado que muda. 3D em CSS é barato se
+ *    nada for repintado a cada quadro — e caro se for.
+ *
+ * Cor: o azul é a máquina e a ação (bico, botão, foco, contador). O tema é o
+ * filamento: peças das capas, fundo das capas, selos. Trocar de estação é
+ * trocar o rolo, nunca trocar o botão de comprar.
+ * ────────────────────────────────────────────────────────────────────────────
+ */
+
+/* O fundo precisa chegar à área de overscroll do celular. */
+body:has(.p3) {
+	background: #eceff7;
+}
+
+.p3 {
+	--p3-bancada: #eceff7;
+	--p3-papel: #ffffff;
+	--p3-grafite: #141a2e;
+	--p3-grafite-suave: #4b5469;
+	--p3-contorno: rgb(20 26 46 / 0.12);
+	--p3-sombra: rgb(20 26 46 / 0.22);
+	--p3-palco-a: #f6f8fd;
+	--p3-palco-b: #e7ecf7;
+
+	background: var(--p3-bancada);
+	color: var(--p3-grafite);
+	font-family: var(--fonte-corpo), system-ui, "Segoe UI", sans-serif;
+	/* Espaço para a barra fixa do polegar. */
+	padding-bottom: calc(86px + env(safe-area-inset-bottom));
+}
+
+.p3 h1,
+.p3 h2,
+.p3 h3,
+.p3 .p3-display {
+	font-family: var(--fonte-display), var(--fonte-corpo), system-ui, sans-serif;
+	letter-spacing: -0.02em;
+	line-height: 1.12;
+}
+
+.p3-largura {
+	width: 100%;
+	max-width: 440px;
+	margin-inline: auto;
+	padding-inline: 16px;
+}
+
+.p3-nota {
+	font-size: 13px;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--p3-grafite-suave);
+}
+
+.p3-secao-titulo {
+	font-size: 24px;
+	font-weight: 700;
+	margin-top: 4px;
+}
+
+/* ─────────────────────────────── as peças ──────────────────────────────── */
+
+/* Bloco de <defs> da página: precisa estar no DOM, mas não ocupa nada. */
+.p3-defs {
+	position: absolute;
+	width: 0;
+	height: 0;
+	overflow: hidden;
+}
+
+.p3-peca,
+.p3-mesa,
+.p3-bico,
+.p3-logo-cubo,
+.p3-icone-caixa,
+.p3-capa-plataforma {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+/**
+ * As três faces saem de uma cor só. `.p3-tom` repete as mesmas contas para
+ * grupos internos (a caneta dentro do porta-caneta, o bico, a plataforma),
+ * porque variável derivada não se recalcula sozinha mais abaixo na árvore.
+ */
+.p3-peca,
+.p3-tom {
+	--p3-topo: color-mix(in oklab, var(--p3-cor) 84%, #ffffff);
+	--p3-esq: var(--p3-cor);
+	--p3-dir: color-mix(in oklab, var(--p3-cor) 74%, #0b1020);
+	--p3-linha: color-mix(in oklab, var(--p3-cor) 64%, #0b1020);
+}
+
+.p3-f {
+	stroke: var(--p3-linha);
+	stroke-width: 0.7;
+	stroke-linejoin: round;
+	/* Só muda quando o cliente troca a cor do filamento. */
+	transition: fill 180ms ease;
+}
+
+.p3-f-topo {
+	fill: var(--p3-topo);
+}
+.p3-f-esq {
+	fill: var(--p3-esq);
+}
+.p3-f-dir {
+	fill: var(--p3-dir);
+}
+
+.p3-cam {
+	stroke: none;
+}
+.p3-cam-esq {
+	fill: url(#p3-cam-esq);
+}
+.p3-cam-dir {
+	fill: url(#p3-cam-dir);
+}
+.p3-cam-claro.p3-cam-esq {
+	fill: url(#p3-cam-esq-claro);
+}
+.p3-cam-claro.p3-cam-dir {
+	fill: url(#p3-cam-dir-claro);
+}
+
+.p3-grade-a {
+	fill: url(#p3-grade-a);
+}
+.p3-grade-b {
+	fill: url(#p3-grade-b);
+}
+
+.p3-chao {
+	fill: url(#p3-chao-grad);
+}
+
+.p3-cavidade {
+	fill: color-mix(in oklab, var(--p3-cor) 54%, #0b1020);
+}
+
+.p3-arame {
+	fill: none;
+	stroke: #8b93a7;
+	stroke-width: 2.6;
+}
+
+.p3-marca {
+	fill: #0b1020;
+	fill-opacity: 0.22;
+}
+.p3-marca-claro {
+	fill: #ffffff;
+	fill-opacity: 0.32;
+}
+
+.p3-brilho {
+	fill: var(--p3-topo);
+	opacity: 0.7;
+}
+
+.p3-filamento {
+	fill: none;
+	stroke: var(--tema-destaque);
+	stroke-width: 4;
+	stroke-linecap: round;
+}
+
+/* ───────────────────────── o botão extrudado ───────────────────────────── */
+
+.p3-bt {
+	display: inline-flex;
+	border: 0;
+	margin: 0;
+	padding: 0 0 4px;
+	border-radius: 16px;
+	background: var(--p3-parede);
+	font: inherit;
+	text-decoration: none;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.p3-bt-largo {
+	display: flex;
+	width: 100%;
+}
+
+.p3-bt-face {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	width: 100%;
+	min-height: 48px;
+	padding-inline: 20px;
+	border-radius: 16px;
+	background: var(--p3-face);
+	color: #ffffff;
+	font-family: var(--fonte-display), system-ui, sans-serif;
+	font-size: 16px;
+	font-weight: 600;
+	transition: transform 130ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/* O bloco afunda nos 4 px da própria parede. Nenhuma sombra é animada. */
+.p3-bt:active .p3-bt-face {
+	transform: translateY(4px);
+}
+
+.p3-bt-acao {
+	--p3-parede: var(--color-marca-escuro);
+	--p3-face: var(--color-marca);
+}
+
+.p3-bt-tema {
+	--p3-parede: color-mix(in oklab, var(--tema-destaque) 66%, #000000);
+	--p3-face: var(--tema-destaque);
+}
+
+.p3-bt-neutro {
+	--p3-parede: #c3cada;
+	--p3-face: #ffffff;
+}
+.p3-bt-neutro .p3-bt-face {
+	color: var(--p3-grafite);
+	box-shadow: inset 0 0 0 1px var(--p3-contorno);
+}
+
+.p3-bt:disabled {
+	background: #ccd3e1;
+	cursor: default;
+}
+.p3-bt:disabled .p3-bt-face {
+	background: #e4e8f1;
+	color: #5a6376;
+}
+
+/* ──────────────────────────── topo e cena ──────────────────────────────── */
+
+.p3-topo {
+	padding-top: 10px;
+}
+
+.p3-topo-barra {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-height: 48px;
+}
+
+.p3-logo {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-family: var(--fonte-display), system-ui, sans-serif;
+	font-size: 18px;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+}
+
+.p3-logo-cubo {
+	width: 26px;
+	flex: 0 0 auto;
+}
+
+.p3-topo-oficina {
+	font-size: 13px;
+	color: var(--p3-grafite-suave);
+	text-align: right;
+}
+
+.p3-hero {
+	padding-top: 18px;
+}
+
+.p3-hero-titulo {
+	font-size: 31px;
+	font-weight: 700;
+}
+
+.p3-grifo {
+	color: var(--color-marca);
+}
+
+.p3-hero-sub {
+	margin-top: 12px;
+	font-size: 16px;
+	line-height: 1.5;
+	color: var(--p3-grafite-suave);
+}
+
+.p3-hero .p3-bt {
+	margin-top: 18px;
+}
+
+.p3-garantias {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 10px;
+	margin-top: 14px;
+	font-size: 14px;
+	color: var(--p3-grafite-suave);
+}
+
+.p3-garantias li {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.p3-garantias li::before {
+	content: "";
+	width: 7px;
+	height: 7px;
+	border-radius: 2px;
+	background: var(--tema-destaque);
+	transform: rotate(45deg);
+}
+
+/**
+ * A cena da impressora. `--p3-rolagem` (0 → 1) é escrita pelo gancho de
+ * profundidade direto neste elemento; as camadas só leem e multiplicam.
+ * Três camadas promovidas — e só enquanto o topo está na tela.
+ */
+.p3-cena {
+	position: relative;
+	width: 100%;
+	max-width: 440px;
+	margin: 20px auto 0;
+	aspect-ratio: 20 / 13;
+}
+
+.p3-camada {
+	position: absolute;
+}
+
+.p3-camada-mesa {
+	left: 0;
+	right: 0;
+	bottom: 0;
+	transform: translate3d(0, calc(var(--p3-rolagem, 0) * 10px), 0);
+}
+
+.p3-camada-peca {
+	left: 44%;
+	width: 22%;
+	bottom: 40%;
+	transform: translate3d(0, calc(var(--p3-rolagem, 0) * -16px), 0);
+}
+
+/**
+ * Posição conferida na mão, não no olho: a ponta do bico fica a 84% da altura
+ * do seu próprio desenho, e o topo do cortador a 42% do dele. Com estes
+ * valores a ponta para ~12 px acima da peça, que é o que faz a cena parecer
+ * uma impressão em andamento em vez de um bico enfiado dentro do objeto.
+ */
+.p3-camada-bico {
+	left: 41%;
+	width: 28%;
+	bottom: 62%;
+	transform: translate3d(0, calc(var(--p3-rolagem, 0) * -30px), 0);
+}
+
+/* Antes de entrar na tela, a peça ainda não foi impressa. */
+.p3-aguardando {
+	clip-path: inset(100% 0 0 0);
+}
+
+/* ─────────────────────────── rolo da estação ───────────────────────────── */
+
+.p3-temas {
+	padding-top: 26px;
+}
+
+.p3-temas-titulo {
+	font-size: 20px;
+	font-weight: 700;
+}
+
+.p3-temas-ajuda {
+	margin-top: 2px;
+	font-size: 14px;
+	color: var(--p3-grafite-suave);
+}
+
+.p3-temas-trilho {
+	margin-top: 12px;
+	padding-bottom: 4px;
+}
+
+.p3-rolo {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 48px;
+	padding: 6px 16px 6px 8px;
+	border: 1px solid var(--p3-contorno);
+	border-radius: 999px;
+	background: var(--p3-papel);
+	color: var(--p3-grafite);
+	font: inherit;
+	font-size: 15px;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+	transition: transform 140ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.p3-rolo:active {
+	transform: scale(0.96);
+}
+
+.p3-rolo-ativo {
+	border-color: var(--color-marca);
+	box-shadow: inset 0 0 0 1px var(--color-marca);
+	font-weight: 600;
+}
+
+/* O carretel: cor, furo no meio e o brilho vindo de cima e da esquerda. */
+.p3-rolo-disco,
+.p3-amostra-disco {
+	display: block;
+	border-radius: 50%;
+	background-color: var(--p3-fio);
+	background-image:
+		radial-gradient(circle at 50% 50%, var(--p3-papel) 0 24%, rgb(255 255 255 / 0) 24.5%),
+		radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0) 58%);
+	box-shadow: inset 0 0 0 1px rgb(20 26 46 / 0.2);
+}
+
+.p3-rolo-disco {
+	width: 30px;
+	height: 30px;
+	flex: 0 0 auto;
+}
+
+/* ───────────────────────────── capa de seção ───────────────────────────── */
+
+.p3-capa {
+	position: relative;
+	margin: 30px 12px 0;
+	padding: 22px 16px 0;
+	border-radius: 24px;
+	background-color: var(--tema-capa);
+	color: var(--tema-capa-tinta);
+	overflow: hidden;
+}
+
+.p3-capa-texto {
+	max-width: 420px;
+	margin-inline: auto;
+}
+
+.p3-capa-selo {
+	display: inline-block;
+	padding: 5px 12px;
+	border-radius: 999px;
+	background: var(--tema-destaque);
+	color: #ffffff;
+	font-size: 13px;
+	font-weight: 600;
+	letter-spacing: 0.01em;
+}
+
+.p3-capa-titulo {
+	margin-top: 12px;
+	font-size: 27px;
+	font-weight: 700;
+}
+
+.p3-capa-sub {
+	margin-top: 8px;
+	font-size: 16px;
+	line-height: 1.45;
+	max-width: 34ch;
+}
+
+.p3-capa-texto .p3-bt {
+	margin-top: 16px;
+}
+
+.p3-capa-cena {
+	position: relative;
+	height: 182px;
+	margin-top: 14px;
+}
+
+/**
+ * Plataforma e peças são dimensionadas pela ALTURA da cena, nunca pela
+ * largura. Num losango isométrico a largura é 1,65× a altura, e a face de
+ * cima é mais estreita onde as peças pisam: com medida em % de largura, a
+ * peça da ponta descola da plataforma assim que a tela cresce. Com estes
+ * valores as três ficam dentro da face de cima de 360 px a 1440 px.
+ */
+.p3-capa-plataforma {
+	position: absolute;
+	left: 50%;
+	bottom: 0;
+	height: 100%;
+	width: auto;
+	transform: translateX(-50%);
+}
+
+/* `inset: 0` (e não `auto … 0`) para a fila ter altura definida: sem isso a
+   altura em % das peças não resolve e elas colapsam. */
+.p3-capa-fila {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	gap: 2px;
+	padding-bottom: 38px;
+}
+
+.p3-capa-item {
+	flex: 0 0 auto;
+	height: 52%;
+	width: auto;
+	aspect-ratio: 1;
+}
+
+.p3-capa-item:nth-child(1) {
+	transform: translateY(4%);
+}
+.p3-capa-item:nth-child(3) {
+	transform: translateY(2%);
+}
+
+/* ───────────────────────── carrossel, grade, card ──────────────────────── */
+
+.p3-carrossel {
+	padding-top: 16px;
+	padding-bottom: 6px;
+	scroll-padding-left: 16px;
+}
+
+.p3-carrossel-item {
+	width: 72%;
+	max-width: 268px;
+}
+
+.p3-grade {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 12px;
+	padding-top: 16px;
+}
+
+.p3-cartao-caixa {
+	position: relative;
+	display: block;
+	height: 100%;
+}
+
+/**
+ * A sombra do card é um elemento à parte, atrás dele: assim ela cresce sem
+ * que nenhuma `box-shadow` precise ser animada.
+ */
+.p3-cartao-sombra {
+	position: absolute;
+	left: 8%;
+	right: 8%;
+	bottom: -7px;
+	height: 26px;
+	border-radius: 50%;
+	background: radial-gradient(50% 50% at 50% 50%, var(--p3-sombra), rgb(20 26 46 / 0) 72%);
+	opacity: 0.5;
+	transform: scaleX(0.88);
+	transition:
+		opacity 180ms ease,
+		transform 180ms ease;
+}
+
+.p3-cartao {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	height: 100%;
+	padding: 12px;
+	border: 1px solid var(--p3-contorno);
+	border-radius: 20px;
+	background: var(--p3-papel);
+	transition: transform 160ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.p3-palco {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	aspect-ratio: 5 / 4;
+	border-radius: 14px;
+	background: linear-gradient(180deg, var(--p3-palco-a), var(--p3-palco-b));
+	overflow: hidden;
+}
+
+/* O palco é mais baixo que largo e a peça é quadrada: o `max-height` encaixa,
+   e o `preserveAspectRatio` do SVG centraliza o desenho sem deformar. */
+.p3-palco-peca {
+	width: 100%;
+	height: auto;
+	max-height: 100%;
+	transition: transform 200ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/* Pressionado: o card afunda e a peça salta — vale no toque e no mouse. */
+.p3-cartao-caixa:active .p3-cartao,
+.p3-forcado .p3-cartao {
+	transform: translateY(2px) scale(0.99);
+}
+
+.p3-cartao-caixa:active .p3-palco-peca,
+.p3-forcado .p3-palco-peca {
+	transform: translateY(-5px) rotate(-3deg) scale(1.03);
+}
+
+.p3-cartao-caixa:active .p3-cartao-sombra,
+.p3-forcado .p3-cartao-sombra {
+	opacity: 0.3;
+	transform: scaleX(0.8);
+}
+
+@media (hover: hover) {
+	.p3-cartao-caixa:hover .p3-cartao {
+		transform: translateY(-4px);
+	}
+	.p3-cartao-caixa:hover .p3-palco-peca {
+		transform: translateY(-2px) rotate(-2deg);
+	}
+	.p3-cartao-caixa:hover .p3-cartao-sombra {
+		opacity: 1;
+		transform: scaleX(1);
+	}
+}
+
+.p3-selo {
+	position: absolute;
+	top: 8px;
+	left: 8px;
+	padding: 4px 9px;
+	border-radius: 999px;
+	font-size: 13px;
+	font-weight: 700;
+}
+
+.p3-selo-promo {
+	background: var(--color-marca);
+	color: #ffffff;
+}
+
+.p3-selo-fora {
+	background: #5a6376;
+	color: #ffffff;
+}
+
+.p3-cartao-texto {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	flex: 1;
+}
+
+.p3-cartao-cat {
+	font-size: 13px;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--p3-grafite-suave);
+}
+
+.p3-cartao-nome {
+	font-size: 17px;
+	font-weight: 700;
+	line-height: 1.2;
+}
+
+.p3-cartao-preco {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	margin-top: 4px;
+	font-size: 19px;
+	font-weight: 700;
+}
+
+.p3-preco-de {
+	font-size: 14px;
+	font-weight: 500;
+	color: var(--p3-grafite-suave);
+	text-decoration: line-through;
+}
+
+.p3-cartao-prazo {
+	margin-top: 2px;
+	font-size: 14px;
+	color: var(--p3-grafite-suave);
+}
+
+/* ────────────────────────── estados do card ────────────────────────────── */
+
+.p3-estados {
+	padding-top: 34px;
+	content-visibility: auto;
+	contain-intrinsic-size: auto 620px;
+}
+
+.p3-estados-trilho {
+	margin-top: 14px;
+	padding-bottom: 6px;
+	scroll-padding-left: 16px;
+}
+
+.p3-estados-item {
+	width: 68%;
+	max-width: 250px;
+}
+
+.p3-estados-rotulo {
+	margin-bottom: 8px;
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--p3-grafite-suave);
+}
+
+/* ─────────────────────── trecho da página de produto ───────────────────── */
+
+.p3-detalhe {
+	padding-top: 34px;
+	content-visibility: auto;
+	contain-intrinsic-size: auto 760px;
+}
+
+.p3-detalhe-caixa {
+	margin-top: 10px;
+	padding: 14px;
+	border: 1px solid var(--p3-contorno);
+	border-radius: 24px;
+	background: var(--p3-papel);
+}
+
+.p3-detalhe-palco {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	aspect-ratio: 4 / 3;
+	border-radius: 18px;
+	background: linear-gradient(180deg, var(--p3-palco-a), var(--p3-palco-b));
+	overflow: hidden;
+}
+
+.p3-detalhe-palco .p3-peca {
+	width: 100%;
+	height: auto;
+	max-height: 96%;
+}
+
+.p3-detalhe-texto {
+	padding-top: 14px;
+}
+
+.p3-detalhe-nome {
+	margin-top: 2px;
+	font-size: 24px;
+	font-weight: 700;
+}
+
+.p3-detalhe-preco {
+	margin-top: 6px;
+	font-size: 24px;
+	font-weight: 700;
+	color: var(--color-marca);
+}
+
+.p3-detalhe-desc {
+	margin-top: 10px;
+	font-size: 16px;
+	line-height: 1.5;
+	color: var(--p3-grafite-suave);
+}
+
+.p3-fichas {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 12px;
+}
+
+.p3-fichas li {
+	padding: 6px 12px;
+	border-radius: 999px;
+	background: var(--p3-bancada);
+	font-size: 14px;
+	color: var(--p3-grafite-suave);
+}
+
+.p3-detalhe-rotulo {
+	margin-top: 18px;
+	font-size: 16px;
+	font-weight: 500;
+	font-family: var(--fonte-corpo), system-ui, sans-serif;
+	letter-spacing: 0;
+	color: var(--p3-grafite-suave);
+}
+
+.p3-detalhe-rotulo strong {
+	color: var(--p3-grafite);
+	font-weight: 700;
+}
+
+.p3-cores {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 10px;
+}
+
+/* 48×48 de alvo, com o carretel de 34 no meio. */
+.p3-amostra {
+	display: grid;
+	place-items: center;
+	width: 48px;
+	height: 48px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.p3-amostra-disco {
+	width: 34px;
+	height: 34px;
+	transition: transform 150ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.p3-amostra:active .p3-amostra-disco {
+	transform: scale(0.88);
+}
+
+.p3-amostra-ativa .p3-amostra-disco {
+	box-shadow:
+		inset 0 0 0 1px rgb(20 26 46 / 0.2),
+		0 0 0 3px var(--p3-papel),
+		0 0 0 6px var(--color-marca);
+}
+
+.p3-detalhe-texto .p3-bt {
+	margin-top: 18px;
+}
+
+/* ─────────────────────── barra, gaveta e aviso ─────────────────────────── */
+
+.p3-barra {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 40;
+	padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+	border-top: 1px solid var(--p3-contorno);
+	background: var(--p3-papel);
+}
+
+.p3-barra-dentro {
+	display: flex;
+	align-items: stretch;
+	gap: 10px;
+	max-width: 440px;
+	margin-inline: auto;
+}
+
+.p3-barra-carrinho {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 52px;
+	padding: 0 14px;
+	border: 1px solid var(--p3-contorno);
+	border-radius: 16px;
+	background: var(--p3-papel);
+	color: var(--p3-grafite);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+	transition: transform 140ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.p3-barra-carrinho:active {
+	transform: scale(0.97);
+}
+
+.p3-barra-carrinho:disabled {
+	color: var(--p3-grafite-suave);
+	cursor: default;
+}
+
+.p3-barra-icone {
+	position: relative;
+	display: block;
+	width: 30px;
+	flex: 0 0 auto;
+}
+
+.p3-barra-valor {
+	font-size: 15px;
+	white-space: nowrap;
+}
+
+.p3-contador {
+	position: absolute;
+	top: -7px;
+	right: -11px;
+	display: grid;
+	place-items: center;
+	min-width: 21px;
+	height: 21px;
+	padding-inline: 5px;
+	border-radius: 999px;
+	background: var(--color-marca);
+	color: #ffffff;
+	font-size: 12px;
+	font-weight: 700;
+}
+
+.p3-barra .p3-bt {
+	flex: 1;
+}
+
+.p3-veu {
+	position: fixed;
+	inset: 0;
+	z-index: 45;
+	width: 100%;
+	padding: 0;
+	border: 0;
+	background: rgb(12 16 30 / 0.45);
+	opacity: 0;
+	visibility: hidden;
+	transition:
+		opacity 220ms ease,
+		visibility 220ms ease;
+}
+
+.p3-veu-aberto {
+	opacity: 1;
+	visibility: visible;
+}
+
+.p3-gaveta {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 50;
+	max-height: 82vh;
+	overflow-y: auto;
+	padding: 16px 16px calc(18px + env(safe-area-inset-bottom));
+	border-radius: 24px 24px 0 0;
+	background: var(--p3-papel);
+	transform: translateY(101%);
+	visibility: hidden;
+	transition:
+		transform 260ms cubic-bezier(0.2, 0.8, 0.3, 1),
+		visibility 260ms ease;
+}
+
+.p3-gaveta-aberta {
+	transform: translateY(0);
+	visibility: visible;
+}
+
+.p3-gaveta-topo {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.p3-gaveta-titulo {
+	font-size: 20px;
+	font-weight: 700;
+}
+
+.p3-fechar {
+	min-height: 44px;
+	padding-inline: 14px;
+	border: 1px solid var(--p3-contorno);
+	border-radius: 12px;
+	background: var(--p3-papel);
+	color: var(--p3-grafite);
+	font: inherit;
+	font-size: 15px;
+	cursor: pointer;
+}
+
+.p3-gaveta-lista {
+	margin-top: 10px;
+}
+
+.p3-gaveta-item {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 12px 0;
+	border-bottom: 1px solid var(--p3-contorno);
+}
+
+.p3-gaveta-peca {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.p3-gaveta-nome {
+	font-size: 16px;
+	font-weight: 600;
+}
+
+.p3-gaveta-preco {
+	font-size: 15px;
+	color: var(--p3-grafite-suave);
+}
+
+.p3-gaveta-vazio {
+	padding: 16px 0;
+	color: var(--p3-grafite-suave);
+}
+
+.p3-passo {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	flex: 0 0 auto;
+}
+
+.p3-passo button {
+	width: 44px;
+	height: 44px;
+	border: 1px solid var(--p3-contorno);
+	border-radius: 12px;
+	background: var(--p3-papel);
+	color: var(--p3-grafite);
+	font-size: 20px;
+	line-height: 1;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+	transition: transform 140ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.p3-passo button:active {
+	transform: scale(0.9);
+}
+
+.p3-passo span {
+	min-width: 32px;
+	text-align: center;
+	font-weight: 700;
+}
+
+.p3-gaveta-pe {
+	padding-top: 16px;
+}
+
+.p3-gaveta-total {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	margin-bottom: 12px;
+	font-size: 16px;
+}
+
+.p3-gaveta-total strong {
+	font-size: 22px;
+	font-weight: 700;
+}
+
+.p3-gaveta-nota {
+	margin-top: 10px;
+	font-size: 14px;
+	color: var(--p3-grafite-suave);
+	text-align: center;
+}
+
+.p3-aviso-area {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: calc(92px + env(safe-area-inset-bottom));
+	z-index: 60;
+	display: flex;
+	justify-content: center;
+	padding-inline: 16px;
+	pointer-events: none;
+}
+
+.p3-aviso {
+	padding: 10px 18px;
+	border-radius: 999px;
+	background: var(--p3-grafite);
+	color: #ffffff;
+	font-size: 15px;
+	font-weight: 600;
+	opacity: 0;
+	transform: translateY(10px);
+	transition:
+		opacity 180ms ease,
+		transform 180ms ease;
+}
+
+.p3-aviso-visivel {
+	opacity: 1;
+	transform: translateY(0);
+}
+
+/* ──────────────────────────────── rodapé ───────────────────────────────── */
+
+.p3-rodape {
+	margin-top: 40px;
+	padding: 24px 0 8px;
+	border-top: 1px solid var(--p3-contorno);
+}
+
+.p3-rodape-marca {
+	font-family: var(--fonte-display), system-ui, sans-serif;
+	font-size: 18px;
+	font-weight: 700;
+}
+
+.p3-rodape-txt {
+	margin-top: 6px;
+	font-size: 16px;
+	color: var(--p3-grafite-suave);
+	max-width: 46ch;
+}
+
+.p3-rodape-nota {
+	margin-top: 10px;
+	font-size: 14px;
+	color: var(--p3-grafite-suave);
+}
+
+/* ───────────────────────────── microinterações ─────────────────────────── */
+
+@keyframes p3-salto {
+	0% {
+		transform: translateY(0) rotate(0deg);
+	}
+	35% {
+		transform: translateY(-10px) rotate(-7deg);
+	}
+	70% {
+		transform: translateY(0) rotate(2deg);
+	}
+	100% {
+		transform: translateY(0) rotate(0deg);
+	}
+}
+
+@keyframes p3-pulo {
+	0% {
+		transform: translateY(0) scale(1);
+	}
+	40% {
+		transform: translateY(-6px) scale(1.18);
+	}
+	100% {
+		transform: translateY(0) scale(1);
+	}
+}
+
+@keyframes p3-estufa {
+	0% {
+		transform: scale(1);
+	}
+	45% {
+		transform: scale(1.04);
+	}
+	100% {
+		transform: scale(1);
+	}
+}
+
+@keyframes p3-giro {
+	0% {
+		transform: rotate(0deg) translateY(0);
+	}
+	45% {
+		transform: rotate(-11deg) translateY(-7px);
+	}
+	100% {
+		transform: rotate(0deg) translateY(0);
+	}
+}
+
+.p3-palco-pulou .p3-palco-peca {
+	animation: p3-salto 340ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.p3-pulou {
+	animation: p3-pulo 320ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.p3-estufa {
+	animation: p3-estufa 300ms ease-out;
+}
+
+.p3-girou .p3-peca {
+	animation: p3-giro 320ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/* ─────────────────────────────── desktop ───────────────────────────────── */
+
+@media (min-width: 768px) {
+	.p3-largura {
+		max-width: 1080px;
+		padding-inline: 32px;
+	}
+
+	/* Topo em duas colunas: o texto à esquerda, a impressora à direita. */
+	.p3-topo {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		grid-template-areas:
+			"barra barra"
+			"hero cena";
+		align-items: center;
+		column-gap: 48px;
+		width: 100%;
+		max-width: 1080px;
+		margin-inline: auto;
+		padding: 10px 32px 0;
+	}
+
+	.p3-topo-barra {
+		grid-area: barra;
+		max-width: none;
+		padding-inline: 0;
+	}
+
+	.p3-hero {
+		grid-area: hero;
+		max-width: none;
+		padding-inline: 0;
+		padding-top: 24px;
+	}
+
+	.p3-hero-titulo {
+		font-size: 46px;
+	}
+
+	.p3-hero .p3-bt {
+		display: inline-flex;
+		width: auto;
+	}
+
+	.p3-cena {
+		grid-area: cena;
+		max-width: 560px;
+		margin: 0;
+	}
+
+	.p3-capa {
+		max-width: 1016px;
+		margin-inline: auto;
+		padding: 36px 36px 0;
+	}
+
+	.p3-capa-titulo {
+		font-size: 38px;
+	}
+
+	.p3-capa-cena {
+		height: 280px;
+	}
+
+	.p3-capa-fila {
+		gap: 4px;
+		padding-bottom: 58px;
+	}
+
+	.p3-grade {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 20px;
+	}
+
+	.p3-carrossel-item {
+		width: 320px;
+	}
+
+	.p3-estados-item {
+		width: 280px;
+	}
+
+	.p3-detalhe-caixa {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: 32px;
+		padding: 28px;
+	}
+
+	.p3-detalhe-texto {
+		padding-top: 0;
+		align-self: center;
+	}
+
+	.p3-barra {
+		left: 50%;
+		right: auto;
+		width: min(640px, calc(100% - 48px));
+		transform: translateX(-50%);
+		border: 1px solid var(--p3-contorno);
+		border-radius: 22px 22px 0 0;
+	}
+}
+
+/* ───────────────────────── movimento reduzido ──────────────────────────── */
+
+/**
+ * O `globals.css` já zera animação e transição. Falta o que é só desta
+ * amostra: o recorte de "ainda não impresso" e a profundidade por rolagem,
+ * que não são animação nem transição e precisam ser desligados na mão.
+ */
+@media (prefers-reduced-motion: reduce) {
+	.p3-aguardando {
+		clip-path: none;
+	}
+
+	.p3-camada {
+		transform: none;
+	}
+}

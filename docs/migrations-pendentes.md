@@ -13,7 +13,11 @@ sistema continua funcionando normalmente.
 |---|---|---|---|
 | 1 | `supabase/migrations/025_vitrine.sql` | categorias, tags, seções, campos de vitrine no produto, config da loja e as 4 views públicas | Sim |
 | 2 | `supabase/migrations/026_filamentos.sql` | rolos, compras, marcas, grupos de cor, tons, pesagens e limites — com as listas da planilha já semeadas | Sim |
-| 3 | `supabase/consultas/importar_filamentos.sql` | os **dados** da planilha: 109 rolos, 6 compras a caminho e 4 acabados | Sim (não duplica — para se já houver rolo) |
+| 3 | `supabase/migrations/027_identidade.sql` | as logos da marca, o lema e o bucket onde elas ficam | Sim |
+| 4 | `supabase/consultas/importar_filamentos.sql` | os **dados** da planilha: 109 rolos, 6 compras a caminho e 4 acabados | Sim (não duplica — para se já houver rolo) |
+
+A ordem importa: a `027` cria uma view que usa uma tabela da `025`, e a
+importação precisa das listas que a `026` semeia.
 
 As duas migrations são aditivas: não removem nem renomeiam nada em uso, e o
 código que está no ar hoje continua funcionando depois delas.
@@ -45,7 +49,19 @@ select
 > que ela descobre quem é o dono). Se vier tudo zero, é isso — e aí o cadastro
 > fica em `/insumos/filamentos/config`.
 
-**Importação** — confira os números:
+**027** — confira que o bucket existe e a configuração nasceu:
+
+```sql
+select
+  (select count(*) from storage.buckets where id = 'marca') as bucket,      -- 1
+  (select lema from marca_config limit 1)                   as lema;        -- Carinho impresso em 3D
+```
+
+Depois, em **Configurações → Identidade**, suba as logos. A horizontal para
+fundo escuro é a que a barra lateral usa.
+
+**Importação dos filamentos** — é o passo que traz os seus dados de hoje.
+Confira os números depois:
 
 ```sql
 select
@@ -60,6 +76,16 @@ Se a planilha mudou desde 2026-11-29, regenere o SQL antes de importar:
 ```powershell
 node scripts/importar-filamentos.mjs > supabase/consultas/importar_filamentos.sql
 ```
+
+### Se a importação reclamar
+
+Ela resolve marca e tom **pelo nome**, contra o que a `026` semeou. Se algum
+nome da planilha não existir lá, o `INSERT` falha inteiro — e falhar inteiro é
+de propósito: metade dos rolos dentro seria pior. Nesse caso, cadastre o nome
+que falta em `/insumos/filamentos/config` (ou em Marcas) e rode de novo.
+
+Para ver o que ela vai inserir antes de rodar, abra o arquivo: é SQL legível,
+uma linha por rolo, com o Nº da etiqueta na frente.
 
 ## O que eu não consegui verificar
 

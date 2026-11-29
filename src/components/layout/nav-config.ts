@@ -14,6 +14,7 @@ import {
 	Columns3,
 	Package,
 	Settings,
+	Sparkles,
 	ShoppingCart,
 	Store,
 	Sun,
@@ -127,7 +128,15 @@ export const navGroups: NavGroup[] = [
 	},
 	{
 		label: "Config",
-		items: [{ href: "/configuracoes", label: "Configurações", icon: Settings }],
+		items: [
+			{ href: "/configuracoes", label: "Configurações", icon: Settings },
+			{
+				href: "/configuracoes/marca",
+				label: "Identidade",
+				descricao: "Logos e lema, usados no sistema e no site",
+				icon: Sparkles,
+			},
+		],
 	},
 ];
 

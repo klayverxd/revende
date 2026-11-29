@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { MARCA } from "@imprimimos/tokens";
 import { linkAssunto, produtos, secoes } from "@/dados/loja";
 import { ArteHeroi, Bico, Seta, Whats } from "@/componentes/loja/arte";
 import {
@@ -13,7 +14,7 @@ import { CartaoTrilho } from "@/componentes/loja/cartao";
 import { SecaoProdutos } from "@/componentes/loja/secao";
 
 export const metadata: Metadata = {
-	title: "Imprimimos 3D — peças impressas em 3D, feitas à mão",
+	title: "Imprimimos 3D — carinho impresso em 3D",
 	description:
 		"Chaveiros, lembrancinhas, letreiros, luminárias e brinquedos impressos em 3D. Pronta entrega ou feito do seu jeito, com o nome e a cor que você escolher.",
 };
@@ -34,7 +35,8 @@ export default function Home() {
 			<section className="lj-faixa pb-2 pt-8 sm:pt-14">
 				<div className="lg:grid lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-12">
 					<div>
-						<p className="lj-olho">Impressão 3D feita à mão</p>
+						{/* A sobrancelha é o lugar da voz da marca — e o lema é ela. */}
+						<p className="lj-olho">{MARCA.lema}</p>
 						{/* A manchete é a tese da identidade, dita em voz alta. */}
 						<h1 className="lj-h1 mt-3">
 							Tudo aqui sai

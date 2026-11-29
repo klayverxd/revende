@@ -3,7 +3,7 @@ import { MARCA, AZUL } from "@imprimimos/tokens";
 import "./globals.css";
 
 export const metadata: Metadata = {
-	title: `${MARCA.nome} — peças impressas em 3D`,
+	title: `${MARCA.nome} — ${MARCA.lema.toLowerCase()}`,
 	description:
 		"Chaveiros, lembrancinhas, carimbos, cortadores e miniaturas feitos à mão, um a um, em impressão 3D.",
 };

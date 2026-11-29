@@ -8,7 +8,13 @@ import { Download, LogOut } from "lucide-react";
 import { APP_NOME, isNavItemActive, navGroups } from "./nav-config";
 import { signOutAction } from "@/app/(app)/actions";
 
-type Props = { user: User };
+type Props = {
+	user: User;
+	/** Logo horizontal para fundo escuro, quando já tiver sido enviada. */
+	logo?: { url: string; descricao: string | null } | null;
+	nomeCurto?: string;
+	lema?: string;
+};
 
 interface BeforeInstallPromptEvent extends Event {
 	prompt: () => Promise<void>;
@@ -18,7 +24,7 @@ interface BeforeInstallPromptEvent extends Event {
 const ITEM_BASE =
 	"flex items-center gap-2.5 rounded-control px-3 py-2 text-sm transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
-export function Sidebar({ user }: Props) {
+export function Sidebar({ user, logo, nomeCurto, lema }: Props) {
 	const pathname = usePathname();
 	const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
 
@@ -41,10 +47,23 @@ export function Sidebar({ user }: Props) {
 	return (
 		<aside className="fixed inset-y-0 left-0 z-30 hidden w-[196px] flex-col bg-rail md:flex">
 			<div className="shrink-0 px-5 py-5">
-				<p className="text-base leading-none font-semibold tracking-tight text-ink">
-					{APP_NOME}
-				</p>
-				<p className="mt-1 text-xs text-mid-gray">Gestão da oficina</p>
+				{logo ? (
+					/*
+					 * Sem `next/image`: o domínio do Storage muda de projeto para
+					 * projeto e teria de entrar na configuração do Next. São poucos KB.
+					 */
+					/* eslint-disable-next-line @next/next/no-img-element */
+					<img
+						src={logo.url}
+						alt={logo.descricao ?? nomeCurto ?? APP_NOME}
+						className="h-7 w-auto max-w-full object-contain object-left"
+					/>
+				) : (
+					<p className="text-base leading-none font-semibold tracking-tight text-ink">
+						{nomeCurto ?? APP_NOME}
+					</p>
+				)}
+				<p className="mt-1.5 text-xs text-mid-gray">{lema ?? "Gestão da oficina"}</p>
 			</div>
 
 			<nav aria-label="Navegação principal" className="flex-1 overflow-y-auto px-2 py-2">

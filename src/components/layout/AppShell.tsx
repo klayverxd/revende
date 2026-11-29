@@ -9,14 +9,18 @@ import { Topbar } from './Topbar'
 
 type Props = {
   user: User
+  /** Identidade carregada no servidor — a barra lateral mostra a logo. */
+  logo?: { url: string; descricao: string | null } | null
+  nomeCurto?: string
+  lema?: string
   children: ReactNode
 }
 
-export function AppShell({ user, children }: Props) {
+export function AppShell({ user, logo, nomeCurto, lema, children }: Props) {
   return (
     <PageHeaderProvider>
       <div className="min-h-screen bg-canvas">
-        <Sidebar user={user} />
+        <Sidebar user={user} logo={logo} nomeCurto={nomeCurto} lema={lema} />
 
         {/* Main area — shifted right on desktop to clear sidebar */}
         <div className="md:pl-[196px] flex flex-col min-h-screen">

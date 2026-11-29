@@ -16,9 +16,12 @@ export function Rodape() {
 			<div className="lj-faixa">
 				<div className="lj-rodape-grade">
 					<div>
-						<p className="lj-marca mb-3">
+						<p className="lj-marca mb-1">
 							<span className="lj-fio-marca" aria-hidden="true" />
 							{MARCA.nome}
+						</p>
+						<p className="lj-display mb-3 text-[1.0625rem] text-[var(--lj-azul)]">
+							{MARCA.lema}
 						</p>
 						<p className="lj-corpo text-[0.9375rem]">
 							Peças impressas em 3D, feitas à mão por um casal. Você escolhe o modelo e a

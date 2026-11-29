@@ -5,7 +5,7 @@
  * Regenerar:  npm run db:types
  * Verificar:  npm run db:types:check   (usado no CI)
  *
- * 28 migrations · 40 tabelas · 7 enums
+ * 29 migrations · 42 tabelas · 7 enums
  */
 
 export type Json =
@@ -927,6 +927,78 @@ export type Database = {
 						referencedColumns: ["grupo_id"];
 					},
 				];
+			};
+			marca_arquivo: {
+				Row: {
+					arquivo_id: string;
+					formato: string;
+					url: string;
+					caminho: string;
+					descricao: string | null;
+					largura: number | null;
+					altura: number | null;
+					user_id: string | null;
+					criado_por: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					arquivo_id?: string;
+					formato: string;
+					url: string;
+					caminho: string;
+					descricao?: string | null;
+					largura?: number | null;
+					altura?: number | null;
+					user_id?: string | null;
+					criado_por?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					arquivo_id?: string;
+					formato?: string;
+					url?: string;
+					caminho?: string;
+					descricao?: string | null;
+					largura?: number | null;
+					altura?: number | null;
+					user_id?: string | null;
+					criado_por?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [];
+			};
+			marca_config: {
+				Row: {
+					config_id: string;
+					nome: string;
+					nome_curto: string;
+					lema: string;
+					user_id: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					config_id?: string;
+					nome?: string;
+					nome_curto?: string;
+					lema?: string;
+					user_id?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					config_id?: string;
+					nome?: string;
+					nome_curto?: string;
+					lema?: string;
+					user_id?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [];
 			};
 			membro_equipe: {
 				Row: {

@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { exigirSemErro } from "./erro";
 import {
+	fundoDaCor,
 	LIMITES_PADRAO,
 	type Limites,
 	type StatusCompra,
@@ -25,14 +26,23 @@ export interface GrupoCor {
 	grupo_id: string;
 	nome: string;
 	cor_hex: string;
+	cor_hex2: string | null;
+	cor_hex3: string | null;
 	ordem: number;
+	/** `background` CSS pronto: sólido, ou degradê quando há mais de uma cor. */
+	fundo: string;
 }
 
 export interface Tom {
 	tom_id: string;
 	grupo_id: string;
 	nome: string;
+	cor_hex: string | null;
+	cor_hex2: string | null;
+	cor_hex3: string | null;
 	ordem: number;
+	/** `background` CSS pronto. Cai na cor do grupo quando o tom não tem a sua. */
+	fundo: string;
 }
 
 export interface Marca {
@@ -60,7 +70,8 @@ export interface Rolo {
 	tomOrdem: number;
 	grupo: string;
 	grupoOrdem: number;
-	grupoCor: string;
+	/** `background` CSS da amostra — degradê quando o filamento tem mais de uma cor. */
+	fundo: string;
 	marca: string;
 }
 
@@ -81,7 +92,7 @@ export interface Compra {
 	tipo: string;
 	tom: string;
 	grupo: string;
-	grupoCor: string;
+	fundo: string;
 	marca: string;
 }
 
@@ -116,13 +127,13 @@ export async function carregarFilamentos(): Promise<DadosFilamentos> {
 			.order("ordem"),
 		supabase
 			.from("filamento_grupo_cor")
-			.select("grupo_id, nome, cor_hex, ordem")
+			.select("grupo_id, nome, cor_hex, cor_hex2, cor_hex3, ordem")
 			.is("deleted_at", null)
 			.eq("ativo", true)
 			.order("ordem"),
 		supabase
 			.from("filamento_tom")
-			.select("tom_id, grupo_id, nome, ordem")
+			.select("tom_id, grupo_id, nome, cor_hex, cor_hex2, cor_hex3, ordem")
 			.is("deleted_at", null)
 			.eq("ativo", true)
 			.order("ordem"),
@@ -167,14 +178,34 @@ export async function carregarFilamentos(): Promise<DadosFilamentos> {
 		grupo_id: g.grupo_id as string,
 		nome: g.nome as string,
 		cor_hex: g.cor_hex as string,
+		cor_hex2: (g.cor_hex2 as string | null) ?? null,
+		cor_hex3: (g.cor_hex3 as string | null) ?? null,
 		ordem: Number(g.ordem ?? 0),
+		fundo: fundoDaCor(
+			g.cor_hex as string,
+			g.cor_hex2 as string | null,
+			g.cor_hex3 as string | null,
+		),
 	}));
-	const listaTons = (tons.data ?? []).map(t => ({
-		tom_id: t.tom_id as string,
-		grupo_id: t.grupo_id as string,
-		nome: t.nome as string,
-		ordem: Number(t.ordem ?? 0),
-	}));
+	const porGrupoId = new Map(listaGrupos.map(g => [g.grupo_id, g]));
+	const listaTons = (tons.data ?? []).map(t => {
+		const proprias = [t.cor_hex, t.cor_hex2, t.cor_hex3] as (string | null)[];
+		// Tom sem cor própria herda a do grupo — é o caso da maioria. Só os
+		// dual color e tricolor precisam das suas.
+		const fundo = proprias.some(Boolean)
+			? fundoDaCor(...proprias)
+			: (porGrupoId.get(t.grupo_id as string)?.fundo ?? "transparent");
+		return {
+			tom_id: t.tom_id as string,
+			grupo_id: t.grupo_id as string,
+			nome: t.nome as string,
+			cor_hex: (t.cor_hex as string | null) ?? null,
+			cor_hex2: (t.cor_hex2 as string | null) ?? null,
+			cor_hex3: (t.cor_hex3 as string | null) ?? null,
+			ordem: Number(t.ordem ?? 0),
+			fundo,
+		};
+	});
 	const listaMarcas = (marcas.data ?? []).map(m => ({
 		marca_id: m.marca_id as string,
 		nome: m.nome as string,
@@ -184,7 +215,6 @@ export async function carregarFilamentos(): Promise<DadosFilamentos> {
 
 	const porTipo = new Map(listaTipos.map(t => [t.tipo_id, t]));
 	const porTom = new Map(listaTons.map(t => [t.tom_id, t]));
-	const porGrupo = new Map(listaGrupos.map(g => [g.grupo_id, g]));
 	const porMarca = new Map(listaMarcas.map(m => [m.marca_id, m]));
 
 	/**
@@ -195,7 +225,7 @@ export async function carregarFilamentos(): Promise<DadosFilamentos> {
 	function enriquecer(tipoId: string, tomId: string, marcaId: string) {
 		const tipo = porTipo.get(tipoId);
 		const tom = porTom.get(tomId);
-		const grupo = tom ? porGrupo.get(tom.grupo_id) : undefined;
+		const grupo = tom ? porGrupoId.get(tom.grupo_id) : undefined;
 		const marca = porMarca.get(marcaId);
 		return {
 			tipo: tipo?.nome ?? "(tipo removido)",
@@ -204,7 +234,7 @@ export async function carregarFilamentos(): Promise<DadosFilamentos> {
 			tomOrdem: tom?.ordem ?? 9999,
 			grupo: grupo?.nome ?? "(grupo removido)",
 			grupoOrdem: grupo?.ordem ?? 9999,
-			grupoCor: grupo?.cor_hex ?? "#9AA0A6",
+			fundo: tom?.fundo ?? "#9AA0A6",
 			marca: marca?.nome ?? "(marca removida)",
 		};
 	}

@@ -1,7 +1,7 @@
 "use client";
 
-import { Check, Copy, Minus, Pencil } from "lucide-react";
-import { Button } from "@/components/ui";
+import { Check, Minus, Pencil } from "lucide-react";
+import { Button, RowActionsMenu } from "@/components/ui";
 import type { Rolo } from "@/lib/queries/filamentos";
 import {
 	fracaoDoRolo,
@@ -14,13 +14,20 @@ import {
 /**
  * O cartão de um rolo.
  *
- * Substitui a linha da planilha e é a diferença prática do módulo: a amostra
- * de cor grande é o que faz achar o rolo certo numa grade de 109, e os
- * atalhos de −50 g e −100 g são o que torna possível ajustar o peso de pé,
- * ao lado da impressora, sem abrir nada.
+ * Substitui a linha da planilha, e a amostra de cor grande é o que faz achar
+ * o rolo certo numa grade de 109. O Nº é o maior elemento porque é o que está
+ * escrito na etiqueta do carretel: é por ele que se confere o rolo na mão.
  *
- * O Nº é o maior elemento do cartão porque é o que está escrito na etiqueta
- * do carretel: é por ele que se confere o rolo que está na mão.
+ * AS AÇÕES SÃO TRÊS, E SÓ TRÊS. A primeira versão tinha seis botões em fila,
+ * o cartão não cabia quatro por linha e as ações raras disputavam espaço com
+ * a única que se usa toda hora. Agora:
+ *
+ *   −100 g    o ajuste do dia a dia, e o único botão cheio
+ *   o peso    é o botão de definir o peso exato — o lápis fica colado no
+ *             número, que é o que a pessoa olha quando quer mudá-lo
+ *   Acabou    fecha a vida do rolo; leve, porque é uma vez por rolo
+ *
+ * Corrigir, duplicar e excluir são raras e foram para o menu do canto.
  */
 
 const COR_BARRA: Record<SituacaoRolo, string> = {
@@ -44,6 +51,7 @@ export default function CartaoRolo({
 	aoBaixar,
 	aoCorrigir,
 	aoDuplicar,
+	aoExcluir,
 }: {
 	readonly rolo: Rolo;
 	readonly limites: Limites;
@@ -53,25 +61,27 @@ export default function CartaoRolo({
 	readonly aoBaixar: () => void;
 	readonly aoCorrigir: () => void;
 	readonly aoDuplicar: () => void;
+	readonly aoExcluir: () => void;
 }) {
 	const situacao = situacaoRolo(rolo.gramas, limites);
 	const fracao = fracaoDoRolo(rolo.gramas);
+	const vazio = rolo.gramas === 0;
 
 	return (
 		<article className="flex flex-col gap-3 rounded-card border border-hairline bg-paper p-3 shadow-card">
-			<div className="flex items-start gap-3">
+			<div className="flex items-start gap-2.5">
 				{/*
 				 * A amostra leva um anel por dentro: branco, transparente e prata
 				 * desapareceriam no papel claro, e preto, no tema escuro.
 				 */}
 				<span
 					aria-hidden
-					className="mt-0.5 size-10 shrink-0 rounded-full shadow-[inset_0_0_0_1px_rgb(127_127_127/0.45)]"
-					style={{ backgroundColor: rolo.grupoCor }}
+					className="mt-0.5 size-9 shrink-0 rounded-full shadow-[inset_0_0_0_1px_rgb(127_127_127/0.45)]"
+					style={{ background: rolo.fundo }}
 				/>
 
 				<div className="min-w-0 flex-1">
-					<div className="flex items-baseline gap-2">
+					<div className="flex items-baseline gap-1.5">
 						<span className="text-lg leading-none font-semibold text-ink tabular-nums">
 							{rolo.numero}
 						</span>
@@ -82,20 +92,44 @@ export default function CartaoRolo({
 					</p>
 				</div>
 
-				<span className={`shrink-0 text-xs font-medium ${COR_TEXTO[situacao]}`}>
-					{ROTULO_SITUACAO[situacao]}
-				</span>
+				<RowActionsMenu
+					label={`Rolo ${rolo.numero}`}
+					actions={[
+						{ label: "Corrigir tipo, cor ou marca", onClick: aoCorrigir, disabled: ocupado },
+						{ label: "Cadastrar outro igual", onClick: aoDuplicar, disabled: ocupado },
+						{
+							label: "Excluir (cadastro errado)",
+							onClick: aoExcluir,
+							variant: "danger",
+							disabled: ocupado,
+						},
+					]}
+				/>
 			</div>
 
 			<div>
 				<div className="flex items-baseline justify-between gap-2">
-					<span className="text-sm font-semibold text-ink tabular-nums">
+					{/* O número é o botão: é nele que se clica para mudá-lo. */}
+					<button
+						type="button"
+						onClick={aoDefinirPeso}
+						disabled={ocupado}
+						aria-label={`Definir o peso do rolo ${rolo.numero}`}
+						className="group -mx-1 inline-flex cursor-pointer items-baseline gap-1.5 rounded-nested px-1 text-sm font-semibold text-ink tabular-nums transition-colors hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed"
+					>
 						{rolo.gramas} g
+						<Pencil
+							aria-hidden
+							className="size-3.5 self-center text-mid-gray transition-colors group-hover:text-accent"
+						/>
+					</button>
+					<span className={`shrink-0 text-xs font-medium ${COR_TEXTO[situacao]}`}>
+						{ROTULO_SITUACAO[situacao]}
 					</span>
-					<span className="text-xs text-mid-gray">{Math.round(fracao * 100)}%</span>
 				</div>
+
 				<div
-					className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-canvas"
+					className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-canvas"
 					role="img"
 					aria-label={`${rolo.gramas} gramas restantes, ${ROTULO_SITUACAO[situacao]}`}
 				>
@@ -106,58 +140,23 @@ export default function CartaoRolo({
 				</div>
 			</div>
 
-			<div className="flex flex-wrap items-center gap-1">
+			<div className="flex items-center gap-2">
 				<Button
 					variant="outline"
 					size="sm"
-					disabled={ocupado || rolo.gramas === 0}
-					onClick={() => aoAjustar(-50)}
-					aria-label={`Tirar 50 gramas do rolo ${rolo.numero}`}
-				>
-					<Minus /> 50
-				</Button>
-				<Button
-					variant="outline"
-					size="sm"
-					disabled={ocupado || rolo.gramas === 0}
+					className="flex-1"
+					disabled={ocupado || vazio}
 					onClick={() => aoAjustar(-100)}
 					aria-label={`Tirar 100 gramas do rolo ${rolo.numero}`}
 				>
-					<Minus /> 100
+					<Minus /> 100 g
 				</Button>
 				<Button
 					variant="ghost"
-					size="sm"
-					disabled={ocupado}
-					onClick={aoDefinirPeso}
-					aria-label={`Definir o peso do rolo ${rolo.numero}`}
-				>
-					<Pencil />
-				</Button>
-				<Button
-					variant="ghost"
-					size="sm"
-					disabled={ocupado}
-					onClick={aoDuplicar}
-					aria-label={`Cadastrar outro rolo igual ao ${rolo.numero}`}
-				>
-					<Copy />
-				</Button>
-				<Button
-					variant="ghost"
-					size="sm"
-					disabled={ocupado}
-					onClick={aoCorrigir}
-					className="text-xs"
-				>
-					Corrigir
-				</Button>
-				<Button
-					variant="outline"
 					size="sm"
 					disabled={ocupado}
 					onClick={aoBaixar}
-					className="ml-auto"
+					className="text-mid-gray hover:text-ink"
 				>
 					<Check /> Acabou
 				</Button>

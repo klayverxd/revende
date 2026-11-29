@@ -127,7 +127,7 @@ export default function ComprasView({ dados }: { dados: DadosFilamentos }) {
 											<span
 												aria-hidden
 												className="mt-1 size-8 shrink-0 rounded-full shadow-[inset_0_0_0_1px_rgb(127_127_127/0.45)]"
-												style={{ backgroundColor: c.grupoCor }}
+												style={{ background: c.fundo }}
 											/>
 											<div className="min-w-0">
 												<p className="font-medium text-ink">

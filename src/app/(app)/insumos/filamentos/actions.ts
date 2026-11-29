@@ -495,10 +495,22 @@ export async function excluirMarca(marcaId: string) {
 
 /* ----------------------------------------------------------- cores e tons --- */
 
+/** Hex de 6 dígitos, ou vazio — que significa "não tem esta cor". */
+const zHex = z
+	.string()
+	.trim()
+	.regex(/^(#[0-9A-Fa-f]{6})?$/, "A cor precisa ser um hex tipo #1E63C8")
+	.transform(v => (v === "" ? null : v))
+	.nullable()
+	.optional();
+
 const schemaTom = z.object({
 	tom_id: zUuid.optional(),
 	grupo_id: zUuid,
 	nome: zTexto(60),
+	cor_hex: zHex,
+	cor_hex2: zHex,
+	cor_hex3: zHex,
 	ordem: z.number().finite().optional(),
 	ativo: z.boolean().optional(),
 });
@@ -515,6 +527,9 @@ export async function salvarTom(input: EntradaTom) {
 			.update({
 				grupo_id: dados.grupo_id,
 				nome: dados.nome,
+				cor_hex: dados.cor_hex ?? null,
+				cor_hex2: dados.cor_hex2 ?? null,
+				cor_hex3: dados.cor_hex3 ?? null,
 				ativo: dados.ativo ?? true,
 				...(dados.ordem !== undefined ? { ordem: dados.ordem } : {}),
 			})
@@ -533,6 +548,9 @@ export async function salvarTom(input: EntradaTom) {
 		const { error } = await supabase.from("filamento_tom").insert({
 			grupo_id: dados.grupo_id,
 			nome: dados.nome,
+			cor_hex: dados.cor_hex ?? null,
+			cor_hex2: dados.cor_hex2 ?? null,
+			cor_hex3: dados.cor_hex3 ?? null,
 			ordem: Number(data?.[0]?.ordem ?? 0) + 1,
 			ativo: true,
 		});
@@ -548,6 +566,8 @@ const schemaGrupo = z.object({
 	cor_hex: z
 		.string()
 		.regex(/^#[0-9A-Fa-f]{6}$/, "A cor precisa ser um hex tipo #1E63C8"),
+	cor_hex2: zHex,
+	cor_hex3: zHex,
 	ordem: z.number().finite().optional(),
 	ativo: z.boolean().optional(),
 });
@@ -564,6 +584,8 @@ export async function salvarGrupo(input: EntradaGrupo) {
 			.update({
 				nome: dados.nome,
 				cor_hex: dados.cor_hex,
+				cor_hex2: dados.cor_hex2 ?? null,
+				cor_hex3: dados.cor_hex3 ?? null,
 				ativo: dados.ativo ?? true,
 				...(dados.ordem !== undefined ? { ordem: dados.ordem } : {}),
 			})
@@ -579,6 +601,8 @@ export async function salvarGrupo(input: EntradaGrupo) {
 		const { error } = await supabase.from("filamento_grupo_cor").insert({
 			nome: dados.nome,
 			cor_hex: dados.cor_hex,
+			cor_hex2: dados.cor_hex2 ?? null,
+			cor_hex3: dados.cor_hex3 ?? null,
 			ordem: Number(data?.[0]?.ordem ?? 0) + 1,
 			ativo: true,
 		});

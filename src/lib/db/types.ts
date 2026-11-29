@@ -660,6 +660,8 @@ export type Database = {
 					grupo_id: string;
 					nome: string;
 					cor_hex: string;
+					cor_hex2: string | null;
+					cor_hex3: string | null;
 					ordem: number;
 					ativo: boolean;
 					user_id: string | null;
@@ -671,6 +673,8 @@ export type Database = {
 					grupo_id?: string;
 					nome: string;
 					cor_hex?: string;
+					cor_hex2?: string | null;
+					cor_hex3?: string | null;
 					ordem?: number;
 					ativo?: boolean;
 					user_id?: string | null;
@@ -682,6 +686,8 @@ export type Database = {
 					grupo_id?: string;
 					nome?: string;
 					cor_hex?: string;
+					cor_hex2?: string | null;
+					cor_hex3?: string | null;
 					ordem?: number;
 					ativo?: boolean;
 					user_id?: string | null;
@@ -886,6 +892,9 @@ export type Database = {
 					tom_id: string;
 					grupo_id: string;
 					nome: string;
+					cor_hex: string | null;
+					cor_hex2: string | null;
+					cor_hex3: string | null;
 					ordem: number;
 					ativo: boolean;
 					user_id: string | null;
@@ -897,6 +906,9 @@ export type Database = {
 					tom_id?: string;
 					grupo_id: string;
 					nome: string;
+					cor_hex?: string | null;
+					cor_hex2?: string | null;
+					cor_hex3?: string | null;
 					ordem?: number;
 					ativo?: boolean;
 					user_id?: string | null;
@@ -908,6 +920,9 @@ export type Database = {
 					tom_id?: string;
 					grupo_id?: string;
 					nome?: string;
+					cor_hex?: string | null;
+					cor_hex2?: string | null;
+					cor_hex3?: string | null;
 					ordem?: number;
 					ativo?: boolean;
 					user_id?: string | null;

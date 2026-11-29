@@ -30,10 +30,12 @@ import {
 	baixarRolo,
 	corrigirRolo,
 	criarRolos,
+	excluirRolo,
 	receberCompra,
 	type EntradaRolo,
 } from "./actions";
 import CartaoRolo from "./CartaoRolo";
+import FiltroCores from "./FiltroCores";
 
 /**
  * A prateleira.
@@ -51,12 +53,13 @@ const HOJE = () => new Date().toISOString().slice(0, 10);
 interface Filtro {
 	busca: string;
 	tipo: string | null;
-	grupo: string | null;
+	/** Várias cores ao mesmo tempo: entre elas vale OU. */
+	grupos: string[];
 	marca: string | null;
 	situacao: SituacaoRolo | null;
 }
 
-const VAZIO: Filtro = { busca: "", tipo: null, grupo: null, marca: null, situacao: null };
+const VAZIO: Filtro = { busca: "", tipo: null, grupos: [], marca: null, situacao: null };
 
 export default function EstoqueView({ dados }: { dados: DadosFilamentos }) {
 	const { showToast } = useToast();
@@ -83,12 +86,42 @@ export default function EstoqueView({ dados }: { dados: DadosFilamentos }) {
 	);
 	const total = porTipo.get(TOTAL);
 
+	/**
+	 * Quantos rolos cada cor traria com os OUTROS filtros valendo — é o que
+	 * permite apagar as cores que não existem na seleção atual, em vez de
+	 * deixar tocar e cair numa lista vazia.
+	 */
+	const contagemPorGrupo = useMemo(() => {
+		const termo = filtro.busca.trim().toLowerCase();
+		const mapa = new Map<string, number>();
+		for (const r of ativos) {
+			if (filtro.tipo && r.tipo_id !== filtro.tipo) continue;
+			if (filtro.marca && r.marca_id !== filtro.marca) continue;
+			if (filtro.situacao && situacaoRolo(r.gramas, dados.limites) !== filtro.situacao)
+				continue;
+			if (
+				termo &&
+				!(
+					String(r.numero) === termo ||
+					r.tom.toLowerCase().includes(termo) ||
+					r.marca.toLowerCase().includes(termo) ||
+					r.grupo.toLowerCase().includes(termo)
+				)
+			)
+				continue;
+			mapa.set(r.grupo, (mapa.get(r.grupo) ?? 0) + 1);
+		}
+		return mapa;
+	}, [ativos, filtro.tipo, filtro.marca, filtro.situacao, filtro.busca, dados.limites]);
+	// A contagem acima ignora o próprio filtro de cor de propósito: entre
+	// cores vale OU, então marcar azul não pode esconder o verde.
+
 	const lista = useMemo(() => {
 		const termo = filtro.busca.trim().toLowerCase();
 		const filtrados = ativos.filter(r => {
 			if (filtro.tipo && r.tipo_id !== filtro.tipo) return false;
 			if (filtro.marca && r.marca_id !== filtro.marca) return false;
-			if (filtro.grupo && r.grupo !== filtro.grupo) return false;
+			if (filtro.grupos.length > 0 && !filtro.grupos.includes(r.grupo)) return false;
 			if (filtro.situacao && situacaoRolo(r.gramas, dados.limites) !== filtro.situacao)
 				return false;
 			if (!termo) return true;
@@ -193,18 +226,8 @@ export default function EstoqueView({ dados }: { dados: DadosFilamentos }) {
 						options={dados.tipos.map(t => ({ value: t.tipo_id, label: t.nome }))}
 						className="min-w-[8.5rem] flex-1 sm:max-w-36"
 					/>
-					{/* 21 grupos e 15 marcas: lista demais para rolar: busca. */}
-					<Combobox
-						value={filtro.grupo ?? ""}
-						onChange={v => setFiltro({ ...filtro, grupo: v || null })}
-						placeholder="Todas as cores"
-						aria-label="Filtrar por grupo de cor"
-						options={[
-							{ value: "", label: "Todas as cores" },
-							...dados.grupos.map(g => ({ value: g.nome, label: g.nome })),
-						]}
-						className="min-w-[8.5rem] flex-1 sm:max-w-40"
-					/>
+					{/* 15 marcas é lista demais para rolar: busca. A cor virou
+					    amostra, logo abaixo — nome de cor não se procura, se vê. */}
 					<Combobox
 						value={filtro.marca ?? ""}
 						onChange={v => setFiltro({ ...filtro, marca: v || null })}
@@ -217,7 +240,7 @@ export default function EstoqueView({ dados }: { dados: DadosFilamentos }) {
 						className="min-w-[8.5rem] flex-1 sm:max-w-40"
 					/>
 					{(filtro.tipo ||
-						filtro.grupo ||
+						filtro.grupos.length > 0 ||
 						filtro.marca ||
 						filtro.situacao ||
 						filtro.busca) && (
@@ -225,6 +248,15 @@ export default function EstoqueView({ dados }: { dados: DadosFilamentos }) {
 							Limpar
 						</Button>
 					)}
+				</div>
+
+				<div className="mt-4">
+					<FiltroCores
+						grupos={dados.grupos}
+						contagem={contagemPorGrupo}
+						escolhidos={filtro.grupos}
+						aoMudar={g => setFiltro({ ...filtro, grupos: g })}
+					/>
 				</div>
 
 				<div className="mt-5">
@@ -240,7 +272,7 @@ export default function EstoqueView({ dados }: { dados: DadosFilamentos }) {
 							}
 						/>
 					) : (
-						<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+						<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 							{lista.map(r => (
 								<CartaoRolo
 									key={r.rolo_id}
@@ -263,6 +295,16 @@ export default function EstoqueView({ dados }: { dados: DadosFilamentos }) {
 											observacao: "",
 										})
 									}
+									aoExcluir={() => {
+										if (
+											!confirm(
+												`Excluir o rolo ${r.numero}? Use isto só para cadastro errado — ` +
+													"se o rolo acabou, dê baixa para ele ir para o histórico.",
+											)
+										)
+											return;
+										rodar(() => excluirRolo(r.rolo_id), `Rolo ${r.numero} excluído`);
+									}}
 								/>
 							))}
 						</div>

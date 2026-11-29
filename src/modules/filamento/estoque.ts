@@ -323,6 +323,31 @@ export function rotuloMes(mes: string | null): string {
 	return `${MESES[i] ?? m}/${ano}`;
 }
 
+/* ------------------------------------------------------------ amostra --- */
+
+/**
+ * O `background` CSS da amostra de cor.
+ *
+ * Um rolo dual color ou tricolor não tem "uma cor": a bolinha precisa mostrar
+ * as duas (ou três), senão todo multicolor fica igual — era o que acontecia
+ * quando a amostra vinha do grupo, e os quatro multicolores apareciam como a
+ * mesma bolinha rosa.
+ *
+ * Recebe as cores em ordem; ignora as vazias. Uma cor vira sólido; duas ou
+ * mais, um degradê na diagonal.
+ */
+export function fundoDaCor(...cores: (string | null | undefined)[]): string {
+	const usadas = cores.filter((c): c is string => Boolean(c && c.trim()));
+	if (usadas.length === 0) return "transparent";
+	if (usadas.length === 1) return usadas[0];
+	return `linear-gradient(135deg, ${usadas.join(", ")})`;
+}
+
+/** Uma cor só continua sendo cor; mais de uma já é degradê. */
+export function ehDegrade(...cores: (string | null | undefined)[]): boolean {
+	return cores.filter(c => Boolean(c && c.trim())).length > 1;
+}
+
 /* ------------------------------------------------------- próximo número --- */
 
 /**

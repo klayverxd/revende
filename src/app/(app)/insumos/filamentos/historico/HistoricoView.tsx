@@ -118,7 +118,7 @@ export default function HistoricoView({ dados }: { dados: DadosFilamentos }) {
 					<span
 						aria-hidden
 						className="size-4 shrink-0 rounded-full shadow-[inset_0_0_0_1px_rgb(127_127_127/0.45)]"
-						style={{ backgroundColor: r.grupoCor }}
+						style={{ background: r.fundo }}
 					/>
 					<span className="truncate text-ink">{r.tom}</span>
 				</span>

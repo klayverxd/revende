@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
 	alertaMarca,
+	ehDegrade,
+	fundoDaCor,
 	consumoPorMes,
 	ehPendente,
 	gramasPelaBalanca,
@@ -266,6 +268,43 @@ describe("peso pela balança", () => {
 
 	test("sem o peso do carretel, não chuta", () => {
 		assert.equal(gramasPelaBalanca(1250, null), null);
+	});
+});
+
+describe("amostra de cor", () => {
+	test("uma cor é sólida, não degradê", () => {
+		assert.equal(fundoDaCor("#1E63C8"), "#1E63C8");
+		assert.equal(ehDegrade("#1E63C8"), false);
+	});
+
+	test("duas cores viram degradê na diagonal", () => {
+		assert.equal(
+			fundoDaCor("#1E63C8", "#7B4BC4"),
+			"linear-gradient(135deg, #1E63C8, #7B4BC4)",
+		);
+		assert.equal(ehDegrade("#1E63C8", "#7B4BC4"), true);
+	});
+
+	test("três cores — o arco-íris — também", () => {
+		assert.equal(
+			fundoDaCor("#e7000b", "#FFC23D", "#1E63C8"),
+			"linear-gradient(135deg, #e7000b, #FFC23D, #1E63C8)",
+		);
+	});
+
+	/**
+	 * As colunas extras são nulas na maioria dos tons: se o nulo entrasse na
+	 * lista, um rolo de uma cor só viraria `linear-gradient(135deg, #fff, )`,
+	 * que o navegador descarta inteiro — e a bolinha sumiria.
+	 */
+	test("nulo e vazio não entram na conta", () => {
+		assert.equal(fundoDaCor("#1E63C8", null, undefined), "#1E63C8");
+		assert.equal(fundoDaCor("#1E63C8", "  "), "#1E63C8");
+		assert.equal(ehDegrade("#1E63C8", null), false);
+	});
+
+	test("sem cor nenhuma não quebra o estilo", () => {
+		assert.equal(fundoDaCor(null, null), "transparent");
 	});
 });
 

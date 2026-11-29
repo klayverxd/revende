@@ -494,6 +494,10 @@ CREATE TABLE IF NOT EXISTS filamento_grupo_cor (
   -- Amostra de cor da interface. Validada aqui para a tela não tratar lixo.
   cor_hex    TEXT             NOT NULL DEFAULT '#9AA0A6'
                               CHECK (cor_hex ~ '^#[0-9A-Fa-f]{6}$'),
+  -- Segunda e terceira cor: com elas a amostra vira degradê. É o que faz
+  -- "Multicolor" não ser mais uma bolinha rosa chapada.
+  cor_hex2   TEXT             CHECK (cor_hex2 IS NULL OR cor_hex2 ~ '^#[0-9A-Fa-f]{6}$'),
+  cor_hex3   TEXT             CHECK (cor_hex3 IS NULL OR cor_hex3 ~ '^#[0-9A-Fa-f]{6}$'),
   ordem      DOUBLE PRECISION NOT NULL DEFAULT 0,
   ativo      BOOLEAN          NOT NULL DEFAULT TRUE,
   user_id    UUID             REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -511,6 +515,13 @@ CREATE TABLE IF NOT EXISTS filamento_tom (
   tom_id     UUID             PRIMARY KEY DEFAULT uuid_generate_v4(),
   grupo_id   UUID             NOT NULL REFERENCES filamento_grupo_cor(grupo_id) ON DELETE CASCADE,
   nome       TEXT             NOT NULL,
+  -- Cor própria do tom. Nula na maioria: aí vale a do grupo, e é por isso que
+  -- não tem DEFAULT. Com `cor_hex2` (e `cor_hex3`) a amostra vira degradê —
+  -- é o que um filamento dual color ou tricolor precisa para não ficar igual
+  -- a todos os outros multicolores.
+  cor_hex    TEXT             CHECK (cor_hex  IS NULL OR cor_hex  ~ '^#[0-9A-Fa-f]{6}$'),
+  cor_hex2   TEXT             CHECK (cor_hex2 IS NULL OR cor_hex2 ~ '^#[0-9A-Fa-f]{6}$'),
+  cor_hex3   TEXT             CHECK (cor_hex3 IS NULL OR cor_hex3 ~ '^#[0-9A-Fa-f]{6}$'),
   -- Dentro do grupo, do mais claro ao mais escuro.
   ordem      DOUBLE PRECISION NOT NULL DEFAULT 0,
   ativo      BOOLEAN          NOT NULL DEFAULT TRUE,
@@ -771,6 +782,25 @@ BEGIN
       SELECT grupo, t.nome, t.i, dono
       FROM unnest(g.tons) WITH ORDINALITY AS t(nome, i);
     END LOOP;
+
+    -- Os tons que são, de fato, mais de uma cor. Sem isto a bolinha deles
+    -- viria do grupo, e os quatro multicolores ficariam idênticos.
+    UPDATE filamento_tom t SET cor_hex = v.c1, cor_hex2 = v.c2, cor_hex3 = v.c3
+    FROM (VALUES
+      ('Azul e verde, troca de cor',  '#1E63C8', '#2E9E44', NULL),
+      ('Azul e roxo, dual color',     '#1E63C8', '#7B4BC4', NULL),
+      ('Verde e roxo, dual color',    '#2E9E44', '#7B4BC4', NULL),
+      ('Arco-íris',                   '#D32F2F', '#F2C200', '#1E63C8'),
+      ('Laranja, troca de cor',       '#F07820', '#D32F2F', NULL),
+      ('Roxo galáxia',                '#7B4BC4', '#1A1A1A', NULL),
+      ('Branco translúcido',          '#F2F2F0', '#D8E6EE', NULL)
+    ) AS v(nome, c1, c2, c3)
+    WHERE t.nome = v.nome AND t.user_id = dono;
+
+    -- O próprio grupo Multicolor deixa de ser uma cor chapada.
+    UPDATE filamento_grupo_cor
+       SET cor_hex = '#1E63C8', cor_hex2 = '#C2185B', cor_hex3 = '#2E9E44'
+     WHERE nome = 'Multicolor' AND user_id = dono;
 
     INSERT INTO filamento_config (limite_acabando, limite_medio, user_id)
     VALUES (200, 500, dono);

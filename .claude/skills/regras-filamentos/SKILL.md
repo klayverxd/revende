@@ -46,6 +46,12 @@ rolo pode ter vindo de fora da compra.
 - **Grupos de cor, nesta ordem:** Amarelo, Dourado, Bronze, Laranja, Vermelho, Rosa, Roxo,
   Azul, Verde, Multicolor, Pele, Bege, Marrom, Madeira, Branco, Transparente, Prata, Cinza,
   Granito, Preto, Não informado. Cada grupo tem uma cor de amostra para a interface.
+- **Amostra de cor: até três cores, e o tom manda.** Grupo e tom têm `cor_hex`,
+  `cor_hex2` e `cor_hex3`; com mais de uma, a bolinha vira degradê
+  (`fundoDaCor()` em `modules/filamento/estoque.ts`). O tom sem cor própria herda a
+  do grupo, que é o caso da maioria. Sem isto, dual color, troca de cor e arco-íris
+  apareciam todos como a mesma bolinha rosa do grupo Multicolor — e na prateleira
+  são rolos bem diferentes.
 - **Marcas:** lista editável (hoje: 3D Brothers, BambuLab, Cliever, Creality, Elegoo, eSUN,
   F3D, GTMax 3D, Masterprint, Multfila, Onyon 3D, PrintPulse, Sol 3D, Sunlu, Volt).
 - **Situação do rolo**, pelos limites configuráveis (padrão da planilha):
@@ -91,11 +97,19 @@ leitura acima de zero), e não de uma coluna guardada para isso.
 ## Interface (interativa, não planilha)
 
 - **Topo:** chips de resumo clicáveis (Acabando, Médio, OK, A caminho) que funcionam como filtro.
-- **Filtros em chips:** tipo, grupo de cor, marca, situação; busca por Nº ou cor.
+- **Filtro de cor é a cor, não o nome:** fileira de amostras clicáveis, **várias ao
+  mesmo tempo** (entre cores vale OU) e mostrando **só as que existem na seleção
+  atual** — escolher Silk reduz a fileira às cores que há em Silk. Cor já escolhida
+  que ficou sem rolo continua visível, senão não haveria como desmarcar.
+- **Demais filtros:** tipo, marca e situação; busca por Nº, cor ou marca.
 - **Grade de cartões de rolo**, agrupada por tipo e grupo de cor: amostra de cor grande,
   Nº em destaque, cor/tom, marca, barra de gramas colorida pela situação.
-- **Ações diretas no cartão:** −50 g, −100 g, "definir peso" (campo ou controle deslizante),
-  "acabou" (pede só a data, padrão hoje), "duplicar rolo" (para cadastrar rolos iguais).
+- **Ações diretas no cartão: três, e só três** — `−100 g` (o ajuste do dia a dia, e o
+  único botão cheio), o **próprio peso é o botão** de definir o valor exato, com o
+  lápis colado no número, e `Acabou`, leve, porque acontece uma vez por rolo.
+  Corrigir, duplicar e excluir ficam no menu `⋮` do canto. A primeira versão tinha
+  seis botões em fila: o cartão não cabia quatro por linha e as ações raras
+  disputavam espaço com a única que se usa toda hora.
 - **Novo rolo** e **nova compra** em painéis laterais curtos, com marca e grupo de cor em
   seletores e os valores mais comuns pré-preenchidos (1000 g por rolo).
 - **Compras:** lista de cartões com status e o botão "Marcar como recebido".

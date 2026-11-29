@@ -5,6 +5,7 @@ import { Pencil, Plus } from "lucide-react";
 import { Button, Card, Combobox, Input, Modal, useToast } from "@/components/ui";
 import type { DadosFilamentos } from "@/lib/queries/filamentos";
 import {
+	fundoDaCor,
 	ROTULO_SITUACAO,
 	situacaoRolo,
 	type SituacaoRolo,
@@ -164,7 +165,9 @@ export default function ConfigView({ dados }: { dados: DadosFilamentos }) {
 				action={
 					<Button
 						variant="outline"
-						onClick={() => setGrupo({ nome: "", cor_hex: "#9AA0A6", ativo: true })}
+						onClick={() =>
+							setGrupo({ nome: "", cor_hex: "#9AA0A6", cor_hex2: "", cor_hex3: "", ativo: true })
+						}
 					>
 						<Plus /> Grupo
 					</Button>
@@ -181,22 +184,59 @@ export default function ConfigView({ dados }: { dados: DadosFilamentos }) {
 								<span
 									aria-hidden
 									className="mt-0.5 size-6 shrink-0 rounded-full shadow-[inset_0_0_0_1px_rgb(127_127_127/0.45)]"
-									style={{ backgroundColor: g.cor_hex }}
+									style={{ background: g.fundo }}
 								/>
 								<div className="min-w-0 flex-1">
 									<p className="font-medium text-ink">{g.nome}</p>
-									<p className="mt-0.5 text-xs text-mid-gray">
-										{tons.length === 0
-											? "sem tons"
-											: tons.map(t => t.nome).join(" · ")}
-									</p>
+									{tons.length === 0 ? (
+										<p className="mt-0.5 text-xs text-mid-gray">sem tons</p>
+									) : (
+										<ul className="mt-1 flex flex-wrap gap-1.5">
+											{tons.map(t => (
+												<li key={t.tom_id}>
+													<button
+														type="button"
+														disabled={ocupado}
+														onClick={() =>
+															setTom({
+																tom_id: t.tom_id,
+																grupo_id: t.grupo_id,
+																nome: t.nome,
+																cor_hex: t.cor_hex ?? "",
+																cor_hex2: t.cor_hex2 ?? "",
+																cor_hex3: t.cor_hex3 ?? "",
+																ativo: true,
+															})
+														}
+														className="flex cursor-pointer items-center gap-1.5 rounded-full border border-hairline py-0.5 pr-2.5 pl-1 text-xs text-ink transition-colors hover:bg-canvas"
+													>
+														<span
+															aria-hidden
+															className="size-3.5 rounded-full shadow-[inset_0_0_0_1px_rgb(127_127_127/0.45)]"
+															style={{ background: t.fundo }}
+														/>
+														{t.nome}
+													</button>
+												</li>
+											))}
+										</ul>
+									)}
 								</div>
 								<Button
 									variant="ghost"
 									size="sm"
 									aria-label={`Novo tom em ${g.nome}`}
 									disabled={ocupado}
-									onClick={() => setTom({ grupo_id: g.grupo_id, nome: "", ativo: true })}
+									onClick={() =>
+										setTom({
+											grupo_id: g.grupo_id,
+											nome: "",
+											cor_hex: "",
+											cor_hex2: "",
+											cor_hex3: "",
+											ativo: true,
+										})
+									}
 								>
 									<Plus />
 								</Button>
@@ -210,6 +250,8 @@ export default function ConfigView({ dados }: { dados: DadosFilamentos }) {
 											grupo_id: g.grupo_id,
 											nome: g.nome,
 											cor_hex: g.cor_hex,
+											cor_hex2: g.cor_hex2 ?? "",
+											cor_hex3: g.cor_hex3 ?? "",
 											ativo: true,
 										})
 									}
@@ -270,6 +312,11 @@ export default function ConfigView({ dados }: { dados: DadosFilamentos }) {
 								className="h-10 w-14 cursor-pointer rounded-control border border-hairline bg-paper p-1"
 							/>
 						</div>
+						<CoresExtras
+							valor={grupo}
+							aoMudar={v => setGrupo({ ...grupo, ...v })}
+							base={grupo.cor_hex}
+						/>
 						<p className="text-xs text-mid-gray">
 							Só entram no mesmo grupo tons da mesma cor de base. Prata e cinza são
 							grupos diferentes, assim como bege e marrom, branco e transparente. Rolo
@@ -318,9 +365,114 @@ export default function ConfigView({ dados }: { dados: DadosFilamentos }) {
 							placeholder="Azul royal"
 							hint="Como está escrito no rolo. Entra no fim da lista do grupo."
 						/>
+						<div>
+							<div className="flex items-end gap-3">
+								<Input
+									label="Cor do tom"
+									value={tom.cor_hex ?? ""}
+									onChange={e => setTom({ ...tom, cor_hex: e.target.value })}
+									placeholder="deixe vazio para usar a do grupo"
+									className="flex-1"
+								/>
+								<input
+									type="color"
+									aria-label="Escolher a cor do tom"
+									value={hexValido(tom.cor_hex) ? (tom.cor_hex as string) : "#9AA0A6"}
+									onChange={e => setTom({ ...tom, cor_hex: e.target.value })}
+									className="h-10 w-14 cursor-pointer rounded-control border border-hairline bg-paper p-1"
+								/>
+							</div>
+							<CoresExtras
+								valor={tom}
+								aoMudar={v => setTom({ ...tom, ...v })}
+								base={tom.cor_hex ?? ""}
+							/>
+						</div>
 					</div>
 				</Modal>
 			)}
 		</div>
 	);
+}
+
+
+/**
+ * A segunda e a terceira cor — o que transforma a amostra em degradê.
+ *
+ * Existe porque um filamento dual color ou tricolor não tem "uma cor": com a
+ * amostra vindo do grupo, os quatro multicolores apareciam como a mesma
+ * bolinha rosa e não dava para distinguir um do outro na prateleira.
+ *
+ * A terceira só aparece depois da segunda: oferecer três campos de cara faria
+ * parecer que um filamento comum precisa de três.
+ */
+function CoresExtras({
+	valor,
+	base,
+	aoMudar,
+}: {
+	valor: { cor_hex2?: string | null; cor_hex3?: string | null };
+	/** Cor principal, só para a prévia. */
+	base: string;
+	aoMudar: (v: { cor_hex2?: string | null; cor_hex3?: string | null }) => void;
+}) {
+	const c2 = valor.cor_hex2 ?? "";
+	const c3 = valor.cor_hex3 ?? "";
+	const fundo = fundoDaCor(base || null, c2 || null, c3 || null);
+
+	return (
+		<div className="mt-3 rounded-nested border border-hairline p-3">
+			<div className="flex items-center justify-between gap-3">
+				<p className="text-sm font-medium text-ink">Mais de uma cor?</p>
+				<span
+					aria-hidden
+					className="size-7 shrink-0 rounded-full shadow-[inset_0_0_0_1px_rgb(127_127_127/0.45)]"
+					style={{ background: fundo }}
+				/>
+			</div>
+			<p className="mt-1 text-xs text-mid-gray">
+				Para dual color, troca de cor e arco-íris. Deixe vazio se a cor é uma só.
+			</p>
+
+			<div className="mt-3 flex items-end gap-3">
+				<Input
+					label="Segunda cor"
+					value={c2}
+					onChange={e => aoMudar({ cor_hex2: e.target.value })}
+					placeholder="#7B4BC4"
+					className="flex-1"
+				/>
+				<input
+					type="color"
+					aria-label="Escolher a segunda cor"
+					value={hexValido(c2) ? c2 : "#9AA0A6"}
+					onChange={e => aoMudar({ cor_hex2: e.target.value })}
+					className="h-10 w-14 cursor-pointer rounded-control border border-hairline bg-paper p-1"
+				/>
+			</div>
+
+			{c2 !== "" && (
+				<div className="mt-3 flex items-end gap-3">
+					<Input
+						label="Terceira cor"
+						value={c3}
+						onChange={e => aoMudar({ cor_hex3: e.target.value })}
+						placeholder="#1E63C8"
+						className="flex-1"
+					/>
+					<input
+						type="color"
+						aria-label="Escolher a terceira cor"
+						value={hexValido(c3) ? c3 : "#9AA0A6"}
+						onChange={e => aoMudar({ cor_hex3: e.target.value })}
+						className="h-10 w-14 cursor-pointer rounded-control border border-hairline bg-paper p-1"
+					/>
+				</div>
+			)}
+		</div>
+	);
+}
+
+function hexValido(v: string | null | undefined): boolean {
+	return typeof v === "string" && /^#[0-9A-Fa-f]{6}$/.test(v);
 }

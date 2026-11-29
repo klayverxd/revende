@@ -3,12 +3,14 @@ import assert from "node:assert/strict";
 import {
 	conferirContagem,
 	conferirLinha,
+	conferirSaldoInicial,
 	deltaDoTipo,
 	exigeMotivo,
 	montarAcerto,
 	movimentosAteData,
 	movimentosDaConferencia,
 	movimentosDepoisDe,
+	movimentosDoSaldoInicial,
 	ordenarPorVisita,
 	precoDoPeriodoAberto,
 	precoVigente,
@@ -463,5 +465,69 @@ describe("valor parado na prateleira", () => {
 		const v = valorParado(new Map([["gato", -3]]), new Map([["gato", 8]]), new Map());
 		assert.equal(v.pecas, 0);
 		assert.equal(v.aVenda, 0);
+	});
+});
+
+describe("conferência inicial", () => {
+	/**
+	 * A INICIAL declara o que já estava na prateleira quando o sistema
+	 * entrou. Passá-la pela regra normal daria `vendidos = 0 − contado` —
+	 * negativo em tudo — e ela nunca fecharia, justamente na primeira visita
+	 * de cada loja nova.
+	 */
+	test("a regra normal travaria a primeira visita", () => {
+		const r = conferirContagem([
+			{ modeloId: "gato", saldoEsperado: 0, qtdContada: 6, qtdPerda: 0 },
+		]);
+		assert.equal(r.podeFechar, false);
+		assert.equal(r.linhas[0].problema, "VENDIDOS_NEGATIVOS");
+	});
+
+	test("a inicial aceita a mesma contagem", () => {
+		const r = conferirSaldoInicial([
+			{ modeloId: "gato", saldoEsperado: 0, qtdContada: 6, qtdPerda: 0, precoUnitario: 8 },
+			{ modeloId: "foca", saldoEsperado: 0, qtdContada: 0, qtdPerda: 0, precoUnitario: 12 },
+		]);
+		assert.equal(r.podeFechar, true);
+		assert.equal(r.totalContado, 6);
+		assert.equal(r.valorNaPrateleira, 48);
+	});
+
+	/** A lista traz o catálogo inteiro; produto em zero não é saldo. */
+	test("produto em zero não vira movimento", () => {
+		const r = conferirSaldoInicial([
+			{ modeloId: "gato", saldoEsperado: 0, qtdContada: 6, qtdPerda: 0 },
+			{ modeloId: "foca", saldoEsperado: 0, qtdContada: 0, qtdPerda: 0 },
+		]);
+		assert.deepEqual(
+			movimentosDoSaldoInicial(r).map(m => [m.modeloId, m.tipo, m.delta]),
+			[["gato", "SALDO_INICIAL", 6]],
+		);
+	});
+
+	test("loja sem nada não tem saldo de partida a declarar", () => {
+		const r = conferirSaldoInicial([
+			{ modeloId: "gato", saldoEsperado: 0, qtdContada: 0, qtdPerda: 0 },
+		]);
+		assert.equal(r.podeFechar, false);
+		assert.equal(movimentosDoSaldoInicial(r).length, 0);
+	});
+
+	/**
+	 * SALDO_INICIAL sobe o saldo da loja e NÃO tira nada do estoque de casa:
+	 * a peça já estava lá antes do sistema existir. Quem confere isso é
+	 * `estoque.test.ts`; aqui basta o saldo da loja nascer certo.
+	 */
+	test("o saldo da loja nasce igual ao contado", () => {
+		const r = conferirSaldoInicial([
+			{ modeloId: "gato", saldoEsperado: 0, qtdContada: 6, qtdPerda: 0 },
+		]);
+		const movs = movimentosDoSaldoInicial(r).map(m => ({
+			modeloId: m.modeloId,
+			tipo: "SALDO_INICIAL" as const,
+			delta: m.delta,
+			data: "2026-01-01",
+		}));
+		assert.equal(saldoDoModelo(movs, "gato"), 6);
 	});
 });

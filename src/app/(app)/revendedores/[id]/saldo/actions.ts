@@ -14,10 +14,12 @@ import {
 } from "@/lib/validacao";
 import {
 	conferirContagem,
+	conferirSaldoInicial,
 	deltaDoTipo,
 	exigeMotivo,
 	montarAcerto,
 	movimentosDaConferencia,
+	movimentosDoSaldoInicial,
 	precoVigente,
 	proximaVisitaSugerida,
 	TIPOS_MOVIMENTO,
@@ -290,6 +292,20 @@ export async function fecharConferencia(
 		esperados.set(id, (esperados.get(id) ?? 0) + Number(m.delta ?? 0));
 	}
 
+	/**
+	 * A INICIAL declara o que já estava na prateleira, e por isso só vale
+	 * numa loja sem nenhum movimento. Passá-la pela regra normal daria
+	 * `vendidos = 0 − contado` e ela nunca fecharia.
+	 */
+	if (dados.tipo === "INICIAL") {
+		if ((movimentosRes.data ?? []).length > 0) {
+			throw new Error(
+				"Esta loja já tem movimentações: o saldo de partida já existe. Faça uma conferência normal.",
+			);
+		}
+		return fecharSaldoInicial(supabase, dados, vigencias);
+	}
+
 	const contagem: LinhaContagem[] = dados.linhas.map(l => ({
 		modeloId: l.modeloId,
 		saldoEsperado: esperados.get(l.modeloId) ?? 0,
@@ -430,6 +446,88 @@ export async function fecharConferencia(
 		valorBruto: acerto.valorBruto,
 		valorDoAcerto: acerto.valorDoAcerto,
 		vocePaga: acerto.vocePaga,
+	};
+}
+
+/**
+ * Fecha a conferência inicial: declara o saldo de partida e nada mais.
+ *
+ * Não gera acerto. Nada foi vendido — as peças já estavam lá quando o
+ * sistema entrou, e cobrar por elas seria inventar uma venda.
+ */
+async function fecharSaldoInicial(
+	supabase: Awaited<ReturnType<typeof createClient>>,
+	dados: {
+		revendedorId: string;
+		data: string;
+		observacao?: string | null;
+		linhas: { modeloId: string; qtdContada: number }[];
+	},
+	vigencias: Vigencia[],
+): Promise<ConferenciaFechada> {
+	const resultado = conferirSaldoInicial(
+		dados.linhas.map(l => ({
+			modeloId: l.modeloId,
+			saldoEsperado: 0,
+			qtdContada: l.qtdContada,
+			qtdPerda: 0,
+			precoUnitario: precoVigente(vigencias, l.modeloId, dados.revendedorId, dados.data),
+		})),
+	);
+
+	if (!resultado.podeFechar) {
+		throw new Error("Informe ao menos um produto com quantidade para declarar o saldo inicial.");
+	}
+
+	const { data: conferencia, error: erroConferencia } = await supabase
+		.from("conferencia")
+		.insert({
+			revendedor_id: dados.revendedorId,
+			data: dados.data,
+			tipo: "INICIAL",
+			status: "FECHADA",
+			observacao: dados.observacao ?? null,
+		})
+		.select("conferencia_id")
+		.single();
+	if (erroConferencia) throw new Error(erroConferencia.message);
+	const conferenciaId = conferencia!.conferencia_id as string;
+
+	const { error: erroItens } = await supabase.from("conferencia_item").insert(
+		resultado.linhas.map(l => ({
+			conferencia_id: conferenciaId,
+			modelo_id: l.modeloId,
+			saldo_esperado: 0,
+			qtd_contada: l.qtdContada,
+			qtd_perda: 0,
+			qtd_vendida: 0,
+			preco_unitario: l.precoUnitario ?? null,
+			valor_total: 0,
+		})),
+	);
+	if (erroItens) throw new Error(erroItens.message);
+
+	const { error: erroMov } = await supabase.from("loja_movimento").insert(
+		movimentosDoSaldoInicial(resultado).map(m => ({
+			revendedor_id: dados.revendedorId,
+			modelo_id: m.modeloId,
+			tipo: m.tipo,
+			delta: m.delta,
+			data: dados.data,
+			preco_unitario: m.precoUnitario ?? null,
+			conferencia_id: conferenciaId,
+		})),
+	);
+	if (erroMov) throw new Error(erroMov.message);
+
+	revalidar(dados.revendedorId);
+
+	return {
+		conferenciaId,
+		totalVendido: 0,
+		valorBruto: 0,
+		valorDoAcerto: 0,
+		vocePaga: false,
 	};
 }
 

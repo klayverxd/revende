@@ -17,16 +17,26 @@ export default async function ConferirPage({ params, searchParams }: PageProps) 
 		: new Date().toISOString().slice(0, 10);
 
 	const supabase = await createClient();
-	const [{ data: revendedor }, { count }, linhas] = await Promise.all([
+
+	/**
+	 * A conferência INICIAL declara o saldo de partida, e por isso só existe
+	 * onde o livro está vazio. Loja convertida pela migration 030 já tem
+	 * marco zero — a sequência de envios reproduz o saldo inteiro, e uma
+	 * inicial por cima somaria tudo duas vezes.
+	 */
+	const [{ data: revendedor }, { count }] = await Promise.all([
 		supabase.from("revendedor").select("nome, quem_recebe").eq("revendedor_id", id).single(),
 		supabase
-			.from("conferencia")
-			.select("conferencia_id", { count: "exact", head: true })
+			.from("loja_movimento")
+			.select("movimento_id", { count: "exact", head: true })
 			.eq("revendedor_id", id)
-			.eq("status", "FECHADA")
 			.is("deleted_at", null),
-		carregarOuPedirMigration(() => carregarParaContagem(id, dataVisita)),
 	]);
+
+	const ehPrimeira = (count ?? 0) === 0;
+	const linhas = await carregarOuPedirMigration(() =>
+		carregarParaContagem(id, dataVisita, ehPrimeira),
+	);
 
 	if (!linhas.pronto) {
 		return (
@@ -38,13 +48,6 @@ export default async function ConferirPage({ params, searchParams }: PageProps) 
 			/>
 		);
 	}
-
-	/**
-	 * A primeira conferência de uma loja é sempre a INICIAL: ela define o
-	 * saldo de partida e não gera venda. O parâmetro `?tipo=` só serve para
-	 * chegar aqui pelo aviso da página da loja — quem decide é o histórico.
-	 */
-	const ehPrimeira = (count ?? 0) === 0;
 
 	return (
 		<TelaDeContagem

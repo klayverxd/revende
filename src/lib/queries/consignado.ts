@@ -64,7 +64,12 @@ export interface EstadoDaLoja {
 	readonly situacaoVisita: SituacaoVisita;
 	/** Soma dos acertos ainda pendentes desta loja. */
 	readonly saldoEmAberto: number;
-	readonly temConferenciaInicial: boolean;
+	/**
+	 * A loja tem marco zero? Vale a conferência INICIAL **ou** os envios
+	 * convertidos pela migration 030 — a sequência deles já reproduz o saldo
+	 * inteiro, e pedir uma inicial por cima somaria tudo duas vezes.
+	 */
+	readonly temMarcoZero: boolean;
 	/** Parte fixa da comissão desta loja — zero quando não há. */
 	readonly comissaoFixa: number;
 }
@@ -123,7 +128,7 @@ export async function carregarEstadoDaLoja(revendedorId: string): Promise<Estado
 			supabase
 				.from("loja_movimento")
 				.select(
-					"movimento_id, modelo_id, tipo, delta, data, preco_unitario, motivo, conferencia_id",
+					"movimento_id, modelo_id, tipo, delta, data, preco_unitario, motivo, conferencia_id, envio_id",
 				)
 				.eq("revendedor_id", revendedorId)
 				.is("deleted_at", null)
@@ -221,7 +226,9 @@ export async function carregarEstadoDaLoja(revendedorId: string): Promise<Estado
 		proximaVisita,
 		situacaoVisita: situacaoDaVisita(proximaVisita, hoje),
 		saldoEmAberto,
-		temConferenciaInicial: conferencias.some(c => c.tipo === "INICIAL"),
+		temMarcoZero:
+			conferencias.some(c => c.tipo === "INICIAL") ||
+			(movimentosRes.data ?? []).some(m => m.envio_id != null),
 		comissaoFixa: Number(revendedorRes.data?.comissao_fixa ?? 0),
 	};
 }
@@ -245,6 +252,12 @@ export interface LinhaParaContar {
 export async function carregarParaContagem(
 	revendedorId: string,
 	data: string,
+	/**
+	 * Conferência inicial: a loja não tem nada no livro ainda, então a lista
+	 * vem do catálogo inteiro e o usuário preenche só o que está lá. Sem
+	 * isso a tela abriria vazia justamente na primeira visita.
+	 */
+	todoOCatalogo = false,
 ): Promise<LinhaParaContar[]> {
 	const supabase = await createClient();
 
@@ -268,14 +281,18 @@ export async function carregarParaContagem(
 	}));
 
 	const saldos = saldoPorModelo(movimentos);
+	const idsParaListar = todoOCatalogo
+		? new Set([...modelos.keys(), ...saldos.keys()])
+		: new Set(saldos.keys());
+
 	const linhas: LinhaParaContar[] = [];
-	for (const [modeloId, saldoEsperado] of saldos) {
+	for (const modeloId of idsParaListar) {
 		const m = modelos.get(modeloId);
 		linhas.push({
 			modeloId,
 			nome: m?.nome ?? "Produto removido",
 			codigo: m?.codigo ?? null,
-			saldoEsperado,
+			saldoEsperado: saldos.get(modeloId) ?? 0,
 			preco: precoVigente(vigencias, modeloId, revendedorId, data),
 		});
 	}

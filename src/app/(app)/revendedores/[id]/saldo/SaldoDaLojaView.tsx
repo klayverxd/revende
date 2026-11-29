@@ -49,7 +49,7 @@ interface Props {
 	readonly proximaVisita: string | null;
 	readonly situacaoVisita: SituacaoVisita;
 	readonly saldoEmAberto: number;
-	readonly temConferenciaInicial: boolean;
+	readonly temMarcoZero: boolean;
 	readonly comissaoFixa: number;
 	readonly produtosEmCasa: readonly ProdutoParaMover[];
 	readonly hoje: string;
@@ -72,7 +72,7 @@ export default function SaldoDaLojaView({
 	proximaVisita,
 	situacaoVisita,
 	saldoEmAberto,
-	temConferenciaInicial,
+	temMarcoZero,
 	comissaoFixa,
 	produtosEmCasa,
 	hoje,
@@ -180,7 +180,7 @@ export default function SaldoDaLojaView({
 				/>
 			</div>
 
-			{!temConferenciaInicial && saldos.length > 0 && (
+			{!temMarcoZero && saldos.length > 0 && (
 				<p className="flex items-start gap-2 rounded-nested bg-canvas px-4 py-3 text-sm text-ink">
 					<TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
 					<span>

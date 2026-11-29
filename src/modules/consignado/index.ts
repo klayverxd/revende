@@ -30,13 +30,16 @@ export {
 export {
 	conferirContagem,
 	conferirLinha,
+	conferirSaldoInicial,
 	MENSAGEM_PROBLEMA,
 	movimentosDaConferencia,
+	movimentosDoSaldoInicial,
 	type LinhaConferida,
 	type LinhaContagem,
 	type MovimentoGerado,
 	type ProblemaConferencia,
 	type ResultadoConferencia,
+	type ResultadoSaldoInicial,
 } from "./conferencia";
 
 export {

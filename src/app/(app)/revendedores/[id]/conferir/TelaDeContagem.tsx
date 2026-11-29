@@ -8,6 +8,7 @@ import { LABEL } from "@/components/ui/field-classes";
 import { fmtBRL, fmtQtd, parseNum } from "@/lib/format";
 import {
 	conferirContagem,
+	conferirSaldoInicial,
 	MENSAGEM_PROBLEMA,
 	type LinhaContagem,
 } from "@/modules/consignado";
@@ -153,6 +154,12 @@ export default function TelaDeContagem({
 	);
 
 	const resultado = useMemo(() => conferirContagem(contagem), [contagem]);
+	const inicial = useMemo(() => conferirSaldoInicial(contagem), [contagem]);
+	/**
+	 * A INICIAL nao descobre venda: ela declara o que ja estava la. Usar a
+	 * regra normal daria `vendidos = 0 - contado` e travaria tudo.
+	 */
+	const podeFechar = ehPrimeira ? inicial.podeFechar : resultado.podeFechar;
 	const porModelo = useMemo(
 		() => new Map(resultado.linhas.map(l => [l.modeloId, l])),
 		[resultado],
@@ -174,8 +181,13 @@ export default function TelaDeContagem({
 	}
 
 	async function fechar() {
-		if (!resultado.podeFechar) {
-			showToast("Revise as linhas marcadas antes de fechar", "error");
+		if (!podeFechar) {
+			showToast(
+				ehPrimeira
+					? "Informe a quantidade de ao menos um produto"
+					: "Revise as linhas marcadas antes de fechar",
+				"error",
+			);
 			return;
 		}
 		setSalvando(true);
@@ -195,9 +207,11 @@ export default function TelaDeContagem({
 				})),
 			});
 			showToast(
-				r.vocePaga
-					? `Conferência fechada. Você deve ${fmtBRL(r.valorDoAcerto)} a ${nomeLoja}.`
-					: `Conferência fechada. ${nomeLoja} deve ${fmtBRL(r.valorDoAcerto)} a você.`,
+				ehPrimeira
+					? `Saldo de partida de ${nomeLoja} registrado.`
+					: r.vocePaga
+						? `Conferência fechada. Você deve ${fmtBRL(r.valorDoAcerto)} a ${nomeLoja}.`
+						: `Conferência fechada. ${nomeLoja} deve ${fmtBRL(r.valorDoAcerto)} a você.`,
 				"success",
 			);
 			try {
@@ -220,7 +234,9 @@ export default function TelaDeContagem({
 		return (
 			<Card title="Nada para contar">
 				<p className="text-sm text-ink/75">
-					Não há produtos nesta loja na data escolhida. Registre um envio antes de conferir.
+					{ehPrimeira
+						? "Não há produtos no catálogo ainda. Cadastre os produtos antes de declarar o saldo desta loja."
+						: "Não há produtos nesta loja na data escolhida. Registre um envio antes de conferir."}
 				</p>
 			</Card>
 		);
@@ -269,7 +285,8 @@ export default function TelaDeContagem({
 				{ehPrimeira && (
 					<p className="mt-4 rounded-nested bg-canvas px-4 py-3 text-sm text-ink">
 						Esta é a <strong className="font-medium">conferência inicial</strong> de{" "}
-						{nomeLoja}: ela define o saldo de partida e não gera venda nenhuma.
+						{nomeLoja}: ela declara o que já está na prateleira e não gera venda nem
+						acerto. A lista traz o catálogo inteiro — preencha só o que estiver lá.
 					</p>
 				)}
 			</Card>
@@ -277,15 +294,17 @@ export default function TelaDeContagem({
 			{/* ── A contagem ───────────────────────────────────────────────── */}
 			<Card
 				title="Contagem"
-				description="Já vem com o saldo esperado. Corrija só o que mudou."
+				description={
+					ehPrimeira
+						? "Conte o que está na prateleira hoje. O que não estiver, deixe em zero."
+						: "Já vem com o saldo esperado. Corrija só o que mudou."
+				}
 				action={
-					<Button
-						variant="ghost"
-						size="sm"
-						onClick={() => setMostrarPerda(v => !v)}
-					>
-						{mostrarPerda ? "Esconder perdas" : "Registrar perda"}
-					</Button>
+					ehPrimeira ? undefined : (
+						<Button variant="ghost" size="sm" onClick={() => setMostrarPerda(v => !v)}>
+							{mostrarPerda ? "Esconder perdas" : "Registrar perda"}
+						</Button>
+					)
 				}
 			>
 				<ul className="flex flex-col gap-1">
@@ -298,7 +317,9 @@ export default function TelaDeContagem({
 							<li
 								key={l.modeloId}
 								className={`rounded-nested border px-3 py-3 ${
-									temProblema ? "border-warning/60 bg-canvas" : "border-transparent"
+									temProblema && !ehPrimeira
+										? "border-warning/60 bg-canvas"
+										: "border-transparent"
 								}`}
 							>
 								<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
@@ -335,21 +356,23 @@ export default function TelaDeContagem({
 										</BotaoPasso>
 									</div>
 
-									<p className="w-28 shrink-0 text-right text-sm tabular-nums">
-										<span className="block text-xs text-mid-gray">vendidas</span>
-										<span
-											className={
-												conferida && conferida.qtdVendida < 0
-													? "font-semibold text-warning"
-													: "font-semibold text-ink"
-											}
-										>
-											{fmtQtd(conferida?.qtdVendida ?? 0)}
-										</span>
-									</p>
+									{!ehPrimeira && (
+										<p className="w-28 shrink-0 text-right text-sm tabular-nums">
+											<span className="block text-xs text-mid-gray">vendidas</span>
+											<span
+												className={
+													conferida && conferida.qtdVendida < 0
+														? "font-semibold text-warning"
+														: "font-semibold text-ink"
+												}
+											>
+												{fmtQtd(conferida?.qtdVendida ?? 0)}
+											</span>
+										</p>
+									)}
 								</div>
 
-								{mostrarPerda && (
+								{mostrarPerda && !ehPrimeira && (
 									<div className="mt-3 grid grid-cols-[6rem_minmax(0,1fr)] gap-2 border-t border-hairline pt-3">
 										<Input
 											aria-label={`Perdas de ${l.nome}`}
@@ -367,7 +390,7 @@ export default function TelaDeContagem({
 									</div>
 								)}
 
-								{temProblema && (
+								{temProblema && !ehPrimeira && (
 									<p className="mt-2 flex items-start gap-2 text-sm text-ink">
 										<TriangleAlert
 											className="mt-0.5 size-4 shrink-0 text-warning"
@@ -383,13 +406,24 @@ export default function TelaDeContagem({
 			</Card>
 
 			{/* ── O que a conferência fecha ────────────────────────────────── */}
-			<Card title="Resultado">
-				<div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-					<Stat rotulo="Contadas" valor={fmtQtd(resultado.totalContado)} />
-					<Stat rotulo="Vendidas" valor={fmtQtd(resultado.totalVendido)} tamanho="destaque" />
-					<Stat rotulo="Perdas" valor={fmtQtd(resultado.totalPerda)} />
-					<Stat rotulo="Valor vendido" valor={fmtBRL(resultado.valorBruto)} tamanho="destaque" />
-				</div>
+			<Card title={ehPrimeira ? "Saldo de partida" : "Resultado"}>
+				{ehPrimeira ? (
+					<div className="grid grid-cols-2 gap-3">
+						<Stat rotulo="Peças na loja" valor={fmtQtd(inicial.totalContado)} tamanho="destaque" />
+						<Stat
+							rotulo="Valor na prateleira"
+							valor={fmtBRL(inicial.valorNaPrateleira)}
+							tamanho="destaque"
+						/>
+					</div>
+				) : (
+					<div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+						<Stat rotulo="Contadas" valor={fmtQtd(resultado.totalContado)} />
+						<Stat rotulo="Vendidas" valor={fmtQtd(resultado.totalVendido)} tamanho="destaque" />
+						<Stat rotulo="Perdas" valor={fmtQtd(resultado.totalPerda)} />
+						<Stat rotulo="Valor vendido" valor={fmtBRL(resultado.valorBruto)} tamanho="destaque" />
+					</div>
+				)}
 
 				<div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
 					<Input
@@ -397,7 +431,7 @@ export default function TelaDeContagem({
 						value={observacao}
 						onChange={e => setObservacao(e.target.value)}
 					/>
-					{recebeDoCliente && (
+					{recebeDoCliente && !ehPrimeira && (
 						<Input
 							label="Pix recebidos desta loja no período"
 							type="number"
@@ -410,7 +444,7 @@ export default function TelaDeContagem({
 					)}
 				</div>
 
-				{recebeDoCliente && pixRecebido.trim() && resultado.valorBruto > 0 && (
+				{recebeDoCliente && !ehPrimeira && pixRecebido.trim() && resultado.valorBruto > 0 && (
 					<p className="mt-2 text-sm text-ink/75">
 						{Math.abs(resultado.valorBruto - parseNum(pixRecebido)) < 0.01 ? (
 							"Bateu com o que foi vendido."
@@ -428,7 +462,7 @@ export default function TelaDeContagem({
 					</p>
 				)}
 
-				{resultado.problemas.length > 0 && (
+				{resultado.problemas.length > 0 && !ehPrimeira && (
 					<p className="mt-4 flex items-start gap-2 text-sm text-ink">
 						<TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
 						<span>
@@ -444,11 +478,15 @@ export default function TelaDeContagem({
 				<Button
 					className="mt-4 w-full sm:w-auto"
 					loading={salvando}
-					disabled={!resultado.podeFechar || offline}
+					disabled={!podeFechar || offline}
 					onClick={fechar}
 				>
 					<Check aria-hidden />
-					{offline ? "Fechar quando o sinal voltar" : "Fechar conferência e gerar o acerto"}
+					{offline
+						? "Fechar quando o sinal voltar"
+						: ehPrimeira
+							? "Registrar o saldo de partida"
+							: "Fechar conferência e gerar o acerto"}
 				</Button>
 			</Card>
 		</div>

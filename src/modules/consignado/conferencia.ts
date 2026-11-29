@@ -113,7 +113,7 @@ export const MENSAGEM_PROBLEMA: Record<ProblemaConferencia, string> = {
 
 export interface MovimentoGerado {
 	readonly modeloId: string;
-	readonly tipo: "VENDA" | "PERDA";
+	readonly tipo: "VENDA" | "PERDA" | "SALDO_INICIAL";
 	readonly delta: number;
 	readonly motivo?: string | null;
 	readonly precoUnitario?: number | null;
@@ -127,6 +127,58 @@ export interface MovimentoGerado {
  * movimento de "setar saldo" quebraria o livro: a soma deixaria de ser o
  * saldo, e toda consulta teria de saber onde foi o último marco.
  */
+/**
+ * A conferência INICIAL é outra coisa, e por isso tem função própria.
+ *
+ * Ela não descobre o que foi vendido: ela **declara** o que já estava na
+ * prateleira quando o sistema entrou. Passar essa contagem pela regra normal
+ * daria `vendidos = 0 − contado`, ou seja, negativo em tudo, e a conferência
+ * nunca fecharia — justamente na primeira visita de cada loja nova.
+ *
+ * Só serve para loja sem nenhum movimento. Loja convertida já tem marco zero:
+ * a própria sequência de envios.
+ */
+export interface ResultadoSaldoInicial {
+	readonly linhas: readonly { modeloId: string; qtdContada: number; precoUnitario: number | null }[];
+	readonly podeFechar: boolean;
+	readonly totalContado: number;
+	readonly valorNaPrateleira: number;
+}
+
+export function conferirSaldoInicial(
+	linhas: readonly LinhaContagem[],
+): ResultadoSaldoInicial {
+	const limpas = linhas
+		.map(l => ({
+			modeloId: l.modeloId,
+			qtdContada: Math.trunc(l.qtdContada),
+			precoUnitario: l.precoUnitario ?? null,
+		}))
+		.filter(l => l.qtdContada > 0);
+
+	return {
+		linhas: limpas,
+		// Uma loja que não tem nada também não tem saldo inicial a declarar.
+		podeFechar: limpas.length > 0 && limpas.every(l => l.qtdContada > 0),
+		totalContado: limpas.reduce((s, l) => s + l.qtdContada, 0),
+		valorNaPrateleira: limpas.reduce(
+			(s, l) => s + l.qtdContada * Math.max(0, l.precoUnitario ?? 0),
+			0,
+		),
+	};
+}
+
+export function movimentosDoSaldoInicial(
+	resultado: ResultadoSaldoInicial,
+): MovimentoGerado[] {
+	return resultado.linhas.map(l => ({
+		modeloId: l.modeloId,
+		tipo: "SALDO_INICIAL" as const,
+		delta: l.qtdContada,
+		precoUnitario: l.precoUnitario,
+	}));
+}
+
 export function movimentosDaConferencia(
 	resultado: ResultadoConferencia,
 ): MovimentoGerado[] {

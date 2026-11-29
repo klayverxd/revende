@@ -5,7 +5,7 @@
  * Regenerar:  npm run db:types
  * Verificar:  npm run db:types:check   (usado no CI)
  *
- * 30 migrations · 49 tabelas · 7 enums
+ * 31 migrations · 55 tabelas · 7 enums
  */
 
 export type Json =
@@ -23,7 +23,7 @@ export type Database = {
 				Row: {
 					acerto_id: string;
 					revendedor_id: string;
-					envio_id: string;
+					envio_id: string | null;
 					modelo_acerto: Database["public"]["Enums"]["modelo_acerto_enum"];
 					comissao_calculada: number | null;
 					valor_liquido: number | null;
@@ -38,11 +38,15 @@ export type Database = {
 					user_id: string | null;
 					data_conferencia: string | null;
 					criado_por: string | null;
+					conferencia_id: string | null;
+					saldo_anterior: number;
+					quem_recebe: string | null;
+					valor_bruto: number | null;
 				};
 				Insert: {
 					acerto_id?: string;
 					revendedor_id: string;
-					envio_id: string;
+					envio_id?: string | null;
 					modelo_acerto: Database["public"]["Enums"]["modelo_acerto_enum"];
 					comissao_calculada?: number | null;
 					valor_liquido?: number | null;
@@ -57,11 +61,15 @@ export type Database = {
 					user_id?: string | null;
 					data_conferencia?: string | null;
 					criado_por?: string | null;
+					conferencia_id?: string | null;
+					saldo_anterior?: number;
+					quem_recebe?: string | null;
+					valor_bruto?: number | null;
 				};
 				Update: {
 					acerto_id?: string;
 					revendedor_id?: string;
-					envio_id?: string;
+					envio_id?: string | null;
 					modelo_acerto?: Database["public"]["Enums"]["modelo_acerto_enum"];
 					comissao_calculada?: number | null;
 					valor_liquido?: number | null;
@@ -76,8 +84,19 @@ export type Database = {
 					user_id?: string | null;
 					data_conferencia?: string | null;
 					criado_por?: string | null;
+					conferencia_id?: string | null;
+					saldo_anterior?: number;
+					quem_recebe?: string | null;
+					valor_bruto?: number | null;
 				};
 				Relationships: [
+					{
+						foreignKeyName: "acerto_conferencia_id_fkey";
+						columns: ["conferencia_id"];
+						isOneToOne: false;
+						referencedRelation: "conferencia";
+						referencedColumns: ["conferencia_id"];
+					},
 					{
 						foreignKeyName: "acerto_envio_id_fkey";
 						columns: ["envio_id"];
@@ -222,6 +241,169 @@ export type Database = {
 					updated_at?: string;
 				};
 				Relationships: [];
+			};
+			conferencia: {
+				Row: {
+					conferencia_id: string;
+					revendedor_id: string;
+					data: string;
+					tipo: string;
+					status: string;
+					observacao: string | null;
+					user_id: string | null;
+					criado_por: string | null;
+					deleted_at: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					conferencia_id?: string;
+					revendedor_id: string;
+					data?: string;
+					tipo?: string;
+					status?: string;
+					observacao?: string | null;
+					user_id?: string | null;
+					criado_por?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					conferencia_id?: string;
+					revendedor_id?: string;
+					data?: string;
+					tipo?: string;
+					status?: string;
+					observacao?: string | null;
+					user_id?: string | null;
+					criado_por?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "conferencia_revendedor_id_fkey";
+						columns: ["revendedor_id"];
+						isOneToOne: false;
+						referencedRelation: "revendedor";
+						referencedColumns: ["revendedor_id"];
+					},
+				];
+			};
+			conferencia_foto: {
+				Row: {
+					foto_id: string;
+					conferencia_id: string;
+					url: string;
+					caminho: string;
+					descricao: string | null;
+					ordem: number;
+					user_id: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					foto_id?: string;
+					conferencia_id: string;
+					url: string;
+					caminho: string;
+					descricao?: string | null;
+					ordem?: number;
+					user_id?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					foto_id?: string;
+					conferencia_id?: string;
+					url?: string;
+					caminho?: string;
+					descricao?: string | null;
+					ordem?: number;
+					user_id?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "conferencia_foto_conferencia_id_fkey";
+						columns: ["conferencia_id"];
+						isOneToOne: false;
+						referencedRelation: "conferencia";
+						referencedColumns: ["conferencia_id"];
+					},
+				];
+			};
+			conferencia_item: {
+				Row: {
+					conferencia_item_id: string;
+					conferencia_id: string;
+					modelo_id: string;
+					saldo_esperado: number;
+					qtd_contada: number;
+					qtd_perda: number;
+					motivo_perda: string | null;
+					qtd_vendida: number;
+					preco_unitario: number | null;
+					comissao_pct: number | null;
+					comissao_fixa: number | null;
+					valor_total: number | null;
+					user_id: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					conferencia_item_id?: string;
+					conferencia_id: string;
+					modelo_id: string;
+					saldo_esperado?: number;
+					qtd_contada?: number;
+					qtd_perda?: number;
+					motivo_perda?: string | null;
+					qtd_vendida?: number;
+					preco_unitario?: number | null;
+					comissao_pct?: number | null;
+					comissao_fixa?: number | null;
+					valor_total?: number | null;
+					user_id?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					conferencia_item_id?: string;
+					conferencia_id?: string;
+					modelo_id?: string;
+					saldo_esperado?: number;
+					qtd_contada?: number;
+					qtd_perda?: number;
+					motivo_perda?: string | null;
+					qtd_vendida?: number;
+					preco_unitario?: number | null;
+					comissao_pct?: number | null;
+					comissao_fixa?: number | null;
+					valor_total?: number | null;
+					user_id?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "conferencia_item_conferencia_id_fkey";
+						columns: ["conferencia_id"];
+						isOneToOne: false;
+						referencedRelation: "conferencia";
+						referencedColumns: ["conferencia_id"];
+					},
+					{
+						foreignKeyName: "conferencia_item_modelo_id_fkey";
+						columns: ["modelo_id"];
+						isOneToOne: false;
+						referencedRelation: "modelo";
+						referencedColumns: ["modelo_id"];
+					},
+				];
 			};
 			config_canal: {
 				Row: {
@@ -605,6 +787,39 @@ export type Database = {
 					updated_at?: string;
 					user_id?: string | null;
 					padrao?: boolean;
+				};
+				Relationships: [];
+			};
+			config_pix: {
+				Row: {
+					config_id: string;
+					chave: string;
+					nome_beneficiario: string;
+					cidade: string;
+					ativo: boolean;
+					user_id: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					config_id?: string;
+					chave: string;
+					nome_beneficiario: string;
+					cidade?: string;
+					ativo?: boolean;
+					user_id?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					config_id?: string;
+					chave?: string;
+					nome_beneficiario?: string;
+					cidade?: string;
+					ativo?: boolean;
+					user_id?: string | null;
+					created_at?: string;
+					updated_at?: string;
 				};
 				Relationships: [];
 			};
@@ -1217,6 +1432,98 @@ export type Database = {
 						isOneToOne: false;
 						referencedRelation: "filamento_grupo_cor";
 						referencedColumns: ["grupo_id"];
+					},
+				];
+			};
+			loja_movimento: {
+				Row: {
+					movimento_id: string;
+					revendedor_id: string;
+					modelo_id: string;
+					tipo: string;
+					delta: number;
+					data: string;
+					preco_unitario: number | null;
+					comissao_pct: number | null;
+					comissao_fixa: number | null;
+					motivo: string | null;
+					conferencia_id: string | null;
+					envio_id: string | null;
+					observacao: string | null;
+					user_id: string | null;
+					criado_por: string | null;
+					deleted_at: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					movimento_id?: string;
+					revendedor_id: string;
+					modelo_id: string;
+					tipo: string;
+					delta: number;
+					data?: string;
+					preco_unitario?: number | null;
+					comissao_pct?: number | null;
+					comissao_fixa?: number | null;
+					motivo?: string | null;
+					conferencia_id?: string | null;
+					envio_id?: string | null;
+					observacao?: string | null;
+					user_id?: string | null;
+					criado_por?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					movimento_id?: string;
+					revendedor_id?: string;
+					modelo_id?: string;
+					tipo?: string;
+					delta?: number;
+					data?: string;
+					preco_unitario?: number | null;
+					comissao_pct?: number | null;
+					comissao_fixa?: number | null;
+					motivo?: string | null;
+					conferencia_id?: string | null;
+					envio_id?: string | null;
+					observacao?: string | null;
+					user_id?: string | null;
+					criado_por?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "loja_movimento_conferencia_id_fkey";
+						columns: ["conferencia_id"];
+						isOneToOne: false;
+						referencedRelation: "conferencia";
+						referencedColumns: ["conferencia_id"];
+					},
+					{
+						foreignKeyName: "loja_movimento_envio_id_fkey";
+						columns: ["envio_id"];
+						isOneToOne: false;
+						referencedRelation: "envio";
+						referencedColumns: ["envio_id"];
+					},
+					{
+						foreignKeyName: "loja_movimento_modelo_id_fkey";
+						columns: ["modelo_id"];
+						isOneToOne: false;
+						referencedRelation: "modelo";
+						referencedColumns: ["modelo_id"];
+					},
+					{
+						foreignKeyName: "loja_movimento_revendedor_id_fkey";
+						columns: ["revendedor_id"];
+						isOneToOne: false;
+						referencedRelation: "revendedor";
+						referencedColumns: ["revendedor_id"];
 					},
 				];
 			};
@@ -1935,6 +2242,63 @@ export type Database = {
 					},
 				];
 			};
+			preco_vigencia: {
+				Row: {
+					vigencia_id: string;
+					modelo_id: string;
+					revendedor_id: string | null;
+					preco: number;
+					vigente_de: string;
+					observacao: string | null;
+					user_id: string | null;
+					criado_por: string | null;
+					deleted_at: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					vigencia_id?: string;
+					modelo_id: string;
+					revendedor_id?: string | null;
+					preco: number;
+					vigente_de?: string;
+					observacao?: string | null;
+					user_id?: string | null;
+					criado_por?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					vigencia_id?: string;
+					modelo_id?: string;
+					revendedor_id?: string | null;
+					preco?: number;
+					vigente_de?: string;
+					observacao?: string | null;
+					user_id?: string | null;
+					criado_por?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "preco_vigencia_modelo_id_fkey";
+						columns: ["modelo_id"];
+						isOneToOne: false;
+						referencedRelation: "modelo";
+						referencedColumns: ["modelo_id"];
+					},
+					{
+						foreignKeyName: "preco_vigencia_revendedor_id_fkey";
+						columns: ["revendedor_id"];
+						isOneToOne: false;
+						referencedRelation: "revendedor";
+						referencedColumns: ["revendedor_id"];
+					},
+				];
+			};
 			producao: {
 				Row: {
 					producao_id: string;
@@ -2003,6 +2367,10 @@ export type Database = {
 					user_id: string | null;
 					extrato_token: string;
 					extrato_ativo: boolean;
+					quem_recebe: string;
+					frequencia_visita_dias: number | null;
+					proxima_visita: string | null;
+					regra_preco_sem_contagem: string;
 				};
 				Insert: {
 					revendedor_id?: string;
@@ -2021,6 +2389,10 @@ export type Database = {
 					user_id?: string | null;
 					extrato_token?: string;
 					extrato_ativo?: boolean;
+					quem_recebe?: string;
+					frequencia_visita_dias?: number | null;
+					proxima_visita?: string | null;
+					regra_preco_sem_contagem?: string;
 				};
 				Update: {
 					revendedor_id?: string;
@@ -2039,6 +2411,10 @@ export type Database = {
 					user_id?: string | null;
 					extrato_token?: string;
 					extrato_ativo?: boolean;
+					quem_recebe?: string;
+					frequencia_visita_dias?: number | null;
+					proxima_visita?: string | null;
+					regra_preco_sem_contagem?: string;
 				};
 				Relationships: [];
 			};

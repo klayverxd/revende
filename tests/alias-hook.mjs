@@ -1,10 +1,16 @@
 /**
- * Resolve o alias `@/*` → `src/*` para o test runner do Node.
+ * Resolve o alias `@/*` → `src/*` e os imports relativos sem extensão para o
+ * test runner do Node.
  *
  * Sem isto os testes unitários teriam que copiar a lógica do fonte (era o que
  * acontecia antes: `tests/unit/calculo.test.ts` duplicava as funções e passava
  * enquanto a produção divergia). Com o hook, o teste importa exatamente o
  * mesmo módulo que o app importa.
+ *
+ * O ESM do Node exige extensão em import relativo; o bundler do Next não.
+ * Sem tratar os dois, um barril como `src/modules/consignado/index.ts`, que
+ * reexporta `./saldo`, carrega no app e estoura no teste — justamente o
+ * arquivo que todas as telas importam.
  *
  * Uso: node --experimental-strip-types --import ./tests/alias-hook.mjs ...
  */
@@ -39,17 +45,30 @@ function resolverArquivo(base) {
 
 registerHooks({
 	resolve(specifier, context, nextResolve) {
-		if (!specifier.startsWith("@/")) {
-			return nextResolve(specifier, context);
+		if (specifier.startsWith("@/")) {
+			const alvo = resolverArquivo(path.join(SRC, specifier.slice(2)));
+			if (!alvo) {
+				throw new Error(
+					`Alias "@/" não resolvido: ${specifier} (procurado em ${SRC})`
+				);
+			}
+			return { url: pathToFileURL(alvo).href, shortCircuit: true };
 		}
 
-		const alvo = resolverArquivo(path.join(SRC, specifier.slice(2)));
-		if (!alvo) {
-			throw new Error(
-				`Alias "@/" não resolvido: ${specifier} (procurado em ${SRC})`
+		// Relativo sem extensão, partindo de um arquivo nosso: `./saldo`.
+		if (
+			(specifier.startsWith("./") || specifier.startsWith("../")) &&
+			!path.extname(specifier) &&
+			context.parentURL?.startsWith("file:")
+		) {
+			const base = path.resolve(
+				path.dirname(fileURLToPath(context.parentURL)),
+				specifier
 			);
+			const alvo = resolverArquivo(base);
+			if (alvo) return { url: pathToFileURL(alvo).href, shortCircuit: true };
 		}
 
-		return { url: pathToFileURL(alvo).href, shortCircuit: true };
+		return nextResolve(specifier, context);
 	},
 });

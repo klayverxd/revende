@@ -14,7 +14,7 @@
 		"lint": "eslint",
 		"typecheck": "tsc --noEmit",
 		"test": "node --test --experimental-strip-types --import ./tests/alias-hook.mjs tests/unit/**/*.test.ts",
-		"test:db": "node --test --experimental-strip-types --import ./tests/alias-hook.mjs tests/integration/**/*.test.ts",
+		"test:db": "node --test --test-concurrency=1 --experimental-strip-types --import ./tests/alias-hook.mjs tests/integration/**/*.test.ts",
 		"test:e2e": "playwright test",
 		"test:e2e:ui": "playwright test --ui",
 		"db:types": "node scripts/gerar-tipos.mjs",

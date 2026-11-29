@@ -1,7 +1,9 @@
 "use server";
 
+import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { validar, zDataISO, zUuid } from "@/lib/validacao";
 
 export interface RevendedorData {
 	nome: string;
@@ -270,4 +272,44 @@ export async function definirExtratoAtivo(
 
 	if (error) throw new Error(error.message);
 	revalidatePath(`/revendedores/${revendedorId}`);
+}
+
+/**
+ * As regras que o modelo novo trouxe: quem recebe do cliente, a agenda de
+ * visita e o que vale num reajuste sem contagem.
+ *
+ * Separada de `atualizarRevendedor` porque mexe em colunas da migration 029 —
+ * juntar as duas faria o cadastro inteiro falhar num banco sem ela.
+ */
+export async function salvarRegrasDaLoja(
+	id: string,
+	regras: {
+		quem_recebe: "EMPRESA" | "LOJA";
+		frequencia_visita_dias: number | null;
+		proxima_visita: string | null;
+		regra_preco_sem_contagem: "ANTIGO" | "NOVO" | "EXIGIR_CONFERENCIA";
+	}
+) {
+	validar(
+		z.object({
+			id: zUuid,
+			quem_recebe: z.enum(["EMPRESA", "LOJA"]),
+			frequencia_visita_dias: z.number().int().positive().max(365).nullable(),
+			proxima_visita: zDataISO.nullable(),
+			regra_preco_sem_contagem: z.enum(["ANTIGO", "NOVO", "EXIGIR_CONFERENCIA"]),
+		}),
+		{ id, ...regras },
+		"Não foi possível salvar as regras da loja"
+	);
+
+	const supabase = await createClient();
+	const { error } = await supabase
+		.from("revendedor")
+		.update(regras)
+		.eq("revendedor_id", id);
+	if (error) throw new Error(error.message);
+
+	revalidatePath("/revendedores");
+	revalidatePath(`/revendedores/${id}/cadastro`);
+	revalidatePath(`/revendedores/${id}/saldo`);
 }

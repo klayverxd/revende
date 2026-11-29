@@ -4,6 +4,9 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { arredondar } from "@/lib/format";
+// A leitura das vigências é compartilhada de propósito: ela traz o preço do
+// catálogo como fundo, e uma cópia aqui gravaria snapshot nulo em produto novo.
+import { carregarVigencias } from "@/lib/queries/consignado";
 import {
 	validar,
 	zDataISO,
@@ -51,22 +54,6 @@ function revalidar(revendedorId: string) {
 	revalidatePath("/revendedores");
 	revalidatePath("/estoque");
 	revalidatePath("/financeiro");
-}
-
-async function carregarVigencias(
-	supabase: Awaited<ReturnType<typeof createClient>>,
-): Promise<Vigencia[]> {
-	const { data, error } = await supabase
-		.from("preco_vigencia")
-		.select("modelo_id, revendedor_id, preco, vigente_de")
-		.is("deleted_at", null);
-	if (error) throw new Error(error.message);
-	return (data ?? []).map(v => ({
-		modeloId: v.modelo_id as string,
-		revendedorId: (v.revendedor_id as string | null) ?? null,
-		preco: Number(v.preco ?? 0),
-		vigenteDe: v.vigente_de as string,
-	}));
 }
 
 /* ------------------------------------------------------- um movimento só --- */

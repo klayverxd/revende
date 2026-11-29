@@ -102,21 +102,87 @@ async function carregarModelos(
 	return mapa;
 }
 
-async function carregarVigencias(
+/**
+ * Vigência mais antiga possível, para o preço do catálogo cobrir qualquer
+ * movimento já lançado. É a mesma data que a migration 030 usou.
+ */
+const SEMPRE = "2000-01-01";
+
+/**
+ * As vigências, com o CATÁLOGO como fundo.
+ *
+ * A 030 semeou uma vigência para cada produto que já existia. Produto
+ * cadastrado depois não tem nenhuma — e aparecia como "sem preço" na loja,
+ * entrando no acerto valendo zero, mesmo tendo preço de venda no catálogo.
+ *
+ * Em vez de pedir um cadastro a mais por produto, o preço do catálogo entra
+ * aqui como a vigência de fundo: vale desde sempre, e qualquer vigência de
+ * verdade — mais recente ou da loja — vence por cima pelas regras de
+ * `@/modules/consignado/vigencia`.
+ */
+export async function carregarVigencias(
 	supabase: Awaited<ReturnType<typeof createClient>>,
 ): Promise<Vigencia[]> {
-	const { data, error } = await supabase
-		.from("preco_vigencia")
-		.select("modelo_id, revendedor_id, preco, vigente_de")
-		.is("deleted_at", null);
-	exigirSemErro(error, "Preços com vigência");
+	const [vigencias, catalogo, porLoja] = await Promise.all([
+		supabase
+			.from("preco_vigencia")
+			.select("modelo_id, revendedor_id, preco, vigente_de")
+			.is("deleted_at", null),
+		supabase
+			.from("modelo_preco")
+			.select("modelo_id, preco, quantidade_minima")
+			.eq("ativo", true)
+			.is("deleted_at", null),
+		supabase
+			.from("revendedor_modelo_preco")
+			.select("modelo_id, revendedor_id, preco, quantidade_minima")
+			.eq("ativo", true)
+			.is("deleted_at", null),
+	]);
+	exigirSemErro(vigencias.error, "Preços com vigência");
 
-	return (data ?? []).map(v => ({
+	const lista: Vigencia[] = (vigencias.data ?? []).map(v => ({
 		modeloId: v.modelo_id as string,
 		revendedorId: (v.revendedor_id as string | null) ?? null,
 		preco: Number(v.preco ?? 0),
 		vigenteDe: v.vigente_de as string,
 	}));
+
+	/**
+	 * O fundo só entra onde não há vigência própria para aquela combinação —
+	 * senão ele brigaria com a linha que a 030 criou para a mesma data, e o
+	 * desempate ficaria na ordem da lista, que é o tipo de regra que ninguém
+	 * consegue depurar depois.
+	 */
+	const jaTem = new Set(lista.map(v => `${v.modeloId}|${v.revendedorId ?? ""}`));
+
+	for (const p of catalogo.data ?? []) {
+		if (Number(p.quantidade_minima ?? 1) > 1) continue;
+		const chave = `${p.modelo_id as string}|`;
+		if (jaTem.has(chave)) continue;
+		jaTem.add(chave);
+		lista.push({
+			modeloId: p.modelo_id as string,
+			revendedorId: null,
+			preco: Number(p.preco ?? 0),
+			vigenteDe: SEMPRE,
+		});
+	}
+
+	for (const p of porLoja.data ?? []) {
+		if (Number(p.quantidade_minima ?? 1) > 1) continue;
+		const chave = `${p.modelo_id as string}|${p.revendedor_id as string}`;
+		if (jaTem.has(chave)) continue;
+		jaTem.add(chave);
+		lista.push({
+			modeloId: p.modelo_id as string,
+			revendedorId: p.revendedor_id as string,
+			preco: Number(p.preco ?? 0),
+			vigenteDe: SEMPRE,
+		});
+	}
+
+	return lista;
 }
 
 export async function carregarEstadoDaLoja(revendedorId: string): Promise<EstadoDaLoja> {
@@ -226,9 +292,16 @@ export async function carregarEstadoDaLoja(revendedorId: string): Promise<Estado
 		proximaVisita,
 		situacaoVisita: situacaoDaVisita(proximaVisita, hoje),
 		saldoEmAberto,
+		/**
+		 * Marco zero é ter QUALQUER movimento: a partir do primeiro, o saldo
+		 * é rastreado e a conferência inicial não tem o que declarar — a
+		 * própria action a recusa. O aviso antes olhava só `envio_id`, e
+		 * aparecia numa loja que acabou de receber um envio pelo livro,
+		 * oferecendo uma ação que o servidor ia negar.
+		 */
 		temMarcoZero:
-			conferencias.some(c => c.tipo === "INICIAL") ||
-			(movimentosRes.data ?? []).some(m => m.envio_id != null),
+			(movimentosRes.data ?? []).length > 0 ||
+			conferencias.some(c => c.tipo === "INICIAL"),
 		comissaoFixa: Number(revendedorRes.data?.comissao_fixa ?? 0),
 	};
 }

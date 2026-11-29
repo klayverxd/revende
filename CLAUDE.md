@@ -225,24 +225,22 @@ rodar, confira pela consulta se foram criados.
 
 ### Estado da produção
 
-**Aplicadas até a `024`** — conferido em 2026-11-02 com
-`supabase/consultas/conferir_migrations_aplicadas.sql` (12 de 12). Use essa consulta
-para saber o que está aplicado: o histórico do Supabase não serve.
+**Aplicadas até a `031`** — a `024` foi conferida em 2026-11-02 com
+`supabase/consultas/conferir_migrations_aplicadas.sql`, e da `025` à `031` subiram em
+2026-11-29. Use as consultas de conferência para saber o que está aplicado: o
+histórico do Supabase não serve.
 
-**A `031` ainda NÃO foi aplicada.** Da `025` à `030` foram aplicadas em 2026-11-29.
-A `031` tira o arredondamento por canal e arquiva Feira e Instagram.
+Falta só `supabase/consultas/importar_filamentos.sql`, que traz os 109 rolos da
+planilha e roda **uma vez só** — confira em `/insumos/filamentos` antes.
 
-**(histórico) Da `025` à `030`** (vitrine, filamentos, identidade,
-calculadora, livro do consignado e a conversão dos envios). O passo a passo, com as consultas de
-conferência, está em `docs/migrations-pendentes.md`; `supabase/consultas/aplicar_pendentes.sql`
-junta tudo numa colagem só. Depois da `026` vem `supabase/consultas/importar_filamentos.sql`,
-que traz os 109 rolos da planilha e roda **uma vez só**.
+**Uma migration por vez, no SQL Editor.** O usuário aplica conforme vai subindo o
+código, e **não existe mais um arquivo que junta as pendentes**: ele fazia sentido com
+sete acumuladas na fila, e com uma de cada vez só acrescentava um passo de geração
+entre o que foi escrito e o que é colado. `docs/migrations-pendentes.md` tem o
+procedimento e as consultas de conferência de cada uma.
 
-**A `025_vitrine.sql`:** Ela cria o que o site de vendas
-precisa (categorias, tags, seções, campos de vitrine no `modelo`, config da loja e
-as views públicas). É aditiva e o código anterior continua funcionando com ela
-aplicada — mas as telas de `/vitrine` só funcionam **depois** dela. Aplique à mão
-no SQL Editor, antes de publicar o código.
+A ordem é sempre **migration primeiro, deploy depois**: a Vercel publica a `main` a
+cada push, e código que chega antes da migration quebra a tela que depende dela.
 
 A ordem é sempre **migration primeiro, deploy depois**. A Vercel publica a `main` a cada
 push; se o código chegar antes da migration, as telas que dependem dela quebram.

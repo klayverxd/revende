@@ -27,8 +27,14 @@ import {
 } from "@/modules/filamento/estoque";
 
 const RAIZ = process.cwd();
-/** As migrations que já estão aplicadas em produção. */
-const JA_APLICADAS = (f: string) => f <= "024_";
+/**
+ * O estado em que a produção estava quando esta leva começou (2026-11-02).
+ *
+ * É um MARCO FIXO, não "o que está aplicado hoje": o teste abaixo existe para
+ * provar que a 025 em diante cai em cima de um banco com história e dados,
+ * e esse ponto de partida não muda quando mais uma migration sobe.
+ */
+const ATE_A_024 = (f: string) => f <= "024_";
 const PRELUDIO = readFileSync(path.join(RAIZ, "scripts", "preludio.sql"), "utf8");
 const IMPORTACAO = readFileSync(
 	path.join(RAIZ, "supabase", "consultas", "importar_filamentos.sql"),
@@ -267,16 +273,22 @@ describe("os cálculos do módulo rodam sobre os dados reais", () => {
 
 
 /**
- * O arquivo único que o usuário vai colar no SQL Editor.
+ * O caminho real de aplicação: uma migration por vez, no SQL Editor.
  *
- * É a concatenação das pendentes, gerada por `scripts/juntar-pendentes.mjs`.
- * Testar as partes separadas não prova que a colagem funciona: basta um
- * `$$` mal fechado numa delas para a seguinte virar texto de uma função. Por
- * isso ele é aplicado inteiro, num banco que está exatamente onde a produção
- * está hoje — até a 024.
+ * `migrations.test.ts` prova que um Postgres LIMPO aceita todas. Isso não
+ * basta: a produção tem história, e a 025 em diante cai em cima de um banco
+ * que já estava na 024, com dados. Aqui esse estado é montado e cada arquivo
+ * é aplicado sozinho, na ordem — que é como o usuário aplica, colando um de
+ * cada vez conforme sobe o código.
+ *
+ * Uma falha aponta o arquivo pelo nome, em vez de um erro de SQL sem origem.
  */
-describe("o arquivo de aplicar pendentes", () => {
+describe("da 025 em diante, uma a uma, sobre o banco de produção", () => {
 	let banco: PGlite;
+
+	const DEPOIS_DA_024 = readdirSync(path.join(RAIZ, "supabase", "migrations"))
+		.filter(f => f.endsWith(".sql") && !ATE_A_024(f))
+		.sort();
 
 	before(async () => {
 		banco = await PGlite.create({ extensions: { uuid_ossp } });
@@ -286,7 +298,7 @@ describe("o arquivo de aplicar pendentes", () => {
 		for (const arquivo of readdirSync(dir)
 			.filter(f => f.endsWith(".sql"))
 			.sort()
-			.filter(JA_APLICADAS)) {
+			.filter(ATE_A_024)) {
 			await banco.exec(readFileSync(path.join(dir, arquivo), "utf8"));
 		}
 
@@ -296,16 +308,23 @@ describe("o arquivo de aplicar pendentes", () => {
 			`INSERT INTO modelo (nome, user_id) VALUES ('Produto de teste', '${UID}');`,
 		);
 
-		await banco.exec(
-			readFileSync(path.join(RAIZ, "supabase", "consultas", "aplicar_pendentes.sql"), "utf8"),
-		);
+		for (const arquivo of DEPOIS_DA_024) {
+			try {
+				await banco.exec(readFileSync(path.join(dir, arquivo), "utf8"));
+			} catch (e) {
+				throw new Error(`${arquivo} falhou: ${(e as Error).message}`);
+			}
+		}
+
+		// A importação dos filamentos vem depois da 026, e roda uma vez só.
+		await banco.exec(IMPORTACAO);
 	});
 
 	after(async () => {
 		await banco?.close();
 	});
 
-	test("deixa o banco pronto numa colagem só", async () => {
+	test("deixa o banco pronto para as telas novas", async () => {
 		const r = await banco.query<{
 			rolos: number;
 			compras: number;
@@ -337,16 +356,36 @@ describe("o arquivo de aplicar pendentes", () => {
 		assert.equal(r.rows[0]?.lema, "Carinho impresso em 3D");
 	});
 
-	test("rodar o arquivo inteiro de novo não duplica nada", async () => {
-		await banco.exec(
-			readFileSync(path.join(RAIZ, "supabase", "consultas", "aplicar_pendentes.sql"), "utf8"),
-		);
-		const r = await banco.query<{ rolos: number; grupos: number }>(
-			`SELECT (SELECT count(*) FROM filamento_rolo)::int AS rolos,
-              (SELECT count(*) FROM filamento_grupo_cor)::int AS grupos`,
+	/**
+	 * Aplicadas à mão, colar a mesma duas vezes é o erro mais fácil de
+	 * cometer — e duplicaria rolos, grupos e canais.
+	 */
+	test("rodar cada uma de novo não duplica nada", async () => {
+		const dir = path.join(RAIZ, "supabase", "migrations");
+		for (const arquivo of DEPOIS_DA_024) {
+			await banco.exec(readFileSync(path.join(dir, arquivo), "utf8"));
+		}
+		await banco.exec(IMPORTACAO);
+
+		const r = await banco.query<{ rolos: number; grupos: number; canais: number }>(
+			`SELECT (SELECT count(*) FROM filamento_rolo)::int     AS rolos,
+              (SELECT count(*) FROM filamento_grupo_cor)::int AS grupos,
+              (SELECT count(*) FROM config_canal)::int        AS canais`,
 		);
 		assert.equal(r.rows[0].rolos, 113);
 		assert.equal(r.rows[0].grupos, 21);
+		assert.equal(r.rows[0].canais, 6, "os seis da semente da 028");
+	});
+
+	/** A 031 arquiva Feira e Instagram: eles somem da calculadora. */
+	test("a 031 deixa só os canais que têm taxa própria", async () => {
+		const r = await banco.query<{ slug: string }>(
+			`SELECT slug FROM config_canal WHERE deleted_at IS NULL ORDER BY ordem`,
+		);
+		const slugs = r.rows.map(x => x.slug);
+		assert.equal(slugs.includes("feira"), false);
+		assert.equal(slugs.includes("instagram"), false);
+		assert.ok(slugs.includes("shopee"));
 	});
 });
 

@@ -1,51 +1,46 @@
-# O que falta aplicar no banco
+# Migrations: como aplicar
 
-## O caminho curto: uma colagem só
+## Nada pendente
 
-```
-supabase/consultas/aplicar_pendentes.sql
-```
+**Da `025` à `031`, tudo foi aplicado** — a leva do site de vendas, dos
+filamentos, da identidade, da calculadora e do consignado centrado na loja.
+A conferência da conversão voltou `saldos_divergentes: 0`.
 
-É tudo o que falta, na ordem certa, num arquivo. Abra, copie inteiro, cole no
-SQL Editor do Supabase e execute. Rodar duas vezes não duplica nada.
+Falta ainda, e não é migration: `supabase/consultas/importar_filamentos.sql`,
+que traz os 109 rolos da planilha e **roda uma vez só** — confira em
+`/insumos/filamentos` se os rolos já estão lá antes de rodar.
 
-O arquivo é **gerado** por `scripts/juntar-pendentes.mjs` a partir dos
-originais, e é aplicado inteiro num Postgres limpo pelo teste
-`tests/integration/filamentos.test.ts` — num banco no estado exato da
-produção de hoje. Depois de aplicar uma migration à mão, tire-a de
-`PENDENTES` no script e rode de novo.
+## Uma por vez, no SQL Editor
 
-Se preferir ir uma a uma — ou se a colagem única falhar no meio e você quiser
-isolar onde —, o caminho longo está abaixo.
+É assim que as migrations deste projeto são aplicadas, e é o fluxo que o
+usuário prefere: abrir o arquivo, colar no SQL Editor do Supabase, executar, e
+só então publicar o código que depende dela.
 
-## O caminho longo, um arquivo por vez
+**Não existe mais um arquivo que junta as pendentes.** Ele fazia sentido com
+sete arquivos acumulados na fila; com uma de cada vez, só acrescentava um
+passo de geração entre o que foi escrito e o que é colado — e um passo a mais
+é um lugar a mais para o conteúdo sair errado sem ninguém ver.
 
-Seis migrations e uma importação, nesta ordem. Tudo à mão, no SQL Editor do
-Supabase — é como as migrations deste projeto sempre foram aplicadas.
+A ordem é sempre **migration primeiro, deploy depois**: a Vercel publica a
+`main` a cada push, e se o código chegar antes da migration, as telas que
+dependem dela quebram. As telas novas mostram uma caixa dizendo qual arquivo
+falta em vez de um código de erro, mas é uma rede de segurança, não um plano.
 
-Até isso rodar, as telas novas (`/vitrine`, `/insumos/filamentos` e
-`/calculadora/config/preco`) mostram uma caixa dizendo qual arquivo falta, em
-vez de um código de erro. O resto do sistema continua funcionando normalmente —
-inclusive a calculadora, que sem a `028` usa os valores de fábrica e diz isso
-numa linha embaixo da tabela de preços.
+Toda migration deste repositório **pode rodar duas vezes sem duplicar nada**.
+Colar a mesma de novo é o erro mais fácil de cometer quando se aplica à mão, e
+há teste de banco provando que isso não quebra.
 
-### A ordem
+### O que já foi aplicado
 
-| # | Arquivo | O que traz | Pode rodar duas vezes? |
-|---|---|---|---|
-| 1 | `supabase/migrations/025_vitrine.sql` | categorias, tags, seções, campos de vitrine no produto, config da loja e as 4 views públicas | Sim |
-| 2 | `supabase/migrations/026_filamentos.sql` | rolos, compras, marcas, grupos de cor, tons, pesagens e limites — com as listas da planilha já semeadas | Sim |
-| 3 | `supabase/migrations/027_identidade.sql` | as logos da marca, o lema e o bucket onde elas ficam | Sim |
-| 4 | `supabase/migrations/028_calculadora.sql` | canais de venda com faixas, preço mínimo, atacado, mão de obra, insumos, embalagem e a impressora padrão | Sim |
-| 5 | `supabase/migrations/029_consignado_livro.sql` | o livro de movimentações por loja, conferências, preço com vigência e os dados do Pix | Sim |
-| 6 | `supabase/migrations/030_consignado_conversao.sql` | converte os envios e acertos atuais em movimentações históricas | Sim (confere pelo `envio_id` o que já converteu) |
-| 7 | `supabase/consultas/importar_filamentos.sql` | os **dados** da planilha: 109 rolos, 6 compras a caminho e 4 acabados | Sim (não duplica — para se já houver rolo) |
-
-A ordem importa: a `027` cria uma view que usa uma tabela da `025`, e a
-importação precisa das listas que a `026` semeia.
-
-As seis migrations são aditivas: não removem nem renomeiam nada em uso, e o
-código que está no ar hoje continua funcionando depois delas.
+| # | Arquivo | O que trouxe |
+|---|---|---|
+| 025 | `025_vitrine.sql` | categorias, tags, seções, campos de vitrine no produto, config da loja e as 4 views públicas |
+| 026 | `026_filamentos.sql` | rolos, compras, marcas, grupos de cor, tons, pesagens e limites |
+| 027 | `027_identidade.sql` | as logos da marca, o lema e o bucket onde elas ficam |
+| 028 | `028_calculadora.sql` | canais de venda com faixas, preço mínimo, atacado, mão de obra, insumos, embalagem e a impressora padrão |
+| 029 | `029_consignado_livro.sql` | o livro de movimentações por loja, conferências, preço com vigência e os dados do Pix |
+| 030 | `030_consignado_conversao.sql` | converteu os envios e acertos em movimentações históricas |
+| 031 | `031_calculadora_sem_arredondamento.sql` | tirou o arredondamento por canal e arquivou Feira e Instagram |
 
 ## Depois de cada uma
 

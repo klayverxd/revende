@@ -23,6 +23,7 @@ const PENDENTES = [
 	"supabase/migrations/025_vitrine.sql",
 	"supabase/migrations/026_filamentos.sql",
 	"supabase/migrations/027_identidade.sql",
+	"supabase/migrations/028_calculadora.sql",
 	"supabase/consultas/importar_filamentos.sql",
 ];
 

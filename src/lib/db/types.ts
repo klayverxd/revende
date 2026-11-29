@@ -5,7 +5,7 @@
  * Regenerar:  npm run db:types
  * Verificar:  npm run db:types:check   (usado no CI)
  *
- * 29 migrations · 42 tabelas · 7 enums
+ * 30 migrations · 49 tabelas · 7 enums
  */
 
 export type Json =
@@ -117,6 +117,10 @@ export type Database = {
 					num_placas: number | null;
 					custo_extra_id: string | null;
 					criado_por: string | null;
+					custo_mao_de_obra: number | null;
+					custo_insumos: number | null;
+					custo_embalagem: number | null;
+					custo_modelagem: number | null;
 				};
 				Insert: {
 					calculo_id?: string;
@@ -140,6 +144,10 @@ export type Database = {
 					num_placas?: number | null;
 					custo_extra_id?: string | null;
 					criado_por?: string | null;
+					custo_mao_de_obra?: number | null;
+					custo_insumos?: number | null;
+					custo_embalagem?: number | null;
+					custo_modelagem?: number | null;
 				};
 				Update: {
 					calculo_id?: string;
@@ -163,6 +171,10 @@ export type Database = {
 					num_placas?: number | null;
 					custo_extra_id?: string | null;
 					criado_por?: string | null;
+					custo_mao_de_obra?: number | null;
+					custo_insumos?: number | null;
+					custo_embalagem?: number | null;
+					custo_modelagem?: number | null;
 				};
 				Relationships: [
 					{
@@ -211,6 +223,92 @@ export type Database = {
 				};
 				Relationships: [];
 			};
+			config_canal: {
+				Row: {
+					canal_id: string;
+					nome: string;
+					slug: string;
+					comissao_pct: number;
+					taxa_fixa: number;
+					arredondamento: string;
+					ordem: number;
+					ativo: boolean;
+					user_id: string | null;
+					deleted_at: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					canal_id?: string;
+					nome: string;
+					slug: string;
+					comissao_pct?: number;
+					taxa_fixa?: number;
+					arredondamento?: string;
+					ordem?: number;
+					ativo?: boolean;
+					user_id?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					canal_id?: string;
+					nome?: string;
+					slug?: string;
+					comissao_pct?: number;
+					taxa_fixa?: number;
+					arredondamento?: string;
+					ordem?: number;
+					ativo?: boolean;
+					user_id?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [];
+			};
+			config_canal_faixa: {
+				Row: {
+					faixa_id: string;
+					canal_id: string;
+					ate_valor: number | null;
+					comissao_pct: number;
+					taxa_fixa: number;
+					user_id: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					faixa_id?: string;
+					canal_id: string;
+					ate_valor?: number | null;
+					comissao_pct?: number;
+					taxa_fixa?: number;
+					user_id?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					faixa_id?: string;
+					canal_id?: string;
+					ate_valor?: number | null;
+					comissao_pct?: number;
+					taxa_fixa?: number;
+					user_id?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "config_canal_faixa_canal_id_fkey";
+						columns: ["canal_id"];
+						isOneToOne: false;
+						referencedRelation: "config_canal";
+						referencedColumns: ["canal_id"];
+					},
+				];
+			};
 			config_custo_extra: {
 				Row: {
 					custo_extra_id: string;
@@ -243,6 +341,53 @@ export type Database = {
 					deleted_at?: string | null;
 				};
 				Relationships: [];
+			};
+			config_embalagem: {
+				Row: {
+					embalagem_id: string;
+					nome: string;
+					custo: number;
+					canal_id: string | null;
+					padrao: boolean;
+					ativo: boolean;
+					user_id: string | null;
+					deleted_at: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					embalagem_id?: string;
+					nome: string;
+					custo?: number;
+					canal_id?: string | null;
+					padrao?: boolean;
+					ativo?: boolean;
+					user_id?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					embalagem_id?: string;
+					nome?: string;
+					custo?: number;
+					canal_id?: string | null;
+					padrao?: boolean;
+					ativo?: boolean;
+					user_id?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "config_embalagem_canal_id_fkey";
+						columns: ["canal_id"];
+						isOneToOne: false;
+						referencedRelation: "config_canal";
+						referencedColumns: ["canal_id"];
+					},
+				];
 			};
 			config_energia: {
 				Row: {
@@ -289,6 +434,7 @@ export type Database = {
 					tempo_meses: number | null;
 					horas_por_dia: number | null;
 					dias_por_mes: number | null;
+					padrao: boolean;
 				};
 				Insert: {
 					equipamento_id?: string;
@@ -304,6 +450,7 @@ export type Database = {
 					tempo_meses?: number | null;
 					horas_por_dia?: number | null;
 					dias_por_mes?: number | null;
+					padrao?: boolean;
 				};
 				Update: {
 					equipamento_id?: string;
@@ -319,6 +466,106 @@ export type Database = {
 					tempo_meses?: number | null;
 					horas_por_dia?: number | null;
 					dias_por_mes?: number | null;
+					padrao?: boolean;
+				};
+				Relationships: [];
+			};
+			config_faixa_atacado: {
+				Row: {
+					faixa_id: string;
+					a_partir_de: number;
+					markup_pct: number;
+					user_id: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					faixa_id?: string;
+					a_partir_de: number;
+					markup_pct: number;
+					user_id?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					faixa_id?: string;
+					a_partir_de?: number;
+					markup_pct?: number;
+					user_id?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [];
+			};
+			config_insumo: {
+				Row: {
+					insumo_id: string;
+					nome: string;
+					custo_unitario: number;
+					unidade: string;
+					ativo: boolean;
+					user_id: string | null;
+					deleted_at: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					insumo_id?: string;
+					nome: string;
+					custo_unitario?: number;
+					unidade?: string;
+					ativo?: boolean;
+					user_id?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					insumo_id?: string;
+					nome?: string;
+					custo_unitario?: number;
+					unidade?: string;
+					ativo?: boolean;
+					user_id?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [];
+			};
+			config_mao_de_obra: {
+				Row: {
+					tipo_id: string;
+					nome: string;
+					valor_hora: number;
+					ordem: number;
+					ativo: boolean;
+					user_id: string | null;
+					deleted_at: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					tipo_id?: string;
+					nome: string;
+					valor_hora?: number;
+					ordem?: number;
+					ativo?: boolean;
+					user_id?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					tipo_id?: string;
+					nome?: string;
+					valor_hora?: number;
+					ordem?: number;
+					ativo?: boolean;
+					user_id?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
 				};
 				Relationships: [];
 			};
@@ -333,6 +580,7 @@ export type Database = {
 					created_at: string;
 					updated_at: string;
 					user_id: string | null;
+					padrao: boolean;
 				};
 				Insert: {
 					materia_prima_id?: string;
@@ -344,6 +592,7 @@ export type Database = {
 					created_at?: string;
 					updated_at?: string;
 					user_id?: string | null;
+					padrao?: boolean;
 				};
 				Update: {
 					materia_prima_id?: string;
@@ -355,6 +604,37 @@ export type Database = {
 					created_at?: string;
 					updated_at?: string;
 					user_id?: string | null;
+					padrao?: boolean;
+				};
+				Relationships: [];
+			};
+			config_preco: {
+				Row: {
+					config_id: string;
+					markup_varejo_pct: number;
+					markup_atacado_pct: number;
+					markup_minimo_pct: number;
+					user_id: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					config_id?: string;
+					markup_varejo_pct?: number;
+					markup_atacado_pct?: number;
+					markup_minimo_pct?: number;
+					user_id?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					config_id?: string;
+					markup_varejo_pct?: number;
+					markup_atacado_pct?: number;
+					markup_minimo_pct?: number;
+					user_id?: string | null;
+					created_at?: string;
+					updated_at?: string;
 				};
 				Relationships: [];
 			};

@@ -189,7 +189,6 @@ const acabados = linhasAcabados
 		tipo: l[2],
 		tom: l[4],
 		marca: l[5],
-		ultimoPeso: typeof l[6] === "number" ? l[6] : 0,
 		observacao: typeof l[7] === "string" && l[7] ? l[7] : null,
 	}));
 
@@ -250,18 +249,19 @@ linhas.push(
 linhas.push("");
 
 if (acabados.length > 0) {
-	linhas.push("    -- Rolos que já acabaram. `data_fim` nulo não é permitido pelo CHECK,");
-	linhas.push("    -- e os 4 registros antigos da planilha não têm data — entram como");
-	linhas.push("    -- ACABADO na data da importação, com a observação original.");
+	linhas.push('    -- Rolos que já acabaram, com 0 g: acabou é acabou. O "último peso"');
+	linhas.push("    -- da planilha não vem junto — ele era o erro da estimativa, não sobra.");
+	linhas.push("    -- `data_fim` nulo o CHECK não aceita, e os 4 registros antigos não têm");
+	linhas.push("    -- data: entram com a data da importação e a observação original.");
 	linhas.push(
-		"    INSERT INTO filamento_rolo (numero, tipo_id, tom_id, marca_id, gramas, status, data_fim, ultimo_peso, observacao, user_id) VALUES",
+		"    INSERT INTO filamento_rolo (numero, tipo_id, tom_id, marca_id, gramas, status, data_fim, observacao, user_id) VALUES",
 	);
 	linhas.push(
 		acabados
 			.map(
 				a =>
 					`      (${num(a.numero)}, ${idTipo(a.tipo)}, ${idTom(a.tom)}, ${idMarca(a.marca)}, 0, 'ACABADO', ` +
-					`COALESCE(${txt(a.dataFim)}::DATE, CURRENT_DATE), ${num(a.ultimoPeso)}, ${txt(a.observacao)}, dono)`,
+					`COALESCE(${txt(a.dataFim)}::DATE, CURRENT_DATE), ${txt(a.observacao)}, dono)`,
 			)
 			.join(",\n") + ";",
 	);

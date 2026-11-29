@@ -133,14 +133,15 @@ BEGIN
       (102, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Preto' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Masterprint' AND user_id = dono), 1000, 'ATIVO', dono),
       (31, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Não informado' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Masterprint' AND user_id = dono), 50, 'ATIVO', dono);
 
-    -- Rolos que já acabaram. `data_fim` nulo não é permitido pelo CHECK,
-    -- e os 4 registros antigos da planilha não têm data — entram como
-    -- ACABADO na data da importação, com a observação original.
-    INSERT INTO filamento_rolo (numero, tipo_id, tom_id, marca_id, gramas, status, data_fim, ultimo_peso, observacao, user_id) VALUES
-      (44, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Bege' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'F3D' AND user_id = dono), 0, 'ACABADO', COALESCE(NULL::DATE, CURRENT_DATE), 150, 'Data não registrada — preencha se lembrar', dono),
-      (50, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Preto' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Masterprint' AND user_id = dono), 0, 'ACABADO', COALESCE(NULL::DATE, CURRENT_DATE), 5, 'Data não registrada — preencha se lembrar', dono),
-      (59, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'Silk' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Dourado' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Sunlu' AND user_id = dono), 0, 'ACABADO', COALESCE(NULL::DATE, CURRENT_DATE), 150, 'Data não registrada — preencha se lembrar', dono),
-      (69, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Preto' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Masterprint' AND user_id = dono), 0, 'ACABADO', COALESCE(NULL::DATE, CURRENT_DATE), 300, 'Data não registrada — preencha se lembrar', dono);
+    -- Rolos que já acabaram, com 0 g: acabou é acabou. O "último peso"
+    -- da planilha não vem junto — ele era o erro da estimativa, não sobra.
+    -- `data_fim` nulo o CHECK não aceita, e os 4 registros antigos não têm
+    -- data: entram com a data da importação e a observação original.
+    INSERT INTO filamento_rolo (numero, tipo_id, tom_id, marca_id, gramas, status, data_fim, observacao, user_id) VALUES
+      (44, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PLA' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Bege' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'F3D' AND user_id = dono), 0, 'ACABADO', COALESCE(NULL::DATE, CURRENT_DATE), 'Data não registrada — preencha se lembrar', dono),
+      (50, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Preto' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Masterprint' AND user_id = dono), 0, 'ACABADO', COALESCE(NULL::DATE, CURRENT_DATE), 'Data não registrada — preencha se lembrar', dono),
+      (59, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'Silk' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Dourado' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Sunlu' AND user_id = dono), 0, 'ACABADO', COALESCE(NULL::DATE, CURRENT_DATE), 'Data não registrada — preencha se lembrar', dono),
+      (69, (SELECT tipo_id FROM filamento_tipo WHERE nome = 'PETG' AND user_id = dono), (SELECT tom_id FROM filamento_tom WHERE nome = 'Preto' AND user_id = dono), (SELECT marca_id FROM filamento_marca WHERE nome = 'Masterprint' AND user_id = dono), 0, 'ACABADO', COALESCE(NULL::DATE, CURRENT_DATE), 'Data não registrada — preencha se lembrar', dono);
 
     -- Compras que ainda não chegaram.
     INSERT INTO filamento_compra (data_compra, tipo_id, tom_id, marca_id, rolos, gramas_por_rolo, loja, previsao, status, user_id) VALUES

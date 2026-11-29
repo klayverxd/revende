@@ -173,11 +173,12 @@ export async function ajustarPeso(
 }
 
 /**
- * Dá baixa: o rolo acabou.
+ * Dá baixa: o rolo acabou, e acabou com 0 g.
  *
- * `ultimo_peso` guarda o que o estoque mostrava na hora — é o que mede o
- * quanto se perde por não registrar o último pedaço. `gramas` vai a zero
- * porque o rolo não está mais lá.
+ * O número que o estoque mostrava na hora da baixa **não é guardado**. Ele
+ * não é sobra — é o erro da estimativa — e registrá-lo com nome de sobra faria
+ * a tela dizer que se joga filamento fora, o que não acontece. A pesagem de 0
+ * entra no histórico, e a anterior continua lá para quem quiser comparar.
  */
 export async function baixarRolo(roloId: string, dataFim: string, observacao?: string) {
 	const dados = validar(
@@ -191,19 +192,11 @@ export async function baixarRolo(roloId: string, dataFim: string, observacao?: s
 	);
 
 	const supabase = await createClient();
-	const { data: atual, error: erroLeitura } = await supabase
-		.from("filamento_rolo")
-		.select("gramas")
-		.eq("rolo_id", dados.roloId)
-		.single();
-	if (erroLeitura) throw new Error(erroLeitura.message);
-
 	const { error } = await supabase
 		.from("filamento_rolo")
 		.update({
 			status: "ACABADO",
 			data_fim: dados.dataFim,
-			ultimo_peso: Number(atual.gramas),
 			gramas: 0,
 			observacao: dados.observacao ?? null,
 		})
@@ -214,24 +207,33 @@ export async function baixarRolo(roloId: string, dataFim: string, observacao?: s
 	recarregar();
 }
 
-/** Desfaz uma baixa feita por engano — o rolo volta com o peso que tinha. */
+/**
+ * Desfaz uma baixa feita por engano.
+ *
+ * O peso volta do **histórico de pesagens**: a última leitura acima de zero
+ * antes da baixa. É para isso que o histórico serve — e é o que torna
+ * desnecessária uma coluna só para lembrar o peso de antes.
+ */
 export async function reabrirRolo(roloId: string) {
 	validar(zUuid, roloId, "Não foi possível reabrir o rolo");
 	const supabase = await createClient();
 
-	const { data: atual, error: erroLeitura } = await supabase
-		.from("filamento_rolo")
-		.select("ultimo_peso")
+	const { data: anterior } = await supabase
+		.from("filamento_pesagem")
+		.select("gramas")
 		.eq("rolo_id", roloId)
-		.single();
-	if (erroLeitura) throw new Error(erroLeitura.message);
+		.gt("gramas", 0)
+		.order("created_at", { ascending: false })
+		.limit(1);
 
 	const { error } = await supabase
 		.from("filamento_rolo")
 		.update({
 			status: "ATIVO",
 			data_fim: null,
-			gramas: Number(atual.ultimo_peso ?? 0),
+			// Sem pesagem anterior (rolo que veio da importação), volta zerado:
+			// é mais honesto do que inventar um peso, e a tela pede o ajuste.
+			gramas: Number(anterior?.[0]?.gramas ?? 0),
 		})
 		.eq("rolo_id", roloId);
 	if (error) throw new Error(error.message);

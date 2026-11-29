@@ -27,6 +27,18 @@ import { reabrirRolo } from "../actions";
 
 const CORES_TIPO = ["var(--color-primary)", "var(--color-accent)", "var(--color-mid-gray)"];
 
+/**
+ * Dias entre a entrada e o fim. Datas em texto `YYYY-MM-DD`, subtraídas como
+ * UTC dos dois lados: o fuso se cancela e o resultado não escorrega um dia.
+ */
+function diasDeVida(r: Rolo): number | null {
+	if (!r.data_fim || !r.data_entrada) return null;
+	const inicio = Date.parse(`${r.data_entrada}T00:00:00Z`);
+	const fim = Date.parse(`${r.data_fim}T00:00:00Z`);
+	if (!Number.isFinite(inicio) || !Number.isFinite(fim) || fim < inicio) return null;
+	return Math.round((fim - inicio) / 86400000);
+}
+
 export default function HistoricoView({ dados }: { dados: DadosFilamentos }) {
 	const { showToast } = useToast();
 	const [ocupado, iniciar] = useTransition();
@@ -60,6 +72,22 @@ export default function HistoricoView({ dados }: { dados: DadosFilamentos }) {
 		serie.length > 0
 			? Math.round((acabados.length - semData) / serie.length)
 			: 0;
+
+	/**
+	 * Quanto um rolo durou, da entrada até acabar.
+	 *
+	 * Substituiu o "quanto sobrava": aquele número era o erro da estimativa, e
+	 * chamá-lo de sobra fazia a tela dizer que se joga filamento fora. Este
+	 * responde a pergunta que de fato se faz na hora de comprar — quanto tempo
+	 * um rolo dura aqui.
+	 */
+	const duracoes = acabados
+		.map(diasDeVida)
+		.filter((d): d is number => d !== null);
+	const duracaoMedia =
+		duracoes.length > 0
+			? Math.round(duracoes.reduce((s, d) => s + d, 0) / duracoes.length)
+			: null;
 
 	function rodar(acao: () => Promise<void>, ok: string) {
 		iniciar(async () => {
@@ -117,12 +145,15 @@ export default function HistoricoView({ dados }: { dados: DadosFilamentos }) {
 			celula: r => (r.data_fim ? fmtData(r.data_fim) : "—"),
 		},
 		{
-			id: "sobrou",
-			cabecalho: "Sobrava",
+			id: "durou",
+			cabecalho: "Durou",
 			alinhamento: "direita",
 			soDesktop: true,
-			ordenarPor: r => r.ultimo_peso ?? 0,
-			celula: r => (r.ultimo_peso === null ? "—" : `${r.ultimo_peso} g`),
+			ordenarPor: r => diasDeVida(r) ?? -1,
+			celula: r => {
+				const dias = diasDeVida(r);
+				return dias === null ? "—" : `${dias} ${dias === 1 ? "dia" : "dias"}`;
+			},
 		},
 		{
 			id: "acao",
@@ -171,11 +202,13 @@ export default function HistoricoView({ dados }: { dados: DadosFilamentos }) {
 				</Card>
 				<Card>
 					<Stat
-						rotulo="Desperdício médio"
-						valor={`${Math.round(
-							acabados.reduce((s, r) => s + (r.ultimo_peso ?? 0), 0) / acabados.length,
-						)} g`}
-						nota="sobrava ao dar baixa"
+						rotulo="Duração média"
+						valor={duracaoMedia === null ? "—" : `${duracaoMedia} dias`}
+						nota={
+							duracaoMedia === null
+								? "falta data de entrada"
+								: "da entrada até acabar"
+						}
 					/>
 				</Card>
 				<Card>
@@ -222,6 +255,9 @@ export default function HistoricoView({ dados }: { dados: DadosFilamentos }) {
 										dataKey={t}
 										stackId="tipo"
 										fill={CORES_TIPO[i % CORES_TIPO.length]}
+										/* Sem teto, um mês sozinho ocupa a largura toda e some:
+										   deixa de parecer barra e vira fundo do gráfico. */
+										maxBarSize={72}
 										radius={i === tipos.length - 1 ? [4, 4, 0, 0] : undefined}
 									/>
 								))}

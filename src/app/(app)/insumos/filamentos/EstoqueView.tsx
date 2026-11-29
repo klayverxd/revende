@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, TriangleAlert } from "lucide-react";
 import {
 	Button,
 	Card,
@@ -13,8 +13,10 @@ import {
 	Stat,
 	useToast,
 } from "@/components/ui";
-import type { DadosFilamentos, Rolo } from "@/lib/queries/filamentos";
+import { fmtData } from "@/lib/format";
+import type { Compra, DadosFilamentos, Rolo } from "@/lib/queries/filamentos";
 import {
+	ehPendente,
 	indicadores,
 	ordenarRolos,
 	ROTULO_SITUACAO,
@@ -28,6 +30,7 @@ import {
 	baixarRolo,
 	corrigirRolo,
 	criarRolos,
+	receberCompra,
 	type EntradaRolo,
 } from "./actions";
 import CartaoRolo from "./CartaoRolo";
@@ -269,69 +272,24 @@ export default function EstoqueView({ dados }: { dados: DadosFilamentos }) {
 
 			{/* ------------------------------------------------------ novo rolo --- */}
 			{novo && (
-				<Modal
-					open
-					onClose={() => setNovo(null)}
-					title="Novo rolo"
-					footer={
-						<>
-							<Button variant="outline" onClick={() => setNovo(null)} disabled={ocupado}>
-								Cancelar
-							</Button>
-							<Button
-								disabled={ocupado || !novo.tom_id || !novo.marca_id}
-								onClick={() =>
-									rodar(async () => {
-										await criarRolos(novo);
-										setNovo(null);
-									}, "Rolo cadastrado")
-								}
-							>
-								Cadastrar
-							</Button>
-						</>
+				<ModalNovoRolo
+					valor={novo}
+					dados={dados}
+					ocupado={ocupado}
+					aoFechar={() => setNovo(null)}
+					aoCriar={v =>
+						rodar(async () => {
+							await criarRolos(v);
+							setNovo(null);
+						}, "Rolo cadastrado")
 					}
-				>
-					<div className="grid gap-4 sm:grid-cols-2">
-						<Select
-							label="Tipo"
-							value={novo.tipo_id}
-							onChange={e => setNovo({ ...novo, tipo_id: e.target.value })}
-							options={dados.tipos.map(t => ({ value: t.tipo_id, label: t.nome }))}
-						/>
-						<Combobox
-							label="Marca"
-							value={novo.marca_id}
-							onChange={v => setNovo({ ...novo, marca_id: v })}
-							options={dados.marcas
-								.filter(m => m.ativo)
-								.map(m => ({ value: m.marca_id, label: m.nome }))}
-						/>
-						<Combobox
-							label="Cor / tom"
-							className="sm:col-span-2"
-							value={novo.tom_id}
-							onChange={v => setNovo({ ...novo, tom_id: v })}
-							options={opcoesTom(dados)}
-							searchPlaceholder="Buscar cor"
-							hint="O grupo de cor vem do tom — não precisa escolher os dois."
-						/>
-						<Input
-							label="Gramas"
-							type="number"
-							suffix="g"
-							value={novo.gramas}
-							onChange={e => setNovo({ ...novo, gramas: Number(e.target.value) })}
-						/>
-						<Input
-							label="Quantos rolos iguais"
-							type="number"
-							value={novo.quantidade}
-							onChange={e => setNovo({ ...novo, quantidade: Number(e.target.value) })}
-							hint="Cada um ganha o próprio Nº."
-						/>
-					</div>
-				</Modal>
+					aoReceber={(compraId, quantos) =>
+						rodar(async () => {
+							await receberCompra(compraId, quantos);
+							setNovo(null);
+						}, `${quantos} rolo(s) entraram no estoque`)
+					}
+				/>
 			)}
 
 			{/* ---------------------------------------------------- definir peso --- */}
@@ -410,6 +368,143 @@ function toContavel(c: DadosFilamentos["compras"][number]) {
 }
 
 /* ---------------------------------------------------------------- modais --- */
+
+/**
+ * Cadastrar um rolo que, na verdade, é uma compra que chegou.
+ *
+ * Acontece o tempo todo: a compra foi registrada, o pacote chegou e a pessoa
+ * vai direto ao "novo rolo" — e aí o mesmo rolo fica em dois lugares, a compra
+ * eternamente "a caminho" e o Nº duplicado na prateleira.
+ *
+ * Então o modal procura, enquanto a pessoa escolhe, uma compra pendente do
+ * mesmo tipo, tom e marca. Se achar, mostra e oferece o caminho curto. **Não
+ * bloqueia**: um rolo pode mesmo ter vindo de fora da compra, e o aviso é um
+ * atalho, não uma trava.
+ */
+function ModalNovoRolo({
+	valor,
+	dados,
+	ocupado,
+	aoFechar,
+	aoCriar,
+	aoReceber,
+}: {
+	valor: EntradaRolo;
+	dados: DadosFilamentos;
+	ocupado: boolean;
+	aoFechar: () => void;
+	aoCriar: (v: EntradaRolo) => void;
+	aoReceber: (compraId: string, quantos: number) => void;
+}) {
+	const [v, setV] = useState<EntradaRolo>(valor);
+
+	const compraIgual = useMemo<Compra | null>(() => {
+		if (!v.tom_id || !v.marca_id || !v.tipo_id) return null;
+		return (
+			dados.compras.find(
+				c =>
+					ehPendente(c.status) &&
+					c.tipo_id === v.tipo_id &&
+					c.tom_id === v.tom_id &&
+					c.marca_id === v.marca_id,
+			) ?? null
+		);
+	}, [dados.compras, v.tipo_id, v.tom_id, v.marca_id]);
+
+	return (
+		<Modal
+			open
+			onClose={aoFechar}
+			title="Novo rolo"
+			footer={
+				<>
+					<Button variant="outline" onClick={aoFechar} disabled={ocupado}>
+						Cancelar
+					</Button>
+					<Button
+						variant={compraIgual ? "outline" : "primary"}
+						disabled={ocupado || !v.tom_id || !v.marca_id}
+						onClick={() => aoCriar(v)}
+					>
+						{compraIgual ? "Cadastrar assim mesmo" : "Cadastrar"}
+					</Button>
+					{compraIgual && (
+						<Button
+							disabled={ocupado}
+							onClick={() => aoReceber(compraIgual.compra_id, compraIgual.rolos)}
+						>
+							Marcar a compra como recebida
+						</Button>
+					)}
+				</>
+			}
+		>
+			<div className="grid gap-4 sm:grid-cols-2">
+				<Select
+					label="Tipo"
+					value={v.tipo_id}
+					onChange={e => setV({ ...v, tipo_id: e.target.value })}
+					options={dados.tipos.map(t => ({ value: t.tipo_id, label: t.nome }))}
+				/>
+				<Combobox
+					label="Marca"
+					value={v.marca_id}
+					onChange={x => setV({ ...v, marca_id: x })}
+					options={dados.marcas
+						.filter(m => m.ativo)
+						.map(m => ({ value: m.marca_id, label: m.nome }))}
+				/>
+				<Combobox
+					label="Cor / tom"
+					className="sm:col-span-2"
+					value={v.tom_id}
+					onChange={x => setV({ ...v, tom_id: x })}
+					options={opcoesTom(dados)}
+					searchPlaceholder="Buscar cor"
+					hint="O grupo de cor vem do tom — não precisa escolher os dois."
+				/>
+				<Input
+					label="Gramas"
+					type="number"
+					suffix="g"
+					value={v.gramas}
+					onChange={e => setV({ ...v, gramas: Number(e.target.value) })}
+				/>
+				<Input
+					label="Quantos rolos iguais"
+					type="number"
+					value={v.quantidade}
+					onChange={e => setV({ ...v, quantidade: Number(e.target.value) })}
+					hint="Cada um ganha o próprio Nº."
+				/>
+
+				{compraIgual && (
+					<div className="flex items-start gap-2 rounded-nested bg-warning/10 p-3 sm:col-span-2">
+						<TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" />
+						<div className="text-sm text-ink">
+							<p className="font-medium">
+								Você já tem isto numa compra a caminho.
+							</p>
+							<p className="mt-1 text-ink/80">
+								{compraIgual.rolos}× {compraIgual.tipo} {compraIgual.tom} ·{" "}
+								{compraIgual.marca} · {compraIgual.gramas_por_rolo} g cada
+								{compraIgual.data_compra && (
+									<> · comprada em {fmtData(compraIgual.data_compra)}</>
+								)}
+								.
+							</p>
+							<p className="mt-1.5 text-ink/80">
+								Se é este pacote que chegou, marque a compra como recebida: os rolos
+								entram com o Nº da sequência e a compra sai da lista de pendentes. Se
+								for outro rolo, cadastre assim mesmo.
+							</p>
+						</div>
+					</div>
+				)}
+			</div>
+		</Modal>
+	);
+}
 
 function ModalPeso({
 	rolo,

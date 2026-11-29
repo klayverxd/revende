@@ -19,7 +19,13 @@
 --
 -- `filamento_pesagem` é novidade em relação à planilha: cada atualização de
 -- peso vira uma linha. É o que permite ver o ritmo de consumo de cada cor, em
--- vez de só o peso de hoje.
+-- vez de só o peso de hoje — e é também a memória que deixa desfazer uma baixa
+-- feita por engano, devolvendo o rolo com o peso que ele tinha.
+--
+-- O QUE NÃO EXISTE AQUI, e existia na planilha: "último peso registrado".
+-- Rolo que acabou está com 0 g. O número que o estoque mostrava na hora da
+-- baixa não é sobra — é o erro da estimativa — e guardá-lo com nome de sobra
+-- faria a tela dizer que se joga filamento fora, o que não acontece.
 --
 -- TUDO É ADITIVO. Nenhuma tabela ou coluna existente é tocada.
 --
@@ -148,9 +154,6 @@ CREATE TABLE IF NOT EXISTS filamento_rolo (
   -- para saber quanto tempo um rolo dura.
   data_entrada DATE        NOT NULL DEFAULT CURRENT_DATE,
   data_fim     DATE,
-  -- O peso que o estoque mostrava quando o rolo acabou. Congelado: `gramas`
-  -- vai a zero, e este guarda o que realmente sobrou sem ser registrado.
-  ultimo_peso  INTEGER     CHECK (ultimo_peso IS NULL OR ultimo_peso >= 0),
   observacao   TEXT,
   compra_id    UUID        REFERENCES filamento_compra(compra_id) ON DELETE SET NULL,
   user_id      UUID        REFERENCES auth.users(id) ON DELETE CASCADE,

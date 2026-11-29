@@ -773,7 +773,6 @@ export type Database = {
 					status: string;
 					data_entrada: string;
 					data_fim: string | null;
-					ultimo_peso: number | null;
 					observacao: string | null;
 					compra_id: string | null;
 					user_id: string | null;
@@ -792,7 +791,6 @@ export type Database = {
 					status?: string;
 					data_entrada?: string;
 					data_fim?: string | null;
-					ultimo_peso?: number | null;
 					observacao?: string | null;
 					compra_id?: string | null;
 					user_id?: string | null;
@@ -811,7 +809,6 @@ export type Database = {
 					status?: string;
 					data_entrada?: string;
 					data_fim?: string | null;
-					ultimo_peso?: number | null;
 					observacao?: string | null;
 					compra_id?: string | null;
 					user_id?: string | null;

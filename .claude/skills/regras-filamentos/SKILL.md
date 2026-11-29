@@ -28,9 +28,14 @@ não dá para saber quanto um rolo durou. Aqui o rolo é uma linha com `status`
 (ATIVO ou ACABADO) e as datas de cada passo; o Nº fica com ele a vida inteira.
 
 **Novidades em relação à planilha:** `filamento_pesagem` (cada ajuste de peso vira
-uma linha, que é o que mostra o ritmo de consumo), `data_entrada`,
-`peso_carretel_g` por marca (pesar o rolo inteiro e descontar) e data obrigatória
-na baixa.
+uma linha, que é o que mostra o ritmo de consumo e o que permite desfazer uma baixa),
+`data_entrada` (de onde sai a duração média), `peso_carretel_g` por marca (pesar o
+rolo inteiro e descontar) e data obrigatória na baixa.
+
+**Cadastrar rolo avisa se há compra igual a caminho.** Mesmo tipo, tom e marca numa
+compra pendente faz a tela oferecer "marcar a compra como recebida" — senão o mesmo
+rolo entra duas vezes e a compra fica eternamente a caminho. É aviso, não trava: o
+rolo pode ter vindo de fora da compra.
 
 ## Conceitos
 
@@ -61,10 +66,18 @@ próximos Nº disponíveis.
 
 ## Rolos acabados (histórico)
 
-Quando um rolo acaba: registrar a **data**, o **último peso registrado** e uma observação;
-o rolo sai do estoque ativo e vai para o histórico. Daí vem o **consumo por mês**
-(rolos acabados por mês, total e por tipo). Rolos antigos sem data ficam como
-"data não registrada".
+Quando um rolo acaba: registrar a **data** (obrigatória) e uma observação; o rolo vai a
+**0 g**, sai do estoque ativo e aparece no histórico. Daí vem o **consumo por mês**
+(rolos acabados por mês, total e por tipo) e a **duração média** (da entrada até acabar).
+Rolos antigos sem data ficam como "data não registrada".
+
+**Não existe "último peso registrado".** A planilha guardava o número que o estoque
+mostrava na hora da baixa, e a primeira versão da tela o chamava de "sobrava". Está
+errado nos dois sentidos: acabou é 0 g, e aquele número não era sobra — era o erro da
+estimativa. Chamar de sobra fazia a tela dizer que se joga filamento fora.
+
+Desfazer uma baixa devolve o peso a partir do **histórico de pesagens** (a última
+leitura acima de zero), e não de uma coluna guardada para isso.
 
 ## Indicadores
 

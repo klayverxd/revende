@@ -71,11 +71,13 @@ mas está instalada no perfil do usuário (`~/.claude/skills/`), não no reposit
 - Hospedagem: Vercel + Supabase Cloud
 - PWA: manifest existe; **não há service worker** — sem suporte offline real
 
-Identidade visual do sistema: skill `design-sistema` (estilo neutro tipo shadcn/ui com o
-azul `#1E56D6` da Imprimimos como cor principal). **A tela da calculadora já está no
-layout novo e é a implementação de referência** para as demais telas. A paleta antiga
-(#0C447C, #185FA5, #378ADD) está sendo substituída. A Vitrine tem regras próprias
-(skill `design-vitrine`).
+Identidade visual do sistema: skill `design-sistema`. **O tema escuro é o padrão**
+(ardósia azulada, `canvas #232b3c`), com o claro no botão da barra superior e a
+impressão sempre no claro. Os componentes leem só tokens — trocar de tema é trocar
+valores no `globals.css`. Atenção aos **dois azuis**: `--color-primary` é
+preenchimento (texto branco por cima) e `--color-accent` é texto e ícone; confundi-los
+é o erro mais caro do tema escuro. A paleta antiga (`marca-*`, #0C447C, #185FA5)
+foi removida. A Vitrine tem identidade própria (skill `design-vitrine`).
 
 ---
 
@@ -101,6 +103,7 @@ src/
                      financeiro.ts — receita, custo e lucro do pedido
     preco/           canais.ts — preço na Shopee e no consignado a partir do líquido
     custo/           [A CRIAR] motor único de custo — ver regras-calculadora
+    vitrine/         estrutura.ts — estados de entrega, temas, slug e ordem
   lib/
     format.ts        fmtBRL, fmtData, parseNum, parseTempo, clamp, arredondar
     validacao.ts     primitivas zod + validar() para Server Actions
@@ -174,6 +177,8 @@ merge na `main`, senão o deploy de produção quebra.
 | Validar input de action | `@/lib/validacao` | confiar no formulário do cliente |
 | Rota pública / link por token | `@/lib/tokens` | lista inline no middleware |
 | IDs gerados no cliente | `crypto.randomUUID()` | contador em variável de módulo |
+| Estado de entrega, tema sazonal, slug, ordem | `@/modules/vitrine/estrutura` | repetir a lista numa tela |
+| Dados da área do site | `@/lib/queries/vitrine` | consultar `vitrine_*` na página |
 
 ---
 
@@ -209,9 +214,15 @@ rodar, confira pela consulta se foram criados.
 
 ### Estado da produção
 
-**Todas aplicadas, até a `024`** — conferido em 2026-11-02 com
+**Aplicadas até a `024`** — conferido em 2026-11-02 com
 `supabase/consultas/conferir_migrations_aplicadas.sql` (12 de 12). Use essa consulta
 para saber o que está aplicado: o histórico do Supabase não serve.
+
+**A `025_vitrine.sql` ainda NÃO foi aplicada.** Ela cria o que o site de vendas
+precisa (categorias, tags, seções, campos de vitrine no `modelo`, config da loja e
+as views públicas). É aditiva e o código anterior continua funcionando com ela
+aplicada — mas as telas de `/vitrine` só funcionam **depois** dela. Aplique à mão
+no SQL Editor, antes de publicar o código.
 
 A ordem é sempre **migration primeiro, deploy depois**. A Vercel publica a `main` a cada
 push; se o código chegar antes da migration, as telas que dependem dela quebram.
@@ -261,6 +272,16 @@ pedido_comentario, pedido_anexo
 -- Calculadora
 config_equipamento, config_materia_prima, config_energia (preco_kwh, pct_falhas),
 config_custo_extra, calculo_custo (snapshot)
+
+-- Site de vendas (migration 025 — ainda não aplicada em produção)
+vitrine_categoria (o que a peça é: uma por produto, vira menu)
+vitrine_tag (+ modelo_tag) — tipo OCASIAO ou TEMA, várias por produto, viram filtro
+vitrine_secao (+ vitrine_secao_item) — capa da home com produtos escolhidos à mão
+vitrine_config (loja_slug, whatsapp, instagram, publicado) — uma linha por workspace
+modelo.vitrine_visivel, disponibilidade, categoria_id, slug, descricao_site,
+       prazo_producao, medidas, personalizavel, destaque, atacado, forma
+-- views públicas (anon): catalogo_publico, secoes_publicas,
+--                        categorias_publicas, tags_publicas
 
 -- Equipe
 membro_equipe (dono_id, membro_id, email_convidado)
@@ -443,7 +464,15 @@ anexos e capa no card, mensagens prontas de WhatsApp, tabela reutilizável e bus
 - Sem service worker (necessário para a contagem offline do consignado).
 - **Filamentos:** hoje controlados numa planilha (`docs/referencias/filamentos-planilha-base.xlsx`);
   o módulo novo e a importação estão descritos em `regras-filamentos`.
-- **Vitrine:** em fase de amostras de direção visual; nada definitivo antes da escolha do usuário.
+- **Vitrine: direção escolhida** (junção de Minimalista + Orgânica + Playful 3D, tese
+  "a linha vira objeto"). O site existe em `apps/vitrine/src/app/(loja)/` com home,
+  catálogo com busca e filtros, ficha de produto, como funciona, revendedores e
+  contato — **lendo `produtos.json`, ainda não o banco**. Falta: ligar na view
+  `catalogo_publico`, fotos reais, número de WhatsApp real.
+- **Área do site no sistema (`/vitrine`)**: seções da home, produtos no site,
+  categorias e tags, config da loja. **Depende da migration `025`, não aplicada** —
+  as telas quebram com mensagem clara até ela rodar. Nenhuma delas foi vista
+  rodando: não há sessão de teste nesta máquina.
 - A chave `service_role` precisa ser trocada (foi exposta fora do projeto).
 
 ---

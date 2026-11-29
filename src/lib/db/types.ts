@@ -5,7 +5,7 @@
  * Regenerar:  npm run db:types
  * Verificar:  npm run db:types:check   (usado no CI)
  *
- * 26 migrations · 26 tabelas · 7 enums
+ * 27 migrations · 32 tabelas · 7 enums
  */
 
 export type Json =
@@ -582,6 +582,17 @@ export type Database = {
 					user_id: string | null;
 					foto_url: string | null;
 					is_coringa: boolean;
+					categoria_id: string | null;
+					vitrine_visivel: boolean;
+					disponibilidade: string;
+					slug: string | null;
+					descricao_site: string | null;
+					prazo_producao: string | null;
+					medidas: string | null;
+					personalizavel: boolean;
+					destaque: boolean;
+					atacado: boolean;
+					forma: string | null;
 				};
 				Insert: {
 					modelo_id?: string;
@@ -597,6 +608,17 @@ export type Database = {
 					user_id?: string | null;
 					foto_url?: string | null;
 					is_coringa?: boolean;
+					categoria_id?: string | null;
+					vitrine_visivel?: boolean;
+					disponibilidade?: string;
+					slug?: string | null;
+					descricao_site?: string | null;
+					prazo_producao?: string | null;
+					medidas?: string | null;
+					personalizavel?: boolean;
+					destaque?: boolean;
+					atacado?: boolean;
+					forma?: string | null;
 				};
 				Update: {
 					modelo_id?: string;
@@ -612,8 +634,27 @@ export type Database = {
 					user_id?: string | null;
 					foto_url?: string | null;
 					is_coringa?: boolean;
+					categoria_id?: string | null;
+					vitrine_visivel?: boolean;
+					disponibilidade?: string;
+					slug?: string | null;
+					descricao_site?: string | null;
+					prazo_producao?: string | null;
+					medidas?: string | null;
+					personalizavel?: boolean;
+					destaque?: boolean;
+					atacado?: boolean;
+					forma?: string | null;
 				};
-				Relationships: [];
+				Relationships: [
+					{
+						foreignKeyName: "modelo_categoria_id_fkey";
+						columns: ["categoria_id"];
+						isOneToOne: false;
+						referencedRelation: "vitrine_categoria";
+						referencedColumns: ["categoria_id"];
+					},
+				];
 			};
 			modelo_preco: {
 				Row: {
@@ -662,6 +703,42 @@ export type Database = {
 						isOneToOne: false;
 						referencedRelation: "modelo";
 						referencedColumns: ["modelo_id"];
+					},
+				];
+			};
+			modelo_tag: {
+				Row: {
+					modelo_id: string;
+					tag_id: string;
+					user_id: string | null;
+					created_at: string;
+				};
+				Insert: {
+					modelo_id: string;
+					tag_id: string;
+					user_id?: string | null;
+					created_at?: string;
+				};
+				Update: {
+					modelo_id?: string;
+					tag_id?: string;
+					user_id?: string | null;
+					created_at?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "modelo_tag_modelo_id_fkey";
+						columns: ["modelo_id"];
+						isOneToOne: false;
+						referencedRelation: "modelo";
+						referencedColumns: ["modelo_id"];
+					},
+					{
+						foreignKeyName: "modelo_tag_tag_id_fkey";
+						columns: ["tag_id"];
+						isOneToOne: false;
+						referencedRelation: "vitrine_tag";
+						referencedColumns: ["tag_id"];
 					},
 				];
 			};
@@ -1392,6 +1469,225 @@ export type Database = {
 						referencedColumns: ["venda_id"];
 					},
 				];
+			};
+			vitrine_categoria: {
+				Row: {
+					categoria_id: string;
+					nome: string;
+					slug: string;
+					resumo: string | null;
+					ordem: number;
+					ativo: boolean;
+					user_id: string | null;
+					deleted_at: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					categoria_id?: string;
+					nome: string;
+					slug: string;
+					resumo?: string | null;
+					ordem?: number;
+					ativo?: boolean;
+					user_id?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					categoria_id?: string;
+					nome?: string;
+					slug?: string;
+					resumo?: string | null;
+					ordem?: number;
+					ativo?: boolean;
+					user_id?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [];
+			};
+			vitrine_config: {
+				Row: {
+					config_id: string;
+					loja_slug: string;
+					whatsapp: string | null;
+					instagram: string | null;
+					publicado: boolean;
+					user_id: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					config_id?: string;
+					loja_slug: string;
+					whatsapp?: string | null;
+					instagram?: string | null;
+					publicado?: boolean;
+					user_id?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					config_id?: string;
+					loja_slug?: string;
+					whatsapp?: string | null;
+					instagram?: string | null;
+					publicado?: boolean;
+					user_id?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [];
+			};
+			vitrine_secao: {
+				Row: {
+					secao_id: string;
+					titulo: string;
+					subtitulo: string | null;
+					chamada: string;
+					tema: string;
+					ordem: number;
+					ativo: boolean;
+					filtro_categoria_id: string | null;
+					filtro_tag_id: string | null;
+					filtro_disponibilidade: string | null;
+					filtro_personalizavel: boolean;
+					user_id: string | null;
+					deleted_at: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					secao_id?: string;
+					titulo: string;
+					subtitulo?: string | null;
+					chamada?: string;
+					tema?: string;
+					ordem?: number;
+					ativo?: boolean;
+					filtro_categoria_id?: string | null;
+					filtro_tag_id?: string | null;
+					filtro_disponibilidade?: string | null;
+					filtro_personalizavel?: boolean;
+					user_id?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					secao_id?: string;
+					titulo?: string;
+					subtitulo?: string | null;
+					chamada?: string;
+					tema?: string;
+					ordem?: number;
+					ativo?: boolean;
+					filtro_categoria_id?: string | null;
+					filtro_tag_id?: string | null;
+					filtro_disponibilidade?: string | null;
+					filtro_personalizavel?: boolean;
+					user_id?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "vitrine_secao_filtro_categoria_id_fkey";
+						columns: ["filtro_categoria_id"];
+						isOneToOne: false;
+						referencedRelation: "vitrine_categoria";
+						referencedColumns: ["categoria_id"];
+					},
+					{
+						foreignKeyName: "vitrine_secao_filtro_tag_id_fkey";
+						columns: ["filtro_tag_id"];
+						isOneToOne: false;
+						referencedRelation: "vitrine_tag";
+						referencedColumns: ["tag_id"];
+					},
+				];
+			};
+			vitrine_secao_item: {
+				Row: {
+					secao_id: string;
+					modelo_id: string;
+					ordem: number;
+					user_id: string | null;
+					created_at: string;
+				};
+				Insert: {
+					secao_id: string;
+					modelo_id: string;
+					ordem?: number;
+					user_id?: string | null;
+					created_at?: string;
+				};
+				Update: {
+					secao_id?: string;
+					modelo_id?: string;
+					ordem?: number;
+					user_id?: string | null;
+					created_at?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "vitrine_secao_item_modelo_id_fkey";
+						columns: ["modelo_id"];
+						isOneToOne: false;
+						referencedRelation: "modelo";
+						referencedColumns: ["modelo_id"];
+					},
+					{
+						foreignKeyName: "vitrine_secao_item_secao_id_fkey";
+						columns: ["secao_id"];
+						isOneToOne: false;
+						referencedRelation: "vitrine_secao";
+						referencedColumns: ["secao_id"];
+					},
+				];
+			};
+			vitrine_tag: {
+				Row: {
+					tag_id: string;
+					nome: string;
+					slug: string;
+					tipo: string;
+					ordem: number;
+					ativo: boolean;
+					user_id: string | null;
+					deleted_at: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					tag_id?: string;
+					nome: string;
+					slug: string;
+					tipo?: string;
+					ordem?: number;
+					ativo?: boolean;
+					user_id?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					tag_id?: string;
+					nome?: string;
+					slug?: string;
+					tipo?: string;
+					ordem?: number;
+					ativo?: boolean;
+					user_id?: string | null;
+					deleted_at?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [];
 			};
 		};
 		Views: Record<string, never>;

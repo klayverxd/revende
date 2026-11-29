@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
+import ServiceWorker from "@/components/ServiceWorker";
 import "./globals.css";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
@@ -45,6 +46,7 @@ export default function RootLayout({
 		>
 			<body className="min-h-full font-sans" suppressHydrationWarning>
 				<script dangerouslySetInnerHTML={{ __html: APLICAR_TEMA }} />
+				<ServiceWorker />
 				{children}
 			</body>
 		</html>

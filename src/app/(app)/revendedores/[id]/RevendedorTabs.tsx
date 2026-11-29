@@ -12,6 +12,8 @@ export default function RevendedorTabs({ revendedorId }: Props) {
 			label="Seções do revendedor"
 			abas={[
 				{ label: "Geral", href: base, exata: true },
+				{ label: "Saldo", href: `${base}/saldo` },
+				{ label: "Conferir", href: `${base}/conferir` },
 				{ label: "Preços", href: `${base}/precos` },
 				{ label: "Histórico", href: `${base}/historico` },
 				{ label: "Cadastro", href: `${base}/cadastro` },

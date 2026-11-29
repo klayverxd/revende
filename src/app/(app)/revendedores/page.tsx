@@ -1,10 +1,13 @@
 import { createClient } from "@/lib/supabase/server";
+import { carregarOuPedirMigration } from "@/lib/queries/erro";
+import { carregarLojasPorVisita } from "@/lib/queries/consignado";
+import AgendaDeVisitas from "./AgendaDeVisitas";
 import RevendedoresTable, { type RevendedorRow } from "./RevendedoresTable";
 
 export default async function RevendedoresPage() {
 	const supabase = await createClient();
 
-	const [{ data: revs }, { data: enviosRaw }, { data: acertosRaw }] =
+	const [{ data: revs }, { data: enviosRaw }, { data: acertosRaw }, agenda] =
 		await Promise.all([
 			supabase
 				.from("revendedor")
@@ -22,6 +25,9 @@ export default async function RevendedoresPage() {
 				.select("revendedor_id, valor_a_receber, valor_liquido, modelo_acerto")
 				.eq("status", "PENDENTE")
 				.is("deleted_at", null),
+			// Sem a migration 029 a agenda simplesmente não aparece: ela é um
+			// extra no topo da lista, e não pode derrubar a tela de lojas.
+			carregarOuPedirMigration(carregarLojasPorVisita),
 		]);
 
 	// Aggregate stats per revendedor
@@ -85,5 +91,10 @@ export default async function RevendedoresPage() {
 		};
 	});
 
-	return <RevendedoresTable revendedores={revendedores} />;
+	return (
+		<div className="flex flex-col gap-5">
+			{agenda.pronto && <AgendaDeVisitas lojas={agenda.dados} />}
+			<RevendedoresTable revendedores={revendedores} />
+		</div>
+	);
 }

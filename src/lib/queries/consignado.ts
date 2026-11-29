@@ -1,0 +1,369 @@
+import { createClient } from "@/lib/supabase/server";
+import { exigirSemErro } from "./erro";
+import {
+	ordenarPorVisita,
+	precoVigente,
+	resumoPorTipo,
+	saldoPorModelo,
+	situacaoDaVisita,
+	valorParado,
+	type Movimento,
+	type ResumoPorTipo,
+	type SituacaoVisita,
+	type TipoMovimento,
+	type ValorParado,
+	type Vigencia,
+} from "@/modules/consignado";
+
+/**
+ * O I/O do consignado centrado na loja.
+ *
+ * Carrega o livro e delega toda a aritmética a `@/modules/consignado`. A
+ * regra de ouro do projeto vale em dobro aqui: o saldo de uma loja é a conta
+ * que, se divergir entre duas telas, faz você cobrar o valor errado de um
+ * parceiro.
+ */
+
+function hojeISO(): string {
+	return new Date().toISOString().slice(0, 10);
+}
+
+/* ----------------------------------------------------------- a loja toda --- */
+
+export interface LinhaDeSaldo {
+	readonly modeloId: string;
+	readonly nome: string;
+	readonly codigo: string | null;
+	readonly fotoUrl: string | null;
+	readonly saldo: number;
+	/** Preço vigente nesta loja, hoje. */
+	readonly preco: number | null;
+	readonly custo: number | null;
+}
+
+export interface LinhaDoTempo {
+	readonly movimentoId: string;
+	readonly tipo: TipoMovimento;
+	readonly delta: number;
+	readonly data: string;
+	readonly modeloNome: string;
+	readonly motivo: string | null;
+	readonly precoUnitario: number | null;
+	readonly conferenciaId: string | null;
+}
+
+export interface EstadoDaLoja {
+	readonly saldos: readonly LinhaDeSaldo[];
+	readonly parado: ValorParado;
+	readonly resumo: ResumoPorTipo;
+	readonly linhaDoTempo: readonly LinhaDoTempo[];
+	readonly ultimaConferencia: { readonly conferenciaId: string; readonly data: string } | null;
+	readonly proximaVisita: string | null;
+	readonly situacaoVisita: SituacaoVisita;
+	/** Soma dos acertos ainda pendentes desta loja. */
+	readonly saldoEmAberto: number;
+	readonly temConferenciaInicial: boolean;
+}
+
+interface ModeloBasico {
+	nome: string;
+	codigo: string | null;
+	foto_url: string | null;
+	custo_producao: number | null;
+}
+
+async function carregarModelos(
+	supabase: Awaited<ReturnType<typeof createClient>>,
+): Promise<Map<string, ModeloBasico>> {
+	const { data, error } = await supabase
+		.from("modelo")
+		.select("modelo_id, nome, codigo, foto_url, custo_producao")
+		.is("deleted_at", null);
+	exigirSemErro(error, "Produtos");
+
+	const mapa = new Map<string, ModeloBasico>();
+	for (const m of data ?? []) {
+		mapa.set(m.modelo_id as string, {
+			nome: m.nome as string,
+			codigo: (m.codigo as string | null) ?? null,
+			foto_url: (m.foto_url as string | null) ?? null,
+			custo_producao: (m.custo_producao as number | null) ?? null,
+		});
+	}
+	return mapa;
+}
+
+async function carregarVigencias(
+	supabase: Awaited<ReturnType<typeof createClient>>,
+): Promise<Vigencia[]> {
+	const { data, error } = await supabase
+		.from("preco_vigencia")
+		.select("modelo_id, revendedor_id, preco, vigente_de")
+		.is("deleted_at", null);
+	exigirSemErro(error, "Preços com vigência");
+
+	return (data ?? []).map(v => ({
+		modeloId: v.modelo_id as string,
+		revendedorId: (v.revendedor_id as string | null) ?? null,
+		preco: Number(v.preco ?? 0),
+		vigenteDe: v.vigente_de as string,
+	}));
+}
+
+export async function carregarEstadoDaLoja(revendedorId: string): Promise<EstadoDaLoja> {
+	const supabase = await createClient();
+	const hoje = hojeISO();
+
+	const [movimentosRes, conferenciasRes, acertosRes, revendedorRes, modelos, vigencias] =
+		await Promise.all([
+			supabase
+				.from("loja_movimento")
+				.select(
+					"movimento_id, modelo_id, tipo, delta, data, preco_unitario, motivo, conferencia_id",
+				)
+				.eq("revendedor_id", revendedorId)
+				.is("deleted_at", null)
+				.order("data", { ascending: false })
+				.order("created_at", { ascending: false }),
+			supabase
+				.from("conferencia")
+				.select("conferencia_id, data, tipo, status")
+				.eq("revendedor_id", revendedorId)
+				.eq("status", "FECHADA")
+				.is("deleted_at", null)
+				.order("data", { ascending: false }),
+			supabase
+				.from("acerto")
+				.select("valor_a_receber, valor_liquido, comissao_calculada, status, quem_recebe")
+				.eq("revendedor_id", revendedorId)
+				.eq("status", "PENDENTE")
+				.is("deleted_at", null),
+			supabase
+				.from("revendedor")
+				.select("proxima_visita, frequencia_visita_dias")
+				.eq("revendedor_id", revendedorId)
+				.single(),
+			carregarModelos(supabase),
+			carregarVigencias(supabase),
+		]);
+
+	exigirSemErro(movimentosRes.error, "Movimentações da loja");
+	exigirSemErro(conferenciasRes.error, "Conferências");
+	exigirSemErro(revendedorRes.error, "Loja");
+
+	const movimentos: Movimento[] = (movimentosRes.data ?? []).map(m => ({
+		modeloId: m.modelo_id as string,
+		tipo: m.tipo as TipoMovimento,
+		delta: Number(m.delta ?? 0),
+		data: m.data as string,
+		precoUnitario: (m.preco_unitario as number | null) ?? null,
+	}));
+
+	const saldos = saldoPorModelo(movimentos);
+	const precoPorModelo = new Map<string, number>();
+	const custoPorModelo = new Map<string, number>();
+
+	const linhas: LinhaDeSaldo[] = [];
+	for (const [modeloId, saldo] of saldos) {
+		const m = modelos.get(modeloId);
+		const preco = precoVigente(vigencias, modeloId, revendedorId, hoje);
+		if (preco !== null) precoPorModelo.set(modeloId, preco);
+		if (m?.custo_producao != null) custoPorModelo.set(modeloId, m.custo_producao);
+		linhas.push({
+			modeloId,
+			nome: m?.nome ?? "Produto removido",
+			codigo: m?.codigo ?? null,
+			fotoUrl: m?.foto_url ?? null,
+			saldo,
+			preco,
+			custo: m?.custo_producao ?? null,
+		});
+	}
+	linhas.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+
+	const conferencias = conferenciasRes.data ?? [];
+	const ultima = conferencias[0];
+
+	const saldoEmAberto = (acertosRes.data ?? []).reduce((soma, a) => {
+		// O acerto guarda o lado que interessa conforme quem recebe do cliente.
+		const valor =
+			a.quem_recebe === "EMPRESA"
+				? ((a.comissao_calculada as number | null) ?? 0)
+				: (((a.valor_liquido ?? a.valor_a_receber) as number | null) ?? 0);
+		return soma + valor;
+	}, 0);
+
+	const proximaVisita = (revendedorRes.data?.proxima_visita as string | null) ?? null;
+
+	return {
+		saldos: linhas,
+		parado: valorParado(saldos, precoPorModelo, custoPorModelo),
+		resumo: resumoPorTipo(movimentos),
+		linhaDoTempo: (movimentosRes.data ?? []).slice(0, 60).map(m => ({
+			movimentoId: m.movimento_id as string,
+			tipo: m.tipo as TipoMovimento,
+			delta: Number(m.delta ?? 0),
+			data: m.data as string,
+			modeloNome: modelos.get(m.modelo_id as string)?.nome ?? "Produto removido",
+			motivo: (m.motivo as string | null) ?? null,
+			precoUnitario: (m.preco_unitario as number | null) ?? null,
+			conferenciaId: (m.conferencia_id as string | null) ?? null,
+		})),
+		ultimaConferencia: ultima
+			? { conferenciaId: ultima.conferencia_id as string, data: ultima.data as string }
+			: null,
+		proximaVisita,
+		situacaoVisita: situacaoDaVisita(proximaVisita, hoje),
+		saldoEmAberto,
+		temConferenciaInicial: conferencias.some(c => c.tipo === "INICIAL"),
+	};
+}
+
+/* ------------------------------------------------------- tela de contagem --- */
+
+export interface LinhaParaContar {
+	readonly modeloId: string;
+	readonly nome: string;
+	readonly codigo: string | null;
+	readonly saldoEsperado: number;
+	readonly preco: number | null;
+}
+
+/**
+ * O que a tela de contagem abre preenchido.
+ *
+ * O saldo esperado vem do livro NA DATA DA VISITA, não de hoje: lançar um
+ * envio depois de voltar da loja não pode mudar o que você contou lá.
+ */
+export async function carregarParaContagem(
+	revendedorId: string,
+	data: string,
+): Promise<LinhaParaContar[]> {
+	const supabase = await createClient();
+
+	const [movimentosRes, modelos, vigencias] = await Promise.all([
+		supabase
+			.from("loja_movimento")
+			.select("modelo_id, tipo, delta, data")
+			.eq("revendedor_id", revendedorId)
+			.lte("data", data)
+			.is("deleted_at", null),
+		carregarModelos(supabase),
+		carregarVigencias(supabase),
+	]);
+	exigirSemErro(movimentosRes.error, "Movimentações da loja");
+
+	const movimentos: Movimento[] = (movimentosRes.data ?? []).map(m => ({
+		modeloId: m.modelo_id as string,
+		tipo: m.tipo as TipoMovimento,
+		delta: Number(m.delta ?? 0),
+		data: m.data as string,
+	}));
+
+	const saldos = saldoPorModelo(movimentos);
+	const linhas: LinhaParaContar[] = [];
+	for (const [modeloId, saldoEsperado] of saldos) {
+		const m = modelos.get(modeloId);
+		linhas.push({
+			modeloId,
+			nome: m?.nome ?? "Produto removido",
+			codigo: m?.codigo ?? null,
+			saldoEsperado,
+			preco: precoVigente(vigencias, modeloId, revendedorId, data),
+		});
+	}
+	linhas.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+	return linhas;
+}
+
+/* ------------------------------------------------------- lista das lojas --- */
+
+export interface LojaNaLista {
+	readonly revendedorId: string;
+	readonly nome: string;
+	readonly ativo: boolean;
+	readonly pecas: number;
+	readonly valorParado: number;
+	readonly proximaVisita: string | null;
+	readonly situacao: SituacaoVisita;
+	readonly diasDeAtraso: number;
+}
+
+/**
+ * A lista de lojas pela agenda: as atrasadas primeiro.
+ *
+ * Loja de consignado não avisa que a prateleira esvaziou. Uma lista em ordem
+ * alfabética não ajuda a decidir o dia de sair.
+ */
+export async function carregarLojasPorVisita(): Promise<LojaNaLista[]> {
+	const supabase = await createClient();
+	const hoje = hojeISO();
+
+	const [lojasRes, movimentosRes, modelos, vigencias] = await Promise.all([
+		supabase
+			.from("revendedor")
+			.select("revendedor_id, nome, ativo, proxima_visita")
+			.is("deleted_at", null)
+			.order("nome"),
+		supabase
+			.from("loja_movimento")
+			.select("revendedor_id, modelo_id, tipo, delta, data")
+			.is("deleted_at", null),
+		carregarModelos(supabase),
+		carregarVigencias(supabase),
+	]);
+	exigirSemErro(lojasRes.error, "Lojas");
+	exigirSemErro(movimentosRes.error, "Movimentações");
+
+	const porLoja = new Map<string, Movimento[]>();
+	for (const m of movimentosRes.data ?? []) {
+		const id = m.revendedor_id as string;
+		const lista = porLoja.get(id) ?? [];
+		lista.push({
+			modeloId: m.modelo_id as string,
+			tipo: m.tipo as TipoMovimento,
+			delta: Number(m.delta ?? 0),
+			data: m.data as string,
+		});
+		porLoja.set(id, lista);
+	}
+
+	const agenda = ordenarPorVisita(
+		(lojasRes.data ?? []).map(l => ({
+			revendedorId: l.revendedor_id as string,
+			proximaVisita: (l.proxima_visita as string | null) ?? null,
+		})),
+		hoje,
+	);
+
+	const nomes = new Map(
+		(lojasRes.data ?? []).map(l => [
+			l.revendedor_id as string,
+			{ nome: l.nome as string, ativo: Boolean(l.ativo) },
+		]),
+	);
+
+	return agenda.map(a => {
+		const saldos = saldoPorModelo(porLoja.get(a.revendedorId) ?? []);
+		const precos = new Map<string, number>();
+		const custos = new Map<string, number>();
+		for (const modeloId of saldos.keys()) {
+			const p = precoVigente(vigencias, modeloId, a.revendedorId, hoje);
+			if (p !== null) precos.set(modeloId, p);
+			const c = modelos.get(modeloId)?.custo_producao;
+			if (c != null) custos.set(modeloId, c);
+		}
+		const parado = valorParado(saldos, precos, custos);
+		const info = nomes.get(a.revendedorId);
+		return {
+			revendedorId: a.revendedorId,
+			nome: info?.nome ?? "Loja",
+			ativo: info?.ativo ?? true,
+			pecas: parado.pecas,
+			valorParado: parado.aVenda,
+			proximaVisita: a.proximaVisita,
+			situacao: a.situacao,
+			diasDeAtraso: a.diasDeAtraso,
+		};
+	});
+}

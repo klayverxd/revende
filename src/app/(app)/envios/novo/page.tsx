@@ -10,8 +10,14 @@ import NovoEnvioStepper, {
 } from "./NovoEnvioStepper";
 import { carregarRascunhoServidor } from "./draftActions";
 
-export default async function NovoEnvioPage() {
+interface PageProps {
+	/** `/envios/novo?revendedor=<uuid>` — vem da página da loja. */
+	readonly searchParams: Promise<{ revendedor?: string }>;
+}
+
+export default async function NovoEnvioPage({ searchParams }: Readonly<PageProps>) {
 	const supabase = await createClient();
+	const { revendedor: revendedorParam } = await searchParams;
 
 	const [{ data: revendedores }, { data: produtos }, estoque, draftServidor] =
 		await Promise.all([
@@ -50,6 +56,19 @@ export default async function NovoEnvioPage() {
 		custo_producao: (p.custo_producao as number | null) ?? null,
 	}));
 
+	/**
+	 * A loja vem pré-selecionada quando o link veio da página dela.
+	 *
+	 * O parâmetro já era montado nos links e simplesmente ignorado aqui: quem
+	 * clicava em "Novo envio" dentro de uma loja caía num formulário vazio e
+	 * tinha de escolher a loja de novo. Só vale se a loja existir e estiver
+	 * ativa — um id inventado na URL não seleciona nada.
+	 */
+	const revendedorInicial =
+		revendedorParam && revendedoresAtivos.some(r => r.revendedor_id === revendedorParam)
+			? revendedorParam
+			: "";
+
 	return (
 		<div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
 			<PageHeading
@@ -67,6 +86,7 @@ export default async function NovoEnvioPage() {
 				revendedores={revendedoresAtivos}
 				produtos={produtosDisponiveis}
 				serverDraft={draftServidor}
+				revendedorInicial={revendedorInicial}
 			/>
 		</div>
 	);

@@ -462,14 +462,24 @@ export default function ConferenciaRevendedorForm({
 				};
 			});
 
+			/**
+			 * Só rateia quando o usuário REALMENTE informou um valor manual.
+			 *
+			 * Antes a base era `globalManual ?? totalComissao`, então o valor
+			 * calculado era reenviado como se fosse manual em toda conferência
+			 * — e o servidor, vendo um número, gravava `modo_valor: "MANUAL"`
+			 * sempre. O modo escolhido nunca sobrevivia.
+			 */
 			let valorManualEnvio: number | undefined;
-			const baseTotal = globalManual ?? totalComissao;
-			if (totalComissao > 0) {
-				valorManualEnvio = Number(
-					(baseTotal * ((valorByEnvio[envio.envio_id] ?? 0) / totalComissao)).toFixed(2)
-				);
-			} else if (idx === 0) {
-				valorManualEnvio = baseTotal;
+			if (globalManual !== undefined) {
+				valorManualEnvio =
+					totalComissao > 0
+						? Number(
+								(globalManual * ((valorByEnvio[envio.envio_id] ?? 0) / totalComissao)).toFixed(2),
+							)
+						: idx === 0
+							? globalManual
+							: undefined;
 			}
 
 			return { envioId: envio.envio_id, itens, valorManual: valorManualEnvio };

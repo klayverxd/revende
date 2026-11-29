@@ -277,7 +277,13 @@ export default async function EnvioDetalhePage({ params }: Readonly<Props>) {
 						revendedores={revendedores}
 					/>
 				)}
-				{totalConsignado === 0 && (
+				{/*
+				  * Devolver exige ter o que devolver. A condição estava
+				  * invertida (`=== 0`): o botão aparecia justamente quando a
+				  * loja já tinha entregado tudo, e sumia enquanto havia peça
+				  * na prateleira — o único momento em que ele serve.
+				  */}
+				{totalConsignado > 0 && (
 					<Link
 						href={`/envios/${id}/devolucao`}
 						className={buttonClasses({ variant: "outline" })}

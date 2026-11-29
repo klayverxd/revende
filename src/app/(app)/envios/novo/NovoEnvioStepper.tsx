@@ -52,6 +52,8 @@ interface Props {
 	readonly revendedores: RevendedorAtivo[];
 	readonly produtos: ProdutoDisponivel[];
 	readonly serverDraft: ServerDraftState | null;
+	/** Loja já escolhida pelo link que trouxe até aqui (`?revendedor=`). */
+	readonly revendedorInicial?: string;
 }
 
 type Step = 1 | 2 | 3;
@@ -91,22 +93,29 @@ export default function NovoEnvioStepper({
 	revendedores,
 	produtos,
 	serverDraft,
+	revendedorInicial = "",
 }: Props) {
 	const { showToast } = useToast();
 	const router = useRouter();
 
 	// Prefer server draft; fall back to localStorage
 	const initialDraft = useMemo<DraftState>(() => {
-		if (serverDraft) return serverDraft as DraftState;
-		return (
+		const base: DraftState = (serverDraft as DraftState | null) ??
 			loadDraft() ?? {
 				revendedorId: "",
 				itens: [],
 				step: 1,
 				dataEnvio: hojeISO(),
 				observacao: "",
-			}
-		);
+			};
+		/**
+		 * A loja do link vence o rascunho vazio, mas nunca apaga a escolha de
+		 * um rascunho em andamento: quem já montou meio envio para outra loja
+		 * não perde o que fez por abrir o link errado.
+		 */
+		return revendedorInicial && !base.revendedorId
+			? { ...base, revendedorId: revendedorInicial }
+			: base;
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 

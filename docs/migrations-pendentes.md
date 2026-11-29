@@ -107,6 +107,28 @@ que falta em `/insumos/filamentos/config` (ou em Marcas) e rode de novo.
 Para ver o que ela vai inserir antes de rodar, abra o arquivo: é SQL legível,
 uma linha por rolo, com o Nº da etiqueta na frente.
 
+## "Apliquei e a tela continua pedindo"
+
+É quase sempre o **cache de schema**. O Supabase fala com o banco por uma camada
+(PostgREST) que guarda a lista de tabelas em memória; ela costuma se atualizar
+sozinha depois de um DDL, e quando não atualiza o resultado é exatamente este: a
+tabela existe no banco e a aplicação jura que não. O erro que chega é `PGRST205`,
+e a tela não tem como distingui-lo de "a migration não rodou".
+
+As migrations deste projeto já terminam com `NOTIFY pgrst, 'reload schema';`
+justamente por isso — mas se você aplicou uma versão anterior delas, rode à mão:
+
+```sql
+NOTIFY pgrst, 'reload schema';
+```
+
+E recarregue a página com Ctrl+Shift+R.
+
+Se ainda assim continuar, rode `supabase/consultas/conferir_filamentos.sql`: ele
+recarrega o cache e diz, tabela por tabela, o que existe de fato — separando
+"cache velho" de "migration aplicada pela metade" ou "versão antiga da
+migration, sem as colunas de cor".
+
 ## O que eu não consegui verificar
 
 As telas de `/vitrine` e `/insumos/filamentos` **nunca rodaram contra um banco

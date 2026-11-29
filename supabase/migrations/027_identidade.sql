@@ -156,3 +156,11 @@ INSERT INTO marca_config (nome, nome_curto, lema, user_id)
 SELECT 'Imprimimos 3D', 'Imprimimos', 'Carinho impresso em 3D', m.user_id
 FROM (SELECT DISTINCT user_id FROM modelo WHERE user_id IS NOT NULL) m
 ON CONFLICT (user_id) DO NOTHING;
+
+-- ─── Avisa a camada de API que o schema mudou ────────────────────────────
+-- O Supabase fala com o banco pelo PostgREST, que guarda em memória a lista
+-- de tabelas e colunas. Ela costuma se atualizar sozinha depois de um DDL —
+-- e quando não se atualiza, a tabela existe no banco e a aplicação jura que
+-- não, com o erro `PGRST205`. Uma linha barata que tira essa dúvida do
+-- caminho de quem aplica a migration à mão.
+NOTIFY pgrst, 'reload schema';

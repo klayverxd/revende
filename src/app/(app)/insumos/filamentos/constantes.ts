@@ -9,3 +9,6 @@ export const MIGRATION_FILAMENTOS = "026_filamentos.sql";
 
 export const O_QUE_CRIA =
 	"traz os rolos, as compras, as marcas, os grupos de cor e os limites de alerta";
+
+/** A consulta que diz o que existe de fato quando a migration "já rodou". */
+export const CONFERENCIA_FILAMENTOS = "supabase/consultas/conferir_filamentos.sql";

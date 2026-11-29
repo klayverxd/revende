@@ -1,7 +1,7 @@
 import { MigrationPendente, PageHeading } from "@/components/ui";
 import { carregarOuPedirMigration } from "@/lib/queries/erro";
 import { carregarFilamentos } from "@/lib/queries/filamentos";
-import { MIGRATION_FILAMENTOS, O_QUE_CRIA } from "./constantes";
+import { CONFERENCIA_FILAMENTOS, MIGRATION_FILAMENTOS, O_QUE_CRIA } from "./constantes";
 import EstoqueView from "./EstoqueView";
 
 export default async function PaginaFilamentos() {
@@ -13,6 +13,7 @@ export default async function PaginaFilamentos() {
 				arquivo={MIGRATION_FILAMENTOS}
 				oQueCria={O_QUE_CRIA}
 				detalhe={carga.detalhe}
+				conferencia={CONFERENCIA_FILAMENTOS}
 			/>
 		);
 	}

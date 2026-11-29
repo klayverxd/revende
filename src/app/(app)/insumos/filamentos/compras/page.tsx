@@ -1,7 +1,7 @@
 import { MigrationPendente, PageHeading } from "@/components/ui";
 import { carregarOuPedirMigration } from "@/lib/queries/erro";
 import { carregarFilamentos } from "@/lib/queries/filamentos";
-import { MIGRATION_FILAMENTOS, O_QUE_CRIA } from "../constantes";
+import { CONFERENCIA_FILAMENTOS, MIGRATION_FILAMENTOS, O_QUE_CRIA } from "../constantes";
 import ComprasView from "./ComprasView";
 
 export default async function PaginaComprasView() {
@@ -13,6 +13,7 @@ export default async function PaginaComprasView() {
 				arquivo={MIGRATION_FILAMENTOS}
 				oQueCria={O_QUE_CRIA}
 				detalhe={carga.detalhe}
+				conferencia={CONFERENCIA_FILAMENTOS}
 			/>
 		);
 	}

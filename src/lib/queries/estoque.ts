@@ -13,6 +13,7 @@ import {
 	type EnvioItemEstoque,
 	type EnvioStatus,
 	type EstoqueCalculadoRow,
+	type MovimentoEstoque,
 	type ProducaoEstoque,
 	type VendaDiretaItemEstoque,
 } from "@/modules/estoque/calcular";
@@ -21,6 +22,7 @@ interface Movimentos {
 	producoes: ProducaoEstoque[];
 	envioItens: EnvioItemEstoque[];
 	vendaDiretaItens: VendaDiretaItemEstoque[];
+	movimentos: MovimentoEstoque[];
 }
 
 /** Junções to-one do Supabase às vezes chegam como array de um elemento. */
@@ -32,8 +34,50 @@ function umDe<T>(v: T | T[] | null | undefined): T | null {
 const STATUS_VALIDOS: readonly string[] = ["ABERTO", "CONFERIDO", "ENCERRADO"];
 
 /**
- * Carrega produções, itens de envio e itens de venda direta.
+ * O livro por loja, se ele já existir.
+ *
+ * Devolve lista vazia quando a migration 029 ainda não rodou. O estoque é a
+ * consulta mais usada do sistema: ela não pode depender de uma migration
+ * para responder.
+ */
+async function carregarLivro(
+	supabase: Awaited<ReturnType<typeof createClient>>,
+	modeloIds?: string[]
+): Promise<{ movimentos: MovimentoEstoque[]; enviosConvertidos: Set<string> }> {
+	try {
+		let q = supabase
+			.from("loja_movimento")
+			.select("modelo_id, tipo, delta, envio_id")
+			.is("deleted_at", null);
+		if (modeloIds != null && modeloIds.length > 0) q = q.in("modelo_id", modeloIds);
+
+		const { data, error } = await q;
+		if (error || !data) return { movimentos: [], enviosConvertidos: new Set() };
+
+		const enviosConvertidos = new Set<string>();
+		const movimentos: MovimentoEstoque[] = data.map(m => {
+			if (m.envio_id) enviosConvertidos.add(m.envio_id as string);
+			return {
+				modelo_id: m.modelo_id as string,
+				tipo: m.tipo as string,
+				delta: Number(m.delta ?? 0),
+			};
+		});
+		return { movimentos, enviosConvertidos };
+	} catch {
+		return { movimentos: [], enviosConvertidos: new Set() };
+	}
+}
+
+/**
+ * Carrega produções, itens de envio, vendas diretas e o livro por loja.
  * Passe `modeloIds` para restringir — sem isso, varre tudo.
+ *
+ * **Um envio é contado uma vez só.** Depois da migration 030 ele existe nos
+ * dois lugares: como `envio_item` e como movimentações. Contar os dois tiraria
+ * a mesma peça do estoque duas vezes, e o disponível ficaria negativo em todo
+ * produto consignado. Por isso o item de um envio já convertido é descartado
+ * aqui, pelo `envio_id` que a conversão gravou em cada movimento.
  */
 async function carregarMovimentos(modeloIds?: string[]): Promise<Movimentos> {
 	const supabase = await createClient();
@@ -47,7 +91,7 @@ async function carregarMovimentos(modeloIds?: string[]): Promise<Movimentos> {
 	let qEnvioItem = supabase
 		.from("envio_item")
 		.select(
-			"modelo_id, qtd_enviada, qtd_vendida, qtd_devolvida, envio:envio_id(status)"
+			"modelo_id, envio_id, qtd_enviada, qtd_vendida, qtd_devolvida, envio:envio_id(status)"
 		)
 		.is("deleted_at", null)
 		.not("envio", "is", null);
@@ -63,8 +107,13 @@ async function carregarMovimentos(modeloIds?: string[]): Promise<Movimentos> {
 		qVendaItem = qVendaItem.in("modelo_id", modeloIds);
 	}
 
-	const [{ data: producoes }, { data: envioItens }, { data: vendaItens }] =
-		await Promise.all([qProducao, qEnvioItem, qVendaItem]);
+	const [{ data: producoes }, { data: envioItens }, { data: vendaItens }, livro] =
+		await Promise.all([
+			qProducao,
+			qEnvioItem,
+			qVendaItem,
+			carregarLivro(supabase, filtrar ? modeloIds : undefined),
+		]);
 
 	const producoesOut: ProducaoEstoque[] = (producoes ?? []).map(p => ({
 		modelo_id: p.modelo_id as string,
@@ -77,6 +126,8 @@ async function carregarMovimentos(modeloIds?: string[]): Promise<Movimentos> {
 		const status = envio?.status;
 		// Itens de envio sem status conhecido não movimentam estoque.
 		if (!status || !STATUS_VALIDOS.includes(status)) continue;
+		// Já virou movimentação: contar aqui também duplicaria a saída.
+		if (livro.enviosConvertidos.has(item.envio_id as string)) continue;
 		envioItensOut.push({
 			modelo_id: item.modelo_id as string,
 			qtd_enviada: item.qtd_enviada as number | null,
@@ -102,6 +153,7 @@ async function carregarMovimentos(modeloIds?: string[]): Promise<Movimentos> {
 		producoes: producoesOut,
 		envioItens: envioItensOut,
 		vendaDiretaItens: vendaDiretaItensOut,
+		movimentos: livro.movimentos,
 	};
 }
 

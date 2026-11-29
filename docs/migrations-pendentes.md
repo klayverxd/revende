@@ -20,7 +20,7 @@ isolar onde —, o caminho longo está abaixo.
 
 ## O caminho longo, um arquivo por vez
 
-Quatro migrations e uma importação, nesta ordem. Tudo à mão, no SQL Editor do
+Seis migrations e uma importação, nesta ordem. Tudo à mão, no SQL Editor do
 Supabase — é como as migrations deste projeto sempre foram aplicadas.
 
 Até isso rodar, as telas novas (`/vitrine`, `/insumos/filamentos` e
@@ -37,12 +37,14 @@ numa linha embaixo da tabela de preços.
 | 2 | `supabase/migrations/026_filamentos.sql` | rolos, compras, marcas, grupos de cor, tons, pesagens e limites — com as listas da planilha já semeadas | Sim |
 | 3 | `supabase/migrations/027_identidade.sql` | as logos da marca, o lema e o bucket onde elas ficam | Sim |
 | 4 | `supabase/migrations/028_calculadora.sql` | canais de venda com faixas, preço mínimo, atacado, mão de obra, insumos, embalagem e a impressora padrão | Sim |
-| 5 | `supabase/consultas/importar_filamentos.sql` | os **dados** da planilha: 109 rolos, 6 compras a caminho e 4 acabados | Sim (não duplica — para se já houver rolo) |
+| 5 | `supabase/migrations/029_consignado_livro.sql` | o livro de movimentações por loja, conferências, preço com vigência e os dados do Pix | Sim |
+| 6 | `supabase/migrations/030_consignado_conversao.sql` | converte os envios e acertos atuais em movimentações históricas | Sim (confere pelo `envio_id` o que já converteu) |
+| 7 | `supabase/consultas/importar_filamentos.sql` | os **dados** da planilha: 109 rolos, 6 compras a caminho e 4 acabados | Sim (não duplica — para se já houver rolo) |
 
 A ordem importa: a `027` cria uma view que usa uma tabela da `025`, e a
 importação precisa das listas que a `026` semeia.
 
-As quatro migrations são aditivas: não removem nem renomeiam nada em uso, e o
+As seis migrations são aditivas: não removem nem renomeiam nada em uso, e o
 código que está no ar hoje continua funcionando depois delas.
 
 ## Depois de cada uma
@@ -101,6 +103,32 @@ Depois dela, duas coisas que só existem com ela aplicada: marcar a **impressora
 e a matéria-prima padrão** (a calculadora abre com elas, em vez de "a primeira
 da lista") e conferir se as **faixas da Shopee** no cadastro batem com a tabela
 que a plataforma cobra hoje.
+
+**029 e 030** — uma consulta só confere as duas:
+
+```
+supabase/consultas/conferir_consignado.sql
+```
+
+Depois da `029`: `tabelas` 6, `col_revendedor` 4, `col_acerto` 4,
+`envio_opcional` YES, `checks` 2, `rls` 6, `politicas` 6, `bucket` 1, e
+`movimentos` 0 — ainda não há conversão.
+
+Depois da `030`, `movimentos` deixa de ser 0. **É aqui que você confere se a
+troca deu certo:** abra uma loja em *Revendedores → (loja) → Saldo* e compare
+o saldo por produto com o que a tela de envios mostrava. Os dois têm de bater,
+porque a conversão é a mesma conta escrita de outro jeito —
+`enviada − vendida − devolvida`. Há teste de banco provando isso item a item,
+mas o seu olho nos dados reais é a conferência que vale.
+
+> A `030` é a única migration desta leva que mexe em dado que já existe. Ela
+> não remove nada: `envio`, `envio_item` e `acerto` continuam de pé e
+> continuam sendo lidos. Se o saldo não bater, nada foi perdido — me diga o
+> que divergiu.
+
+Depois dela, três coisas que só existem com ela aplicada: marcar **quem recebe
+do cliente** em cada loja (Cadastro), definir a **frequência de visita**, e
+cadastrar a **chave Pix** em *Configurações → Pix*.
 
 **Importação dos filamentos** — é o passo que traz os seus dados de hoje.
 Confira os números depois:
@@ -177,13 +205,17 @@ versão deste arquivo tinha três — a checagem que importava ficava escondida.
 
 ## O que eu não consegui verificar
 
-As telas de `/vitrine`, `/insumos/filamentos` e `/calculadora/config/preco`
+As telas de `/vitrine`, `/insumos/filamentos`, `/calculadora/config/preco` e
+as novas do consignado (`/revendedores/[id]/saldo`, `/conferir` e o relatório)
 **nunca rodaram contra um banco de verdade** — não há sessão de teste nesta
 máquina, e eu não uso a sua senha. O que foi verificado:
 
-- as migrations aplicam num PostgreSQL limpo (70 testes de banco);
+- as migrations aplicam num PostgreSQL limpo (85 testes de banco);
+- a conversão do consignado foi provada num Postgres real: o saldo do livro
+  bate com a fórmula antiga item a item, rodar duas vezes não duplica nada, e
+  os preços de cada envio são preservados;
 - a importação inteira roda sobre elas e os números batem com a planilha;
-- as regras de negócio têm 312 testes, entre eles o caso de referência da
+- as regras de negócio têm 384 testes, entre eles o caso de referência da
   calculadora, que é um print do seu próprio uso;
 - tudo compila e o build passa.
 

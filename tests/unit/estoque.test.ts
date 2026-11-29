@@ -190,3 +190,145 @@ describe("calcularEstoque — resultado", () => {
 		assert.equal(row.entradas, 5);
 	});
 });
+
+describe("calcularEstoque — o livro por loja", () => {
+	/**
+	 * Os três tipos que tiram peça de casa. A RETIRADA já tem delta negativo,
+	 * então a mesma soma dá conta dos três.
+	 */
+	test("envio e reposição saem de casa; retirada volta", () => {
+		const r = calcularEstoque(
+			entrada({
+				producoes: [{ modelo_id: M, quantidade: 100 }],
+				movimentos: [
+					{ modelo_id: M, tipo: "ENVIO", delta: 10 },
+					{ modelo_id: M, tipo: "REPOSICAO", delta: 5 },
+					{ modelo_id: M, tipo: "RETIRADA", delta: -4 },
+				],
+			}),
+		)[0];
+		assert.equal(r.saidas, 11);
+		assert.equal(r.disponivel, 89);
+		assert.equal(r.em_consignacao, 11);
+	});
+
+	/**
+	 * A peça já tinha saído de casa quando foi enviada: vendê-la na loja não
+	 * tira nada do estoque de novo. Contar de novo seria contar duas vezes.
+	 */
+	test("venda e perda mexem só no saldo da loja", () => {
+		const r = calcularEstoque(
+			entrada({
+				producoes: [{ modelo_id: M, quantidade: 100 }],
+				movimentos: [
+					{ modelo_id: M, tipo: "ENVIO", delta: 10 },
+					{ modelo_id: M, tipo: "VENDA", delta: -6 },
+					{ modelo_id: M, tipo: "PERDA", delta: -1 },
+				],
+			}),
+		)[0];
+		assert.equal(r.saidas, 10);
+		assert.equal(r.disponivel, 90);
+		assert.equal(r.em_consignacao, 3);
+	});
+
+	/**
+	 * O caso mais sutil: SALDO_INICIAL registra peça que JÁ estava na loja
+	 * antes do sistema existir, e que portanto nunca saiu do estoque de casa.
+	 * Contá-lo como saída abriria um buraco do tamanho da implantação.
+	 */
+	test("saldo inicial não tira nada de casa", () => {
+		const r = calcularEstoque(
+			entrada({
+				producoes: [{ modelo_id: M, quantidade: 100 }],
+				movimentos: [{ modelo_id: M, tipo: "SALDO_INICIAL", delta: 8 }],
+			}),
+		)[0];
+		assert.equal(r.saidas, 0);
+		assert.equal(r.disponivel, 100);
+		assert.equal(r.em_consignacao, 8);
+	});
+
+	test("ajuste corrige a loja sem mexer em casa", () => {
+		const r = calcularEstoque(
+			entrada({
+				producoes: [{ modelo_id: M, quantidade: 50 }],
+				movimentos: [
+					{ modelo_id: M, tipo: "ENVIO", delta: 10 },
+					{ modelo_id: M, tipo: "AJUSTE", delta: -2 },
+				],
+			}),
+		)[0];
+		assert.equal(r.saidas, 10);
+		assert.equal(r.em_consignacao, 8);
+	});
+
+	/**
+	 * Durante a migração os dois modelos convivem. Quem carrega os dados
+	 * descarta de `envioItens` os envios já convertidos; aqui se prova que,
+	 * somados, os dois dão o mesmo número que o antigo dava sozinho.
+	 */
+	test("envio antigo e livro somam sem dobrar", () => {
+		const soAntigo = calcularEstoque(
+			entrada({
+				producoes: [{ modelo_id: M, quantidade: 100 }],
+				envioItens: [
+					{
+						modelo_id: M,
+						qtd_enviada: 10,
+						qtd_vendida: 0,
+						qtd_devolvida: 0,
+						envio_status: "ABERTO",
+					},
+					{
+						modelo_id: M,
+						qtd_enviada: 6,
+						qtd_vendida: 0,
+						qtd_devolvida: 0,
+						envio_status: "ABERTO",
+					},
+				],
+			}),
+		)[0];
+
+		// O mesmo cenário com um dos envios já convertido.
+		const misto = calcularEstoque(
+			entrada({
+				producoes: [{ modelo_id: M, quantidade: 100 }],
+				envioItens: [
+					{
+						modelo_id: M,
+						qtd_enviada: 6,
+						qtd_vendida: 0,
+						qtd_devolvida: 0,
+						envio_status: "ABERTO",
+					},
+				],
+				movimentos: [{ modelo_id: M, tipo: "ENVIO", delta: 10 }],
+			}),
+		)[0];
+
+		assert.equal(misto.disponivel, soAntigo.disponivel);
+		assert.equal(misto.em_consignacao, soAntigo.em_consignacao);
+	});
+
+	test("sem livro, nada muda", () => {
+		const semCampo = calcularEstoque(
+			entrada({ producoes: [{ modelo_id: M, quantidade: 20 }] }),
+		)[0];
+		const comVazio = calcularEstoque(
+			entrada({ producoes: [{ modelo_id: M, quantidade: 20 }], movimentos: [] }),
+		)[0];
+		assert.deepEqual(semCampo, comVazio);
+	});
+
+	test("o disponível leve conhece o livro também", () => {
+		const mapa = calcularDisponivelPorModelo({
+			producoes: [{ modelo_id: M, quantidade: 30 }],
+			envioItens: [],
+			vendaDiretaItens: [],
+			movimentos: [{ modelo_id: M, tipo: "ENVIO", delta: 12 }],
+		});
+		assert.equal(mapa.get(M), 18);
+	});
+});

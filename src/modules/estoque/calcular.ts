@@ -38,6 +38,21 @@ export interface VendaDiretaItemEstoque {
 	quantidade: number | null;
 }
 
+/**
+ * Uma linha do livro de movimentações por loja (migration 029).
+ *
+ * Convive com `envioItens` de propósito: enquanto a conversão da `030` não
+ * rodar, os envios antigos ainda são a verdade. Quem carrega os dados passa
+ * os dois e omite de `envioItens` os envios que já viraram movimento — senão
+ * a mesma peça sairia do estoque duas vezes.
+ */
+export interface MovimentoEstoque {
+	modelo_id: string;
+	tipo: string;
+	/** Já assinado, como está no banco. */
+	delta: number;
+}
+
 export interface EstoqueCalculadoRow {
 	modelo_id: string;
 	codigo: string;
@@ -56,6 +71,8 @@ export interface EstoqueInput {
 	producoes: ProducaoEstoque[];
 	envioItens: EnvioItemEstoque[];
 	vendaDiretaItens: VendaDiretaItemEstoque[];
+	/** O livro por loja. Vazio enquanto a 029/030 não rodarem. */
+	movimentos?: MovimentoEstoque[];
 }
 
 /**
@@ -115,6 +132,32 @@ function acumularEnvios(
 	}
 }
 
+/**
+ * Saídas e consignação a partir do livro por loja.
+ *
+ * Só três tipos tiram peça de casa: ENVIO e REPOSIÇÃO levam, RETIRADA traz
+ * de volta (e o delta dela já é negativo, então a mesma soma serve).
+ *
+ * VENDA, PERDA e AJUSTE mexem só no saldo da loja — a peça já tinha saído de
+ * casa quando foi enviada. SALDO_INICIAL é o caso mais sutil: ele registra
+ * peça que JÁ estava na loja antes do sistema existir, e portanto nunca saiu
+ * do estoque de casa. Contá-lo como saída abriria um buraco do tamanho da
+ * implantação.
+ */
+const TIRA_DE_CASA = new Set(["ENVIO", "REPOSICAO", "RETIRADA"]);
+
+function acumularMovimentos(
+	movimentos: MovimentoEstoque[],
+	saidas: Map<string, number>,
+	consignacao: Map<string, number>
+): void {
+	for (const m of movimentos) {
+		const delta = n(m.delta);
+		if (TIRA_DE_CASA.has(m.tipo)) somar(saidas, m.modelo_id, delta);
+		somar(consignacao, m.modelo_id, delta);
+	}
+}
+
 export function calcularEstoque(input: EstoqueInput): EstoqueCalculadoRow[] {
 	const entradas = new Map<string, number>();
 	const saidas = new Map<string, number>();
@@ -125,6 +168,7 @@ export function calcularEstoque(input: EstoqueInput): EstoqueCalculadoRow[] {
 	}
 
 	acumularEnvios(input.envioItens, saidas, consignacao);
+	acumularMovimentos(input.movimentos ?? [], saidas, consignacao);
 
 	for (const v of input.vendaDiretaItens) {
 		somar(saidas, v.modelo_id, n(v.quantidade));
@@ -145,7 +189,7 @@ export function calcularEstoque(input: EstoqueInput): EstoqueCalculadoRow[] {
 			entradas: entrada,
 			saidas: saida,
 			estoque_minimo: minimo,
-			em_consignacao: consignacao.get(id) ?? 0,
+			em_consignacao: Math.max(0, consignacao.get(id) ?? 0),
 			disponivel,
 			status: calcularStatus(disponivel, minimo),
 		};
@@ -167,6 +211,7 @@ export function calcularDisponivelPorModelo(
 		somar(entradas, p.modelo_id, n(p.quantidade));
 	}
 	acumularEnvios(input.envioItens, saidas, consignacao);
+	acumularMovimentos(input.movimentos ?? [], saidas, consignacao);
 	for (const v of input.vendaDiretaItens) {
 		somar(saidas, v.modelo_id, n(v.quantidade));
 	}

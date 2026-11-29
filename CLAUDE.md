@@ -104,6 +104,9 @@ src/
     preco/           canais.ts — preço na Shopee e no consignado a partir do líquido
     custo/           calcular.ts — motor ÚNICO de custo, usado por todas as telas
                      preco.ts — piso, arredondamento por canal, atacado, consignado
+    consignado/      saldo.ts, conferencia.ts, vigencia.ts, acerto.ts, visita.ts
+                     o livro por loja: saldo, vendidos, preço com vigência
+    pix/             brcode.ts — Pix copia e cola, sem intermediador
     vitrine/         estrutura.ts — estados de entrega, temas, slug e ordem
     filamento/       estoque.ts — situação do rolo e da compra, ordem, indicadores
   lib/
@@ -182,6 +185,8 @@ merge na `main`, senão o deploy de produção quebra.
 | Estado de entrega, tema sazonal, slug, ordem | `@/modules/vitrine/estrutura` | repetir a lista numa tela |
 | Dados da área do site | `@/lib/queries/vitrine` | consultar `vitrine_*` na página |
 | Situação de rolo, alerta de marca, consumo | `@/modules/filamento/estoque` | recalcular na tela |
+| Saldo de uma loja, vendidos, preço vigente | `@/modules/consignado` | somar `envio_item` na tela |
+| Pix copia e cola | `@/modules/pix/brcode` | montar o EMV à mão |
 | Tela que depende de migration não aplicada | `MigrationPendente` + `carregarOuPedirMigration` | deixar cair no `error.tsx` |
 | Piso, atacado, canal, arredondamento | `@/modules/custo/preco` | tabela de taxa no componente |
 | Canais e markups configurados | `@/lib/queries/calculadora` | ler `config_canal` na página |
@@ -224,8 +229,8 @@ rodar, confira pela consulta se foram criados.
 `supabase/consultas/conferir_migrations_aplicadas.sql` (12 de 12). Use essa consulta
 para saber o que está aplicado: o histórico do Supabase não serve.
 
-**A `025_vitrine.sql`, a `026_filamentos.sql`, a `027_identidade.sql` e a
-`028_calculadora.sql` ainda NÃO foram aplicadas.** O passo a passo, com as consultas de
+**Da `025` à `030` ainda NÃO foram aplicadas** (vitrine, filamentos, identidade,
+calculadora, livro do consignado e a conversão dos envios). O passo a passo, com as consultas de
 conferência, está em `docs/migrations-pendentes.md`; `supabase/consultas/aplicar_pendentes.sql`
 junta tudo numa colagem só. Depois da `026` vem `supabase/consultas/importar_filamentos.sql`,
 que traz os 109 rolos da planilha e roda **uma vez só**.
@@ -263,7 +268,18 @@ com o check vermelho.
 modelo (modelo_id, codigo, nome, descricao, custo_producao, estoque_minimo, foto_url, ativo)
 modelo_preco (preco_id, modelo_id, rotulo, quantidade_minima, preco, eh_promocao, ativo)
 
--- Consignação (modelo atual centrado no envio; alvo na skill regras-consignado)
+-- Consignação — modelo NOVO, centrado na loja (migrations 029 e 030)
+loja_movimento (revendedor_id, modelo_id, tipo, delta ASSINADO, data,
+                preco_unitario e comissão em snapshot, motivo, conferencia_id,
+                envio_id — rastro da conversão). Saldo = SUM(delta).
+conferencia (INICIAL | PRESENCIAL | REMOTA) + conferencia_item + conferencia_foto
+preco_vigencia (modelo, revendedor NULL = geral, preco, vigente_de)
+config_pix (chave, nome, cidade — o BR Code é montado no código)
+revendedor.quem_recebe (EMPRESA | LOJA), frequencia_visita_dias, proxima_visita,
+          regra_preco_sem_contagem (padrão ANTIGO)
+acerto.conferencia_id, saldo_anterior, quem_recebe, valor_bruto; envio_id ficou opcional
+
+-- Consignação — modelo ANTIGO, ainda de pé e ainda lido (será desativado)
 revendedor (..., modelo_acerto, comissao_fixa, comissao_pct, valor_minimo_padrao,
             extrato_token, extrato_ativo, ativo)
 revendedor_modelo_preco (...)
@@ -487,15 +503,22 @@ anexos e capa no card, mensagens prontas de WhatsApp, tabela reutilizável e bus
   preço → lucro, e impressora/matéria **padrão** (era "o primeiro da lista"). Telas:
   `SecaoAcabamento`, `TabelaPrecos`, `ConsignadoInverso` e `/calculadora/config/preco`.
   **Falta:** importação de `.3mf`/`.gcode` — ver `regras-calculadora`.
-- **Consignado:** modelo centrado no envio exige conferência por envio e não permite
-  devolução isolada → remodelar para saldo por loja. Bugs conhecidos: botão de
-  devolução com condição invertida (`envios/[id]/page.tsx`), `modo_valor` sempre
-  `"MANUAL"`, `/envios/novo?revendedor=` ignorado. Ver `regras-consignado`.
+- **Consignado: remodelado para saldo por loja.** O livro de movimentações
+  (`loja_movimento`) substitui o modelo centrado no envio: saldo = `SUM(delta)`, e
+  enviar, repor, retirar, conferir e registrar perda são independentes. Feito:
+  domínio em `src/modules/consignado/` (74 testes), migration `029` (livro,
+  conferências, preço com vigência, Pix), `030` (conversão dos envios antigos, com
+  teste de banco provando que o saldo bate item a item), página da loja
+  (`/revendedores/[id]/saldo`), tela de contagem (`/conferir`), relatório/acerto com
+  Pix copia e cola, fotos da visita, agenda de visitas, service worker e o saldo no
+  portal do lojista. Os três bugs antigos foram corrigidos — o do `modo_valor` estava
+  no cliente, não no servidor. **Falta:** desativar `envio`/`envio_item` depois que os
+  saldos forem conferidos no banco real; comissão em níveis (geral → loja → produto);
+  romaneio com aceite. Ver `regras-consignado`.
 - **Wire do `Database` nos clients Supabase** (incremental, módulo a módulo).
 - **Conferência com produção:** ver o commit de reconciliação das migrations no
   `git log`; repetir a conferência antes de migrations grandes.
 - `DataTable` não existe; tabelas montadas à mão.
-- Sem service worker (necessário para a contagem offline do consignado).
 - **Filamentos: módulo escrito** (`/insumos/filamentos`), com cinco telas, 36 testes de
   domínio e a importação da planilha ensaiada num Postgres real. **Depende da migration
   `026`, não aplicada**, e depois dela da importação. Nenhuma tela foi vista contra o

@@ -5,15 +5,25 @@ description: Regras de negócio do consignado da Imprimimos 3D (lojas parceiras,
 
 # Regras do consignado
 
-## Diagnóstico do modelo atual
+## Estado: o modelo novo está implementado
 
-Hoje o consignado é **centrado no envio**: cada envio passa por
-`ABERTO → CONFERIDO → ENCERRADO` e tem o próprio acerto. Isso não corresponde ao uso
-real: o sistema exige uma conferência por envio e não permite uma devolução isolada.
-Bugs conhecidos: botão de devolução com condição invertida (`envios/[id]/page.tsx`),
-`modo_valor` sempre `"MANUAL"`, `/envios/novo?revendedor=` ignorado.
+O livro de movimentações (`loja_movimento`) existe desde a migration `029`, e a
+`030` converte os envios antigos. O domínio puro está em `src/modules/consignado/`
+(saldo, conferência, vigência, acerto, visita) e é a **fonte única**: nenhuma tela
+soma `envio_item` por conta própria.
 
-## Modelo alvo: centrado na loja
+Os três bugs do modelo antigo foram corrigidos. O do `modo_valor` estava no
+cliente, não no servidor: `ConferenciaRevendedorForm` mandava `valorManual` em toda
+conferência, e o servidor, vendo um número, gravava `MANUAL` sempre.
+
+**Ainda de pé, e ainda lido:** `envio`, `envio_item` e `acerto` do modelo antigo. A
+desativação só acontece depois que os saldos convertidos forem conferidos contra o
+banco real. Nunca `DROP` no mesmo passo em que a tela troca.
+
+**Falta:** comissão em níveis (geral → loja → produto); romaneio com aceite do
+lojista; encerramento de parceria.
+
+## O modelo: centrado na loja
 
 Cada loja tem um **saldo por modelo** (quantas peças estão lá), mantido por um
 **livro de movimentações**. Movimentações são independentes e podem ocorrer a
@@ -29,13 +39,19 @@ qualquer momento, isoladas ou na mesma visita:
 | Perda / quebra | − (com motivo) | — |
 | Ajuste | ± (com motivo) | — |
 
-**Vendidos na conferência, por modelo:**
+**Vendidos na conferência, por modelo** — vendido é o que sumiu sem explicação:
 
 ```
-vendidos = saldo_desde_a_última_conferência + enviados + repostos − retirados − perdas − contados
+vendidos = saldo esperado (do livro) − perdas registradas − contados
 ```
 
 Vendidos negativos indicam erro de contagem ou de lançamento: bloquear e pedir revisão.
+A conferência **não grava "saldo = X"**: ela lança PERDA e VENDA, e o saldo cai em
+cima do contado por construção. Um movimento de "definir saldo" quebraria o livro,
+porque a soma deixaria de ser o saldo.
+
+Peça que falta sem explicação conta como vendida. É decisão, não descuido: para não
+contar, registra-se a perda.
 
 **Conferência inicial:** na implantação, cada loja recebe uma conferência inicial que
 define o saldo de partida. Sem ela, o primeiro acerto não tem base.
@@ -62,8 +78,10 @@ período**. Níveis, valendo sempre o **mais específico**:
 - Toda mudança de preço tem **data de vigência**. Numa conferência, antes dela vale o
   preço antigo e depois o novo.
 - Mudança por acordo **sem visita**: pedir uma conferência remota para fechar o período.
-  Sem contagem, aplicar a regra padrão configurável (sugestão aprovada: preço novo para
-  o período em aberto).
+  Sem contagem, vale a regra configurável por loja (`regra_preco_sem_contagem`).
+  **Decidido em 2026-11-29: `ANTIGO`** — o período em aberto fecha pelo preço que valia
+  quando as peças foram enviadas, que é o que o lojista combinou ao receber a
+  mercadoria. As outras opções são `NOVO` e `EXIGIR_CONFERENCIA`.
 - **Snapshots imutáveis:** o preço vigente é gravado na movimentação; mudanças futuras
   nunca alteram o passado.
 
@@ -104,8 +122,14 @@ como custo no lucro da loja. Pix copia e cola pode ser gerado para o valor do ac
 
 - **Ações independentes e diretas** na página da loja: Enviar, Repor, Devolver ao
   estoque, Conferir, Registrar perda. Nenhuma exige outra antes.
-- **Tela de contagem:** lista de modelos com foto, saldo esperado já preenchido e
-  botões +/− grandes; funciona no celular e, no futuro, offline.
+- **Tela de contagem:** lista de modelos **sem foto** (decisão do usuário: a miniatura
+  empurraria metade dos produtos para baixo da dobra no celular), saldo esperado já
+  preenchido e botões +/− grandes. Funciona offline: a contagem é guardada no
+  navegador por loja e por data, e o fechamento espera o sinal voltar. O service
+  worker **não** repete requisição que escreve — uma conferência reenviada sozinha
+  cobraria o parceiro duas vezes.
+- **Registro da visita:** uma ou duas fotos da vitrine, em bucket privado. O vídeo da
+  contagem não é guardado.
 - Página da loja mostra: saldo atual por modelo, valor parado (custo e venda),
   última e próxima visita, saldo financeiro em aberto e linha do tempo de movimentações.
 - Lista de lojas com visitas atrasadas destacadas (frequência configurável por loja).

@@ -4,13 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Printer, TriangleAlert } from "lucide-react";
 import {
+	Combobox,
 	Badge,
 	Button,
 	Card,
 	Input,
 	Modal,
 	SegmentedControl,
-	Select,
 	useToast,
 } from "@/components/ui";
 import { fmtBRL, fmtData, hojeISO, parseNum } from "@/lib/format";
@@ -396,13 +396,15 @@ export default function NovoEnvioStepper({
 
 				{step === 1 && (
 					<div className="flex max-w-xl flex-col gap-4">
-						<Select
+						{/* Lista de lojas cresce com o negócio: campo com busca. */}
+						<Combobox
 							label="Revendedor"
 							placeholder="Selecione um revendedor"
+							searchPlaceholder="Buscar loja"
 							options={revendedorOptions}
 							value={revendedorId}
-							onChange={e => {
-								setRevendedorId(e.target.value);
+							onChange={v => {
+								setRevendedorId(v);
 								setItens([]);
 							}}
 						/>

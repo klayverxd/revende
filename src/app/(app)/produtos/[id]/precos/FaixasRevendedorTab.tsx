@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Badge, Button, Card, Input, Select, useToast } from "@/components/ui";
+import {
+	Combobox, Badge, Button, Card, Input, useToast } from "@/components/ui";
 import { fmtBRL, parseNum } from "@/lib/format";
 import { salvarPrecoRevendedor } from "./actions";
 
@@ -99,15 +100,16 @@ export default function FaixasRevendedorTab({
 		<div className="flex flex-col gap-4">
 			<h2 className="text-base font-semibold text-ink">Preços por revendedor</h2>
 
-			<Select
+			<Combobox
 				label="Revendedor"
 				options={revendedores.map(r => ({
 					value: r.revendedor_id,
 					label: r.nome,
 				}))}
 				placeholder="Selecione um revendedor..."
+				searchPlaceholder="Buscar loja"
 				value={selectedId}
-				onChange={e => handleSelect(e.target.value)}
+				onChange={handleSelect}
 			/>
 
 			{selected && (

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, TriangleAlert } from "lucide-react";
-import { Button, Input, Modal, Select, useToast } from "@/components/ui";
+import {
+	Combobox, Button, Input, Modal, useToast } from "@/components/ui";
 import { editarEnvio, trocarRevendedor } from "../actions";
 
 interface Props {
@@ -88,11 +89,12 @@ export default function EditarEnvioButton({
 				}
 			>
 				<div className="flex flex-col gap-4">
-					<Select
+					<Combobox
 						label="Revendedor"
+						searchPlaceholder="Buscar loja"
 						options={options}
 						value={revendedorId}
-						onChange={e => setRevendedorId(e.target.value)}
+						onChange={setRevendedorId}
 					/>
 					{revendedorId !== revendedorAtualId && (
 						<p className="flex items-start gap-2 rounded-nested bg-canvas px-3 py-2 text-xs text-ink/75">

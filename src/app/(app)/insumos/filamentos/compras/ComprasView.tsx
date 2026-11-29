@@ -6,6 +6,7 @@ import {
 	Badge,
 	Button,
 	Card,
+	Combobox,
 	EmptyState,
 	Input,
 	Modal,
@@ -29,6 +30,7 @@ import {
 	salvarCompra,
 	type EntradaCompra,
 } from "../actions";
+import { opcoesTom } from "../EstoqueView";
 
 /**
  * As compras a caminho.
@@ -270,23 +272,21 @@ function ModalCompra({
 					onChange={e => setV({ ...v, tipo_id: e.target.value })}
 					options={dados.tipos.map(t => ({ value: t.tipo_id, label: t.nome }))}
 				/>
-				<Select
+				<Combobox
 					label="Marca"
 					value={v.marca_id}
-					onChange={e => setV({ ...v, marca_id: e.target.value })}
+					onChange={x => setV({ ...v, marca_id: x })}
 					options={dados.marcas
 						.filter(m => m.ativo)
 						.map(m => ({ value: m.marca_id, label: m.nome }))}
 				/>
-				<Select
+				<Combobox
 					label="Cor / tom"
 					className="sm:col-span-2"
 					value={v.tom_id}
-					onChange={e => setV({ ...v, tom_id: e.target.value })}
-					options={dados.tons.map(t => ({
-						value: t.tom_id,
-						label: `${dados.grupos.find(g => g.grupo_id === t.grupo_id)?.nome ?? "?"} · ${t.nome}`,
-					}))}
+					onChange={x => setV({ ...v, tom_id: x })}
+					options={opcoesTom(dados)}
+					searchPlaceholder="Buscar cor"
 				/>
 				<Input
 					label="Quantos rolos"

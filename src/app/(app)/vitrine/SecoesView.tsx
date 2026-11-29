@@ -6,6 +6,7 @@ import {
 	Badge,
 	Button,
 	Card,
+	Combobox,
 	EmptyState,
 	Input,
 	Modal,
@@ -367,21 +368,29 @@ function ModalSecao({
 						levar a todos os produtos.
 					</p>
 					<div className="grid gap-3 sm:grid-cols-2">
-						<Select
+						<Combobox
 							label="Categoria"
 							placeholder="Qualquer uma"
 							value={v.filtro_categoria_id ?? ""}
-							onChange={e =>
-								setV({ ...v, filtro_categoria_id: e.target.value || null })
-							}
-							options={categorias.map(c => ({ value: c.categoria_id, label: c.nome }))}
+							onChange={x => setV({ ...v, filtro_categoria_id: x || null })}
+							options={[
+								{ value: "", label: "Qualquer uma" },
+								...categorias.map(c => ({ value: c.categoria_id, label: c.nome })),
+							]}
 						/>
-						<Select
+						<Combobox
 							label="Ocasião ou tema"
 							placeholder="Qualquer um"
 							value={v.filtro_tag_id ?? ""}
-							onChange={e => setV({ ...v, filtro_tag_id: e.target.value || null })}
-							options={tags.map(t => ({ value: t.tag_id, label: t.nome }))}
+							onChange={x => setV({ ...v, filtro_tag_id: x || null })}
+							options={[
+								{ value: "", label: "Qualquer um" },
+								...tags.map(t => ({
+									value: t.tag_id,
+									label: t.nome,
+									sublabel: t.tipo === "OCASIAO" ? "Ocasião" : "Tema",
+								})),
+							]}
 						/>
 						<Select
 							label="Quando chega"

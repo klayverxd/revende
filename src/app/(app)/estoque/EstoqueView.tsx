@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, X } from "lucide-react";
 import {
+	Combobox,
 	Badge,
 	Button,
 	Card,
@@ -12,7 +13,6 @@ import {
 	Input,
 	Modal,
 	SegmentedControl,
-	Select,
 	useToast,
 	type ColunaTabela,
 } from "@/components/ui";
@@ -474,12 +474,13 @@ export default function EstoqueView({
 				</div>
 			) : (
 				<div className="flex flex-col gap-4">
-					<Select
+					<Combobox
 						label="Revendedor"
 						options={revendedorOptions}
 						placeholder="Selecione"
+						searchPlaceholder="Buscar loja"
 						value={revendedorId}
-						onChange={e => setRevendedorId(e.target.value)}
+						onChange={setRevendedorId}
 						className="sm:max-w-sm"
 					/>
 					<Card>

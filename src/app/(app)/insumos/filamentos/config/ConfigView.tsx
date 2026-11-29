@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Pencil, Plus } from "lucide-react";
-import { Button, Card, Input, Modal, Select, useToast } from "@/components/ui";
+import { Button, Card, Combobox, Input, Modal, useToast } from "@/components/ui";
 import type { DadosFilamentos } from "@/lib/queries/filamentos";
 import {
 	ROTULO_SITUACAO,
@@ -304,10 +304,10 @@ export default function ConfigView({ dados }: { dados: DadosFilamentos }) {
 					}
 				>
 					<div className="flex flex-col gap-4">
-						<Select
+						<Combobox
 							label="Grupo"
 							value={tom.grupo_id}
-							onChange={e => setTom({ ...tom, grupo_id: e.target.value })}
+							onChange={v => setTom({ ...tom, grupo_id: v })}
 							options={dados.grupos.map(g => ({ value: g.grupo_id, label: g.nome }))}
 						/>
 						<Input

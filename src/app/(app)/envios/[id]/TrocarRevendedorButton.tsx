@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeftRight } from "lucide-react";
-import { Button, Modal, Select, useToast } from "@/components/ui";
+import {
+	Combobox, Button, Modal, useToast } from "@/components/ui";
 import { trocarRevendedor } from "../actions";
 
 interface Props {
@@ -79,11 +80,12 @@ export default function TrocarRevendedorButton({
 					Os preços dos itens serão re-calculados automaticamente com base nas
 					tabelas do novo revendedor.
 				</p>
-				<Select
+				<Combobox
 					label="Novo revendedor"
+					searchPlaceholder="Buscar loja"
 					options={options}
 					value={novoId}
-					onChange={e => setNovoId(e.target.value)}
+					onChange={setNovoId}
 				/>
 			</Modal>
 		</>

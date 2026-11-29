@@ -5,6 +5,7 @@ import { Plus, Search } from "lucide-react";
 import {
 	Button,
 	Card,
+	Combobox,
 	EmptyState,
 	Input,
 	Modal,
@@ -114,9 +115,6 @@ export default function EstoqueView({ dados }: { dados: DadosFilamentos }) {
 		setFiltro(f => ({ ...f, situacao: f.situacao === s ? null : s }));
 	}
 
-	const tonsDoGrupo = (grupoId: string | null) =>
-		dados.tons.filter(t => !grupoId || t.grupo_id === grupoId);
-
 	return (
 		<>
 			<div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -192,20 +190,27 @@ export default function EstoqueView({ dados }: { dados: DadosFilamentos }) {
 						options={dados.tipos.map(t => ({ value: t.tipo_id, label: t.nome }))}
 						className="min-w-[8.5rem] flex-1 sm:max-w-36"
 					/>
-					<Select
+					{/* 21 grupos e 15 marcas: lista demais para rolar: busca. */}
+					<Combobox
 						value={filtro.grupo ?? ""}
-						onChange={e => setFiltro({ ...filtro, grupo: e.target.value || null })}
+						onChange={v => setFiltro({ ...filtro, grupo: v || null })}
 						placeholder="Todas as cores"
 						aria-label="Filtrar por grupo de cor"
-						options={dados.grupos.map(g => ({ value: g.nome, label: g.nome }))}
+						options={[
+							{ value: "", label: "Todas as cores" },
+							...dados.grupos.map(g => ({ value: g.nome, label: g.nome })),
+						]}
 						className="min-w-[8.5rem] flex-1 sm:max-w-40"
 					/>
-					<Select
+					<Combobox
 						value={filtro.marca ?? ""}
-						onChange={e => setFiltro({ ...filtro, marca: e.target.value || null })}
+						onChange={v => setFiltro({ ...filtro, marca: v || null })}
 						placeholder="Todas as marcas"
 						aria-label="Filtrar por marca"
-						options={dados.marcas.map(m => ({ value: m.marca_id, label: m.nome }))}
+						options={[
+							{ value: "", label: "Todas as marcas" },
+							...dados.marcas.map(m => ({ value: m.marca_id, label: m.nome })),
+						]}
 						className="min-w-[8.5rem] flex-1 sm:max-w-40"
 					/>
 					{(filtro.tipo ||
@@ -294,23 +299,21 @@ export default function EstoqueView({ dados }: { dados: DadosFilamentos }) {
 							onChange={e => setNovo({ ...novo, tipo_id: e.target.value })}
 							options={dados.tipos.map(t => ({ value: t.tipo_id, label: t.nome }))}
 						/>
-						<Select
+						<Combobox
 							label="Marca"
 							value={novo.marca_id}
-							onChange={e => setNovo({ ...novo, marca_id: e.target.value })}
+							onChange={v => setNovo({ ...novo, marca_id: v })}
 							options={dados.marcas
 								.filter(m => m.ativo)
 								.map(m => ({ value: m.marca_id, label: m.nome }))}
 						/>
-						<Select
+						<Combobox
 							label="Cor / tom"
 							className="sm:col-span-2"
 							value={novo.tom_id}
-							onChange={e => setNovo({ ...novo, tom_id: e.target.value })}
-							options={tonsDoGrupo(null).map(t => ({
-								value: t.tom_id,
-								label: `${dados.grupos.find(g => g.grupo_id === t.grupo_id)?.nome ?? "?"} · ${t.nome}`,
-							}))}
+							onChange={v => setNovo({ ...novo, tom_id: v })}
+							options={opcoesTom(dados)}
+							searchPlaceholder="Buscar cor"
 							hint="O grupo de cor vem do tom — não precisa escolher os dois."
 						/>
 						<Input
@@ -381,6 +384,19 @@ export default function EstoqueView({ dados }: { dados: DadosFilamentos }) {
 			)}
 		</>
 	);
+}
+
+/**
+ * Os 40 tons numa lista só, com o grupo como texto auxiliar — que o Combobox
+ * também usa na busca. Assim "azul" acha os quatro azuis, e "royal" acha o
+ * tom direto, sem o usuário ter que lembrar em que grupo ele está.
+ */
+export function opcoesTom(dados: DadosFilamentos) {
+	return dados.tons.map(t => ({
+		value: t.tom_id,
+		label: t.nome,
+		sublabel: dados.grupos.find(g => g.grupo_id === t.grupo_id)?.nome ?? "",
+	}));
 }
 
 function toContavel(c: DadosFilamentos["compras"][number]) {
@@ -595,19 +611,17 @@ function ModalCorrigir({
 					onChange={e => setV({ ...v, tipo_id: e.target.value })}
 					options={dados.tipos.map(t => ({ value: t.tipo_id, label: t.nome }))}
 				/>
-				<Select
+				<Combobox
 					label="Cor / tom"
 					value={v.tom_id}
-					onChange={e => setV({ ...v, tom_id: e.target.value })}
-					options={dados.tons.map(t => ({
-						value: t.tom_id,
-						label: `${dados.grupos.find(g => g.grupo_id === t.grupo_id)?.nome ?? "?"} · ${t.nome}`,
-					}))}
+					onChange={x => setV({ ...v, tom_id: x })}
+					options={opcoesTom(dados)}
+					searchPlaceholder="Buscar cor"
 				/>
-				<Select
+				<Combobox
 					label="Marca"
 					value={v.marca_id}
-					onChange={e => setV({ ...v, marca_id: e.target.value })}
+					onChange={x => setV({ ...v, marca_id: x })}
 					options={dados.marcas.map(m => ({ value: m.marca_id, label: m.nome }))}
 				/>
 				<Input

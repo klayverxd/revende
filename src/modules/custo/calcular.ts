@@ -77,6 +77,18 @@ export type BaseFalhas = "material" | "tudo";
  */
 export type ModoExtra = "repassado" | "margem";
 
+/** Uma etapa manual: lixar, pintar, montar, embalar. Tempo POR UNIDADE. */
+export interface EtapaMaoDeObra {
+	readonly minutosPorUnidade: number;
+	readonly valorHora: number;
+}
+
+/** Peça não impressa que entra no produto: argola, corrente, ímã, switch, LED. */
+export interface InsumoUsado {
+	readonly quantidadePorUnidade: number;
+	readonly custoUnitario: number;
+}
+
 export interface EntradaCusto {
 	readonly placas: readonly PlacaDeCusto[];
 	/** Quantas vezes a lista de placas é impressa. 1 no modo "placas diferentes". */
@@ -89,6 +101,22 @@ export interface EntradaCusto {
 	/** Fração, não percentual: 5% é 0.05. */
 	readonly pctFalhas: number;
 	readonly baseFalhas?: BaseFalhas;
+	/** Etapas manuais, cada uma com o seu tempo por unidade. */
+	readonly maoDeObra?: readonly EtapaMaoDeObra[];
+	/** Insumos não impressos, por unidade. */
+	readonly insumos?: readonly InsumoUsado[];
+	/** Embalagem por unidade — varia com o canal. */
+	readonly embalagemPorUnidade?: number;
+	/**
+	 * Modelagem do produto, RATEADA pelo lote.
+	 *
+	 * É o único custo de trabalho que não é por peça: modelar uma vez serve
+	 * para o lote inteiro, e para todos os lotes seguintes. Rateá-la aqui é
+	 * uma aproximação honesta — quem imprime 10 paga 10 vezes mais por peça
+	 * do que quem imprime 100.
+	 */
+	readonly modelagemHoras?: number;
+	readonly modelagemValorHora?: number;
 	/** Valor do lote inteiro, somado uma vez — nunca por peça. */
 	readonly custoExtraLote?: number;
 }
@@ -98,6 +126,10 @@ export interface ParcelasDeCusto {
 	energia: number;
 	depreciacao: number;
 	falhas: number;
+	maoDeObra: number;
+	insumos: number;
+	embalagem: number;
+	modelagem: number;
 	extra: number;
 	total: number;
 }
@@ -116,6 +148,10 @@ const ZERO: ParcelasDeCusto = {
 	energia: 0,
 	depreciacao: 0,
 	falhas: 0,
+	maoDeObra: 0,
+	insumos: 0,
+	embalagem: 0,
+	modelagem: 0,
 	extra: 0,
 	total: 0,
 };
@@ -144,10 +180,45 @@ export function calcularCusto(e: EntradaCusto): ResultadoCusto {
 		(e.baseFalhas ?? "material") === "tudo" ? material + energia + depreciacao : material;
 	const falhas = baseFalhas * Math.max(0, e.pctFalhas);
 
-	const extra = Math.max(0, e.custoExtraLote ?? 0);
-	const total = material + energia + depreciacao + falhas + extra;
+	/**
+	 * Mão de obra, insumos e embalagem são POR UNIDADE e sobem para o lote
+	 * multiplicando. Modelagem e custo extra são do LOTE e descem dividindo.
+	 * Misturar os dois sentidos é como o custo de um lote de 100 saía igual
+	 * ao de um lote de 10.
+	 */
+	const maoDeObraUnit = (e.maoDeObra ?? []).reduce(
+		(acc, etapa) =>
+			acc + (Math.max(0, etapa.minutosPorUnidade) / 60) * Math.max(0, etapa.valorHora),
+		0,
+	);
+	const insumosUnit = (e.insumos ?? []).reduce(
+		(acc, i) => acc + Math.max(0, i.quantidadePorUnidade) * Math.max(0, i.custoUnitario),
+		0,
+	);
+	const embalagemUnit = Math.max(0, e.embalagemPorUnidade ?? 0);
 
-	const lote: ParcelasDeCusto = { material, energia, depreciacao, falhas, extra, total };
+	const maoDeObra = maoDeObraUnit * unidades;
+	const insumos = insumosUnit * unidades;
+	const embalagem = embalagemUnit * unidades;
+	const modelagem =
+		Math.max(0, e.modelagemHoras ?? 0) * Math.max(0, e.modelagemValorHora ?? 0);
+	const extra = Math.max(0, e.custoExtraLote ?? 0);
+
+	const total =
+		material + energia + depreciacao + falhas + maoDeObra + insumos + embalagem + modelagem + extra;
+
+	const lote: ParcelasDeCusto = {
+		material,
+		energia,
+		depreciacao,
+		falhas,
+		maoDeObra,
+		insumos,
+		embalagem,
+		modelagem,
+		extra,
+		total,
+	};
 
 	return {
 		lote,
@@ -164,6 +235,10 @@ function porUnidade(lote: ParcelasDeCusto, unidades: number): ParcelasDeCusto {
 		energia: lote.energia / unidades,
 		depreciacao: lote.depreciacao / unidades,
 		falhas: lote.falhas / unidades,
+		maoDeObra: lote.maoDeObra / unidades,
+		insumos: lote.insumos / unidades,
+		embalagem: lote.embalagem / unidades,
+		modelagem: lote.modelagem / unidades,
 		extra: lote.extra / unidades,
 		total: lote.total / unidades,
 	};

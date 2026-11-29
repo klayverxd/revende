@@ -1,0 +1,364 @@
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import { calcularCusto, type EntradaCusto } from "@/modules/custo/calcular";
+import {
+	abaixoDoPiso,
+	arredondarPreco,
+	lucroNoConsignado,
+	lucroPorHora,
+	markupParaQuantidade,
+	normalizarFaixas,
+	piso,
+	ordenarFaixasCanal,
+	precoNoCanal,
+	rotuloTaxa,
+	type Canal,
+	type FaixaAtacado,
+} from "@/modules/custo/preco";
+
+const BASE: EntradaCusto = {
+	placas: [{ horas: 1, materiais: [{ quantidade: 0.1, precoPorUnidade: 100 }] }],
+	unidades: 10,
+	potenciaWatts: 200,
+	depreciacaoHora: 0.2,
+	precoKwh: 1,
+	pctFalhas: 0,
+};
+
+const centavos = (v: number) => Math.round(v * 100) / 100;
+
+describe("arredondamento por canal", () => {
+	test("inteiro é para feira e consignado — ninguém dá troco de moeda", () => {
+		assert.equal(arredondarPreco(29.1, "redondo"), 30);
+		assert.equal(arredondarPreco(29.9, "redondo"), 30);
+		assert.equal(arredondarPreco(30, "redondo"), 30);
+	});
+
+	test("terminar em ,90 é para site e marketplace", () => {
+		assert.equal(arredondarPreco(29.1, "quebrado"), 29.9);
+		assert.equal(arredondarPreco(29.9, "quebrado"), 29.9);
+	});
+
+	/**
+	 * Já passou do ,90? sobe para o ,90 do real seguinte. Voltar para o ,90
+	 * anterior seria arredondar para baixo, que é onde a margem escorre.
+	 */
+	test("acima do ,90 sobe, nunca desce", () => {
+		assert.equal(arredondarPreco(29.95, "quebrado"), 30.9);
+		assert.equal(centavos(arredondarPreco(30.04, "redondo")), 31);
+	});
+
+	test("arredondar nunca reduz o preço", () => {
+		for (const v of [1.01, 7.5, 12.99, 29.95, 100.4]) {
+			for (const modo of ["redondo", "quebrado"] as const) {
+				assert.ok(arredondarPreco(v, modo) >= v, `${v} em ${modo}`);
+			}
+		}
+	});
+
+	test("sem arredondamento, o valor passa inteiro", () => {
+		assert.equal(arredondarPreco(29.1234, "nenhum"), 29.1234);
+		assert.equal(arredondarPreco(0, "quebrado"), 0);
+	});
+});
+
+describe("piso de preço", () => {
+	const custo = calcularCusto(BASE);
+	const p = piso(custo, 80);
+
+	test("o piso é custo mais o markup mínimo", () => {
+		assert.equal(centavos(p.preco), centavos(custo.unidade.total * 1.8));
+	});
+
+	/**
+	 * O caso que o piso existe para pegar: 30% de desconto sobre um markup de
+	 * 40% deixa a peça saindo quase no custo, e nada avisava.
+	 */
+	test("promoção que fura o piso é acusada", () => {
+		const cheio = custo.unidade.total * 1.4;
+		assert.equal(abaixoDoPiso(cheio * 0.7, p), true);
+	});
+
+	test("preço no piso exato não é violação", () => {
+		assert.equal(abaixoDoPiso(p.preco, p), false);
+	});
+
+	test("um centavo de tolerância, para o arredondamento não dar alarme falso", () => {
+		assert.equal(abaixoDoPiso(p.preco - 0.005, p), false);
+		assert.equal(abaixoDoPiso(p.preco - 0.5, p), true);
+	});
+});
+
+describe("faixas de atacado", () => {
+	const faixas: FaixaAtacado[] = [
+		{ aPartirDe: 10, markupPct: 200 },
+		{ aPartirDe: 50, markupPct: 150 },
+		{ aPartirDe: 100, markupPct: 120 },
+	];
+
+	test("quem compra pouco paga varejo", () => {
+		assert.equal(markupParaQuantidade(faixas, 3, 300), 300);
+		assert.equal(markupParaQuantidade(faixas, 9, 300), 300);
+	});
+
+	test("vale a maior faixa que couber", () => {
+		assert.equal(markupParaQuantidade(faixas, 10, 300), 200);
+		assert.equal(markupParaQuantidade(faixas, 49, 300), 200);
+		assert.equal(markupParaQuantidade(faixas, 50, 300), 150);
+		assert.equal(markupParaQuantidade(faixas, 500, 300), 120);
+	});
+
+	test("sem faixa cadastrada, é sempre varejo", () => {
+		assert.equal(markupParaQuantidade([], 1000, 300), 300);
+	});
+
+	test("ordem de cadastro não importa", () => {
+		const bagunca = [...faixas].reverse();
+		assert.equal(markupParaQuantidade(bagunca, 60, 300), 150);
+	});
+
+	test("normalizar ordena e tira repetida", () => {
+		const r = normalizarFaixas([
+			{ aPartirDe: 50, markupPct: 150 },
+			{ aPartirDe: 10, markupPct: 200 },
+			{ aPartirDe: 50, markupPct: 140 },
+			{ aPartirDe: 0, markupPct: 999 },
+		]);
+		assert.deepEqual(
+			r.map(f => [f.aPartirDe, f.markupPct]),
+			[
+				[10, 200],
+				[50, 140],
+			],
+		);
+	});
+});
+
+describe("consignado: a loja diz o preço, você descobre o lucro", () => {
+	const custo = calcularCusto(BASE);
+
+	test("comissão sai do preço de prateleira", () => {
+		const r = lucroNoConsignado(custo, 10, 0.3);
+		assert.equal(centavos(r.comissao), 3);
+		assert.equal(centavos(r.recebido), 7);
+	});
+
+	test("lucro é o recebido menos o custo real", () => {
+		const r = lucroNoConsignado(custo, 10, 0.3);
+		assert.equal(centavos(r.lucro), centavos(7 - custo.unidade.total));
+	});
+
+	/** O caso que importa: a loja oferece um preço que não paga a peça. */
+	test("preço que não cobre o custo é acusado, com markup negativo", () => {
+		const r = lucroNoConsignado(custo, custo.unidade.total, 0.3);
+		assert.equal(r.abaixoDoCusto, true);
+		assert.ok(r.markupReal < 0);
+	});
+
+	test("sem comissão, recebido é o preço inteiro", () => {
+		const r = lucroNoConsignado(custo, 10, 0);
+		assert.equal(r.recebido, 10);
+		assert.equal(r.comissao, 0);
+	});
+
+	test("comissão fora da faixa não quebra a conta", () => {
+		assert.equal(lucroNoConsignado(custo, 10, 2).recebido, 0);
+		assert.equal(lucroNoConsignado(custo, 10, -1).recebido, 10);
+	});
+});
+
+describe("preço no canal", () => {
+	const shopee: Canal = {
+		id: "shopee",
+		nome: "Shopee",
+		comissaoFrac: 0.2,
+		taxaFixa: 4,
+		arredondamento: "nenhum",
+	};
+
+	/**
+	 * A conta inversa, que é onde quase todo mundo erra: somar 20% ao preço
+	 * NÃO devolve 20% de comissão, porque a comissão incide sobre o final.
+	 */
+	test("o preço pedido devolve exatamente o líquido desejado", () => {
+		const r = precoNoCanal(10, shopee);
+		assert.equal(centavos(r.liquido), 10);
+		assert.equal(centavos(r.preco), 17.5);
+	});
+
+	test("somar a comissão ao preço seria errado, e o teste mostra quanto", () => {
+		const ingenuo = 10 * 1.2 + 4; // 16 — e recebe só 8,80
+		const liquidoDoIngenuo = ingenuo - (ingenuo * 0.2 + 4);
+		assert.ok(liquidoDoIngenuo < 10);
+		assert.equal(centavos(liquidoDoIngenuo), 8.8);
+	});
+
+	test("o arredondamento do canal entra no preço final", () => {
+		const r = precoNoCanal(10, { ...shopee, arredondamento: "quebrado" });
+		assert.equal(r.preco, 17.9);
+		assert.ok(r.liquido > 10, "arredondar para cima só pode sobrar");
+	});
+
+	test("canal sem comissão nem taxa é o preço direto", () => {
+		const direto: Canal = {
+			id: "direto",
+			nome: "Direto",
+			comissaoFrac: 0,
+			taxaFixa: 0,
+			arredondamento: "nenhum",
+		};
+		assert.equal(precoNoCanal(25, direto).preco, 25);
+	});
+
+	test("comissão absurda não faz dividir por zero", () => {
+		const r = precoNoCanal(10, { ...shopee, comissaoFrac: 1.5 });
+		assert.ok(Number.isFinite(r.preco));
+	});
+});
+
+describe("lucro por hora de máquina", () => {
+	test("o lote inteiro dividido pelas horas que ocupou", () => {
+		const custo = calcularCusto(BASE);
+		assert.equal(centavos(lucroPorHora(custo, 2)), 20);
+	});
+
+	test("sem horas, zero — não divide por zero", () => {
+		const custo = calcularCusto({ ...BASE, placas: [{ horas: 0, materiais: [] }] });
+		assert.equal(lucroPorHora(custo, 5), 0);
+	});
+});
+
+describe("mão de obra, insumos, embalagem e modelagem", () => {
+	const completo = calcularCusto({
+		...BASE,
+		maoDeObra: [
+			{ minutosPorUnidade: 6, valorHora: 20 },
+			{ minutosPorUnidade: 3, valorHora: 20 },
+		],
+		insumos: [
+			{ quantidadePorUnidade: 1, custoUnitario: 0.5 },
+			{ quantidadePorUnidade: 2, custoUnitario: 0.25 },
+		],
+		embalagemPorUnidade: 0.4,
+		modelagemHoras: 2,
+		modelagemValorHora: 50,
+	});
+
+	test("mão de obra é por unidade: 9 minutos a R$20/h", () => {
+		assert.equal(centavos(completo.unidade.maoDeObra), 3);
+		assert.equal(centavos(completo.lote.maoDeObra), 30);
+	});
+
+	test("insumos somam quantidade × custo, por unidade", () => {
+		assert.equal(centavos(completo.unidade.insumos), 1);
+	});
+
+	test("embalagem é por unidade", () => {
+		assert.equal(centavos(completo.lote.embalagem), 4);
+	});
+
+	/**
+	 * Modelagem é do LOTE e rateada: quem imprime 10 paga dez vezes mais por
+	 * peça do que quem imprime 100. É o que faz a peça personalizada ser cara
+	 * em tiragem pequena.
+	 */
+	test("modelagem é do lote e dilui com a quantidade", () => {
+		assert.equal(centavos(completo.lote.modelagem), 100);
+		assert.equal(centavos(completo.unidade.modelagem), 10);
+
+		const lote100 = calcularCusto({
+			...BASE,
+			unidades: 100,
+			modelagemHoras: 2,
+			modelagemValorHora: 50,
+		});
+		assert.equal(centavos(lote100.unidade.modelagem), 1);
+	});
+
+	test("as parcelas novas fecham com o total", () => {
+		const u = completo.unidade;
+		const soma =
+			u.material +
+			u.energia +
+			u.depreciacao +
+			u.falhas +
+			u.maoDeObra +
+			u.insumos +
+			u.embalagem +
+			u.modelagem +
+			u.extra;
+		assert.ok(Math.abs(soma - u.total) < 1e-9);
+	});
+
+	test("nada informado é zero, não NaN", () => {
+		const vazio = calcularCusto(BASE);
+		assert.equal(vazio.unidade.maoDeObra, 0);
+		assert.equal(vazio.unidade.insumos, 0);
+		assert.equal(vazio.unidade.embalagem, 0);
+		assert.equal(vazio.unidade.modelagem, 0);
+	});
+});
+
+describe("canal com faixas por preço", () => {
+	/** A tabela real da Shopee: a taxa muda quando o anúncio passa de R$79,99. */
+	const shopeeFaixas: Canal = {
+		id: "shopee",
+		nome: "Shopee",
+		comissaoFrac: 0.2,
+		taxaFixa: 4,
+		arredondamento: "nenhum",
+		faixas: [
+			{ ateValor: 79.99, comissaoFrac: 0.2, taxaFixa: 4 },
+			{ ateValor: null, comissaoFrac: 0.14, taxaFixa: 20 },
+		],
+	};
+
+	test("preço pequeno fica na primeira faixa", () => {
+		const r = precoNoCanal(10, shopeeFaixas);
+		assert.equal(centavos(r.preco), 17.5);
+		assert.equal(r.rotulo, "20% + R$ 4,00");
+	});
+
+	/**
+	 * O caso que a busca por faixa existe para resolver: pela faixa de baixo o
+	 * preço daria R$130, que não cabe nela. A faixa de cima é a que vale.
+	 */
+	test("quando o preço estoura a faixa, passa para a seguinte", () => {
+		const r = precoNoCanal(100, shopeeFaixas);
+		assert.ok(r.preco > 79.99);
+		assert.equal(centavos(r.preco), centavos((100 + 20) / 0.86));
+		assert.equal(r.rotulo, "14% + R$ 20,00");
+	});
+
+	test("o líquido sai certo em qualquer faixa", () => {
+		for (const alvo of [5, 50, 79, 100, 400]) {
+			const r = precoNoCanal(alvo, shopeeFaixas);
+			assert.ok(Math.abs(r.liquido - alvo) < 0.01, `líquido de ${alvo}`);
+		}
+	});
+
+	test("faixas fora de ordem dão o mesmo resultado", () => {
+		const bagunca: Canal = { ...shopeeFaixas, faixas: [...shopeeFaixas.faixas!].reverse() };
+		assert.equal(precoNoCanal(10, bagunca).preco, precoNoCanal(10, shopeeFaixas).preco);
+	});
+
+	test("sem faixas, vale a comissão do canal", () => {
+		const r = precoNoCanal(10, { ...shopeeFaixas, faixas: [] });
+		assert.equal(centavos(r.preco), 17.5);
+	});
+
+	test("rótulo diz o que foi cobrado", () => {
+		assert.equal(rotuloTaxa(0.2, 4), "20% + R$ 4,00");
+		assert.equal(rotuloTaxa(0.3, 0), "30%");
+		assert.equal(rotuloTaxa(0, 0), "sem taxa");
+		assert.equal(rotuloTaxa(0, 2.5), "R$ 2,50");
+	});
+
+	test("ordenar põe a faixa sem teto por último", () => {
+		const r = ordenarFaixasCanal([
+			{ ateValor: null, comissaoFrac: 0.14, taxaFixa: 20 },
+			{ ateValor: 79.99, comissaoFrac: 0.2, taxaFixa: 4 },
+		]);
+		assert.deepEqual(r.map(f => f.ateValor), [79.99, null]);
+	});
+});

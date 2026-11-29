@@ -1,9 +1,25 @@
-import { PageHeading } from "@/components/ui";
+import { MigrationPendente, PageHeading } from "@/components/ui";
+import { carregarOuPedirMigration } from "@/lib/queries/erro";
 import { listarCategorias, listarTags } from "@/lib/queries/vitrine";
+import { MIGRATION_VITRINE } from "../constantes";
 import CategoriasView from "./CategoriasView";
 
 export default async function PaginaCategorias() {
-	const [categorias, tags] = await Promise.all([listarCategorias(), listarTags()]);
+	const carga = await carregarOuPedirMigration(() =>
+		Promise.all([listarCategorias(), listarTags()]),
+	);
+
+	if (!carga.pronto) {
+		return (
+			<MigrationPendente
+				arquivo={MIGRATION_VITRINE}
+				oQueCria="traz as categorias, as tags, as seções e as views públicas do site"
+				detalhe={carga.detalhe}
+			/>
+		);
+	}
+
+	const [categorias, tags] = carga.dados;
 
 	return (
 		<>

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Card, PageHeading, Stat } from "@/components/ui";
+import { Card, MigrationPendente, PageHeading, Stat } from "@/components/ui";
+import { carregarOuPedirMigration } from "@/lib/queries/erro";
 import {
 	carregarConfig,
 	listarCategorias,
@@ -8,17 +9,32 @@ import {
 	listarTags,
 	resumoVitrine,
 } from "@/lib/queries/vitrine";
+import { MIGRATION_VITRINE } from "./constantes";
 import SecoesView from "./SecoesView";
 
 export default async function PaginaVitrine() {
-	const [secoes, categorias, tags, produtos, resumo, config] = await Promise.all([
-		listarSecoes(),
-		listarCategorias(),
-		listarTags(),
-		listarProdutosVitrine(),
-		resumoVitrine(),
-		carregarConfig(),
-	]);
+	const carga = await carregarOuPedirMigration(() =>
+		Promise.all([
+			listarSecoes(),
+			listarCategorias(),
+			listarTags(),
+			listarProdutosVitrine(),
+			resumoVitrine(),
+			carregarConfig(),
+		]),
+	);
+
+	if (!carga.pronto) {
+		return (
+			<MigrationPendente
+				arquivo={MIGRATION_VITRINE}
+				oQueCria="traz as categorias, as tags, as seções e as views públicas do site"
+				detalhe={carga.detalhe}
+			/>
+		);
+	}
+
+	const [secoes, categorias, tags, produtos, resumo, config] = carga.dados;
 
 	/**
 	 * O que impede o site de ficar bom, dito antes de o usuário descobrir

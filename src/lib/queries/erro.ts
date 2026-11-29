@@ -33,10 +33,50 @@ export function exigirSemErro(
 ): void {
 	if (!error) return;
 
-	const dica = SCHEMA_DESATUALIZADO.has(error.code ?? "")
-		? " — o banco está sem alguma migration que este código usa. Veja as " +
-			"pendentes em CLAUDE.md, seção \"Estado da produção\"."
-		: "";
+	if (SCHEMA_DESATUALIZADO.has(error.code ?? "")) {
+		throw new MigrationFaltando(contexto, error.message);
+	}
 
-	throw new Error(`${contexto}: ${error.message}${dica}`);
+	throw new Error(`${contexto}: ${error.message}`);
+}
+
+/**
+ * "O banco está sem a migration que esta tela usa."
+ *
+ * Tem classe própria porque é o único erro que a tela consegue **resolver
+ * dizendo o que fazer** — todos os outros viram o `error.tsx`, que mostra só
+ * um código. Uma tela nova, cuja migration ainda não rodou, é o caso mais
+ * comum deste projeto: as migrations são aplicadas à mão, e o código chega
+ * antes delas com frequência.
+ */
+export class MigrationFaltando extends Error {
+	readonly contexto: string;
+	readonly detalhe: string;
+
+	constructor(contexto: string, detalhe: string) {
+		super(`${contexto}: ${detalhe} — falta aplicar uma migration.`);
+		this.name = "MigrationFaltando";
+		this.contexto = contexto;
+		this.detalhe = detalhe;
+	}
+}
+
+export function ehMigrationFaltando(e: unknown): e is MigrationFaltando {
+	return e instanceof MigrationFaltando;
+}
+
+/**
+ * Carrega os dados de uma tela e separa "o banco ainda não tem isto" de
+ * "deu erro". O primeiro a tela resolve com uma instrução; o segundo sobe
+ * para o `error.tsx`, como qualquer falha.
+ */
+export async function carregarOuPedirMigration<T>(
+	carregar: () => Promise<T>
+): Promise<{ pronto: true; dados: T } | { pronto: false; detalhe: string }> {
+	try {
+		return { pronto: true, dados: await carregar() };
+	} catch (e) {
+		if (ehMigrationFaltando(e)) return { pronto: false, detalhe: e.detalhe };
+		throw e;
+	}
 }

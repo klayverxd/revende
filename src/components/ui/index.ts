@@ -19,6 +19,7 @@ export { default as EmptyState } from "./EmptyState";
 export { default as FotoUpload } from "./FotoUpload";
 export { default as Input } from "./Input";
 export { default as Markdown } from "./Markdown";
+export { default as MigrationPendente } from "./MigrationPendente";
 export { default as Modal, BotaoCancelar } from "./Modal";
 export { default as PageHeading } from "./PageHeading";
 export { default as RowActionsMenu } from "./RowActionsMenu";

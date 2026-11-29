@@ -1,13 +1,25 @@
-import { PageHeading } from "@/components/ui";
+import { MigrationPendente, PageHeading } from "@/components/ui";
+import { carregarOuPedirMigration } from "@/lib/queries/erro";
 import { listarCategorias, listarProdutosVitrine, listarTags } from "@/lib/queries/vitrine";
+import { MIGRATION_VITRINE } from "../constantes";
 import ProdutosVitrineView from "./ProdutosVitrineView";
 
 export default async function PaginaProdutosVitrine() {
-	const [produtos, categorias, tags] = await Promise.all([
-		listarProdutosVitrine(),
-		listarCategorias(),
-		listarTags(),
-	]);
+	const carga = await carregarOuPedirMigration(() =>
+		Promise.all([listarProdutosVitrine(), listarCategorias(), listarTags()]),
+	);
+
+	if (!carga.pronto) {
+		return (
+			<MigrationPendente
+				arquivo={MIGRATION_VITRINE}
+				oQueCria="traz as categorias, as tags, as seções e as views públicas do site"
+				detalhe={carga.detalhe}
+			/>
+		);
+	}
+
+	const [produtos, categorias, tags] = carga.dados;
 
 	return (
 		<>

@@ -304,6 +304,119 @@ async function salvarSlug(modeloId: string, nome: string) {
 	await supabase.from("modelo").update({ slug }).eq("modelo_id", modeloId);
 }
 
+/**
+ * Edição direta na linha da listagem.
+ *
+ * Marcar vinte produtos, um a um, abrindo e fechando um painel, é o tipo de
+ * trabalho que faz ninguém marcar nenhum. Estas três ações existem para a
+ * tabela poder ser preenchida sem abrir nada — cada uma grava um campo só.
+ */
+export async function definirCategoria(modeloId: string, categoriaId: string | null) {
+	const dados = validar(
+		z.object({ modeloId: zUuid, categoriaId: zUuid.nullable() }),
+		{ modeloId, categoriaId },
+		"Não foi possível mudar a categoria",
+	);
+	const supabase = await createClient();
+	const { error } = await supabase
+		.from("modelo")
+		.update({ categoria_id: dados.categoriaId })
+		.eq("modelo_id", dados.modeloId);
+	if (error) throw new Error(error.message);
+	recarregar();
+}
+
+export async function definirDisponibilidade(modeloId: string, disponibilidade: string) {
+	const dados = validar(
+		z.object({ modeloId: zUuid, disponibilidade: z.enum(DISPONIBILIDADES) }),
+		{ modeloId, disponibilidade },
+		"Não foi possível mudar o prazo",
+	);
+	const supabase = await createClient();
+	const { error } = await supabase
+		.from("modelo")
+		.update({ disponibilidade: dados.disponibilidade })
+		.eq("modelo_id", dados.modeloId);
+	if (error) throw new Error(error.message);
+	recarregar();
+}
+
+/**
+ * O preço de varejo e o de promoção, na faixa de uma unidade.
+ *
+ * São duas linhas de `modelo_preco`, não duas colunas: o preço é histórico e
+ * uma promoção que acaba não pode apagar o preço cheio. Promoção vazia
+ * desativa a linha em vez de apagá-la — um pedido antigo ainda aponta para ela.
+ */
+export async function definirPrecoVitrine(
+	modeloId: string,
+	preco: number | null,
+	precoPromo: number | null,
+) {
+	const dados = validar(
+		z
+			.object({
+				modeloId: zUuid,
+				preco: z.number().min(0).max(1_000_000).nullable(),
+				precoPromo: z.number().min(0).max(1_000_000).nullable(),
+			})
+			.refine(v => v.precoPromo === null || v.preco === null || v.precoPromo < v.preco, {
+				message: "A promoção precisa ser menor que o preço cheio.",
+				path: ["precoPromo"],
+			}),
+		{ modeloId, preco, precoPromo },
+		"Não foi possível salvar o preço",
+	);
+
+	const supabase = await createClient();
+
+	const { data: existentes, error: erroLeitura } = await supabase
+		.from("modelo_preco")
+		.select("preco_id, eh_promocao, quantidade_minima")
+		.eq("modelo_id", dados.modeloId)
+		.is("deleted_at", null)
+		.lte("quantidade_minima", 1);
+	if (erroLeitura) throw new Error(erroLeitura.message);
+
+	for (const [promo, valor] of [
+		[false, dados.preco],
+		[true, dados.precoPromo],
+	] as const) {
+		const atual = (existentes ?? []).find(e => Boolean(e.eh_promocao) === promo);
+
+		if (valor === null) {
+			if (atual) {
+				const { error } = await supabase
+					.from("modelo_preco")
+					.update({ ativo: false })
+					.eq("preco_id", atual.preco_id);
+				if (error) throw new Error(error.message);
+			}
+			continue;
+		}
+
+		if (atual) {
+			const { error } = await supabase
+				.from("modelo_preco")
+				.update({ preco: valor, ativo: true })
+				.eq("preco_id", atual.preco_id);
+			if (error) throw new Error(error.message);
+		} else {
+			const { error } = await supabase.from("modelo_preco").insert({
+				modelo_id: dados.modeloId,
+				rotulo: promo ? "Promoção" : "Varejo",
+				quantidade_minima: 1,
+				preco: valor,
+				eh_promocao: promo,
+				ativo: true,
+			});
+			if (error) throw new Error(error.message);
+		}
+	}
+
+	recarregar();
+}
+
 /* --------------------------------------------------------------- seções --- */
 
 const schemaSecao = z.object({

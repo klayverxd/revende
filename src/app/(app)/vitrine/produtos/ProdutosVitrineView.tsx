@@ -3,7 +3,6 @@
 import { useMemo, useState, useTransition } from "react";
 import { CircleAlert, Pencil } from "lucide-react";
 import {
-	Badge,
 	Button,
 	Card,
 	DataTable,
@@ -14,7 +13,6 @@ import {
 	useToast,
 	type ColunaTabela,
 } from "@/components/ui";
-import { fmtBRL } from "@/lib/format";
 import type { CategoriaVitrine, ProdutoVitrine, TagVitrine } from "@/lib/queries/vitrine";
 import {
 	DISPONIBILIDADES,
@@ -22,7 +20,20 @@ import {
 	ROTULO_TIPO_TAG,
 	type Disponibilidade,
 } from "@/modules/vitrine/estrutura";
-import { alternarVisivel, salvarProdutoVitrine, type EntradaProduto } from "../actions";
+import {
+	alternarVisivel,
+	definirCategoria,
+	definirDisponibilidade,
+	definirPrecoVitrine,
+	salvarProdutoVitrine,
+	type EntradaProduto,
+} from "../actions";
+import {
+	CelulaCategoria,
+	CelulaEntrega,
+	CelulaPreco,
+	precoDoSite,
+} from "./CelulasEditaveis";
 
 /**
  * A lista que decide o que o cliente vê.
@@ -34,12 +45,6 @@ import { alternarVisivel, salvarProdutoVitrine, type EntradaProduto } from "../a
 
 type Visao = "todos" | "no-site" | "fora" | "pendentes";
 
-const CORES_ENTREGA: Record<Disponibilidade, "success" | "warning" | "info"> = {
-	PRONTA_ENTREGA: "success",
-	EM_PRODUCAO: "warning",
-	SOB_ENCOMENDA: "info",
-};
-
 interface Props {
 	produtos: ProdutoVitrine[];
 	categorias: CategoriaVitrine[];
@@ -49,7 +54,8 @@ interface Props {
 /** O que falta para o produto aparecer bem no site. Vazio = pronto. */
 function pendenciasDe(p: ProdutoVitrine): string[] {
 	const faltas: string[] = [];
-	if (p.preco === null) faltas.push("sem preço — não aparece no site");
+	if (p.preco === null && p.precoPromo === null)
+		faltas.push("sem preço — não aparece no site");
 	if (!p.categoria_id) faltas.push("sem categoria");
 	if (!p.descricao_site) faltas.push("sem descrição");
 	if (!p.prazo_producao) faltas.push("sem prazo");
@@ -123,6 +129,11 @@ export default function ProdutosVitrineView({ produtos, categorias, tags }: Prop
 				return (
 					<div className="min-w-0">
 						<p className="truncate font-medium text-ink">{p.nome}</p>
+						<p className="mt-0.5 text-xs text-mid-gray sm:hidden">
+							{precoDoSite(p)}
+							{" · "}
+							{ROTULO_DISPONIBILIDADE[p.disponibilidade]}
+						</p>
 						{faltas.length > 0 && (
 							<p className="mt-0.5 flex items-center gap-1 text-xs text-warning">
 								<CircleAlert className="size-3.5 shrink-0" />
@@ -138,12 +149,16 @@ export default function ProdutosVitrineView({ produtos, categorias, tags }: Prop
 			cabecalho: "Categoria",
 			soDesktop: true,
 			ordenarPor: p => nomeCategoria.get(p.categoria_id ?? "") ?? "",
-			celula: p =>
-				p.categoria_id ? (
-					<span className="text-ink">{nomeCategoria.get(p.categoria_id) ?? "—"}</span>
-				) : (
-					<span className="text-mid-gray">—</span>
-				),
+			celula: p => (
+				<CelulaCategoria
+					produto={p}
+					categorias={categorias}
+					ocupado={pendente}
+					aoMudar={id =>
+						rodar(() => definirCategoria(p.modelo_id, id), `${p.nome} atualizado`)
+					}
+				/>
+			),
 		},
 		{
 			id: "entrega",
@@ -151,23 +166,33 @@ export default function ProdutosVitrineView({ produtos, categorias, tags }: Prop
 			soDesktop: true,
 			ordenarPor: p => p.disponibilidade,
 			celula: p => (
-				<Badge variant={CORES_ENTREGA[p.disponibilidade]} dot>
-					{ROTULO_DISPONIBILIDADE[p.disponibilidade]}
-				</Badge>
+				<CelulaEntrega
+					produto={p}
+					ocupado={pendente}
+					aoMudar={d =>
+						rodar(() => definirDisponibilidade(p.modelo_id, d), `${p.nome} atualizado`)
+					}
+				/>
 			),
 		},
 		{
 			id: "preco",
-			cabecalho: "Preço",
+			cabecalho: "Preço / promoção",
 			alinhamento: "direita",
 			soDesktop: true,
-			ordenarPor: p => p.preco ?? -1,
-			celula: p =>
-				p.preco === null ? (
-					<span className="text-mid-gray">—</span>
-				) : (
-					fmtBRL(p.preco)
-				),
+			ordenarPor: p => p.precoPromo ?? p.preco ?? -1,
+			celula: p => (
+				<CelulaPreco
+					produto={p}
+					ocupado={pendente}
+					aoSalvar={(preco, promo) =>
+						rodar(
+							() => definirPrecoVitrine(p.modelo_id, preco, promo),
+							`Preço de ${p.nome} salvo`,
+						)
+					}
+				/>
+			),
 		},
 		{
 			id: "acao",
@@ -177,7 +202,7 @@ export default function ProdutosVitrineView({ produtos, categorias, tags }: Prop
 				<Button
 					variant="ghost"
 					size="sm"
-					aria-label={`Editar ${p.nome}`}
+					aria-label={`Abrir ${p.nome}`}
 					onClick={() => setEditando(p)}
 				>
 					<Pencil />
@@ -301,7 +326,7 @@ function ModalProduto({
 			}
 		>
 			<div className="flex flex-col gap-4">
-				{produto.preco === null && (
+				{produto.preco === null && produto.precoPromo === null && (
 					<p className="flex items-start gap-2 rounded-nested bg-warning/10 p-3 text-sm text-ink">
 						<CircleAlert className="mt-0.5 size-4 shrink-0 text-warning" />
 						Este produto não tem preço de varejo cadastrado. Enquanto não tiver, ele não

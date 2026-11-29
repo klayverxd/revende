@@ -47,8 +47,10 @@ export interface ProdutoVitrine {
 	destaque: boolean;
 	atacado: boolean;
 	tags: string[];
-	/** Preço de varejo resolvido, só para a tela avisar quando falta. */
+	/** Preço cheio de varejo (faixa de uma unidade, sem promoção). */
 	preco: number | null;
+	/** Preço promocional, quando existe. É ele que o site mostra. */
+	precoPromo: number | null;
 }
 
 export interface SecaoVitrine {
@@ -167,7 +169,8 @@ export async function listarProdutosVitrine(): Promise<ProdutoVitrine[]> {
 			.select("modelo_id, preco, quantidade_minima, eh_promocao")
 			.is("deleted_at", null)
 			.eq("ativo", true)
-			.lte("quantidade_minima", 1),
+			.lte("quantidade_minima", 1)
+			.order("quantidade_minima", { ascending: false }),
 	]);
 
 	exigirSemErro(modelos.error, "carregar os produtos");
@@ -183,12 +186,17 @@ export async function listarProdutosVitrine(): Promise<ProdutoVitrine[]> {
 	}
 
 	// A promoção manda sobre o preço cheio — é a mesma regra da view pública.
-	const precoPorModelo = new Map<string, number>();
+	const precoBase = new Map<string, number>();
+	const precoPromo = new Map<string, number>();
 	for (const p of precos.data ?? []) {
 		const id = p.modelo_id as string;
 		const valor = Number(p.preco);
 		if (!Number.isFinite(valor)) continue;
-		if (p.eh_promocao || !precoPorModelo.has(id)) precoPorModelo.set(id, valor);
+		// Maior quantidade mínima que ainda cabe em 1 unidade vence — é a mesma
+		// regra da view pública, e manter as duas iguais evita a tela mostrar
+		// um preço e o site, outro.
+		const alvo = p.eh_promocao ? precoPromo : precoBase;
+		if (!alvo.has(id)) alvo.set(id, valor);
 	}
 
 	return (modelos.data ?? []).map(m => ({
@@ -207,7 +215,8 @@ export async function listarProdutosVitrine(): Promise<ProdutoVitrine[]> {
 		destaque: Boolean(m.destaque),
 		atacado: Boolean(m.atacado),
 		tags: tagsPorModelo.get(m.modelo_id as string) ?? [],
-		preco: precoPorModelo.get(m.modelo_id as string) ?? null,
+		preco: precoBase.get(m.modelo_id as string) ?? null,
+		precoPromo: precoPromo.get(m.modelo_id as string) ?? null,
 	}));
 }
 
@@ -321,7 +330,7 @@ export async function resumoVitrine(): Promise<ResumoVitrine> {
 	return {
 		visiveis: visiveis.length,
 		total: produtos.length,
-		semPreco: visiveis.filter(p => p.preco === null).length,
+		semPreco: visiveis.filter(p => p.preco === null && p.precoPromo === null).length,
 		semCategoria: visiveis.filter(p => p.categoria_id === null).length,
 		semDescricao: visiveis.filter(p => !p.descricao_site).length,
 		secoesAtivas: secoes.filter(s => s.ativo).length,

@@ -12,3 +12,12 @@ export const O_QUE_CRIA =
 
 /** A consulta que diz o que existe de fato quando a migration "já rodou". */
 export const CONFERENCIA_FILAMENTOS = "supabase/consultas/conferir_filamentos.sql";
+
+/**
+ * O conserto de quem aplicou uma versão anterior da 026.
+ *
+ * O código lê colunas que entraram depois (as cores do tom); pedir coluna
+ * inexistente dá o mesmo erro de tabela inexistente, e a tela acaba acusando
+ * o motivo errado. Este arquivo põe o banco em dia e é seguro rodar sempre.
+ */
+export const ALINHAR_FILAMENTOS = "supabase/consultas/alinhar_filamentos.sql";

@@ -349,3 +349,101 @@ describe("o arquivo de aplicar pendentes", () => {
 		assert.equal(r.rows[0].grupos, 21);
 	});
 });
+
+
+/**
+ * O caso real: a 026 foi aplicada numa versão anterior, sem as colunas de
+ * cor, e a tela passou a dizer que faltava a migration — com as tabelas e os
+ * 113 rolos no lugar.
+ *
+ * O erro que chega quando o código pede uma coluna inexistente é o mesmo de
+ * tabela inexistente, então a tela acusa o motivo errado. Aqui o estado antigo
+ * é reconstruído de propósito (derrubando as colunas) e
+ * `alinhar_filamentos.sql` precisa devolver o banco ao que o código espera.
+ */
+describe("alinhar uma 026 antiga", () => {
+	let banco: PGlite;
+
+	const ALINHAR = readFileSync(
+		path.join(RAIZ, "supabase", "consultas", "alinhar_filamentos.sql"),
+		"utf8",
+	);
+
+	before(async () => {
+		banco = await PGlite.create({ extensions: { uuid_ossp } });
+		await banco.exec(PRELUDIO);
+		const dir = path.join(RAIZ, "supabase", "migrations");
+		for (const arquivo of readdirSync(dir).filter(f => f.endsWith(".sql")).sort()) {
+			await banco.exec(readFileSync(path.join(dir, arquivo), "utf8"));
+		}
+		await banco.exec(
+			`INSERT INTO modelo (nome, user_id) VALUES ('Produto de teste', '${UID}');`,
+		);
+		await banco.exec(readFileSync(path.join(dir, "026_filamentos.sql"), "utf8"));
+
+		// Volta ao estado de quem aplicou a versão anterior.
+		await banco.exec(`
+			ALTER TABLE filamento_tom       DROP COLUMN cor_hex, DROP COLUMN cor_hex2, DROP COLUMN cor_hex3;
+			ALTER TABLE filamento_grupo_cor DROP COLUMN cor_hex2, DROP COLUMN cor_hex3;
+			ALTER TABLE filamento_rolo      ADD COLUMN ultimo_peso INTEGER;
+		`);
+	});
+
+	after(async () => {
+		await banco?.close();
+	});
+
+	test("sem alinhar, a leitura do sistema quebra — e é esse o sintoma", async () => {
+		await assert.rejects(
+			() => banco.query("SELECT cor_hex, cor_hex2, cor_hex3 FROM filamento_tom LIMIT 1"),
+			/cor_hex/,
+		);
+	});
+
+	test("alinhar devolve as colunas e as cores dos multicolores", async () => {
+		await banco.exec(ALINHAR);
+
+		const r = await umaLinhaDe<{ dual: string; arco1: string; arco3: string; multi: string }>(
+			banco,
+			`SELECT
+         (SELECT cor_hex  FROM filamento_tom WHERE nome = 'Azul e roxo, dual color') AS dual,
+         (SELECT cor_hex  FROM filamento_tom WHERE nome = 'Arco-íris')               AS arco1,
+         (SELECT cor_hex3 FROM filamento_tom WHERE nome = 'Arco-íris')               AS arco3,
+         (SELECT cor_hex2 FROM filamento_grupo_cor WHERE nome = 'Multicolor')        AS multi`,
+		);
+		assert.equal(r.dual, "#1E63C8");
+		assert.equal(r.arco1, "#D32F2F");
+		assert.equal(r.arco3, "#1E63C8", "o arco-íris é o único com três cores");
+		assert.equal(r.multi, "#C2185B");
+	});
+
+	test("o tom comum continua sem cor própria — ele herda a do grupo", async () => {
+		const r = await umaLinhaDe<{ cor: string | null }>(
+			banco,
+			"SELECT cor_hex AS cor FROM filamento_tom WHERE nome = 'Azul claro'",
+		);
+		assert.equal(r.cor, null);
+	});
+
+	test("rodar o alinhamento duas vezes não muda nada", async () => {
+		await banco.exec(ALINHAR);
+		const r = await umaLinhaDe<{ comCor: number }>(
+			banco,
+			"SELECT count(*)::int AS \"comCor\" FROM filamento_tom WHERE cor_hex IS NOT NULL",
+		);
+		assert.equal(r.comCor, 7);
+	});
+
+	test("depois de alinhar, a leitura que o sistema faz passa", async () => {
+		const r = await banco.query(
+			"SELECT tom_id, grupo_id, nome, cor_hex, cor_hex2, cor_hex3, ordem FROM filamento_tom",
+		);
+		assert.equal(r.rows.length, 40);
+	});
+});
+
+async function umaLinhaDe<T>(db: PGlite, sql: string): Promise<T> {
+	const r = await db.query<T>(sql);
+	assert.ok(r.rows[0], `query sem resultado: ${sql}`);
+	return r.rows[0];
+}

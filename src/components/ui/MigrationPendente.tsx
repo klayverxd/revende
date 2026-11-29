@@ -22,6 +22,7 @@ export default function MigrationPendente({
 	oQueCria,
 	detalhe,
 	conferencia,
+	alinhamento,
 }: {
 	/** Nome do arquivo, como está em `supabase/migrations/`. */
 	readonly arquivo: string;
@@ -30,6 +31,8 @@ export default function MigrationPendente({
 	readonly detalhe?: string;
 	/** Consulta que diz o que existe de fato, em `supabase/consultas/`. */
 	readonly conferencia?: string;
+	/** Arquivo que põe em dia uma versão anterior desta mesma migration. */
+	readonly alinhamento?: string;
 }) {
 	return (
 		<section className="mx-auto flex max-w-xl flex-col gap-5 rounded-card border border-hairline bg-paper p-6 shadow-card">
@@ -79,11 +82,18 @@ export default function MigrationPendente({
 						</code>
 					</li>
 					<li>Recarregue esta página com Ctrl+Shift+R.</li>
+					{alinhamento && (
+						<li>
+							Se você aplicou esta migration há alguns dias, pode faltar uma coluna
+							que entrou depois — o erro é o mesmo. Rode{" "}
+							<code className="rounded-sm bg-paper px-1.5 py-0.5">{alinhamento}</code>,
+							que é seguro em qualquer caso.
+						</li>
+					)}
 					{conferencia && (
 						<li>
-							Se ainda assim continuar, rode{" "}
-							<code className="rounded-sm bg-paper px-1.5 py-0.5">{conferencia}</code>{" "}
-							— ele diz o que existe de fato no banco.
+							Para ver o que existe de fato no banco, item a item, rode{" "}
+							<code className="rounded-sm bg-paper px-1.5 py-0.5">{conferencia}</code>.
 						</li>
 					)}
 				</ol>

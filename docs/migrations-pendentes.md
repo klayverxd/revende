@@ -124,10 +124,34 @@ NOTIFY pgrst, 'reload schema';
 
 E recarregue a página com Ctrl+Shift+R.
 
-Se ainda assim continuar, rode `supabase/consultas/conferir_filamentos.sql`: ele
-recarrega o cache e diz, tabela por tabela, o que existe de fato — separando
-"cache velho" de "migration aplicada pela metade" ou "versão antiga da
-migration, sem as colunas de cor".
+### Se o banco está cheio e a tela continua pedindo
+
+Foi o que aconteceu de verdade: as 8 tabelas no lugar, 113 rolos dentro, e a
+tela ainda pedindo a 026. **Não era cache.** A 026 ganhou depois as colunas de
+cor do tom e do grupo — as que fazem um dual color aparecer em degradê. O
+código lê essas colunas, e pedir coluna inexistente dá o **mesmo erro** de
+tabela inexistente: a tela não tem como distinguir e acusa o motivo errado.
+
+```
+supabase/consultas/alinhar_filamentos.sql
+```
+
+Põe uma 026 antiga em dia: acrescenta as colunas, preenche as cores dos sete
+tons multicoloridos e recarrega o cache. Tudo `IF NOT EXISTS` e idempotente —
+é seguro rodar mesmo se você já estiver em dia. O arquivo é ensaiado em
+`tests/integration/filamentos.test.ts` contra um banco levado de propósito ao
+estado antigo.
+
+### Para ver o que existe de fato
+
+```
+supabase/consultas/conferir_filamentos.sql
+```
+
+Recarrega o cache e lista, item a item, cada tabela e cada coluna que o código
+usa, com o que fazer quando algo falta. **É uma consulta só** de propósito: o
+editor do Supabase mostra apenas o resultado da última instrução, e a primeira
+versão deste arquivo tinha três — a checagem que importava ficava escondida.
 
 ## O que eu não consegui verificar
 

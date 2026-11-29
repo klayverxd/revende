@@ -1,7 +1,12 @@
 import { MigrationPendente, PageHeading } from "@/components/ui";
 import { carregarOuPedirMigration } from "@/lib/queries/erro";
 import { carregarFilamentos } from "@/lib/queries/filamentos";
-import { CONFERENCIA_FILAMENTOS, MIGRATION_FILAMENTOS, O_QUE_CRIA } from "../constantes";
+import {
+	ALINHAR_FILAMENTOS,
+	CONFERENCIA_FILAMENTOS,
+	MIGRATION_FILAMENTOS,
+	O_QUE_CRIA,
+} from "../constantes";
 import MarcasView from "./MarcasView";
 
 export default async function PaginaMarcasView() {
@@ -14,6 +19,7 @@ export default async function PaginaMarcasView() {
 				oQueCria={O_QUE_CRIA}
 				detalhe={carga.detalhe}
 				conferencia={CONFERENCIA_FILAMENTOS}
+				alinhamento={ALINHAR_FILAMENTOS}
 			/>
 		);
 	}

@@ -1356,6 +1356,10 @@ CREATE TABLE IF NOT EXISTS conferencia (
   status         TEXT        NOT NULL DEFAULT 'RASCUNHO'
                              CHECK (status IN ('RASCUNHO', 'FECHADA')),
   observacao     TEXT,
+  -- Total de Pix recebidos desta loja no período, quando os clientes pagam a
+  -- VOCÊ. A conferência compara com vendidos × preço: a diferença revela a
+  -- venda paga em dinheiro que ficou na loja. Nulo quer dizer "não conferi".
+  pix_recebido   NUMERIC(10,2) CHECK (pix_recebido IS NULL OR pix_recebido >= 0),
   user_id        UUID        REFERENCES auth.users(id) ON DELETE CASCADE,
   criado_por     UUID        REFERENCES auth.users(id) ON DELETE SET NULL,
   deleted_at     TIMESTAMPTZ,

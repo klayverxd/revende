@@ -22,6 +22,7 @@ import {
 import { buttonClasses } from "@/components/ui/button-classes";
 import { fmtBRL, fmtData, fmtQtd } from "@/lib/format";
 import {
+	avisoDeComissaoFixa,
 	ROTULO_MOVIMENTO,
 	ROTULO_VISITA,
 	type SituacaoVisita,
@@ -49,6 +50,7 @@ interface Props {
 	readonly situacaoVisita: SituacaoVisita;
 	readonly saldoEmAberto: number;
 	readonly temConferenciaInicial: boolean;
+	readonly comissaoFixa: number;
 	readonly produtosEmCasa: readonly ProdutoParaMover[];
 	readonly hoje: string;
 }
@@ -71,6 +73,7 @@ export default function SaldoDaLojaView({
 	situacaoVisita,
 	saldoEmAberto,
 	temConferenciaInicial,
+	comissaoFixa,
 	produtosEmCasa,
 	hoje,
 }: Props) {
@@ -130,6 +133,23 @@ export default function SaldoDaLojaView({
 	];
 
 	const semPreco = saldos.filter(s => s.preco === null);
+
+	/**
+	 * Comissão percentual acompanha o desconto; a fixa não. Vender aqui mais
+	 * barato que no catálogo, com comissão fixa, tira o desconto inteiro da
+	 * sua parte — e é o jeito mais discreto de vender no prejuízo.
+	 */
+	const emPromocao = saldos.filter(
+		s => s.preco !== null && s.precoGeral !== null && s.preco < s.precoGeral,
+	);
+	const avisoPromocao =
+		emPromocao.length > 0
+			? avisoDeComissaoFixa(emPromocao[0].precoGeral!, emPromocao[0].preco!, {
+					modeloAcerto: "COMISSAO",
+					comissaoFixa,
+					comissaoPct: 0,
+				})
+			: null;
 
 	return (
 		<div className="flex flex-col gap-5">
@@ -258,6 +278,18 @@ export default function SaldoDaLojaView({
 								</>
 							)}
 						/>
+						{avisoPromocao && (
+							<p className="mt-3 flex items-start gap-2 text-sm text-ink">
+								<TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+								<span>
+									{emPromocao.length === 1
+										? `${emPromocao[0].nome} está`
+										: `${emPromocao.length} produtos estão`}{" "}
+									mais barato aqui do que no catálogo. {avisoPromocao}
+								</span>
+							</p>
+						)}
+
 						{semPreco.length > 0 && (
 							<p className="mt-3 text-sm text-ink/75">
 								{semPreco.length === 1

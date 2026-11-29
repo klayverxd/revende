@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Check, Minus, Plus, TriangleAlert, WifiOff } from "lucide-react";
 import { Button, Card, Input, SegmentedControl, Stat, useToast } from "@/components/ui";
 import { LABEL } from "@/components/ui/field-classes";
-import { fmtBRL, fmtQtd } from "@/lib/format";
+import { fmtBRL, fmtQtd, parseNum } from "@/lib/format";
 import {
 	conferirContagem,
 	MENSAGEM_PROBLEMA,
@@ -43,6 +43,8 @@ interface Props {
 	readonly data: string;
 	readonly tipoInicial: "INICIAL" | "PRESENCIAL" | "REMOTA";
 	readonly ehPrimeira: boolean;
+	/** Os clientes pagam a você? Só então a comparação com Pix faz sentido. */
+	readonly recebeDoCliente: boolean;
 }
 
 interface EstadoLinha {
@@ -77,6 +79,7 @@ export default function TelaDeContagem({
 	data: dataInicial,
 	tipoInicial,
 	ehPrimeira,
+	recebeDoCliente,
 }: Props) {
 	const { showToast } = useToast();
 	const router = useRouter();
@@ -93,6 +96,7 @@ export default function TelaDeContagem({
 	const [data, setData] = useState(dataInicial);
 	const [tipo, setTipo] = useState<"INICIAL" | "PRESENCIAL" | "REMOTA">(tipoInicial);
 	const [observacao, setObservacao] = useState("");
+	const [pixRecebido, setPixRecebido] = useState("");
 	const [salvando, setSalvando] = useState(false);
 	const [mostrarPerda, setMostrarPerda] = useState(false);
 	const [offline, setOffline] = useState(false);
@@ -181,6 +185,8 @@ export default function TelaDeContagem({
 				data,
 				tipo: ehPrimeira ? "INICIAL" : tipo,
 				observacao: observacao.trim() || undefined,
+				pixRecebido:
+					recebeDoCliente && pixRecebido.trim() ? Math.max(0, parseNum(pixRecebido)) : null,
 				linhas: contagem.map(l => ({
 					modeloId: l.modeloId,
 					qtdContada: l.qtdContada,
@@ -385,12 +391,42 @@ export default function TelaDeContagem({
 					<Stat rotulo="Valor vendido" valor={fmtBRL(resultado.valorBruto)} tamanho="destaque" />
 				</div>
 
-				<Input
-					label="Observação da visita"
-					className="mt-4"
-					value={observacao}
-					onChange={e => setObservacao(e.target.value)}
-				/>
+				<div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+					<Input
+						label="Observação da visita"
+						value={observacao}
+						onChange={e => setObservacao(e.target.value)}
+					/>
+					{recebeDoCliente && (
+						<Input
+							label="Pix recebidos desta loja no período"
+							type="number"
+							step="0.01"
+							suffix="R$"
+							hint="Opcional. O relatório compara com o que foi vendido."
+							value={pixRecebido}
+							onChange={e => setPixRecebido(e.target.value)}
+						/>
+					)}
+				</div>
+
+				{recebeDoCliente && pixRecebido.trim() && resultado.valorBruto > 0 && (
+					<p className="mt-2 text-sm text-ink/75">
+						{Math.abs(resultado.valorBruto - parseNum(pixRecebido)) < 0.01 ? (
+							"Bateu com o que foi vendido."
+						) : (
+							<>
+								Diferença de{" "}
+								<strong className="font-medium text-ink">
+									{fmtBRL(Math.abs(resultado.valorBruto - parseNum(pixRecebido)))}
+								</strong>{" "}
+								{resultado.valorBruto > parseNum(pixRecebido)
+									? "— vendeu mais do que entrou em Pix. Pode ter venda paga em dinheiro na loja."
+									: "— entrou mais Pix do que a conferência explica."}
+							</>
+						)}
+					</p>
+				)}
 
 				{resultado.problemas.length > 0 && (
 					<p className="mt-4 flex items-start gap-2 text-sm text-ink">

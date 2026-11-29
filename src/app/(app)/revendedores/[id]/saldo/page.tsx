@@ -71,6 +71,7 @@ export default async function SaldoDaLojaPage({ params }: PageProps) {
 			situacaoVisita={estado.dados.situacaoVisita}
 			saldoEmAberto={estado.dados.saldoEmAberto}
 			temConferenciaInicial={estado.dados.temConferenciaInicial}
+			comissaoFixa={estado.dados.comissaoFixa}
 			produtosEmCasa={produtosEmCasa}
 			hoje={hoje}
 		/>

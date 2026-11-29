@@ -18,7 +18,7 @@ export default async function ConferirPage({ params, searchParams }: PageProps) 
 
 	const supabase = await createClient();
 	const [{ data: revendedor }, { count }, linhas] = await Promise.all([
-		supabase.from("revendedor").select("nome").eq("revendedor_id", id).single(),
+		supabase.from("revendedor").select("nome, quem_recebe").eq("revendedor_id", id).single(),
 		supabase
 			.from("conferencia")
 			.select("conferencia_id", { count: "exact", head: true })
@@ -54,6 +54,7 @@ export default async function ConferirPage({ params, searchParams }: PageProps) 
 			data={dataVisita}
 			tipoInicial={tipo === "REMOTA" ? "REMOTA" : ehPrimeira ? "INICIAL" : "PRESENCIAL"}
 			ehPrimeira={ehPrimeira}
+			recebeDoCliente={(revendedor?.quem_recebe as string | undefined) !== "LOJA"}
 		/>
 	);
 }

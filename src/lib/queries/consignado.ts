@@ -38,6 +38,8 @@ export interface LinhaDeSaldo {
 	readonly saldo: number;
 	/** Preço vigente nesta loja, hoje. */
 	readonly preco: number | null;
+	/** O preço geral do catálogo, para apontar a loja que está em promoção. */
+	readonly precoGeral: number | null;
 	readonly custo: number | null;
 }
 
@@ -63,6 +65,8 @@ export interface EstadoDaLoja {
 	/** Soma dos acertos ainda pendentes desta loja. */
 	readonly saldoEmAberto: number;
 	readonly temConferenciaInicial: boolean;
+	/** Parte fixa da comissão desta loja — zero quando não há. */
+	readonly comissaoFixa: number;
 }
 
 interface ModeloBasico {
@@ -140,7 +144,7 @@ export async function carregarEstadoDaLoja(revendedorId: string): Promise<Estado
 				.is("deleted_at", null),
 			supabase
 				.from("revendedor")
-				.select("proxima_visita, frequencia_visita_dias")
+				.select("proxima_visita, frequencia_visita_dias, comissao_fixa")
 				.eq("revendedor_id", revendedorId)
 				.single(),
 			carregarModelos(supabase),
@@ -167,6 +171,7 @@ export async function carregarEstadoDaLoja(revendedorId: string): Promise<Estado
 	for (const [modeloId, saldo] of saldos) {
 		const m = modelos.get(modeloId);
 		const preco = precoVigente(vigencias, modeloId, revendedorId, hoje);
+		const precoGeral = precoVigente(vigencias, modeloId, null, hoje);
 		if (preco !== null) precoPorModelo.set(modeloId, preco);
 		if (m?.custo_producao != null) custoPorModelo.set(modeloId, m.custo_producao);
 		linhas.push({
@@ -176,6 +181,7 @@ export async function carregarEstadoDaLoja(revendedorId: string): Promise<Estado
 			fotoUrl: m?.foto_url ?? null,
 			saldo,
 			preco,
+			precoGeral,
 			custo: m?.custo_producao ?? null,
 		});
 	}
@@ -216,6 +222,7 @@ export async function carregarEstadoDaLoja(revendedorId: string): Promise<Estado
 		situacaoVisita: situacaoDaVisita(proximaVisita, hoje),
 		saldoEmAberto,
 		temConferenciaInicial: conferencias.some(c => c.tipo === "INICIAL"),
+		comissaoFixa: Number(revendedorRes.data?.comissao_fixa ?? 0),
 	};
 }
 

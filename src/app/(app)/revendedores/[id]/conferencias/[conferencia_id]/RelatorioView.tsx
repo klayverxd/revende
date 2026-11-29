@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Check, Copy, MessageCircle, Printer } from "lucide-react";
+import { Check, Copy, MessageCircle, Printer, TriangleAlert } from "lucide-react";
 import { Badge, Button, Card, Stat, useToast } from "@/components/ui";
 import { fmtBRL, fmtData, fmtQtd } from "@/lib/format";
 import { marcarAcertoQuitado } from "./actions";
@@ -134,6 +134,33 @@ export default function RelatorioView({
 						tamanho="destaque"
 					/>
 				</div>
+
+				{r.divergenciaPix && (
+					<p
+						className={`mt-4 flex items-start gap-2 text-sm print:hidden ${
+							r.divergenciaPix.ha ? "text-ink" : "text-ink/75"
+						}`}
+					>
+						{r.divergenciaPix.ha && (
+							<TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+						)}
+						<span>
+							Pix recebidos no período: {fmtBRL(r.divergenciaPix.recebido)}, contra{" "}
+							{fmtBRL(r.divergenciaPix.esperado)} vendidos.{" "}
+							{r.divergenciaPix.ha ? (
+								<>
+									Diferença de{" "}
+									<strong className="font-medium">
+										{fmtBRL(Math.abs(r.divergenciaPix.diferenca))}
+									</strong>
+									. {r.divergenciaPix.explicacao}
+								</>
+							) : (
+								"Bateu."
+							)}
+						</span>
+					</p>
+				)}
 
 				{!r.vocePaga && r.total > 0 && !r.pixCopiaECola && (
 					<p className="mt-4 text-sm text-ink/75 print:hidden">

@@ -205,6 +205,7 @@ const schemaConferencia = z.object({
 	data: zDataISO,
 	tipo: z.enum(["INICIAL", "PRESENCIAL", "REMOTA"]),
 	observacao: zTextoOmitivel(1000),
+	pixRecebido: zValor.nullable().optional(),
 	linhas: z
 		.array(
 			z.object({
@@ -223,6 +224,8 @@ export interface ConferenciaInput {
 	data?: string;
 	tipo?: "INICIAL" | "PRESENCIAL" | "REMOTA";
 	observacao?: string;
+	/** Só faz sentido quando os clientes pagam a você. */
+	pixRecebido?: number | null;
 	linhas: {
 		modeloId: string;
 		qtdContada: number;
@@ -315,6 +318,7 @@ export async function fecharConferencia(
 			tipo: dados.tipo,
 			status: "FECHADA",
 			observacao: dados.observacao ?? null,
+			pix_recebido: dados.pixRecebido ?? null,
 		})
 		.select("conferencia_id")
 		.single();

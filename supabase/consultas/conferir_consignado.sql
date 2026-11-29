@@ -21,7 +21,9 @@
 --   bucket           1  (fotos da visita)
 --
 -- Depois da 030, `movimentos` deixa de ser 0: é a conversão dos envios
--- antigos em movimentações históricas.
+-- antigos em movimentações históricas. E `saldos_divergentes` TEM DE SER 0:
+-- é a prova de que o saldo do livro bate com o que o modelo antigo mostrava,
+-- produto a produto, em todas as lojas.
 -- =============================================================
 
 SELECT
@@ -74,4 +76,23 @@ SELECT
   (SELECT count(*) FROM preco_vigencia WHERE deleted_at IS NULL) AS precos_vigentes,
   (SELECT count(*) FROM conferencia WHERE tipo = 'INICIAL' AND deleted_at IS NULL)
     AS conferencias_iniciais,
-  (SELECT count(*) FROM revendedor WHERE deleted_at IS NULL AND ativo) AS lojas_ativas;
+  (SELECT count(*) FROM revendedor WHERE deleted_at IS NULL AND ativo) AS lojas_ativas,
+
+  -- Depois da 030: tem de bater com o saldo que a tela de envios mostrava.
+  -- Zero divergente é o único resultado aceitável.
+  (SELECT count(*)::int FROM (
+     WITH antigo AS (
+       SELECT e.revendedor_id, ei.modelo_id,
+              SUM(ei.qtd_enviada - COALESCE(ei.qtd_vendida, 0) - COALESCE(ei.qtd_devolvida, 0)) AS saldo
+         FROM envio_item ei JOIN envio e ON e.envio_id = ei.envio_id
+        WHERE ei.deleted_at IS NULL AND e.deleted_at IS NULL
+        GROUP BY 1, 2
+     ), novo AS (
+       SELECT revendedor_id, modelo_id, SUM(delta) AS saldo
+         FROM loja_movimento WHERE deleted_at IS NULL
+        GROUP BY 1, 2
+     )
+     SELECT 1 FROM antigo a FULL JOIN novo n
+       ON n.revendedor_id = a.revendedor_id AND n.modelo_id = a.modelo_id
+      WHERE COALESCE(a.saldo, -1) <> COALESCE(n.saldo, -1)
+   ) q) AS saldos_divergentes;

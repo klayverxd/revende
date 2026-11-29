@@ -250,6 +250,7 @@ export type Database = {
 					tipo: string;
 					status: string;
 					observacao: string | null;
+					pix_recebido: number | null;
 					user_id: string | null;
 					criado_por: string | null;
 					deleted_at: string | null;
@@ -263,6 +264,7 @@ export type Database = {
 					tipo?: string;
 					status?: string;
 					observacao?: string | null;
+					pix_recebido?: number | null;
 					user_id?: string | null;
 					criado_por?: string | null;
 					deleted_at?: string | null;
@@ -276,6 +278,7 @@ export type Database = {
 					tipo?: string;
 					status?: string;
 					observacao?: string | null;
+					pix_recebido?: number | null;
 					user_id?: string | null;
 					criado_por?: string | null;
 					deleted_at?: string | null;

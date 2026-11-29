@@ -15,11 +15,16 @@ const LINKS = [
 ];
 
 /**
- * O topo do site.
+ * O topo do site, em DUAS linhas no desktop.
  *
- * No celular a busca não cabe na mesma linha da marca e do carrinho sem
- * espremer os três; então ela abre numa linha própria, por toque na lupa, e
- * recebe o foco. No desktop fica sempre aberta, no meio.
+ * Numa linha só ele carregava sete coisas ao mesmo tempo — marca, quatro
+ * links, busca, carrinho e menu — e nenhuma tinha espaço para respirar: a
+ * busca ficava espremida entre a navegação e o carrinho, e os links colavam
+ * na marca. Agora a primeira linha é só identidade e ação (marca, busca,
+ * carrinho) e a navegação desce para uma faixa própria embaixo.
+ *
+ * No celular continua uma linha só, porque lá não há navegação visível —
+ * ela mora na gaveta — e a busca abre por toque na lupa, recebendo o foco.
  *
  * A busca é um `<form>` de verdade: quem aperta "ir" no teclado do celular
  * espera que vá, e um `onKeyDown` caseiro nunca cobre todos os teclados.
@@ -75,21 +80,11 @@ export function Cabecalho() {
 						{MARCA.nome}
 					</Link>
 
-					<nav className="lj-menu" aria-label="Principal">
-						{LINKS.map(l => (
-							<Link
-								key={l.href}
-								href={l.href}
-								className="lj-menu-item"
-								aria-current={caminho.startsWith(l.href) ? "page" : undefined}
-							>
-								{l.texto}
-							</Link>
-						))}
-					</nav>
-
-					{/* No desktop a busca vive aqui, sempre visível. */}
-					<div className="hidden w-full max-w-[320px] md:block">{campoBusca}</div>
+					{/*
+					 * No desktop a busca vive aqui, no meio da primeira linha, e
+					 * ganha a largura que antes era da navegação.
+					 */}
+					<div className="lj-topo-busca">{campoBusca}</div>
 
 					<button
 						type="button"
@@ -123,6 +118,23 @@ export function Cabecalho() {
 						{menuAberto ? <Fechar /> : <Menu />}
 					</button>
 				</div>
+
+				{/*
+				 * A segunda linha: só navegação, só no desktop. No celular ela
+				 * nem existe — seria uma faixa vazia de 45px sobre a dobra.
+				 */}
+				<nav className="lj-topo-nav" aria-label="Principal">
+					{LINKS.map(l => (
+						<Link
+							key={l.href}
+							href={l.href}
+							className="lj-menu-item"
+							aria-current={caminho.startsWith(l.href) ? "page" : undefined}
+						>
+							{l.texto}
+						</Link>
+					))}
+				</nav>
 
 				{buscaAberta && <div className="pb-3 md:hidden">{campoBusca}</div>}
 

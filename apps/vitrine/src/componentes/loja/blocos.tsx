@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import {
 	categorias,
@@ -7,6 +9,7 @@ import {
 } from "@/dados/loja";
 import { FORMA_DA_CATEGORIA, IconeCategoria, Mais, Seta, Whats } from "./arte";
 import { SeloEntrega } from "./cartao";
+import { ItemCascata, Revelar, RevelarCascata } from "./movimento";
 
 /**
  * Blocos de conteúdo que aparecem em mais de uma página.
@@ -26,12 +29,12 @@ import { SeloEntrega } from "./cartao";
 export function Categorias() {
 	return (
 		<section className="lj-secao">
-			<div className="lj-faixa">
+			<Revelar className="lj-faixa">
 				<p className="lj-olho">O que você procura?</p>
 				<h2 className="lj-h2 mt-2">Comece por aqui</h2>
-			</div>
+			</Revelar>
 
-			<div className="lj-trilho trilho mt-6 sm:hidden">
+			<Revelar className="lj-trilho trilho mt-6 sm:hidden">
 				{categorias.map(c => (
 					<Link key={c.id} href={`/produtos?categoria=${c.id}`} className="lj-categoria">
 						<span className="lj-categoria-palco">
@@ -40,19 +43,26 @@ export function Categorias() {
 						<span className="lj-categoria-nome">{c.nome}</span>
 					</Link>
 				))}
-			</div>
+			</Revelar>
 
+			{/*
+			 * Só no desktop a cascata faz sentido: a grade inteira cabe na
+			 * tela, e os ícones acendem da esquerda para a direita. No celular
+			 * isto é um trilho que rola, e metade ficaria fora da vista.
+			 */}
 			<div className="lj-faixa mt-6 hidden sm:block">
-				<div className="grid grid-cols-4 gap-6 lg:grid-cols-5">
-					{categorias.map(c => (
-						<Link key={c.id} href={`/produtos?categoria=${c.id}`} className="lj-categoria">
-							<span className="lj-categoria-palco">
-								<IconeCategoria forma={FORMA_DA_CATEGORIA[c.id] ?? "cubo"} />
-							</span>
-							<span className="lj-categoria-nome">{c.nome}</span>
-						</Link>
+				<RevelarCascata className="grid grid-cols-4 gap-6 lg:grid-cols-5">
+					{categorias.map((c, i) => (
+						<ItemCascata key={c.id} indice={i}>
+							<Link href={`/produtos?categoria=${c.id}`} className="lj-categoria">
+								<span className="lj-categoria-palco">
+									<IconeCategoria forma={FORMA_DA_CATEGORIA[c.id] ?? "cubo"} />
+								</span>
+								<span className="lj-categoria-nome">{c.nome}</span>
+							</Link>
+						</ItemCascata>
 					))}
-				</div>
+				</RevelarCascata>
 			</div>
 		</section>
 	);

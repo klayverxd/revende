@@ -45,6 +45,11 @@ página vira colagem.
 uma marcenaria junto — não é como eles falam. O sentido ("feito aqui, sob
 demanda") fica; a palavra não.
 
+**O lema é "Carinho impresso em 3D"** (`MARCA.lema`, em `@imprimimos/tokens`),
+e é ele que assina o rodapé. Frase inventada no lugar dele já custou uma
+correção: "Impresso, conferido e embalado por nós dois" descrevia o processo,
+não a marca.
+
 Texto curto. Uma frase diz uma coisa. Onde couber cortar metade sem perder
 informação, corte: o cliente está no celular, vindo do Instagram, decidindo em
 segundos.
@@ -125,6 +130,26 @@ e decidir no servidor congelaria a data do build. Uma seção pode ter o seu
 /amostras            as 8 direções comparadas (congelado)
 ```
 
+### O topo: fita, cabeçalho em duas linhas, régua
+
+- **Fita escura** (`.lj-aviso`, `AvisoTopo`) acima de tudo, com três avisos que
+  se revezam: entrega para todo o Brasil, prazo da pronta entrega, cor e nome.
+  São as três perguntas que vêm antes do preço — ditas ali, saem da página.
+  Preto **quente** (`#14110e`), não `--lj-tinta` (azulada, que ao lado do papel
+  quente parece de outro site). **Rola junto**: só o cabeçalho gruda, porque
+  uma fita fixa come 34px de todas as telas.
+- **Cabeçalho em duas linhas no desktop** (≥900px): em cima marca, busca
+  centralizada e carrinho; embaixo, só a navegação, separada por um fio. Numa
+  linha só eram sete coisas disputando espaço. No celular continua uma linha,
+  porque lá a navegação mora na gaveta. O ponto de corte da segunda linha e o
+  do botão de hambúrguer **têm de ser o mesmo** (900px), senão aparecem juntos
+  ou somem juntos numa faixa de larguras.
+- **Régua de promessas** (`.lj-promessas`, `FaixaPromessas`) logo abaixo do
+  herói: as promessas correndo numa linha, CSS puro, pontas desbotadas, pausa
+  no hover. Duas cópias da trilha e `-50%` de translação — a emenda só é
+  invisível enquanto as duas forem idênticas. Sem fundo: dois fios, para ela
+  ler como régua entre capítulos e não como mais uma caixa.
+
 - **Home em seções** com **capa divisória** (`.lj-capa`): título, subtítulo,
   chamada, tema e filtro vêm de `produtos.json`, nunca do código. A chamada da
   capa é um link para o catálogo já filtrado — a seção e o filtro são a mesma
@@ -190,11 +215,58 @@ cliente escolhe "Azul" e a mensagem precisa dizer "Azul" — chegou a sair
 - Capa: a figura se desenha **uma vez** ao entrar na tela (IntersectionObserver
   só liga a animação — sem JS a figura aparece pronta).
 - Peça do herói: `.imprimindo` sobe camada por camada, uma vez.
+- **Herói entra em cascata** (`.lj-entra` + `--i`, 80 ms por passo): lema,
+  manchete, abertura, botões, peça. É CSS, e é CSS **de propósito** — ver
+  abaixo.
+- **Blocos entram ao rolar** (`Revelar`, `RevelarCascata`, `ItemCascata` em
+  `componentes/loja/movimento.tsx`): opacidade + 18px, uma vez só,
+  `IntersectionObserver`. Na cascata, 70 ms por item.
 
-Limites: até 300 ms; nenhuma animação em loop; nada que atrase produto e preço;
+Limites: até 600 ms na entrada; nada que atrase produto e preço;
 `prefers-reduced-motion` troca tudo por mudança instantânea. **Só `transform` e
 `opacity` animam** — `box-shadow`, `filter` e `blur` animados repintam a cada
 quadro e travam o celular.
+
+**Loop, só a régua de promessas.** A regra era "nenhuma animação em loop", e
+ela continua valendo em todo o resto. A régua é a exceção pedida: pausa no
+hover e, com `prefers-reduced-motion`, para e quebra as promessas em linhas.
+
+### Biblioteca de animação: medida, não opinião
+
+A Vitrine **não usa Motion nem GSAP**, e agora há número. A primeira versão da
+entrada usava `motion/react` com `LazyMotion` e só o motor de
+transform/opacidade; mesmo assim a home foi de **118 kB para 171 kB** de JS de
+primeira carga, em **todas** as páginas, porque o provedor mora no layout. A
+mesma coisa em CSS + um `IntersectionObserver` de quinze linhas custou **3 kB**
+(121 kB) e ficou idêntica na tela.
+
+Motion e GSAP ganham a conta quando há gesto, arrasto, FLIP de layout ou mola
+interrompível. Aqui é opacidade e 18px. **A orientação das duas bibliotecas
+continua valendo** e está aplicada: só `transform`/`opacity`, cascata curta,
+curva de saída `cubic-bezier(.22,1,.36,1)` (token `--lj-saida`, uma só no site)
+e `prefers-reduced-motion` sempre. As skills estão instaladas em
+`.claude/skills/` (`gsap-*`, `motion-dev-animations`, `transitions-agent`) —
+consulte antes de inventar timing.
+
+**Medir antes de aceitar uma biblioteca:** `npm run build -w apps/vitrine` e
+compare o "First Load JS" da home com o da `main`. **Pare o servidor de
+desenvolvimento antes de buildar** — rodar os dois juntos corrompe o `.next` e
+a loja volta sem estilo.
+
+### O estado escondido depende de JavaScript — e por isso tem interruptor
+
+O bloco que entra ao rolar começa invisível, e isso **só existe** sob
+`.loja[data-anim="1"]`, escrito pelo mesmo script síncrono que veste a pele da
+época, antes da primeira pintura. Sem JavaScript o atributo nunca aparece e a
+página vem inteira; com ele, não há pisca-pisca. Esconder conteúdo esperando um
+script que pode não chegar é o pior desfecho possível num site de venda — e é
+exatamente o que uma biblioteca de animação faz por padrão, escrevendo
+`opacity: 0` inline já no HTML servido.
+
+**Acima da dobra, nem isso.** O herói entra por `animation` de CSS, não pelo
+observador: a manchete é o maior elemento da tela (é ela que o navegador
+cronometra como LCP), e adiá-la até o JS chegar é o número que decide se a
+pessoa espera no 4G.
 
 ## Espaçamento
 
@@ -213,6 +285,11 @@ melhor assim" não é.
    `.camadas` em três das oito amostras, sem aviso. Use `background-color`.
 2. **Especificidade de `.loja h3`** vence uma classe sozinha — por isso
    `.loja .lj-cartao-nome` e `.loja .lj-olho`.
+2a. **A camada vale para as DUAS folhas.** `globals.css` ficou de fora quando
+   `loja.css` foi arrumada, e `.trilho { display: flex }` — sem camada — vencia
+   o `sm:hidden` do mesmo elemento: no desktop apareciam a grade de categorias
+   **e** o carrossel de categorias, que é o mesmo conteúdo para celular. Folha
+   nova, ou regra nova em folha antiga: dentro de `@layer components`.
 2b. **Componente vencia utilitária do Tailwind.** `loja.css` é importado depois
    do Tailwind, e no empate de especificidade ganhava pela ordem:
    `.lj-btn { display: inline-flex }` vencia `lg:hidden`, e o botão de filtro e

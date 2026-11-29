@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { MARCA } from "@imprimimos/tokens";
 import { linkAssunto, produtos, secoes } from "@/dados/loja";
-import { ArteHeroi, Bico, Seta, Whats } from "@/componentes/loja/arte";
+import { ArteHeroi, Seta, Whats } from "@/componentes/loja/arte";
 import {
 	Categorias,
 	ChamadaRevendedores,
@@ -11,6 +11,8 @@ import {
 	Passos,
 } from "@/componentes/loja/blocos";
 import { CartaoTrilho } from "@/componentes/loja/cartao";
+import { FaixaPromessas } from "@/componentes/loja/faixa-promessas";
+import { Revelar } from "@/componentes/loja/movimento";
 import { SecaoProdutos } from "@/componentes/loja/secao";
 
 export const metadata: Metadata = {
@@ -19,12 +21,14 @@ export const metadata: Metadata = {
 		"Chaveiros, lembrancinhas, letreiros, luminárias e brinquedos impressos em 3D. Pronta entrega ou feito do seu jeito, com o nome e a cor que você escolher.",
 };
 
-const PROMESSAS = [
-	"Feito à mão por nós dois",
-	"Você escolhe a cor",
-	"Preço fechado no site",
-	"Enviamos para todo o Brasil",
-];
+/**
+ * A posição de um bloco na entrada do herói. A folha transforma em atraso:
+ * 80 ms por passo. Fica aqui, e não solto no JSX, porque o cast de
+ * propriedade customizada é ruído repetido cinco vezes.
+ */
+function passo(i: number) {
+	return { "--i": i } as React.CSSProperties;
+}
 
 export default function Home() {
 	const destaques = produtos.filter(p => p.destaque);
@@ -32,22 +36,29 @@ export default function Home() {
 	return (
 		<>
 			{/* ---------------------------------------------------------- herói --- */}
-			<section className="lj-faixa pb-2 pt-8 sm:pt-14">
+			<section className="lj-faixa pb-9 pt-8 sm:pt-14 sm:pb-12">
+				{/*
+				 * A entrada é escalonada na ordem em que a tese se conta: lema,
+				 * manchete, explicação, botões — e a peça por último, porque é
+				 * nela que o olho fica.
+				 */}
 				<div className="lg:grid lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-12">
 					<div>
 						{/* A sobrancelha é o lugar da voz da marca — e o lema é ela. */}
-						<p className="lj-olho">{MARCA.lema}</p>
+						<p className="lj-olho lj-entra" style={passo(0)}>
+							{MARCA.lema}
+						</p>
 						{/* A manchete é a tese da identidade, dita em voz alta. */}
-						<h1 className="lj-h1 mt-3">
+						<h1 className="lj-h1 lj-entra mt-3" style={passo(1)}>
 							Tudo aqui sai
 							<br />
 							de uma linha só.
 						</h1>
-						<p className="lj-corpo mt-5">
+						<p className="lj-abertura lj-entra mt-5" style={passo(2)}>
 							Um fio de plástico entra na máquina e sai chaveiro, lembrancinha ou
 							presente. Você escolhe o modelo e a cor. A gente imprime e manda.
 						</p>
-						<div className="mt-7 flex flex-wrap gap-3">
+						<div className="lj-entra mt-7 flex flex-wrap gap-3" style={passo(3)}>
 							<Link href="/produtos" className="lj-btn">
 								Ver os produtos
 								<Seta />
@@ -65,7 +76,7 @@ export default function Home() {
 					</div>
 
 					{/* A peça se imprime uma vez, ao abrir — o único gesto do herói. */}
-					<div className="relative mt-9 overflow-hidden rounded-[var(--lj-r-grande)] bg-[var(--lj-papel)] shadow-[var(--lj-relevo),var(--lj-contorno)] lg:mt-0">
+					<div className="lj-heroi-palco lj-entra mt-9 lg:mt-0" style={passo(4)}>
 						<div className="lj-palco camadas aspect-[4/3]">
 							<ArteHeroi />
 						</div>
@@ -74,17 +85,10 @@ export default function Home() {
 						</p>
 					</div>
 				</div>
-
-				{/* As quatro promessas: o que a loja garante, antes de pedirem. */}
-				<ul className="mt-8 flex flex-wrap gap-x-5 gap-y-2">
-					{PROMESSAS.map(p => (
-						<li key={p} className="lj-olho flex items-center gap-2">
-							<Bico tamanho={15} />
-							{p}
-						</li>
-					))}
-				</ul>
 			</section>
+
+			{/* O que a loja garante, correndo numa faixa só. */}
+			<FaixaPromessas />
 
 			{/* ------------------------------------------------------ categorias --- */}
 			<Categorias />
@@ -95,7 +99,7 @@ export default function Home() {
 			))}
 
 			{/* ------------------------------------------------ como chega / passos --- */}
-			<section className="lj-secao">
+			<Revelar como="section" className="lj-secao">
 				<div className="lj-faixa">
 					<p className="lj-olho">Quando chega</p>
 					<h2 className="lj-h2 mt-2">Três respostas, e cada peça traz a sua</h2>
@@ -106,9 +110,9 @@ export default function Home() {
 						<ComoChega />
 					</div>
 				</div>
-			</section>
+			</Revelar>
 
-			<section className="lj-secao pt-0">
+			<Revelar como="section" className="lj-secao pt-0">
 				<div className="lj-faixa">
 					<p className="lj-olho">Como funciona</p>
 					<h2 className="lj-h2 mb-6 mt-2">Do carrinho até a sua casa</h2>
@@ -118,13 +122,13 @@ export default function Home() {
 						<Seta />
 					</Link>
 				</div>
-			</section>
+			</Revelar>
 
 			{/* ---------------------------------------------------- revendedores --- */}
 			<ChamadaRevendedores />
 
 			{/* --------------------------------------------------------- dúvidas --- */}
-			<section className="lj-secao pt-0">
+			<Revelar como="section" className="lj-secao pt-0">
 				<div className="lj-faixa">
 					<p className="lj-olho">Dúvidas</p>
 					<h2 className="lj-h2 mb-5 mt-2">O que mais perguntam</h2>
@@ -142,7 +146,7 @@ export default function Home() {
 						.
 					</p>
 				</div>
-			</section>
+			</Revelar>
 
 			{/* Um último empurrão para o catálogo, com o que mais sai. */}
 			<section className="lj-secao pt-0">

@@ -77,6 +77,25 @@ body {
 	outline-offset: 2px;
 }
 
+/**
+ * DAQUI PARA BAIXO, TUDO É COMPONENTE — e componente perde para utilitária.
+ *
+ * `loja.css` já tinha pago esta conta; esta folha não, e o preço apareceu na
+ * home: `.trilho { display: flex }`, sem camada, vencia o `sm:hidden` do
+ * mesmo elemento. No desktop a grade de categorias e o carrossel de
+ * categorias — que é o mesmo conteúdo, só que para celular — apareciam os
+ * DOIS, um debaixo do outro.
+ *
+ * Empate de especificidade entre uma classe de componente e uma utilitária
+ * se decide pela ordem, e o Tailwind entra antes. Dentro de `@layer
+ * components` a utilitária passa a vencer sempre, que é o que quem escreve
+ * `sm:hidden` no JSX espera.
+ *
+ * Os tokens (`@theme`, `[data-tema]`), o `body` e o foco ficam de fora: são
+ * base, não componente.
+ */
+@layer components {
+
 /* Carrossel que encaixa ao deslizar — o gesto natural no celular */
 .trilho {
 	display: flex;
@@ -119,6 +138,8 @@ body {
 .imprimindo {
 	animation: imprimir 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+
+} /* @layer components */
 
 @media (prefers-reduced-motion: reduce) {
 	*,

@@ -73,7 +73,11 @@
 	 * é a receita para um descolar do outro.
 	 */
 	--lj-topo-linha-altura: 60px;
-	--lj-topo-altura: calc(var(--lj-topo-linha-altura) + 1px);
+	/* A faixa de navegação só existe no desktop; no celular vale zero. */
+	--lj-topo-nav-altura: 0px;
+	--lj-topo-altura: calc(
+		var(--lj-topo-linha-altura) + var(--lj-topo-nav-altura) + 1px
+	);
 
 	/* ------------------------------------------------------------- forma */
 	/* Cantos largos e desiguais em escala: o olho lê "moldado", não "caixa". */
@@ -94,8 +98,30 @@
 	--lj-brilho: inset 0 1px 0 rgb(255 255 255 / 0.85);
 
 	--lj-mola: cubic-bezier(0.2, 0.9, 0.25, 1);
+	/*
+	 * A curva da entrada: arranca rápido e assenta devagar. É a mesma do
+	 * herói (`.lj-entra`) e da revelação ao rolar — duas curvas diferentes
+	 * para o mesmo gesto fazem a página parecer montada por duas pessoas.
+	 */
+	--lj-saida: cubic-bezier(0.22, 1, 0.36, 1);
 
 	background-color: var(--lj-bancada);
+	/*
+	 * A bancada ganha uma luz, não uma cor nova.
+	 *
+	 * Bege chapado em 1440px de largura lê como papel de fundo de formulário.
+	 * Um clarão muito largo vindo de cima e da esquerda — a MESMA luz das
+	 * sombras e do palco — dá profundidade sem introduzir tom nenhum: no
+	 * centro continua `--lj-bancada`, e só as beiradas descem. `fixed` para
+	 * a luz não rolar junto e virar listra.
+	 */
+	background-image: radial-gradient(
+		120% 80% at 18% -10%,
+		#fbfaf8 0%,
+		var(--lj-bancada) 46%,
+		#efece6 100%
+	);
+	background-attachment: fixed;
 	color: var(--lj-tinta);
 	font-family: var(--fonte-corpo), ui-sans-serif, system-ui, "Segoe UI", sans-serif;
 	font-size: 16px;
@@ -134,6 +160,20 @@ body:has(.loja) {
  * camada perderiam para qualquer utilitária que redefinisse a mesma
  * propriedade.
  */
+/**
+ * A faixa de navegação só existe a partir de 900px, e a altura do cabeçalho
+ * precisa saber disso — quem gruda embaixo dele (a peça da ficha de produto)
+ * usa `--lj-topo-altura`.
+ *
+ * Fica FORA da camada, junto dos outros tokens: dentro dela este `.loja`
+ * perderia para o `.loja` de cima, que é sem camada.
+ */
+@media (min-width: 900px) {
+	.loja {
+		--lj-topo-nav-altura: 44px;
+	}
+}
+
 @layer components {
 
 /* ------------------------------------------------------------------ texto --- */
@@ -157,7 +197,18 @@ body:has(.loja) {
 }
 
 .lj-h1 {
+	/*
+	 * 4,25rem é o teto porque acima disso "de uma linha só." não cabe em uma
+	 * linha na coluna do herói, e a manchete quebra em três — com "só."
+	 * sozinho no fim, que é o pior lugar para uma palavra ficar.
+	 */
 	font-size: clamp(2.25rem, 10vw, 4.25rem);
+	/*
+	 * Mais fechada que o resto dos títulos: a Fraunces abre naturalmente nos
+	 * corpos grandes, e no tamanho do herói o `-0.015em` padrão deixava as
+	 * palavras soltas umas das outras.
+	 */
+	letter-spacing: -0.028em;
 }
 .lj-h2 {
 	font-size: clamp(1.75rem, 7vw, 2.75rem);
@@ -176,9 +227,9 @@ body:has(.loja) {
 .loja .lj-olho {
 	font-family: var(--fonte-corpo), system-ui, sans-serif;
 	font-variation-settings: normal;
-	font-size: 0.75rem;
+	font-size: 0.6875rem;
 	font-weight: 600;
-	letter-spacing: 0.14em;
+	letter-spacing: 0.2em;
 	text-transform: uppercase;
 	color: var(--lj-suave);
 }
@@ -192,6 +243,27 @@ body:has(.loja) {
 	line-height: 1.6;
 	color: var(--lj-suave);
 	max-width: 40ch;
+}
+
+/**
+ * A abertura do herói.
+ *
+ * Em `--lj-corpo` ela ficava do tamanho de uma legenda logo abaixo de uma
+ * manchete de 68px — e o salto de um para o outro era grande demais para o
+ * olho achar o degrau do meio. Aqui ela é um texto de verdade, com mais
+ * entrelinha e uma medida um pouco mais larga.
+ */
+.lj-abertura {
+	font-size: 1.125rem;
+	line-height: 1.65;
+	color: var(--lj-suave);
+	max-width: 46ch;
+}
+
+@media (min-width: 1024px) {
+	.lj-abertura {
+		font-size: 1.1875rem;
+	}
 }
 
 .lj-mini {
@@ -218,6 +290,20 @@ body:has(.loja) {
 	}
 	.lj-secao {
 		padding-block: 64px;
+	}
+}
+
+/**
+ * Acima de 1024px o espaço entre seções cresce de novo.
+ *
+ * 64px separa bem num notebook e some numa tela larga: o olho mede a folga
+ * contra a largura do bloco, não contra a tela, e com 1200px de conteúdo
+ * 64px vira uma linha em branco. 88px é onde as seções voltam a parecer
+ * capítulos.
+ */
+@media (min-width: 1024px) {
+	.lj-secao {
+		padding-block: 88px;
 	}
 }
 
@@ -290,16 +376,53 @@ body:has(.loja) {
 	flex: none;
 }
 
-.lj-menu {
+/**
+ * A busca na primeira linha. No celular ela não vive aqui — abre por toque
+ * na lupa, numa linha própria, para não espremer marca e carrinho.
+ */
+.lj-topo-busca {
 	display: none;
 }
 
+/**
+ * A SEGUNDA LINHA do cabeçalho: só navegação.
+ *
+ * Ela aparece no mesmo ponto em que o botão de hambúrguer some (900px), e os
+ * dois precisam concordar: se divergirem, ou aparecem juntos, ou some a
+ * navegação inteira numa faixa de larguras.
+ */
+.lj-topo-nav {
+	display: none;
+}
+
+@media (min-width: 768px) {
+	.lj-topo-busca {
+		display: block;
+		width: 100%;
+		max-width: 400px;
+		margin-inline-start: 16px;
+	}
+}
+
 @media (min-width: 900px) {
-	.lj-menu {
+	.lj-topo-nav {
 		display: flex;
 		align-items: center;
 		gap: 4px;
-		margin-inline: 8px auto;
+		min-height: var(--lj-topo-nav-altura);
+		/* Recuo de 12px: alinha o texto do primeiro link com o da marca,
+		   que o `padding-inline` do item empurraria para fora. */
+		margin-inline-start: -12px;
+		border-top: 1px solid color-mix(in srgb, var(--lj-linha) 70%, transparent);
+	}
+	/*
+	 * Centralizada, não encostada à direita: colada no carrinho ela deixava
+	 * um vão de 400px entre a marca e ela, e o olho lia o cabeçalho como
+	 * duas coisas soltas em vez de uma linha.
+	 */
+	.lj-topo-busca {
+		max-width: 420px;
+		margin-inline: auto;
 	}
 	.lj-marca {
 		margin-inline-end: 0;
@@ -504,8 +627,18 @@ body:has(.loja) {
 }
 
 @media (hover: hover) {
+	/*
+	 * No hover a peça SOBE 1px; no toque ela afunda 2px. São os dois lados
+	 * do mesmo volume — o ponteiro se aproxima, o dedo empurra — e é o que
+	 * faz o botão parecer um objeto em vez de um retângulo pintado.
+	 */
 	.lj-btn:hover {
 		background-color: var(--lj-azul-escuro);
+		transform: translateY(-1px);
+	}
+	.lj-btn-claro:hover,
+	.lj-btn-fantasma:hover {
+		transform: translateY(-1px);
 	}
 }
 
@@ -1574,6 +1707,326 @@ body:has(.loja) {
 	   quase preto sobre azul escuro. */
 	color: inherit;
 	font-size: 0.9375rem;
+}
+
+
+/* ----------------------------------------------------------- palco do herói --- */
+
+/**
+ * A peça do herói, emoldurada.
+ *
+ * Era uma caixa branca de canto redondo com um desenho de fio dentro, e no
+ * desktop isso lia como wireframe: a maior superfície da tela sem nenhum
+ * material. Agora tem a sombra alta (a peça está POUSADA na bancada, não
+ * colada nela), um anel fino de contorno e uma vinheta interna que escurece
+ * só os cantos — a mesma luz de cima e da esquerda de todo o resto.
+ */
+.lj-heroi-palco {
+	position: relative;
+	overflow: hidden;
+	border-radius: var(--lj-r-grande);
+	background-color: var(--lj-papel);
+	box-shadow: var(--lj-relevo-alto), var(--lj-contorno), var(--lj-brilho);
+}
+
+/** A vinheta: fecha os cantos e empurra o olho para o centro, onde a peça está. */
+.lj-heroi-palco::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background: radial-gradient(
+		100% 86% at 28% 8%,
+		transparent 52%,
+		rgb(21 23 28 / 0.07) 100%
+	);
+}
+
+@media (min-width: 1024px) {
+	/* Mais alto no desktop: 4/3 deixava a peça pequena numa tela larga. */
+	.lj-heroi-palco .lj-palco {
+		aspect-ratio: 5 / 4;
+	}
+}
+
+/* ------------------------------------------------------ entrada do herói --- */
+
+/**
+ * O herói entra na primeira pintura, por CSS — não por JavaScript.
+ *
+ * A diferença não é de gosto. O Motion escreve `opacity: 0` como estilo
+ * inline já no HTML servido; no herói isso adiaria a manchete até o pacote
+ * de JS chegar, e a manchete é a maior coisa da tela (é ela que o navegador
+ * cronometra como LCP). Num 4G vindo do Instagram, é o número que decide se
+ * a pessoa espera.
+ *
+ * Abaixo da dobra o custo não existe — lá o movimento é do Motion, que faz
+ * o escalonamento e o "uma vez só" com muito menos código do que isto.
+ *
+ * `both` segura o estado inicial durante o atraso; sem ele o bloco pisca
+ * visível antes de começar.
+ */
+.lj-entra {
+	animation: lj-entrar 600ms var(--lj-saida) both;
+	animation-delay: calc(var(--i, 0) * 80ms);
+}
+
+@keyframes lj-entrar {
+	from {
+		opacity: 0;
+		transform: translate3d(0, 16px, 0);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.lj-entra {
+		animation: none;
+	}
+}
+
+/* ------------------------------------------------- tarja de aviso do topo --- */
+
+/**
+ * A tarja escura acima do cabeçalho.
+ *
+ * Tinta cheia, não a bancada: é a única superfície escura antes da capa de
+ * seção, e serve justamente para separar o site do resto da tela do celular.
+ * Rola junto com a página — só o cabeçalho gruda.
+ */
+.lj-aviso {
+	/*
+	 * Preto quente, não `--lj-tinta`.
+	 *
+	 * A tinta do texto é azulada; em superfície cheia, do lado de um papel
+	 * quente, ela puxa para o cinza-frio e a fita parece de outro site. Este
+	 * preto tem o mesmo calor da bancada.
+	 */
+	background-color: #14110e;
+	color: color-mix(in srgb, #ffffff 86%, #14110e);
+	/* O fio claro embaixo tira o degrau duro entre o preto e o papel. */
+	box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.1);
+}
+
+.lj-aviso-palco {
+	/*
+	 * Altura fixa porque o texto troca sozinho: sem ela, uma frase que quebra
+	 * em duas linhas empurraria a página inteira para baixo no meio da
+	 * leitura.
+	 *
+	 * Fina e em caixa alta espaçada: assim ela lê como assinatura da loja, e
+	 * não como o aviso de cookie que todo mundo aprendeu a pular.
+	 */
+	display: grid;
+	place-items: center;
+	height: 34px;
+	padding-inline: 16px;
+	font-size: 0.6875rem;
+	font-weight: 600;
+	letter-spacing: 0.2em;
+	text-transform: uppercase;
+	text-align: center;
+	overflow: hidden;
+}
+
+/**
+ * Os três avisos ocupam a MESMA célula da grade, um sobre o outro. É o que
+ * mantém a altura fixa na troca e o que dispensa posicionamento absoluto.
+ */
+.lj-aviso-item {
+	grid-area: 1 / 1;
+	opacity: 0;
+	transform: translate3d(0, 6px, 0);
+	/*
+	 * O que sai, sai rápido e sem atraso. O que entra espera ele terminar.
+	 *
+	 * Com os dois atravessando ao mesmo tempo, o meio da troca mostrava as
+	 * duas frases por cima uma da outra a meia opacidade — e em caixa alta
+	 * espaçada isso lê como borrão, não como transição.
+	 */
+	transition:
+		opacity 170ms linear,
+		transform 170ms var(--lj-saida);
+}
+
+.lj-aviso-item[data-ativo] {
+	opacity: 1;
+	transform: none;
+	transition:
+		opacity 300ms var(--lj-saida) 180ms,
+		transform 300ms var(--lj-saida) 180ms;
+}
+
+/* ------------------------------------------- faixa de promessas (carrossel) --- */
+
+/**
+ * A faixa que corre embaixo do herói.
+ *
+ * Um só `transform` infinito, sem JavaScript. A trilha aparece duas vezes e
+ * a animação anda exatamente -50%: no fim de um ciclo a segunda cópia está
+ * onde a primeira começou, e a emenda não se vê. Mudar o conteúdo de uma das
+ * cópias quebra isso.
+ */
+.lj-promessas {
+	position: relative;
+	overflow: hidden;
+	/*
+	 * Dois fios e nada mais. Com fundo de papel ela virava uma caixa a mais
+	 * entre o herói e as categorias; vazada, lê como a régua que separa um
+	 * capítulo do outro — e deixa a gradação da bancada passar por baixo.
+	 */
+	border-block: 1px solid color-mix(in srgb, var(--lj-linha) 85%, transparent);
+	padding-block: 14px;
+}
+
+/** As pontas desbotam: a frase entra e sai, em vez de ser cortada no fio. */
+.lj-promessas::before,
+.lj-promessas::after {
+	content: "";
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: 88px;
+	z-index: 1;
+	pointer-events: none;
+}
+
+.lj-promessas::before {
+	left: 0;
+	background: linear-gradient(to right, var(--lj-bancada), transparent);
+}
+
+.lj-promessas::after {
+	right: 0;
+	background: linear-gradient(to left, var(--lj-bancada), transparent);
+}
+
+.lj-promessas-corrida {
+	display: flex;
+	width: max-content;
+	animation: lj-correr 46s linear infinite;
+}
+
+/* Parar para ler é o mínimo: ninguém lê o que está fugindo. */
+@media (hover: hover) {
+	.lj-promessas:hover .lj-promessas-corrida {
+		animation-play-state: paused;
+	}
+}
+
+.lj-promessas-trilha {
+	display: flex;
+	align-items: center;
+	gap: 40px;
+	padding-inline-end: 40px;
+	margin: 0;
+	list-style: none;
+}
+
+.loja .lj-promessa {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	white-space: nowrap;
+	font-size: 0.6875rem;
+	font-weight: 600;
+	letter-spacing: 0.2em;
+	text-transform: uppercase;
+	color: var(--lj-suave);
+}
+
+/** O bico fica azul: é o único ponto de cor da régua, e marca o ritmo. */
+.loja .lj-promessa svg {
+	color: var(--lj-azul);
+	opacity: 0.75;
+}
+
+@keyframes lj-correr {
+	from {
+		transform: translate3d(0, 0, 0);
+	}
+	to {
+		transform: translate3d(-50%, 0, 0);
+	}
+}
+
+/**
+ * Sem movimento, a faixa vira o que era antes: as promessas paradas, em
+ * linhas. Texto que anda sozinho é exatamente o que a preferência pede para
+ * não acontecer, e esconder metade delas seria perder informação.
+ */
+@media (prefers-reduced-motion: reduce) {
+	.lj-promessas-corrida {
+		animation: none;
+		width: 100%;
+	}
+	.lj-promessas-trilha {
+		flex-wrap: wrap;
+		gap: 12px 24px;
+	}
+	.lj-promessas-trilha[aria-hidden="true"] {
+		display: none;
+	}
+	.lj-promessas::before,
+	.lj-promessas::after {
+		display: none;
+	}
+}
+
+/* --------------------------------------------------- revelar ao rolar --- */
+
+/**
+ * Blocos que aparecem ao entrar na tela.
+ *
+ * O estado escondido vive atrás de `[data-anim="1"]`, que o script síncrono
+ * do layout escreve antes da primeira pintura. Dois motivos, e os dois
+ * importam:
+ *
+ *   - sem JavaScript o atributo nunca existe, e a página inteira aparece
+ *     normal. Esconder conteúdo esperando um script que pode não chegar é o
+ *     pior desfecho possível num site de venda;
+ *   - como o atributo é escrito ANTES de pintar, não há o pisca-pisca de
+ *     quem esconde num `useEffect`.
+ *
+ * Só `opacity` e `transform` — as duas únicas propriedades que o navegador
+ * anima sem repintar.
+ */
+.loja[data-anim="1"] .lj-revelar,
+.loja[data-anim="1"] .lj-cascata > * {
+	opacity: 0;
+	transform: translate3d(0, 18px, 0);
+	transition:
+		opacity 560ms var(--lj-saida),
+		transform 560ms var(--lj-saida);
+	transition-delay: calc(var(--i, 0) * 70ms);
+}
+
+.loja[data-anim="1"] .lj-revelar[data-visivel],
+.loja[data-anim="1"] .lj-cascata[data-visivel] > * {
+	opacity: 1;
+	transform: none;
+}
+
+/* Na cascata o passo é menor: são muitos itens e um ao lado do outro. */
+.loja[data-anim="1"] .lj-cascata > * {
+	transform: translate3d(0, 14px, 0);
+}
+
+/**
+ * Sem movimento, nada de deslizar — mas o conteúdo continua aparecendo.
+ *
+ * A regra global de `globals.css` já derruba toda duração para 0,01ms; esta
+ * existe para o caso de o bloco entrar na tela sem o observador ter rodado:
+ * ali não há transição nenhuma para encurtar, e o que vale é o estado.
+ */
+@media (prefers-reduced-motion: reduce) {
+	.loja[data-anim="1"] .lj-revelar,
+	.loja[data-anim="1"] .lj-cascata > * {
+		transform: none;
+	}
 }
 
 } /* @layer components */

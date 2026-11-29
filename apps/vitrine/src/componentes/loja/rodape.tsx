@@ -81,8 +81,7 @@ export function Rodape() {
 
 				<p className="lj-mini mt-10 flex items-center gap-2">
 					<Bico tamanho={18} />
-					Impresso, conferido e embalado por nós dois. © {new Date().getFullYear()}{" "}
-					{MARCA.nome}.
+					{MARCA.lema}. © {new Date().getFullYear()} {MARCA.nome}.
 				</p>
 			</div>
 		</footer>

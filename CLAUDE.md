@@ -29,6 +29,7 @@ Skills do projeto (`.claude/skills/`):
 |---|---|
 | `design-sistema` | qualquer tela, componente, estilo, documento ou PDF do **sistema** e do portal |
 | `design-vitrine` | qualquer coisa do **site de vendas** (`apps/vitrine`), amostras e temas sazonais |
+| `gsap-*`, `motion-dev-animations`, `transitions-agent` | timing, curvas e acessibilidade de animação (instaladas; a Vitrine aplica a orientação **sem** as bibliotecas — ver `design-vitrine`) |
 | `regras-calculadora` | qualquer coisa de custo, preço, calculadora, placas, margens, canais |
 | `regras-consignado` | lojas, envios, devoluções, conferências, acertos, comissão, portal do lojista |
 | `regras-filamentos` | módulo de filamentos: rolos, marcas, compras a caminho, acabados, alertas |
@@ -548,6 +549,16 @@ não consegue criar pedido enquanto a `033` não rodar.
   `026`, não aplicada**, e depois dela da importação. Nenhuma tela foi vista contra o
   banco de verdade — a conferência visual foi feita com dados da própria planilha numa
   página temporária.
+- **Vitrine: topo e movimento refeitos.** Fita escura com avisos que se
+  revezam, cabeçalho em duas linhas no desktop (marca + busca + carrinho em
+  cima, navegação embaixo), régua de promessas correndo abaixo do herói, e
+  entrada escalonada do herói e dos blocos ao rolar. **Tudo em CSS:** a versão
+  com `motion/react` custava 53 kB de JS de primeira carga em todas as páginas
+  (118 → 171 kB) e a de CSS custou 3 kB, com o mesmo resultado na tela. As
+  skills de GSAP, Motion e transitions.dev estão em `.claude/skills/` e valem
+  como orientação de timing. Corrigido de passagem: `globals.css` estava fora
+  de `@layer components`, e `.trilho` vencia `sm:hidden` — no desktop a grade
+  de categorias e o carrossel de categorias apareciam os dois.
 - **Vitrine: direção escolhida** (junção de Minimalista + Orgânica + Playful 3D, tese
   "a linha vira objeto"). O site existe em `apps/vitrine/src/app/(loja)/` com home,
   catálogo com busca e filtros, ficha de produto, como funciona, revendedores e

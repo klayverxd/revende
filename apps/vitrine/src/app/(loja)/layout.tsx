@@ -1,4 +1,5 @@
 import { Fraunces, Hanken_Grotesk } from "next/font/google";
+import { AvisoTopo } from "@/componentes/loja/aviso-topo";
 import { Cabecalho } from "@/componentes/loja/cabecalho";
 import {
 	AvisoCarrinho,
@@ -62,6 +63,12 @@ const corpo = Hanken_Grotesk({
  * `?tema=natal` pré-visualiza a pele fora de época, e aceita só o que é tema
  * de verdade — o resto da URL nunca vira atributo. Falha em silêncio: sem
  * JavaScript, fica o azul da marca, que é o tema do ano todo.
+ *
+ * O MESMO script liga o movimento, com `data-anim`. É o interruptor do
+ * estado escondido dos blocos que entram ao rolar: escrito aqui, antes da
+ * primeira pintura, não há pisca-pisca; e sem JavaScript ele nunca é
+ * escrito, então a página aparece inteira em vez de ficar invisível
+ * esperando um script que não veio.
  */
 const APLICAR_TEMA = `try{
 var T=${JSON.stringify(TEMAS)},J=${JSON.stringify(JANELAS)};
@@ -70,7 +77,7 @@ var t=T.indexOf(p)>=0?p:null;
 if(!t){var d=new Date(),h=(d.getMonth()+1)*100+d.getDate();t="neutro";
 for(var i=0;i<J.length;i++){var a=J[i].de,b=J[i].ate;
 if(a<=b?(h>=a&&h<=b):(h>=a||h<=b)){t=J[i].tema;break}}}
-document.currentScript.parentElement.dataset.tema=t}catch(e){}`;
+var n=document.currentScript.parentElement;n.dataset.tema=t;n.dataset.anim="1"}catch(e){}`;
 
 export default function LayoutLoja({ children }: { children: React.ReactNode }) {
 	return (
@@ -81,6 +88,7 @@ export default function LayoutLoja({ children }: { children: React.ReactNode }) 
 		>
 			<script dangerouslySetInnerHTML={{ __html: APLICAR_TEMA }} />
 			<CarrinhoProvider>
+				<AvisoTopo />
 				<Cabecalho />
 				<main>{children}</main>
 				<Rodape />

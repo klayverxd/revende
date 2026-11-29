@@ -55,21 +55,21 @@ Legenda: ⬜ pendente · 🔄 em andamento · ✅ concluída · ⏭️ pulada (v
 
 | # | Etapa | Estado | Commit | verify |
 |---|---|---|---|---|
-| 4.0 | Branch `chore/monorepo-vitrine` | ⬜ | | |
-| 4.1 | Monorepo npm workspaces (`apps/sistema`) | ⬜ | | |
-| 4.2 | `packages/tokens` | ⬜ | | |
-| 4.3 | `apps/vitrine` (Next 15 + TS + Tailwind 4 + motion) | ⬜ | | |
-| 4.4 | Amostra brutalista | ⬜ | | |
-| 4.5 | Amostra retropop | ⬜ | | |
-| 4.6 | Amostra orgânica | ⬜ | | |
-| 4.7 | `docs/vitrine/amostras.md` + recomendação | ⬜ | | |
-| 4.8 | Atualizar `CLAUDE.md` e `fluxo-git-deploy` | ⬜ | | |
+| 4.0 | Branch `chore/monorepo-vitrine` | ✅ | `—` | verde |
+| 4.1 | Monorepo npm workspaces (`apps/sistema`) | ⏭️ | `e931a08 parcial` | verde |
+| 4.2 | `packages/tokens` | ✅ | `e931a08` | verde |
+| 4.3 | `apps/vitrine` (Next 15 + TS + Tailwind 4 + motion) | ✅ | `e931a08` | verde |
+| 4.4 | Amostra brutalista | ✅ | `ef53595` | verde |
+| 4.5 | Amostra retropop | ✅ | `ef53595` | verde |
+| 4.6 | Amostra orgânica | ✅ | `ef53595` | verde |
+| 4.7 | `docs/vitrine/amostras.md` + recomendação | ✅ | `ef53595` | verde |
+| 4.8 | Atualizar `CLAUDE.md` e `fluxo-git-deploy` | ✅ | `45897de` | verde |
 
 ## Relatório final
 
 | # | Etapa | Estado |
 |---|---|---|
-| 5.1 | `docs/execucao/relatorio.md` | ⬜ |
+| 5.1 | `docs/execucao/relatorio.md` | ✅ |
 
 ---
 
@@ -132,3 +132,15 @@ Legenda: ⬜ pendente · 🔄 em andamento · ✅ concluída · ⏭️ pulada (v
   28 tabelas à mão → 4, todas justificadas (edição por linha ou agrupamento).
   Os defeitos que apareceram e **não** foram consertados estão em
   `docs/execucao/achados.md`.
+
+- **4.0–4.3** `e931a08` — workspaces ligados, `packages/tokens` e `apps/vitrine`.
+  O sistema **não** foi movido para `apps/sistema`: o `git mv` de `src/` e `tests/`
+  falhou porque o `npm run dev` do usuário segurava as pastas, e a permissão para
+  encerrá-lo foi negada. Movimento parcial revertido, árvore íntegra. Ver D6.
+- **4.8** `45897de` — estrutura real documentada e Vitrine no CI.
+- **4.4–4.7** `ef53595` — **oito** direções, não três: o usuário pediu mais cinco
+  (Tradicional, Minimalista divertido, Soft 3D/Claymorphism, Swiss Modernism e
+  Playful 3D) no meio da execução, e elas entraram na skill `design-vitrine`.
+  Capturadas sobre build de produção, com checagem de rolagem lateral, textura e
+  alvo de toque no resultado renderizado. Comparação e recomendação escritas.
+- **5.1** relatório final em `docs/execucao/relatorio.md`.

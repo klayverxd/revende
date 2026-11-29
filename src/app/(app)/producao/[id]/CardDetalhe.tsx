@@ -8,28 +8,18 @@ import {
 	Badge,
 	Button,
 	Card,
-	DataTable,
 	EditorMarkdown,
-	EmptyState,
 	Input,
 	Markdown,
 	Select,
-	Stat,
 	useToast,
-	type ColunaTabela,
 } from "@/components/ui";
 import { buttonClasses } from "@/components/ui/button-classes";
-import {
-	fmtBRL,
-	fmtData,
-	fmtDataHora,
-	fmtPct,
-	fmtQtd,
-	fmtTempo,
-	hojeISO,
-} from "@/lib/format";
+import { fmtData, fmtDataHora, hojeISO } from "@/lib/format";
 import {
 	CANAL_PEDIDO,
+	FORMA_PAGAMENTO,
+	STATUS_PAGAMENTO,
 	COLUNAS_ESTEIRA,
 	PRIORIDADE,
 	STATUS_LABEL,
@@ -38,7 +28,9 @@ import {
 	situacaoPrazo,
 	type SituacaoPrazo,
 } from "@/modules/pedido/status";
-import type { CardCompleto, ItemCard } from "@/lib/queries/card";
+import type { CardCompleto } from "@/lib/queries/card";
+import Anexos, { type AnexoDoCard } from "./Anexos";
+import ItensDoCard, { type ModeloOpcao } from "./ItensDoCard";
 import type { EtiquetaCard } from "@/lib/queries/esteira";
 import { arquivarCard, atualizarCard, repetirPedido } from "../actions";
 import { alternarEtiqueta, criarEtiqueta } from "../cardActions";
@@ -70,72 +62,37 @@ const CANAL_LABEL: Record<string, string> = {
 	SHOPEE: "Shopee",
 };
 
+const PAGAMENTO_LABEL: Record<string, string> = {
+	PENDENTE: "Não pago",
+	SINAL_RECEBIDO: "Sinal recebido",
+	PAGO: "Pago",
+};
+
+const FORMA_LABEL: Record<string, string> = {
+	PIX: "Pix",
+	DINHEIRO: "Dinheiro",
+	CARTAO: "Cartão",
+	OUTRO: "Outro",
+};
+
 const PRIORIDADE_LABEL: Record<string, string> = {
 	NORMAL: "Normal",
 	ALTA: "Alta",
 	URGENTE: "Urgente",
 };
 
-const COLUNAS_ITENS: ColunaTabela<ItemCard>[] = [
-	{
-		id: "item",
-		cabecalho: "Item",
-		celula: i => (
-			<>
-				<span className="text-ink">{i.descricao}</span>
-				{i.tipo === "CORINGA" && (
-					<Badge variant="outline" className="ml-1.5">
-						sob medida
-					</Badge>
-				)}
-				{(i.tempo_impressao_min || i.peso_g) && (
-					<p className="mt-0.5 text-[11px] text-mid-gray">
-						{i.tempo_impressao_min ? fmtTempo(i.tempo_impressao_min) : null}
-						{i.tempo_impressao_min && i.peso_g ? " · " : null}
-						{i.peso_g ? `${i.peso_g} g` : null}
-					</p>
-				)}
-			</>
-		),
-	},
-	{
-		id: "qtd",
-		cabecalho: "Qtd",
-		alinhamento: "direita",
-		celula: i => <span className="text-mid-gray">{fmtQtd(i.quantidade)}</span>,
-	},
-	{
-		id: "preco",
-		cabecalho: "Preço",
-		alinhamento: "direita",
-		celula: i => <span className="text-mid-gray">{fmtBRL(i.preco_venda_unit)}</span>,
-	},
-	{
-		id: "custo",
-		cabecalho: "Custo",
-		alinhamento: "direita",
-		soDesktop: true,
-		celula: i => <span className="text-mid-gray">{fmtBRL(i.custo_unit)}</span>,
-	},
-	{
-		id: "subtotal",
-		cabecalho: "Subtotal",
-		alinhamento: "direita",
-		celula: i => (
-			<span className="font-medium text-ink">
-				{fmtBRL((i.preco_venda_unit ?? 0) * i.quantidade)}
-			</span>
-		),
-	},
-];
 
 export default function CardDetalhe({
 	card,
 	etiquetasDisponiveis,
+	modelos,
+	anexos,
 	membros,
 }: {
 	readonly card: CardCompleto;
 	readonly etiquetasDisponiveis: EtiquetaCard[];
+	readonly modelos: readonly ModeloOpcao[];
+	readonly anexos: readonly AnexoDoCard[];
 	readonly membros: Array<{ id: string; nome: string }>;
 }) {
 	const router = useRouter();
@@ -174,18 +131,21 @@ export default function CardDetalhe({
 	return (
 		<div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
 			{/* ── Cabeçalho ── */}
-			<div className="flex flex-col gap-2">
+			<div className="flex flex-col gap-3">
+				{/*
+				  * Voltar é um BOTÃO, com alvo de toque de verdade.
+				  *
+				  * Era um link de 12px junto do rastro, do tamanho do texto ao
+				  * redor: quem está de pé na bancada, com o celular na mão, não
+				  * acerta. E é o caminho mais usado da tela — olha o card, volta
+				  * para a esteira, abre o próximo.
+				  */}
+				<Link href="/producao" className={buttonClasses({ variant: "outline", size: "sm" })}>
+					<ArrowLeft aria-hidden />
+					Voltar para a esteira
+				</Link>
+
 				<div className="flex items-center gap-2 text-xs text-mid-gray">
-					<Link
-						href="/producao"
-						className="inline-flex items-center gap-1 transition-colors hover:text-accent"
-					>
-						<ArrowLeft aria-hidden className="size-3.5" />
-						Esteira
-					</Link>
-					<span aria-hidden className="text-ink/40">
-						·
-					</span>
 					<span className="font-mono">{card.numero_pedido}</span>
 					<span aria-hidden className="text-ink/40">
 						·
@@ -379,75 +339,18 @@ export default function CardDetalhe({
 						})()}
 					</Card>
 
-					{/* Itens — a parte que o Trello não tem */}
-					<Card
-						title="Itens do pedido"
-						action={
-							<Link
-								href={`/pedidos/${card.pedido_id}`}
-								className={buttonClasses({ variant: "outline", size: "sm" })}
-							>
-								Editar itens e valores
-							</Link>
-						}
-					>
-						{card.itens.length === 0 ? (
-							<EmptyState
-								titulo="Nenhum item neste pedido"
-								descricao="Sem itens não há valor, custo nem lucro — vale preencher antes de produzir."
-								acao={
-									<Link
-										href={`/pedidos/${card.pedido_id}`}
-										className={buttonClasses({ size: "sm" })}
-									>
-										<Plus aria-hidden />
-										Adicionar itens
-									</Link>
-								}
-							/>
-						) : (
-							<DataTable
-								titulo="Itens do pedido"
-								colunas={COLUNAS_ITENS}
-								linhas={card.itens}
-								chave={i => i.item_id}
-							/>
-						)}
+					<ItensDoCard
+						pedidoId={card.pedido_id}
+						itens={card.itens}
+						modelos={modelos}
+						financeiro={financeiro}
+					/>
 
-						{financeiro.receita > 0 && (
-							<div className="mt-4 grid grid-cols-2 gap-4 border-t border-hairline pt-4 sm:grid-cols-4">
-								<Stat rotulo="Receita" valor={fmtBRL(financeiro.receita)} />
-								<Stat
-									rotulo="Custo"
-									valor={
-										financeiro.temCustos ? fmtBRL(financeiro.custoTotal) : "—"
-									}
-								/>
-								<Stat
-									rotulo="Lucro"
-									valor={(() => {
-										if (!financeiro.temCustos) return "—";
-										if (financeiro.lucro < 0) {
-											return (
-												<span className="text-danger">
-													{fmtBRL(financeiro.lucro)}
-												</span>
-											);
-										}
-										return fmtBRL(financeiro.lucro);
-									})()}
-								/>
-								<Stat
-									rotulo="Margem"
-									valor={
-										financeiro.temCustos
-											? fmtPct(financeiro.margemPct, { fracao: false })
-											: "—"
-									}
-								/>
-							</div>
-						)}
-					</Card>
+					<Anexos
+						pedidoId={card.pedido_id}
+						anexos={anexos}
+						pendente={card.anexosPendentes}
+					/>
 
 					<Checklists pedidoId={card.pedido_id} checklists={card.checklists} />
 
@@ -577,6 +480,55 @@ export default function CardDetalhe({
 								)
 							}
 						/>
+
+						{/*
+						  * Pagamento vinha da tela antiga do pedido, que saiu do
+						  * caminho. É o que decide se o card pode ir para
+						  * "entregue" — perguntar isso em outra página era parte
+						  * do vaivém.
+						  */}
+						<Select
+							label="Pagamento"
+							value={card.status_pagamento}
+							options={STATUS_PAGAMENTO.map(p => ({
+								value: p,
+								label: PAGAMENTO_LABEL[p],
+							}))}
+							onChange={e =>
+								agir(
+									() =>
+										atualizarCard(card.pedido_id, {
+											status_pagamento: e.target
+												.value as (typeof STATUS_PAGAMENTO)[number],
+										}),
+									"Não foi possível salvar"
+								)
+							}
+						/>
+
+						{card.status_pagamento !== "PENDENTE" && (
+							<Select
+								label="Forma"
+								value={card.forma_pagamento ?? ""}
+								options={[
+									{ value: "", label: "Não informada" },
+									...FORMA_PAGAMENTO.map(f => ({
+										value: f,
+										label: FORMA_LABEL[f],
+									})),
+								]}
+								onChange={e =>
+									agir(
+										() =>
+											atualizarCard(card.pedido_id, {
+												forma_pagamento:
+													(e.target.value as (typeof FORMA_PAGAMENTO)[number]) || null,
+											}),
+										"Não foi possível salvar"
+									)
+								}
+							/>
+						)}
 
 						<Select
 							label="Responsável"

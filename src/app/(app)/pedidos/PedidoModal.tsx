@@ -215,7 +215,7 @@ export default function PedidoModal({ open, onClose, pedido }: Props) {
 	} = useForm<FormValues>({
 		resolver: zodResolver(schema),
 		defaultValues: {
-			canal: "PRESENCIAL",
+			canal: "INSTAGRAM",
 			status: "NOVO" as const,
 			prioridade: "NORMAL",
 			data_pedido: hoje,
@@ -291,7 +291,7 @@ export default function PedidoModal({ open, onClose, pedido }: Props) {
 			});
 		} else {
 			reset({
-				canal: "PRESENCIAL",
+				canal: "INSTAGRAM",
 				status: "NOVO",
 				prioridade: "NORMAL",
 				data_pedido: hoje,

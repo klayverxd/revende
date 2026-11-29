@@ -2,7 +2,7 @@
  * Carregamento do card aberto — a visão completa de um pedido.
  */
 import { createClient } from "@/lib/supabase/server";
-import { exigirSemErro } from "@/lib/queries/erro";
+import { ehMigrationFaltando, exigirSemErro } from "@/lib/queries/erro";
 import {
 	calcularFinanceiroPedido,
 	type FinanceiroPedido,
@@ -54,10 +54,16 @@ export interface Comentario {
 
 export interface Anexo {
 	anexo_id: string;
-	url: string;
+	/**
+	 * URL ASSINADA, de uma hora — o bucket é privado. Nula quando a assinatura
+	 * falha ou o anexo é anterior à 032 e não tem caminho gravado.
+	 */
+	url: string | null;
+	caminho: string | null;
 	nome: string;
 	tipo: string | null;
 	tamanho_bytes: number | null;
+	eh_capa: boolean;
 	created_at: string;
 }
 
@@ -98,6 +104,11 @@ export interface CardCompleto {
 	checklists: Checklist[];
 	comentarios: Comentario[];
 	anexos: Anexo[];
+	/**
+	 * Preenchido quando `pedido_anexo` ainda não tem as colunas da `032`. O
+	 * card continua abrindo — só o painel de anexos diz qual arquivo falta.
+	 */
+	anexosPendentes: string | null;
 	financeiro: FinanceiroPedido;
 }
 
@@ -163,7 +174,7 @@ export async function buscarCardCompleto(
 			.order("created_at", { ascending: true }),
 		supabase
 			.from("pedido_anexo")
-			.select("anexo_id, url, nome, tipo, tamanho_bytes, created_at")
+			.select("anexo_id, url, caminho, nome, tipo, tamanho_bytes, eh_capa, created_at")
 			.eq("pedido_id", pedidoId)
 			.is("deleted_at", null)
 			.order("created_at"),
@@ -172,7 +183,21 @@ export async function buscarCardCompleto(
 
 	exigirSemErro(erroChecklists, "Não foi possível carregar as checklists");
 	exigirSemErro(erroComentarios, "Não foi possível carregar os comentários");
-	exigirSemErro(erroAnexos, "Não foi possível carregar os anexos");
+
+	/**
+	 * Os anexos NÃO derrubam o card.
+	 *
+	 * `caminho` e `eh_capa` chegam na `032`, e um card tem muito mais do que
+	 * anexos: checklists, comentários, itens, prazo. Perder a página inteira
+	 * porque duas colunas ainda não existem é trocar um painel por tudo.
+	 */
+	let anexosPendentes: string | null = null;
+	try {
+		exigirSemErro(erroAnexos, "Não foi possível carregar os anexos");
+	} catch (e) {
+		if (!ehMigrationFaltando(e)) throw e;
+		anexosPendentes = e.detalhe;
+	}
 	// `membros` fica sem checagem de propósito: sem ele o card só perde o nome
 	// do autor, e isso não deve derrubar a página.
 
@@ -280,24 +305,86 @@ export async function buscarCardCompleto(
 				: null,
 			created_at: c.created_at as string,
 		})),
-		anexos: (anexos ?? []) as Anexo[],
+		anexos: anexosPendentes ? [] : await assinarAnexos(supabase, anexos ?? []),
+		anexosPendentes,
 		financeiro: calcularFinanceiroPedido(p, itens),
 	};
 }
 
+/**
+ * Assina as URLs dos anexos.
+ *
+ * O bucket `pedido-anexos` é privado — são fotos de clientes e de peças que
+ * nem foram lançadas — então não existe URL permanente: a de leitura vale uma
+ * hora e é emitida na hora de mostrar.
+ *
+ * Anexo sem `caminho` é anterior à migration 032, quando a tabela guardava só
+ * a URL: ele fica sem imagem em vez de derrubar o card.
+ */
+async function assinarAnexos(
+	supabase: Awaited<ReturnType<typeof createClient>>,
+	linhas: readonly Record<string, unknown>[],
+): Promise<Anexo[]> {
+	const caminhos = linhas
+		.map(a => a.caminho as string | null)
+		.filter((c): c is string => Boolean(c));
+
+	const assinadas = new Map<string, string>();
+	if (caminhos.length > 0) {
+		const { data } = await supabase.storage
+			.from("pedido-anexos")
+			.createSignedUrls(caminhos, 60 * 60);
+		for (const item of data ?? []) {
+			if (item.path && item.signedUrl) assinadas.set(item.path, item.signedUrl);
+		}
+	}
+
+	return linhas.map(a => {
+		const caminho = (a.caminho as string | null) ?? null;
+		return {
+			anexo_id: a.anexo_id as string,
+			caminho,
+			url: caminho ? (assinadas.get(caminho) ?? null) : null,
+			nome: a.nome as string,
+			tipo: (a.tipo as string | null) ?? null,
+			tamanho_bytes: (a.tamanho_bytes as number | null) ?? null,
+			eh_capa: Boolean(a.eh_capa),
+			created_at: a.created_at as string,
+		};
+	});
+}
+
 /** Membros do workspace, para o seletor de responsável. */
+/**
+ * Quem pode ser responsável por um card.
+ *
+ * **VOCÊ MESMO vem primeiro.** `membro_equipe` guarda só quem foi CONVIDADO —
+ * o dono do workspace nunca está lá. Como a lista saía só dessa tabela, quem
+ * usa o sistema não conseguia atribuir um card a si próprio, que é o caso
+ * mais comum de todos; numa dupla que trabalha sozinha, era a lista inteira.
+ */
 export async function buscarMembros(): Promise<
 	Array<{ id: string; nome: string }>
 > {
 	const supabase = await createClient();
-	const { data } = await supabase
-		.from("membro_equipe")
-		.select("membro_id, email_convidado");
+	const [{ data }, { data: auth }] = await Promise.all([
+		supabase.from("membro_equipe").select("membro_id, email_convidado"),
+		supabase.auth.getUser(),
+	]);
 
 	const out: Array<{ id: string; nome: string }> = [];
+	const vistos = new Set<string>();
+
+	if (auth?.user) {
+		const email = auth.user.email ?? "";
+		out.push({ id: auth.user.id, nome: email.split("@")[0] || "eu" });
+		vistos.add(auth.user.id);
+	}
+
 	for (const m of data ?? []) {
 		const id = m.membro_id as string | null;
-		if (!id) continue;
+		if (!id || vistos.has(id)) continue;
+		vistos.add(id);
 		const email = (m.email_convidado as string | null) ?? "";
 		out.push({ id, nome: email.split("@")[0] || email });
 	}

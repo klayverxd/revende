@@ -230,7 +230,13 @@ rodar, confira pela consulta se foram criados.
 2026-11-29. Use as consultas de conferência para saber o que está aplicado: o
 histórico do Supabase não serve.
 
-Falta só `supabase/consultas/importar_filamentos.sql`, que traz os 109 rolos da
+**Pendentes: `032` e `033`**, nesta ordem — anexos do card e a retirada do UNIQUE
+global de `numero_pedido`. A `033` não é cosmética: com ela faltando, a **segunda
+conta do sistema não cria pedido nenhum** (`duplicate key ... pedido_numero_pedido_key`),
+porque o número é gerado por workspace sob RLS mas a unicidade do banco é global —
+exatamente o que a `019` já tinha previsto por escrito.
+
+Falta também `supabase/consultas/importar_filamentos.sql`, que traz os 109 rolos da
 planilha e roda **uma vez só** — confira em `/insumos/filamentos` antes.
 
 **Uma migration por vez, no SQL Editor.** O usuário aplica conforme vai subindo o
@@ -474,13 +480,17 @@ das migrations com detecção de drift, lint e CI. Banco conferido contra produ�
 **Fase 1 em andamento.** Feitos, com typecheck e testes:
 
 - **Esteira de produção** em kanban (`/producao`), com arrastar e soltar e `useOptimistic`;
-- **Card estilo Trello** (`/producao/[id]`): Markdown, checklists, etiquetas, comentários;
+- **Card estilo Trello** (`/producao/[id]`): Markdown, checklists, etiquetas, comentários,
+  **itens e anexos editados no próprio card** — `/pedidos/[id]` virou redirecionamento e o
+  formulão de 865 linhas saiu do caminho;
 - **Tela "Hoje"** (`/hoje`): entregas do dia, pedidos em risco, alertas;
 - **Calculadora** (`/calculadora`) refeita na identidade nova — **implementação de
   referência** do layout do sistema.
 
-Faltam da Fase 1: a raiz do site abrir em `/hoje` (ainda abre em `/dashboard`), upload de
-anexos e capa no card, mensagens prontas de WhatsApp, tabela reutilizável e busca Ctrl+K.
+Faltam da Fase 1: a raiz do site abrir em `/hoje` (ainda abre em `/dashboard`), mensagens
+prontas de WhatsApp, tabela reutilizável e busca Ctrl+K. Os anexos e a capa estão escritos,
+mas **nenhuma tela do fluxo novo foi vista contra o banco de verdade** — a conta de teste
+não consegue criar pedido enquanto a `033` não rodar.
 
 ---
 

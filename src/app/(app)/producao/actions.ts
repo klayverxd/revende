@@ -13,8 +13,10 @@ import {
 } from "@/lib/validacao";
 import {
 	CANAL_PEDIDO,
+	FORMA_PAGAMENTO,
 	PEDIDO_STATUS,
 	PRIORIDADE,
+	STATUS_PAGAMENTO,
 	colunaPorId,
 	statusAoMover,
 	type PedidoStatus,
@@ -153,41 +155,62 @@ export async function criarCardRapido(input: CapturaRapidaInput) {
 
 	const ordem = (primeiro?.ordem_esteira ?? 0) - 1;
 
-	const { data: pedido, error } = await supabase
-		.from("pedido")
-		.insert({
-			numero_pedido: await gerarNumero(supabase),
-			titulo: dados.titulo,
-			data_pedido: hojeISO(),
-			canal: dados.canal ?? "WHATSAPP",
-			status,
-			prioridade: "NORMAL",
-			cliente_nome: dados.clienteNome ?? null,
-			cliente_telefone: dados.clienteTelefone ?? null,
-			data_prazo: dados.dataPrazo ?? null,
-			status_pagamento: "PENDENTE",
-			ordem_esteira: ordem,
-			...datasDoStatus(status),
-		})
-		.select("pedido_id, numero_pedido")
-		.single();
-
-	if (error) throw new Error(error.message);
-	revalidarEsteira();
-	return {
-		pedidoId: pedido.pedido_id as string,
-		numeroPedido: pedido.numero_pedido as string,
+	const linha = {
+		titulo: dados.titulo,
+		data_pedido: hojeISO(),
+		// Instagram é de onde vem a maior parte: o cliente vê a peça no
+		// feed e chama. Quem anota no meio do atendimento não devia ter de
+		// trocar o canal toda vez.
+		canal: dados.canal ?? "INSTAGRAM",
+		status,
+		prioridade: "NORMAL",
+		cliente_nome: dados.clienteNome ?? null,
+		cliente_telefone: dados.clienteTelefone ?? null,
+		data_prazo: dados.dataPrazo ?? null,
+		status_pagamento: "PENDENTE",
+		ordem_esteira: ordem,
+		...datasDoStatus(status),
 	};
+
+	// Duas pessoas anotando ao mesmo tempo geram o mesmo MAX+1 e o índice
+	// único recusa a segunda. Em vez de devolver "duplicate key" para quem
+	// está no meio de um atendimento, anda uma casa e tenta de novo.
+	//
+	// Isto NÃO resolve o UNIQUE global herdado do painel: contra ele a busca
+	// é cega, porque o RLS esconde os números do outro workspace. Quem resolve
+	// é a migration `033`.
+	let ultimo = "";
+	for (let salto = 0; salto < 3; salto++) {
+		const { data: pedido, error } = await supabase
+			.from("pedido")
+			.insert({ ...linha, numero_pedido: await gerarNumero(supabase, salto) })
+			.select("pedido_id, numero_pedido")
+			.single();
+
+		if (!error) {
+			revalidarEsteira();
+			return {
+				pedidoId: pedido.pedido_id as string,
+				numeroPedido: pedido.numero_pedido as string,
+			};
+		}
+		if (error.code !== "23505") throw new Error(error.message);
+		ultimo = error.message;
+	}
+	throw new Error(`Não foi possível numerar o pedido: ${ultimo}`);
 }
 
 /**
  * Próximo número no formato PED-AAAA-NNNN.
  *
- * Roda sob RLS, então só vê os números do próprio workspace — é por isso que a
- * unicidade no banco é `(user_id, numero_pedido)` e não global.
+ * Roda sob RLS, então só enxerga os números do próprio workspace — e é por
+ * isso que a unicidade do banco é `(user_id, numero_pedido)`. Produção tinha
+ * um UNIQUE global herdado do painel, que fazia o segundo workspace falhar ao
+ * criar qualquer pedido; a migration `033` o remove.
  */
 async function gerarNumero(
-	supabase: Awaited<ReturnType<typeof createClient>>
+	supabase: Awaited<ReturnType<typeof createClient>>,
+	salto = 0
 ): Promise<string> {
 	const ano = new Date().getFullYear();
 	const { data } = await supabase
@@ -203,7 +226,7 @@ async function gerarNumero(
 		);
 		if (Number.isFinite(seq) && seq > maior) maior = seq;
 	}
-	return `PED-${ano}-${String(maior + 1).padStart(4, "0")}`;
+	return `PED-${ano}-${String(maior + 1 + salto).padStart(4, "0")}`;
 }
 
 // ─── Campos do card ───────────────────────────────────────────────────────
@@ -221,6 +244,10 @@ const patchSchema = z.object({
 		status: z.enum(PEDIDO_STATUS).optional(),
 		cliente_nome: zTextoOmitivel(200),
 		cliente_telefone: zTextoOmitivel(50),
+		// Pagamento: vinha da tela antiga do pedido, que saiu do caminho. É a
+		// informação que decide se o card pode ir para "entregue".
+		status_pagamento: z.enum(STATUS_PAGAMENTO).optional(),
+		forma_pagamento: z.enum(FORMA_PAGAMENTO).nullable().optional(),
 	}),
 });
 

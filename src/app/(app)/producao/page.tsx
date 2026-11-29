@@ -19,14 +19,29 @@ export const metadata = { title: "Produção · Imprimimos" };
 export default async function ProducaoPage() {
 	const supabase = await createClient();
 
-	const [cards, { data: membros }] = await Promise.all([
+	const [cards, { data: membros }, { data: auth }] = await Promise.all([
 		buscarCardsEsteira(),
 		// Para mostrar a inicial do responsável no card. `membro_equipe` guarda o
 		// e-mail do convite, que é o que existe sem uma tabela de perfil.
 		supabase.from("membro_equipe").select("membro_id, email_convidado"),
+		supabase.auth.getUser(),
 	]);
 
 	const nomesPorUsuario: Record<string, string> = {};
+
+	/**
+	 * VOCÊ MESMO entra na lista primeiro.
+	 *
+	 * `membro_equipe` guarda só quem foi CONVIDADO — o dono do workspace nunca
+	 * está lá. Como a lista de responsáveis saía dessa tabela, quem usa o
+	 * sistema não conseguia atribuir um card a si próprio, que é o caso mais
+	 * comum de todos.
+	 */
+	if (auth?.user) {
+		const email = auth.user.email ?? "";
+		nomesPorUsuario[auth.user.id] = email.split("@")[0] || "eu";
+	}
+
 	for (const m of membros ?? []) {
 		const id = m.membro_id as string | null;
 		if (!id) continue;

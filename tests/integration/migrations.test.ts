@@ -648,7 +648,9 @@ describe("ciclo de negócio completo no banco real", () => {
 		assert.ok(r.data_inicio_producao);
 	});
 
-	test("numero_pedido não se repete (UNIQUE global, como em produção)", async () => {
+	test("numero_pedido é único por workspace, não global (033)", async () => {
+		// Dentro da mesma loja, repetir o número é erro: são dois pedidos
+		// disputando a mesma etiqueta na hora de procurar.
 		await assert.rejects(
 			db.query(
 				`INSERT INTO pedido (numero_pedido, canal, status)
@@ -657,6 +659,26 @@ describe("ciclo de negócio completo no banco real", () => {
 			/duplicate key|unique/i,
 			"mesmo número no mesmo workspace deve ser rejeitado"
 		);
+
+		// Em OUTRA loja, o mesmo número é normal: cada uma conta do 0001. O
+		// UNIQUE global herdado do painel proibia isso, e era o que fazia a
+		// segunda conta do sistema falhar ao criar qualquer pedido.
+		const outro = "00000000-0000-4000-8000-0000000000ff";
+		await db.query(
+			`INSERT INTO auth.users (id, email) VALUES ($1, 'outra@loja.test')
+       ON CONFLICT (id) DO NOTHING`,
+			[outro]
+		);
+		await db.query(
+			`INSERT INTO pedido (numero_pedido, canal, status, user_id)
+       VALUES ('PED-2026-0001', 'PRESENCIAL', 'NOVO', $1)`,
+			[outro]
+		);
+
+		const r = await umaLinha<{ n: string }>(
+			`SELECT COUNT(*)::TEXT AS n FROM pedido WHERE numero_pedido = 'PED-2026-0001'`
+		);
+		assert.equal(r.n, "2", "cada loja tem o seu PED-2026-0001");
 	});
 
 	test("preço por revendedor não aceita duplicata", async () => {

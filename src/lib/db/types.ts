@@ -5,7 +5,7 @@
  * Regenerar:  npm run db:types
  * Verificar:  npm run db:types:check   (usado no CI)
  *
- * 33 migrations · 55 tabelas · 7 enums
+ * 35 migrations · 55 tabelas · 7 enums
  */
 
 export type Json =
@@ -1933,6 +1933,8 @@ export type Database = {
 					deleted_at: string | null;
 					created_at: string;
 					updated_at: string;
+					caminho: string | null;
+					eh_capa: boolean;
 				};
 				Insert: {
 					anexo_id?: string;
@@ -1946,6 +1948,8 @@ export type Database = {
 					deleted_at?: string | null;
 					created_at?: string;
 					updated_at?: string;
+					caminho?: string | null;
+					eh_capa?: boolean;
 				};
 				Update: {
 					anexo_id?: string;
@@ -1959,6 +1963,8 @@ export type Database = {
 					deleted_at?: string | null;
 					created_at?: string;
 					updated_at?: string;
+					caminho?: string | null;
+					eh_capa?: boolean;
 				};
 				Relationships: [
 					{

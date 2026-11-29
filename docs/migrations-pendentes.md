@@ -1,10 +1,18 @@
 # Migrations: como aplicar
 
-## Nada pendente
+## Pendentes: 032 e 033, nesta ordem
 
-**Da `025` à `031`, tudo foi aplicado** — a leva do site de vendas, dos
-filamentos, da identidade, da calculadora e do consignado centrado na loja.
-A conferência da conversão voltou `saldos_divergentes: 0`.
+| # | Arquivo | O que traz | Sem ela |
+|---|---|---|---|
+| 032 | `032_pedido_anexos.sql` | o bucket `pedido-anexos` e os campos de caminho e capa | o card não aceita imagem; o painel de anexos falha ao enviar |
+| 033 | `033_numero_pedido_por_workspace.sql` | tira o UNIQUE global de `numero_pedido` | **a segunda conta do sistema não consegue criar pedido nenhum** |
+
+A `033` corrige um problema que a `019` já tinha diagnosticado e deixado
+anotado: `PED-2026-0001` é gerado com MAX+1 sob RLS, ou seja, por workspace,
+mas produção carrega um `UNIQUE` global herdado do painel. Com uma conta só
+isso nunca aparece. Com duas, a segunda bate em
+`duplicate key value violates unique constraint "pedido_numero_pedido_key"`
+ao criar qualquer card — sem nada repetido do lado dela.
 
 Falta ainda, e não é migration: `supabase/consultas/importar_filamentos.sql`,
 que traz os 109 rolos da planilha e **roda uma vez só** — confira em
@@ -41,6 +49,31 @@ há teste de banco provando que isso não quebra.
 | 029 | `029_consignado_livro.sql` | o livro de movimentações por loja, conferências, preço com vigência e os dados do Pix |
 | 030 | `030_consignado_conversao.sql` | converteu os envios e acertos em movimentações históricas |
 | 031 | `031_calculadora_sem_arredondamento.sql` | tirou o arredondamento por canal e arquivou Feira e Instagram |
+
+### O que conferir depois das pendentes
+
+**032** — o bucket e as colunas:
+
+```sql
+select id from storage.buckets where id = 'pedido-anexos';
+select column_name from information_schema.columns
+ where table_name = 'pedido_anexo' and column_name in ('caminho','eh_capa');
+```
+
+Esperado: 1 linha e 2 linhas.
+
+**033** — o global saiu e o por-workspace ficou:
+
+```sql
+select conname from pg_constraint
+ where conrelid = 'pedido'::regclass and contype = 'u';
+select indexname from pg_indexes
+ where tablename = 'pedido' and indexname = 'idx_pedido_numero_user_unique';
+```
+
+Esperado: nenhuma constraint única só de `numero_pedido`, e o índice presente.
+Se a `033` avisar que manteve o global, é porque o índice por workspace não
+existe — rode a `019` antes e veja se ela reclamou de números repetidos.
 
 ## Depois de cada uma
 

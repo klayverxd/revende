@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { buscarCardCompleto, buscarMembros } from "@/lib/queries/card";
 import { buscarEtiquetas } from "@/lib/queries/esteira";
+import { buscarModelos } from "@/app/(app)/pedidos/actions";
 import { PageHeader } from "@/components/layout/PageHeader";
 import CardDetalhe from "./CardDetalhe";
 
@@ -11,13 +12,28 @@ interface Props {
 export default async function CardPage({ params }: Props) {
 	const { id } = await params;
 
-	const [card, etiquetas, membros] = await Promise.all([
+	const [card, etiquetas, membros, modelosRaw] = await Promise.all([
 		buscarCardCompleto(id),
 		buscarEtiquetas(),
 		buscarMembros(),
+		buscarModelos(),
 	]);
 
 	if (!card) notFound();
+
+	/**
+	 * O preço sugerido é o do catálogo para uma unidade. É o que a tela
+	 * preenche sozinha quando se escolhe o produto — redigitar à mão é onde o
+	 * valor do pedido começa a divergir do preço de tabela.
+	 */
+	const modelos = modelosRaw.map(m => ({
+		modelo_id: m.modelo_id,
+		codigo: m.codigo,
+		nome: m.nome,
+		custo_producao: m.custo_producao,
+		preco_sugerido:
+			m.preco?.find(p => p.ativo && (p.quantidade_minima ?? 1) <= 1)?.preco ?? null,
+	}));
 
 	return (
 		<>
@@ -25,6 +41,14 @@ export default async function CardPage({ params }: Props) {
 			<CardDetalhe
 				card={card}
 				etiquetasDisponiveis={etiquetas}
+				modelos={modelos}
+				anexos={card.anexos.map(a => ({
+					anexoId: a.anexo_id,
+					nome: a.nome,
+					tipo: a.tipo,
+					ehCapa: a.eh_capa,
+					url: a.url,
+				}))}
 				membros={membros}
 			/>
 		</>

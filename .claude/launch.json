@@ -1,0 +1,17 @@
+{
+	"version": "0.0.1",
+	"configurations": [
+		{
+			"name": "vitrine",
+			"runtimeExecutable": "npm",
+			"runtimeArgs": ["run", "dev", "-w", "apps/vitrine"],
+			"port": 3001
+		},
+		{
+			"name": "sistema",
+			"runtimeExecutable": "npm",
+			"runtimeArgs": ["run", "dev"],
+			"port": 3000
+		}
+	]
+}

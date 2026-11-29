@@ -14,6 +14,7 @@ import {
 import { Peca, Seta } from "@/componentes/loja/arte";
 import { Cartao, SeloEntrega } from "@/componentes/loja/cartao";
 import { AcoesProduto } from "@/componentes/loja/detalhe";
+import { DetalhesProduto } from "@/componentes/loja/detalhes-produto";
 
 /** Catálogo fixo: todas as fichas saem estáticas, e a página abre instantânea. */
 export function generateStaticParams() {
@@ -69,7 +70,14 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
 
 			<article className="lj-faixa pb-4">
 				<div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-12">
-					<div className="relative overflow-hidden rounded-[var(--lj-r-grande)] bg-[var(--lj-papel)] shadow-[var(--lj-relevo),var(--lj-contorno)]">
+					{/*
+					  * A peça gruda e acompanha a leitura da coluna da direita, que é
+					  * bem mais alta. Sem isso, rolar abria um vão crescente embaixo da
+					  * imagem e o olho perdia a referência do que está comprando.
+					  * `lg:items-start` no grid acima é o que permite: sem ele o item
+					  * estica até a altura da linha e não há o que grudar.
+					  */}
+					<div className="lj-grude relative overflow-hidden rounded-[var(--lj-r-grande)] bg-[var(--lj-papel)] shadow-[var(--lj-relevo),var(--lj-contorno)]">
 						{off !== null && <span className="lj-selo">-{off}%</span>}
 						<div className="lj-palco camadas">
 							<Peca forma={produto.forma} titulo={produto.nome} />
@@ -150,6 +158,8 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
 					</div>
 				</div>
 			</article>
+
+			<DetalhesProduto produto={produto} />
 
 			{relacionados.length > 0 && (
 				<section className="lj-secao">

@@ -51,6 +51,15 @@
 	--lj-azul-claro: var(--color-marca-claro);
 	--lj-promo: #b42318; /* 6,2:1 sobre papel */
 
+	/* ------------------------------------------------------------ medida */
+	/*
+	 * O cabeçalho é sticky, e quem grudar embaixo dele precisa saber a altura
+	 * dele — hoje só a peça da ficha de produto. Número solto nos dois lugares
+	 * é a receita para um descolar do outro.
+	 */
+	--lj-topo-linha-altura: 60px;
+	--lj-topo-altura: calc(var(--lj-topo-linha-altura) + 1px);
+
 	/* ------------------------------------------------------------- forma */
 	/* Cantos largos e desiguais em escala: o olho lê "moldado", não "caixa". */
 	--lj-r-mini: 12px;
@@ -185,6 +194,24 @@ body:has(.loja) {
 	.lj-secao {
 		padding-block: 88px;
 	}
+
+	/**
+	 * A peça acompanha a leitura da ficha.
+	 *
+	 * Na ficha de produto a coluna da direita é bem mais alta que a imagem —
+	 * preço, cor, botões, ficha técnica — e rolar deixava um vão crescente
+	 * embaixo da peça, com o olho sem referência do que está comprando.
+	 *
+	 * Só no desktop: no celular as duas colunas viram uma, e grudar a imagem
+	 * roubaria metade da tela de quem está lendo o preço.
+	 *
+	 * O `top` desce abaixo do cabeçalho, que também é sticky (60px + o fio de
+	 * 1px), com uma folga para a peça não encostar nele.
+	 */
+	.lj-grude {
+		position: sticky;
+		top: calc(var(--lj-topo-altura) + 16px);
+	}
 }
 
 /* ------------------------------------------------------------- cabeçalho --- */
@@ -202,7 +229,7 @@ body:has(.loja) {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	min-height: 60px;
+	min-height: var(--lj-topo-linha-altura);
 }
 
 .lj-marca {

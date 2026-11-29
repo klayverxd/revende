@@ -1,0 +1,226 @@
+/**
+ * O motor de custo — único, puro e testado.
+ *
+ * Antes existiam DOIS: um na calculadora e outro na venda direta. Eles não
+ * concordavam em quase nada — a calculadora pedia gramas e convertia para a
+ * unidade do material, a venda direta pedia a quantidade já na unidade do
+ * material e não convertia; uma tinha placas e custo extra, a outra não; uma
+ * arredondava no meio da conta, a outra só na tela. O mesmo produto dava dois
+ * custos conforme a tela em que fosse calculado, e não havia como saber qual
+ * estava certo.
+ *
+ * Aqui há um só. Recebe números, devolve números, não conhece Supabase, React
+ * nem Next — é o que torna possível testá-lo contra casos de referência de
+ * verdade, e é o que impede a fórmula de reaparecer numa terceira tela.
+ *
+ * REGRAS COM NOME, porque cada uma foi uma decisão:
+ *
+ *  - **Lote primeiro, peça depois.** Todo custo é somado no lote e dividido
+ *    no fim. Dividir antes e somar depois acumula erro de arredondamento e
+ *    faz as parcelas não fecharem com o total na tela.
+ *  - **Nada é arredondado no meio.** Só na apresentação e no snapshot.
+ *  - **Markup, não margem.** "300% de lucro" é preço = custo × 4. A margem
+ *    sobre o preço aparece como referência, nunca como entrada.
+ */
+
+/* ------------------------------------------------------------- unidades --- */
+
+/**
+ * Converte a quantidade digitada para a unidade em que o material é cobrado.
+ *
+ * A convenção do sistema é **sempre digitar em grama ou mililitro** — é como
+ * o fatiador informa e como a balança mostra. O preço do material pode estar
+ * por kg, por litro ou pela própria unidade, e é aqui que os dois se
+ * encontram.
+ *
+ * Era exatamente isto que as duas telas faziam diferente: a venda direta
+ * multiplicava a quantidade digitada pelo preço sem converter, então um
+ * material cobrado por kg custava mil vezes mais se alguém digitasse gramas.
+ */
+export function normalizarQuantidade(valor: number, unidade: string | undefined): number {
+	if (unidade === "kg" || unidade === "litro") return valor / 1000;
+	return valor;
+}
+
+/* --------------------------------------------------------------- entrada --- */
+
+export interface MaterialDaPlaca {
+	/** Já convertida com `normalizarQuantidade`. */
+	readonly quantidade: number;
+	readonly precoPorUnidade: number;
+}
+
+export interface PlacaDeCusto {
+	readonly horas: number;
+	readonly materiais: readonly MaterialDaPlaca[];
+}
+
+/**
+ * Sobre o que incide o percentual de falhas.
+ *
+ * `material` é o que o sistema sempre fez. `tudo` inclui energia e
+ * depreciação, e é mais fiel: uma impressão que falha perde o filamento, mas
+ * perde também as horas de máquina e a energia que já foram gastas.
+ *
+ * O padrão continua sendo `material` porque mudar isso move todo preço já
+ * calculado — é decisão do usuário, não minha.
+ */
+export type BaseFalhas = "material" | "tudo";
+
+/**
+ * O que fazer com o custo extra ao formar o preço.
+ *
+ * `repassado` entra depois da margem: R$10 de custo extra sobem R$10 no preço
+ * do lote, e nada mais. `margem` entra antes, como qualquer custo — é o caso
+ * de um insumo que faz parte da peça (argola, ímã, LED), que dá trabalho de
+ * comprar, guardar e montar, e esse trabalho é o que a margem paga.
+ */
+export type ModoExtra = "repassado" | "margem";
+
+export interface EntradaCusto {
+	readonly placas: readonly PlacaDeCusto[];
+	/** Quantas vezes a lista de placas é impressa. 1 no modo "placas diferentes". */
+	readonly repeticoes?: number;
+	/** Peças que saem do lote inteiro. */
+	readonly unidades: number;
+	readonly potenciaWatts: number;
+	readonly depreciacaoHora: number;
+	readonly precoKwh: number;
+	/** Fração, não percentual: 5% é 0.05. */
+	readonly pctFalhas: number;
+	readonly baseFalhas?: BaseFalhas;
+	/** Valor do lote inteiro, somado uma vez — nunca por peça. */
+	readonly custoExtraLote?: number;
+}
+
+export interface ParcelasDeCusto {
+	material: number;
+	energia: number;
+	depreciacao: number;
+	falhas: number;
+	extra: number;
+	total: number;
+}
+
+export interface ResultadoCusto {
+	readonly lote: ParcelasDeCusto;
+	readonly unidade: ParcelasDeCusto;
+	readonly horasMaquina: number;
+	readonly unidades: number;
+}
+
+/* ----------------------------------------------------------------- custo --- */
+
+const ZERO: ParcelasDeCusto = {
+	material: 0,
+	energia: 0,
+	depreciacao: 0,
+	falhas: 0,
+	extra: 0,
+	total: 0,
+};
+
+export function calcularCusto(e: EntradaCusto): ResultadoCusto {
+	const repeticoes = Math.max(1, e.repeticoes ?? 1);
+	const unidades = Math.max(1, e.unidades);
+
+	let horas = 0;
+	let material = 0;
+	for (const placa of e.placas) {
+		horas += Math.max(0, placa.horas);
+		for (const m of placa.materiais) {
+			material += Math.max(0, m.quantidade) * Math.max(0, m.precoPorUnidade);
+		}
+	}
+	horas *= repeticoes;
+	material *= repeticoes;
+
+	const energia = (e.potenciaWatts / 1000) * e.precoKwh * horas;
+	const depreciacao = e.depreciacaoHora * horas;
+
+	// A base das falhas é uma decisão registrada, não um detalhe: ela muda
+	// todo preço já calculado.
+	const baseFalhas =
+		(e.baseFalhas ?? "material") === "tudo" ? material + energia + depreciacao : material;
+	const falhas = baseFalhas * Math.max(0, e.pctFalhas);
+
+	const extra = Math.max(0, e.custoExtraLote ?? 0);
+	const total = material + energia + depreciacao + falhas + extra;
+
+	const lote: ParcelasDeCusto = { material, energia, depreciacao, falhas, extra, total };
+
+	return {
+		lote,
+		unidade: porUnidade(lote, unidades),
+		horasMaquina: horas,
+		unidades,
+	};
+}
+
+function porUnidade(lote: ParcelasDeCusto, unidades: number): ParcelasDeCusto {
+	if (unidades <= 0) return { ...ZERO };
+	return {
+		material: lote.material / unidades,
+		energia: lote.energia / unidades,
+		depreciacao: lote.depreciacao / unidades,
+		falhas: lote.falhas / unidades,
+		extra: lote.extra / unidades,
+		total: lote.total / unidades,
+	};
+}
+
+/* ----------------------------------------------------------------- preço --- */
+
+export interface PrecoCalculado {
+	/** Quanto sobra depois de pagar o custo real. */
+	readonly ganho: number;
+	/** O preço de venda por peça. */
+	readonly preco: number;
+	/** Margem sobre o preço, só como referência — nunca é entrada. */
+	readonly margemSobrePreco: number;
+}
+
+/**
+ * Preço por peça para um markup, com o custo extra no lugar certo.
+ *
+ * O markup incide sobre o custo de IMPRESSÃO; o extra repassado entra depois.
+ * Sem essa ordem, R$10 de custo extra num lote de 10 peças somavam R$1 por
+ * peça ANTES da margem e, com 300% de lucro, viravam R$4 de preço — você
+ * pagava 10 e cobrava 40 sem ter decidido isso.
+ *
+ * O lucro continua sendo preço menos custo real: o repasse entra nos dois
+ * lados e se cancela, que é o que "repassado" quer dizer.
+ */
+export function precoPorPeca(
+	custo: ResultadoCusto,
+	markupPct: number,
+	modoExtra: ModoExtra = "repassado",
+): PrecoCalculado {
+	const repasse = modoExtra === "repassado" ? custo.unidade.extra : 0;
+	const base = custo.unidade.total - repasse;
+	const ganho = (base * markupPct) / 100;
+	const preco = base + ganho + repasse;
+	return {
+		ganho,
+		preco,
+		margemSobrePreco: preco > 0 ? ganho / preco : 0,
+	};
+}
+
+/**
+ * O markup que um preço representa — o caminho inverso.
+ *
+ * Serve ao consignado, onde o usuário informa o preço de prateleira e quer
+ * saber quanto sobra, e à conferência de uma promoção contra o piso.
+ */
+export function markupDoPreco(custo: ResultadoCusto, preco: number): number {
+	const base = custo.unidade.total;
+	if (base <= 0) return 0;
+	return ((preco - base) / base) * 100;
+}
+
+/** Lucro por hora de máquina: o número que diz se vale ocupar a impressora. */
+export function lucroPorHoraDeMaquina(custo: ResultadoCusto, ganhoPorPeca: number): number {
+	if (custo.horasMaquina <= 0) return 0;
+	return (ganhoPorPeca * custo.unidades) / custo.horasMaquina;
+}

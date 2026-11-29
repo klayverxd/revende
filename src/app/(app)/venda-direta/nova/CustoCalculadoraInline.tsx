@@ -4,7 +4,13 @@ import { useMemo, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { Button, Input, SegmentedControl, Select } from "@/components/ui";
 import { LABEL } from "@/components/ui/field-classes";
-import { fmtBRL, fmtQtd } from "@/lib/format";
+import { fmtBRL, fmtQtd, parseNum } from "@/lib/format";
+import {
+	BASE_FALHAS,
+	calcularCusto,
+	normalizarQuantidade,
+	precoPorPeca,
+} from "@/modules/custo";
 
 export interface EquipamentoConfig {
 	equipamento_id: string;
@@ -74,30 +80,49 @@ export default function CustoCalculadoraInline({ config, quantidade, onUsarPreco
 		setMaterias(prev => prev.map(m => (m.uid === u ? { ...m, [field]: value } : m)));
 	}
 
+	/**
+	 * A conta é a do motor único (`@/modules/custo`), a mesma da calculadora.
+	 *
+	 * Antes esta tela tinha a sua própria, e elas não concordavam: aqui a
+	 * quantidade digitada era multiplicada pelo preço SEM converter unidade,
+	 * então 70 g de um PLA cobrado por kg davam R$7.350 em vez de R$7,35. A
+	 * calculadora convertia; esta não.
+	 */
 	const custo = useMemo(() => {
 		if (!equip) return null;
 
-		const tempoHoras = Math.max(0, Number.parseFloat(horas) || 0) +
+		const tempoHoras =
+			Math.max(0, Number.parseFloat(horas) || 0) +
 			Math.max(0, Number.parseFloat(minutos) || 0) / 60;
 
-		const custoEnergia = (equip.potencia_watts / 1000) * config.preco_kwh * tempoHoras;
-		const custoDepreciacao = equip.depreciacao_hora * tempoHoras;
-
-		const custoMateriais = materias.reduce((s, m) => {
-			const mp = config.materias.find(x => x.materia_prima_id === m.materia_prima_id);
-			return s + (mp ? (Number.parseFloat(m.quantidade) || 0) * mp.preco_por_unidade : 0);
-		}, 0);
-
-		const pct = Math.max(0, Number.parseFloat(pctFalhas) || 0) / 100;
-		const custoFalhas = custoMateriais * pct;
-		const custoTotal = custoEnergia + custoDepreciacao + custoMateriais + custoFalhas;
-		const qtd = Math.max(1, quantidade);
-		const custoUnitario = custoTotal / qtd;
-
-		return { custoEnergia, custoDepreciacao, custoMateriais, custoFalhas, custoTotal, custoUnitario };
+		return calcularCusto({
+			placas: [
+				{
+					horas: tempoHoras,
+					materiais: materias.map(m => {
+						const mp = config.materias.find(x => x.materia_prima_id === m.materia_prima_id);
+						return {
+							quantidade: normalizarQuantidade(
+								parseNum(m.quantidade),
+								mp?.unidade_medida,
+							),
+							precoPorUnidade: mp?.preco_por_unidade ?? 0,
+						};
+					}),
+				},
+			],
+			unidades: Math.max(1, quantidade),
+			potenciaWatts: equip.potencia_watts,
+			depreciacaoHora: equip.depreciacao_hora,
+			precoKwh: config.preco_kwh,
+			pctFalhas: Math.max(0, parseNum(pctFalhas)) / 100,
+			baseFalhas: BASE_FALHAS,
+		});
 	}, [equip, horas, minutos, config, materias, pctFalhas, quantidade]);
 
-	const precoSugerido = custo ? Number((custo.custoUnitario * (1 + margem / 100)).toFixed(2)) : 0;
+	// Sem `toFixed` no meio: arredondar só na apresentação é regra da skill, e
+	// aqui o valor arredondado ia direto para o campo de preço da venda.
+	const precoSugerido = custo ? precoPorPeca(custo, margem).preco : 0;
 
 	if (config.equipamentos.length === 0) {
 		return (
@@ -113,10 +138,10 @@ export default function CustoCalculadoraInline({ config, quantidade, onUsarPreco
 
 	const linhasCusto: { rotulo: string; valor: number }[] = custo
 		? [
-				{ rotulo: "Energia", valor: custo.custoEnergia },
-				{ rotulo: "Materiais", valor: custo.custoMateriais },
-				{ rotulo: "Depreciação", valor: custo.custoDepreciacao },
-				{ rotulo: `Falhas (${pctFalhas}%)`, valor: custo.custoFalhas },
+				{ rotulo: "Energia", valor: custo.lote.energia },
+				{ rotulo: "Materiais", valor: custo.lote.material },
+				{ rotulo: "Depreciação", valor: custo.lote.depreciacao },
+				{ rotulo: `Falhas (${pctFalhas}%)`, valor: custo.lote.falhas },
 			]
 		: [];
 
@@ -230,17 +255,17 @@ export default function CustoCalculadoraInline({ config, quantidade, onUsarPreco
 					))}
 					<div className="mt-1 flex items-baseline justify-between gap-3 border-t border-hairline pt-2 font-semibold text-ink">
 						<dt>Custo total ({fmtQtd(quantidade)} un.)</dt>
-						<dd className="tabular-nums">{fmtBRL(custo.custoTotal)}</dd>
+						<dd className="tabular-nums">{fmtBRL(custo.lote.total)}</dd>
 					</div>
 					<div className="flex items-baseline justify-between gap-3 pt-1 font-semibold text-accent">
 						<dt>Custo por unidade</dt>
-						<dd className="tabular-nums">{fmtBRL(custo.custoUnitario)}</dd>
+						<dd className="tabular-nums">{fmtBRL(custo.unidade.total)}</dd>
 					</div>
 				</dl>
 			)}
 
 			{/* Margem e preço sugerido */}
-			{custo && custo.custoUnitario > 0 && (
+			{custo && custo.unidade.total > 0 && (
 				<div className="flex flex-col gap-2">
 					<div className="flex flex-col gap-1.5">
 						<span className={LABEL}>Margem de lucro</span>

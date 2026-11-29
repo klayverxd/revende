@@ -102,7 +102,7 @@ src/
     pedido/          status.ts — estados e colunas da esteira
                      financeiro.ts — receita, custo e lucro do pedido
     preco/           canais.ts — preço na Shopee e no consignado a partir do líquido
-    custo/           [A CRIAR] motor único de custo — ver regras-calculadora
+    custo/           calcular.ts — motor ÚNICO de custo, usado por todas as telas
     vitrine/         estrutura.ts — estados de entrega, temas, slug e ordem
     filamento/       estoque.ts — situação do rolo e da compra, ordem, indicadores
   lib/
@@ -170,7 +170,7 @@ merge na `main`, senão o deploy de produção quebra.
 | Formatar moeda/data/percentual | `@/lib/format` | escrever `fmtCurrency` local |
 | Ler texto numérico do usuário | `parseNum`, `parseTempo` | `parseFloat(x.replace(",", "."))` |
 | Arredondar dinheiro | `arredondar(v, 2)` | `Number(v.toFixed(2))` |
-| Calcular custo de produção | `@/modules/custo` (quando existir) | calcular dentro de componente |
+| Calcular custo de produção | `@/modules/custo` | calcular dentro de componente |
 | Estoque disponível | `@/lib/queries/estoque` | reimplementar a fórmula |
 | Saber se um envio encerrou | `@/modules/envio/fechamento` | repetir o `every(...)` |
 | Calcular acerto | `@/modules/acerto/calcular` | inline na action |
@@ -465,10 +465,13 @@ anexos e capa no card, mensagens prontas de WhatsApp, tabela reutilizável e bus
 - **"Imprimimos" × "Imprimimos 3D":** a marca é *Imprimimos 3D*, mas a interface mostra
   *Imprimimos* em 10 pontos, incluindo o extrato que o consignatário vê. Falta decidir
   o nome de exibição e aplicar de uma vez.
-- **Calculadora:** bug de IDs de placa duplicados (contador `_placaIdSeq` reinicia ao
-  recarregar; placas restauradas do localStorage colidem) → `crypto.randomUUID()`;
-  **dois motores de custo** divergentes; `custo_extra` com semântica contraditória.
-  Ver `regras-calculadora`.
+- **Calculadora: motor único feito.** `src/modules/custo/` com 34 testes; calculadora e
+  venda direta usam o mesmo código. Resolvidos junto: IDs de placa duplicados, a
+  conversão de unidade que fazia a venda direta errar por mil, o arredondamento no meio
+  da conta, o snapshot que misturava placa e lote, o custo extra entrando na margem e a
+  base das falhas. **Faltam:** faixas da Shopee configuráveis, preço mínimo,
+  impressora/matéria padrão, e a funcionalidade da skill (mão de obra, insumos,
+  embalagem, atacado, .3mf). Ver `regras-calculadora`.
 - **Consignado:** modelo centrado no envio exige conferência por envio e não permite
   devolução isolada → remodelar para saldo por loja. Bugs conhecidos: botão de
   devolução com condição invertida (`envios/[id]/page.tsx`), `modo_valor` sempre

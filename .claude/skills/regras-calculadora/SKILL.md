@@ -12,9 +12,16 @@ pedido, orçamento e produto usam o mesmo código. Nenhuma tela calcula custo po
 própria. O módulo é puro (sem Supabase, React ou Next), recebe números e devolve
 números, e é coberto por testes.
 
-Hoje existem dois motores divergentes (`src/app/(app)/calculadora/CalculadoraView.tsx`
-e `src/app/(app)/venda-direta/nova/CustoCalculadoraInline.tsx`). Ambos devem passar a
-usar o módulo.
+**Feito em 2026-11-29.** O motor existe em `src/modules/custo/`, com 34 testes, e as
+duas telas o usam. O que ele resolveu, cada um era uma divergência real entre elas:
+
+| Era | Virou |
+|---|---|
+| A calculadora pedia gramas e convertia; a venda direta pedia na unidade do material e **não convertia** | `normalizarQuantidade()`, uma convenção só: digita-se sempre em grama ou mililitro |
+| A venda direta arredondava o preço sugerido com `.toFixed(2)` no meio da conta | só na apresentação |
+| O snapshot do modo "placas iguais" gravava as parcelas de UMA placa e o total do LOTE | tudo do lote, nos dois modos |
+| Custo extra entrava antes da margem: R$10 num lote de 10 viravam R$40 de preço | escolha explícita, `repassado` (padrão) ou `margem` |
+| Falhas só sobre o material | sobre material + energia + depreciação (ver abaixo) |
 
 ## Processo obrigatório para a refatoração
 
@@ -35,9 +42,33 @@ Valores de configuração implícitos (confirmar na tela de configurações ante
 no teste): R$1,00/kWh, potência 200 W, PLA R$105/kg, depreciação ≈ R$0,185/h,
 falhas 5% sobre o material.
 
-## Bug conhecido: placas duplicadas
+### Base das falhas — decidido em 2026-11-29
 
-`newPlacaId()` usa um contador em variável de módulo (`_placaIdSeq`) que reinicia ao
+Incide sobre **material + energia + depreciação**. Uma impressão que falha perde o
+filamento, mas perde também as horas de máquina e a energia já gastas: o percentual
+é a chance de perder o que está em risco, e o que está em risco é a produção inteira
+da placa.
+
+No caso de referência isso leva as falhas de R$0,37 para R$0,46 e a placa de R$9,47
+para R$9,56 — cerca de 1%, e quanto mais longa a impressão, maior a diferença. Fica
+em `BASE_FALHAS`, no `src/modules/custo/index.ts`: mudar isso move todo preço do
+catálogo, então tem de ser num lugar só.
+
+### Custo extra — resolvido em 2026-11-29
+
+O campo tem dois sentidos, e agora quem escolhe é o usuário:
+
+- **Repassado** (padrão): entra depois da margem. R$10 de custo extra sobem R$10 no
+  preço do lote, e o lucro não muda. É despesa daquele lote — frete, compra avulsa.
+- **Entra na margem**: entra antes, como qualquer custo. É insumo que faz parte da
+  peça (argola, ímã, LED), que dá trabalho de comprar, guardar e montar.
+
+Quando os insumos virarem campo próprio (requisitos 5.2), eles nascem em `margem` e
+esta escolha some do caminho.
+
+## ~~Bug: placas duplicadas~~ — corrigido
+
+`newPlacaId()` usava um contador em variável de módulo (`_placaIdSeq`) que reinicia ao
 recarregar a página. As placas restauradas do localStorage já têm `pl_1`, `pl_2`...;
 a próxima placa criada recebe um ID repetido, e `updatePlaca(id)` passa a alterar duas
 placas ao mesmo tempo (e o React recebe `key` duplicada).
@@ -52,8 +83,7 @@ Por **mesa/placa**:
 energia      = potencia_kW × horas × tarifa_kWh
 depreciacao  = depreciacao_por_hora × horas          (inclui manutenção por hora)
 material     = Σ (gramas_do_material / 1000 × preco_por_kg_do_material)   ← cada material com o seu preço
-falhas       = [DECIDIR] percentual sobre material  (hoje)
-               ou sobre material + energia + depreciação (proposta)
+falhas       = percentual sobre material + energia + depreciação
 custo_placa  = material + energia + depreciacao + falhas
 ```
 

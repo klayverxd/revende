@@ -25,6 +25,13 @@ import {
 	type CampoPlaca,
 	type PlacaIndividual,
 } from "@/modules/calculadora/placas";
+import {
+	BASE_FALHAS,
+	calcularCusto,
+	normalizarQuantidade,
+	precoPorPeca,
+	type ModoExtra,
+} from "@/modules/custo";
 import { precoConsignado, precoShopee } from "@/modules/preco/canais";
 import { atualizarCustoProduto, type CalculoSnapshot } from "./actions";
 import ProdutoModal, { type ProdutoInitialValues } from "@/app/(app)/produtos/ProdutoModal";
@@ -90,6 +97,7 @@ interface PersistedState {
 	materiaQtd: string;
 	custoExtraId: string;
 	custoExtraVal: string;
+	modoExtra?: ModoExtra;
 	modoPlacas?: ModoPlacas;
 	unidadesInd?: string;
 	placasInd?: PlacaIndividual[];
@@ -97,6 +105,14 @@ interface PersistedState {
 
 /** Lucro sobre o custo que a tabela de preços sempre mostra. */
 const LUCROS_PADRAO = [50, 100, 150, 200, 250, 300, 400];
+
+const MODOS_EXTRA = [
+	{ value: "repassado" as const, label: "Repassado" },
+	{ value: "margem" as const, label: "Entra na margem" },
+];
+
+/** A tabela de preço mostra por peça ou o lote inteiro. */
+export type VisaoPreco = "peca" | "lote";
 
 const MODOS_PLACAS = [
 	{ value: "igual", label: "Placas iguais" },
@@ -115,12 +131,6 @@ function loadState(): Partial<PersistedState> {
 	} catch {
 		return {};
 	}
-}
-
-function converterParaUnidadeInterna(valor: number, unidade: string | undefined): number {
-	if (unidade === "kg") return valor / 1000;
-	if (unidade === "litro") return valor / 1000;
-	return valor;
 }
 
 /** Como o material é medido no fatiador: kg vira gramas, litro vira ml. */
@@ -159,6 +169,8 @@ export default function CalculadoraView({
 	const [materiaQtd, setMateriaQtd] = useState("0");
 	const [custoExtraId, setCustoExtraId] = useState("");
 	const [custoExtraVal, setCustoExtraVal] = useState("0");
+	const [modoExtra, setModoExtra] = useState<ModoExtra>("repassado");
+	const [visaoPreco, setVisaoPreco] = useState<VisaoPreco>("peca");
 	const [modoPlacas, setModoPlacas] = useState<ModoPlacas>("igual");
 	const [unidadesInd, setUnidadesInd] = useState("1");
 	// O id é só `key` do React e alvo dos handlers; nunca chega ao HTML, então
@@ -183,6 +195,8 @@ export default function CalculadoraView({
 		if (saved.materiaQtd !== undefined) setMateriaQtd(saved.materiaQtd);
 		if (saved.custoExtraId !== undefined) setCustoExtraId(saved.custoExtraId);
 		if (saved.custoExtraVal !== undefined) setCustoExtraVal(saved.custoExtraVal);
+		if (saved.modoExtra === "repassado" || saved.modoExtra === "margem")
+			setModoExtra(saved.modoExtra);
 		if (saved.modoPlacas) setModoPlacas(saved.modoPlacas);
 		if (saved.unidadesInd !== undefined) setUnidadesInd(saved.unidadesInd);
 		// normalizarPlacas reemite id repetido ou ausente: o localStorage pode
@@ -267,6 +281,7 @@ export default function CalculadoraView({
 			materiaQtd,
 			custoExtraId,
 			custoExtraVal,
+			modoExtra,
 			modoPlacas,
 			unidadesInd,
 			placasInd,
@@ -286,6 +301,7 @@ export default function CalculadoraView({
 		materiaQtd,
 		custoExtraId,
 		custoExtraVal,
+		modoExtra,
 		modoPlacas,
 		unidadesInd,
 		placasInd,
@@ -312,58 +328,58 @@ export default function CalculadoraView({
 	const tempoHoras = parseNum(tempoHInput) + parseNum(tempoMInput) / 60;
 	const qtdPorPlaca = parseNum(quantidade);
 	const placas = Math.max(1, parseNum(numPlacas) || 1);
-	const qtdMateriaInterna = converterParaUnidadeInterna(
-		parseNum(materiaQtd),
-		selectedMat?.unidade_medida
-	);
-	const custoMatIgual = qtdMateriaInterna * (selectedMat?.preco_por_unidade ?? 0);
-	const custoEnergiaIgual = ((equip?.potencia_watts ?? 0) / 1000) * precoKwh * tempoHoras;
-	const custoDeprecIgual = (equip?.depreciacao_hora ?? 0) * tempoHoras;
-	const custoFalhasIgual = custoMatIgual * falhas;
-	const custoTotalPlaca = custoMatIgual + custoEnergiaIgual + custoDeprecIgual + custoFalhasIgual;
-	const qtdTotalIgual = qtdPorPlaca * placas;
-
-	// === MODO INDIVIDUAL (soma de todas as placas) ===
-	let custoMatInd = 0;
-	let totalTempoHorasInd = 0;
-	let totalMateriaDigitada = 0;
-	for (const p of placasInd) {
-		totalTempoHorasInd += parseNum(p.tempoH) + parseNum(p.tempoM) / 60;
-		totalMateriaDigitada += parseNum(p.peso);
-		custoMatInd +=
-			converterParaUnidadeInterna(parseNum(p.peso), selectedMat?.unidade_medida) *
-			(selectedMat?.preco_por_unidade ?? 0);
-	}
-	const custoEnergiaInd = ((equip?.potencia_watts ?? 0) / 1000) * precoKwh * totalTempoHorasInd;
-	const custoDeprecInd = (equip?.depreciacao_hora ?? 0) * totalTempoHorasInd;
-	const custoFalhasInd = custoMatInd * falhas;
-
-	// === VALORES UNIFICADOS ===
+	/**
+	 * A conta é a do motor único (`@/modules/custo`), a mesma da venda direta.
+	 *
+	 * Antes cada tela tinha a sua, e elas discordavam em unidade do material,
+	 * placas, custo extra e arredondamento — o mesmo produto dava dois custos
+	 * conforme onde fosse calculado.
+	 */
 	const custoExtraTotal = parseNum(custoExtraVal);
 	const qtdTotalInd = Math.max(1, parseNum(unidadesInd) || 1);
-	const qtdTotal = isIndividual ? qtdTotalInd : qtdTotalIgual;
+	const qtdTotal = isIndividual ? qtdTotalInd : qtdPorPlaca * placas;
 
-	// Total geral: igual multiplica por placas; individual já tem tudo somado
-	const custoTotalGeral = isIndividual
-		? custoMatInd + custoEnergiaInd + custoDeprecInd + custoFalhasInd + custoExtraTotal
-		: custoTotalPlaca * placas + custoExtraTotal;
+	const precoMaterial = selectedMat?.preco_por_unidade ?? 0;
+	const unidadeMaterial = selectedMat?.unidade_medida;
 
-	const custoUnitario = qtdTotal > 0 ? custoTotalGeral / qtdTotal : 0;
+	const custo = calcularCusto({
+		placas: isIndividual
+			? placasInd.map(p => ({
+					horas: parseNum(p.tempoH) + parseNum(p.tempoM) / 60,
+					materiais: [
+						{
+							quantidade: normalizarQuantidade(parseNum(p.peso), unidadeMaterial),
+							precoPorUnidade: precoMaterial,
+						},
+					],
+				}))
+			: [
+					{
+						horas: tempoHoras,
+						materiais: [
+							{
+								quantidade: normalizarQuantidade(parseNum(materiaQtd), unidadeMaterial),
+								precoPorUnidade: precoMaterial,
+							},
+						],
+					},
+				],
+		repeticoes: isIndividual ? 1 : placas,
+		unidades: qtdTotal,
+		potenciaWatts: equip?.potencia_watts ?? 0,
+		depreciacaoHora: equip?.depreciacao_hora ?? 0,
+		precoKwh,
+		pctFalhas: falhas,
+		baseFalhas: BASE_FALHAS,
+		custoExtraLote: custoExtraTotal,
+	});
 
-	// Composição do lote inteiro nos dois modos, para que as parcelas somem o total
-	const composicao = isIndividual
-		? {
-				materia: custoMatInd,
-				energia: custoEnergiaInd,
-				depreciacao: custoDeprecInd,
-				falhas: custoFalhasInd,
-			}
-		: {
-				materia: custoMatIgual * placas,
-				energia: custoEnergiaIgual * placas,
-				depreciacao: custoDeprecIgual * placas,
-				falhas: custoFalhasIgual * placas,
-			};
+	/** O que o usuário digitou, sem conversão — é o que ele confere na tela. */
+	const totalPesoDigitado = placasInd.reduce((acc, p) => acc + parseNum(p.peso), 0);
+
+	const custoTotalGeral = custo.lote.total;
+	const custoUnitario = custo.unidade.total;
+	const composicao = custo.lote;
 
 	let resumoLote: string;
 	if (isIndividual) {
@@ -380,61 +396,68 @@ export default function CalculadoraView({
 	const lucrosDaTabela = [...new Set([...LUCROS_PADRAO, ...(lucroDesejado > 0 ? [lucroDesejado] : [])])].sort(
 		(a, b) => a - b
 	);
+
+	/**
+	 * A margem incide sobre o custo de IMPRESSÃO; o custo extra entra depois,
+	 * quando é repassado.
+	 *
+	 * Sem esta separação, R$10 de custo extra num lote de 10 peças somavam R$1
+	 * por peça ANTES da margem — e com 300% de lucro viravam R$4 de preço. O
+	 * usuário pagou 10 e cobrava 40, sem que isso fosse uma decisão de
+	 * ninguém: era um efeito colateral da ordem das contas.
+	 *
+	 * O lucro continua sendo preço − custo real: o repasse entra no preço e no
+	 * custo, e se cancela. É o que "repassado" quer dizer.
+	 */
 	const linhasPreco =
 		custoUnitario > 0
 			? lucrosDaTabela.map(pct => {
-					const ganho = (custoUnitario * pct) / 100;
-					const recebe = custoUnitario + ganho;
+					const p = precoPorPeca(custo, pct, modoExtra);
 					return {
 						pct,
-						ganho,
-						direto: recebe,
-						shopee: precoShopee(recebe),
-						consignado: precoConsignado(recebe, comissaoRevendaFrac),
+						ganho: p.ganho,
+						margem: p.margemSobrePreco,
+						direto: p.preco,
+						shopee: precoShopee(p.preco),
+						consignado: precoConsignado(p.preco, comissaoRevendaFrac),
 					};
 				})
 			: [];
 
+	/** Multiplicador da visão: 1 para "por peça", a quantidade para "o lote". */
+	const fatorVisao = visaoPreco === "lote" ? qtdTotal : 1;
+
+	/**
+	 * O snapshot guarda o LOTE em todas as parcelas.
+	 *
+	 * Antes o modo "placas iguais" gravava o custo de UMA placa em energia,
+	 * material, depreciação e falhas, mas o total do lote em `custo_total`:
+	 * com 3 placas, as parcelas não somavam o próprio total. O modo
+	 * "individual" já gravava o lote. Agora os dois gravam a mesma coisa.
+	 */
 	function buildSnapshot(): CalculoSnapshot {
-		if (isIndividual) {
-			const totalMateriaInterna = placasInd.reduce(
-				(s, p) => s + converterParaUnidadeInterna(parseNum(p.peso), selectedMat?.unidade_medida),
-				0
-			);
-			return {
-				equipamento_id: equipamentoId,
-				tempo_impressao_min: arredondar(totalTempoHorasInd * 60, 2),
-				materias_primas: materiaId
-					? [{ materia_prima_id: materiaId, quantidade: arredondar(totalMateriaInterna, 4) }]
-					: [],
-				pct_falhas: falhas,
-				custo_energia: arredondar(custoEnergiaInd, 4),
-				custo_materias_primas: arredondar(custoMatInd, 4),
-				custo_depreciacao: arredondar(custoDeprecInd, 4),
-				custo_falhas: arredondar(custoFalhasInd, 4),
-				custo_extra: arredondar(custoExtraTotal, 4),
-				custo_total: arredondar(custoTotalGeral, 4),
-				quantidade: qtdTotalInd,
-				num_placas: placasInd.length,
-				custo_unitario: arredondar(custoUnitario, 4),
-				custo_extra_id: custoExtraId || null,
-			};
-		}
+		const materiaInterna = isIndividual
+			? placasInd.reduce(
+					(acc, p) => acc + normalizarQuantidade(parseNum(p.peso), unidadeMaterial),
+					0,
+				)
+			: normalizarQuantidade(parseNum(materiaQtd), unidadeMaterial) * placas;
+
 		return {
 			equipamento_id: equipamentoId,
-			tempo_impressao_min: tempoHoras * 60,
+			tempo_impressao_min: arredondar(custo.horasMaquina * 60, 2),
 			materias_primas: materiaId
-				? [{ materia_prima_id: materiaId, quantidade: qtdMateriaInterna }]
+				? [{ materia_prima_id: materiaId, quantidade: arredondar(materiaInterna, 4) }]
 				: [],
 			pct_falhas: falhas,
-			custo_energia: arredondar(custoEnergiaIgual, 4),
-			custo_materias_primas: arredondar(custoMatIgual, 4),
-			custo_depreciacao: arredondar(custoDeprecIgual, 4),
-			custo_falhas: arredondar(custoFalhasIgual, 4),
+			custo_energia: arredondar(custo.lote.energia, 4),
+			custo_materias_primas: arredondar(custo.lote.material, 4),
+			custo_depreciacao: arredondar(custo.lote.depreciacao, 4),
+			custo_falhas: arredondar(custo.lote.falhas, 4),
 			custo_extra: arredondar(custoExtraTotal, 4),
 			custo_total: arredondar(custoTotalGeral, 4),
-			quantidade: qtdTotalIgual,
-			num_placas: placas,
+			quantidade: qtdTotal,
+			num_placas: isIndividual ? placasInd.length : placas,
 			custo_unitario: arredondar(custoUnitario, 4),
 			custo_extra_id: custoExtraId || null,
 		};
@@ -584,10 +607,10 @@ export default function CalculadoraView({
 									<div className={`${GRADE_PLACA} border-t border-hairline pt-2 text-sm font-medium text-ink tabular-nums`}>
 										<span />
 										<span className="col-span-2">
-											Total {fmtTempo(totalTempoHorasInd * 60)}
+											Total {fmtTempo(custo.horasMaquina * 60)}
 										</span>
 										<span>
-											{fmtQtd(totalMateriaDigitada)} {medida.sufixo}
+											{fmtQtd(totalPesoDigitado)} {medida.sufixo}
 										</span>
 										<span />
 									</div>
@@ -674,11 +697,46 @@ export default function CalculadoraView({
 							label="Valor do custo extra (R$)"
 							type="number"
 							step="0.01"
-							hint="Fixo para o lote inteiro: frete, embalagem, consumíveis."
+							hint="Fixo para o lote inteiro, somado uma vez."
 							value={custoExtraVal}
 							onChange={e => setCustoExtraVal(e.target.value)}
 						/>
 					</div>
+
+					{custoExtraTotal > 0 && (
+						<div className="mt-4 rounded-nested border border-hairline p-3">
+							<SegmentedControl
+								label="O que fazer com o custo extra no preço"
+								value={modoExtra}
+								onChange={setModoExtra}
+								options={MODOS_EXTRA}
+							/>
+							<p className="mt-2 text-sm text-mid-gray">
+								{modoExtra === "repassado" ? (
+									<>
+										{fmtBRL(custoExtraTotal)} entram depois da margem:{" "}
+										<strong className="font-medium text-ink">
+											{fmtBRL(custoExtraTotal)}
+										</strong>{" "}
+										a mais no lote, {fmtBRL(custo.unidade.extra)} por peça, e o lucro não
+										muda. Para despesa do lote — frete, uma compra avulsa.
+									</>
+								) : (
+									<>
+										{fmtBRL(custoExtraTotal)} entram antes, como qualquer custo: com{" "}
+										{fmtQtd(lucroDesejado > 0 ? lucroDesejado : 300)}% de lucro viram{" "}
+										<strong className="font-medium text-ink">
+											{fmtBRL(
+												custoExtraTotal *
+													(1 + (lucroDesejado > 0 ? lucroDesejado : 300) / 100),
+											)}
+										</strong>{" "}
+										no lote. Para insumo que faz parte da peça — argola, ímã, LED.
+									</>
+								)}
+							</p>
+						</div>
+					)}
 				</Card>
 
 				{/* ── Resultado: custo por peça e onde guardá-lo ─────────────── */}
@@ -700,7 +758,7 @@ export default function CalculadoraView({
 
 							<h3 className="mt-6 text-sm font-medium text-ink">Composição do lote</h3>
 							<dl className="mt-2 text-sm">
-								<LinhaCusto rotulo="Matéria-prima" valor={composicao.materia} />
+								<LinhaCusto rotulo="Matéria-prima" valor={composicao.material} />
 								<LinhaCusto rotulo="Energia" valor={composicao.energia} />
 								<LinhaCusto rotulo="Depreciação" valor={composicao.depreciacao} />
 								<LinhaCusto rotulo={`Falhas (${fmtPct(falhas)})`} valor={composicao.falhas} />
@@ -793,7 +851,11 @@ export default function CalculadoraView({
 				{/* ── Saída: preço por canal ────────────────────────────────── */}
 				<Card
 					title="Preço por canal"
-					description="Quanto cobrar em cada canal para ganhar o mesmo por peça."
+					description={
+						visaoPreco === "lote"
+							? `Quanto o lote inteiro de ${fmtQtd(qtdTotal)} peças rende em cada canal.`
+							: "Quanto cobrar em cada canal para ganhar o mesmo por peça."
+					}
 					className="xl:col-start-1 xl:row-start-2"
 				>
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -836,11 +898,27 @@ export default function CalculadoraView({
 						</div>
 					</div>
 
+					{linhasPreco.length > 0 && qtdTotal > 1 && (
+						<div className="mt-5">
+							<SegmentedControl
+								label="Ver os valores"
+								value={visaoPreco}
+								onChange={setVisaoPreco}
+								options={[
+									{ value: "peca" as const, label: "Por peça" },
+									{ value: "lote" as const, label: `O lote (${fmtQtd(qtdTotal)})` },
+								]}
+							/>
+						</div>
+					)}
+
 					{linhasPreco.length > 0 ? (
-						<div className="-mx-4 mt-5 overflow-x-auto sm:-mx-5">
+						<div className="-mx-4 mt-4 overflow-x-auto sm:-mx-5">
 							<table className="w-full text-sm">
 								<caption className="sr-only">
-									Preço por peça em cada canal de venda, para cada lucro sobre o custo
+									{visaoPreco === "lote"
+										? `Preço do lote de ${qtdTotal} peças em cada canal, para cada lucro sobre o custo`
+										: "Preço por peça em cada canal de venda, para cada lucro sobre o custo"}
 								</caption>
 								<thead>
 									<tr className="border-b border-hairline text-xs font-medium text-mid-gray">
@@ -880,17 +958,20 @@ export default function CalculadoraView({
 													{fmtLucro(linha.pct)}
 													{destacada && <span className="sr-only"> (lucro desejado)</span>}
 													<span className="block text-xs font-normal text-ink/65 sm:hidden">
-														+{fmtBRL(linha.ganho)}
+														+{fmtBRL(linha.ganho * fatorVisao)}
 													</span>
 												</th>
 												<td className="hidden px-2 py-2.5 text-right align-top text-ink/75 sm:table-cell">
-													+{fmtBRL(linha.ganho)}
+													+{fmtBRL(linha.ganho * fatorVisao)}
+													<span className="block text-xs text-ink/55">
+														{fmtPct(linha.margem)} do preço
+													</span>
 												</td>
 												<td className={`px-2 py-2.5 text-right align-top text-ink ${destacada ? "font-semibold" : "font-medium"}`}>
-													{fmtBRL(linha.direto)}
+													{fmtBRL(linha.direto * fatorVisao)}
 												</td>
 												<td className={`px-2 py-2.5 text-right align-top text-ink ${destacada ? "font-semibold" : "font-medium"}`}>
-													{fmtBRL(linha.shopee?.preco)}
+													{fmtBRL((linha.shopee?.preco ?? 0) * fatorVisao)}
 													<span className="hidden text-xs font-normal text-ink/65 sm:block">
 														{linha.shopee?.faixa.rotulo}
 													</span>
@@ -898,9 +979,9 @@ export default function CalculadoraView({
 												<td
 													className={`py-2.5 pr-4 pl-2 text-right align-top text-ink sm:pr-5 ${destacada ? "font-semibold" : "font-medium"}`}
 												>
-													{fmtBRL(linha.consignado?.preco)}
+													{fmtBRL((linha.consignado?.preco ?? 0) * fatorVisao)}
 													<span className="hidden text-xs font-normal text-ink/65 sm:block">
-														comissão {fmtBRL(linha.consignado?.comissao)}
+														comissão {fmtBRL((linha.consignado?.comissao ?? 0) * fatorVisao)}
 													</span>
 												</td>
 											</tr>

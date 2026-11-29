@@ -41,7 +41,14 @@ export default function TabsNav({ abas, label, ativa, className = "" }: TabsNavP
 	return (
 		<nav
 			aria-label={label}
-			className={`-mx-4 flex gap-0 overflow-x-auto border-b border-hairline px-4 sm:mx-0 sm:px-0 ${className}`}
+			/*
+			 * `overflow-y-hidden` junto com `overflow-x-auto` não é enfeite: no
+			 * CSS, pedir rolagem num eixo transforma `visible` em `auto` no
+			 * outro. Como as abas têm `-mb-px` para a borda de baixo encostar na
+			 * do contêiner, sobrava uma fração de pixel e o navegador desenhava
+			 * uma barra de rolagem VERTICAL numa fileira de abas.
+			 */
+			className={`-mx-4 flex gap-0 overflow-x-auto overflow-y-hidden border-b border-hairline px-4 sm:mx-0 sm:px-0 ${className}`}
 		>
 			{abas.map(aba => {
 				const atual = estaAtiva(aba);

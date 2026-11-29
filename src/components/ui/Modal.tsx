@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { buttonClasses } from "./button-classes";
 
@@ -21,24 +21,37 @@ export default function Modal({
 }: Readonly<ModalProps>) {
 	const painelRef = useRef<HTMLDivElement>(null);
 
-	const aoTeclar = useCallback(
-		(e: KeyboardEvent) => {
-			if (e.key === "Escape") onClose();
-		},
-		[onClose]
-	);
+	/**
+	 * O `onClose` do chamador quase sempre é uma arrow function escrita no JSX,
+	 * então ele é uma função NOVA a cada render. Guardá-lo numa ref é o que
+	 * permite o efeito abaixo depender só de `open`.
+	 *
+	 * Sem isso: o efeito dependia de `onClose`, re-rodava a cada render e
+	 * chamava `painelRef.current?.focus()` de novo — o que roubava o foco do
+	 * campo a cada tecla digitada. Era por isso que, editando uma categoria,
+	 * só dava para digitar uma letra de cada vez.
+	 */
+	const fecharRef = useRef(onClose);
+	fecharRef.current = onClose;
 
 	useEffect(() => {
 		if (!open) return;
+
+		const aoTeclar = (e: KeyboardEvent) => {
+			if (e.key === "Escape") fecharRef.current();
+		};
+
 		document.addEventListener("keydown", aoTeclar);
 		document.body.style.overflow = "hidden";
-		// Sem isto o foco fica no botão que abriu o modal, atrás do overlay
+		// Sem isto o foco fica no botão que abriu o modal, atrás do overlay.
+		// Só na abertura: repetir seria tirar o foco de onde o usuário pôs.
 		painelRef.current?.focus();
+
 		return () => {
 			document.removeEventListener("keydown", aoTeclar);
 			document.body.style.overflow = "";
 		};
-	}, [open, aoTeclar]);
+	}, [open]);
 
 	if (!open) return null;
 

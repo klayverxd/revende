@@ -60,7 +60,7 @@ export default function ComoFunciona() {
 					<p className="lj-olho">Quando chega</p>
 					<h2 className="lj-h2 mb-3 mt-2">Pronta entrega, em produção, sob encomenda</h2>
 					<p className="lj-corpo mb-6">
-						Numa oficina sob demanda nada &ldquo;acaba&rdquo; — o que não está pronto volta a ser
+						Aqui nada esgota — o que não está pronto volta a ser
 						feito. O que muda é o prazo, e é isso que o selo de cada produto diz.
 					</p>
 					<ComoChega />

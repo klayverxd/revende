@@ -39,6 +39,16 @@ que é a ordem da impressora.
 Nenhum componente inventa a própria luz nem o próprio raio. Se inventar, a
 página vira colagem.
 
+## Voz
+
+**Nada de "oficina".** São duas pessoas imprimindo em casa, e a palavra traz
+uma marcenaria junto — não é como eles falam. O sentido ("feito aqui, sob
+demanda") fica; a palavra não.
+
+Texto curto. Uma frase diz uma coisa. Onde couber cortar metade sem perder
+informação, corte: o cliente está no celular, vindo do Instagram, decidindo em
+segundos.
+
 ## Prioridade máxima: celular
 
 **O layout mobile é a prioridade número um.** A maioria dos visitantes chega
@@ -64,15 +74,30 @@ avaliada **primeiro em 390px** (com teste em 360px); o desktop é adaptação.
 
 | Papel | Token | Regra |
 |---|---|---|
-| Ação | `--lj-azul` (`#1E56D6`) | Botão, foco, contador, `+` do cartão, link de ênfase. **Só isso.** |
-| Época | `--tema-destaque`, `--tema-capa` | Capa de seção, figura, elo do fio. Trocar de estação é trocar o rolo, nunca o botão de comprar. |
+| Ação | `--lj-azul` (`#1E56D6`) | Botão, foco, contador, `+` do cartão, link de ênfase — sempre **sobre papel claro**. |
+| Superfície cheia | `--tema-capa` + `--tema-capa-tinta` + `--tema-capa-traco` | Capa de seção, rodapé, bloco de revendedores. No ano todo é o azul da marca; na época, a cor da época. |
+| Época sobre papel | `--tema-destaque` | Elo do fio, sublinhado de link, selo. **Não serve dentro da capa** — ali a cor da época é o fundo, e o destaque some nele; use `--tema-capa-traco`. |
 | Papel/bancada | `--lj-papel`, `--lj-bancada` | Branco no cartão, quente na bancada. Branco puro no fundo fica de laboratório. |
 | Promoção | `--lj-promo` (`#b42318`) | Selo de desconto e preço riscado. |
 
-Tema sazonal é **pele**: `data-tema="natal|professores|religioso|neutro"` num
-elemento, e só mudam a cor de destaque e o fundo da capa. Tipografia, grade e
-componentes nunca mudam com a época. **Nunca** faça `--x: var(--tema-destaque)`
-num alias: o valor congela e o `data-tema` aninhado para de funcionar.
+**A cor cheia e o azul-ação são tons diferentes do mesmo matiz, de propósito.**
+Um bloco pintado com `--lj-azul` apagaria o sinal de "clique aqui": o botão
+sumiria dentro do próprio fundo. Por isso a superfície é o azul profundo
+(`--tema-capa`) e o botão dentro dela vira claro.
+
+**Cartão de produto NUNCA ganha fundo colorido.** A peça é o assunto, e cor
+atrás dela briga com a cor do filamento.
+
+Tema sazonal é **pele**: `data-tema="natal|professores|religioso|neutro"`.
+Tipografia, grade e componentes nunca mudam com a época. **Nunca** faça
+`--x: var(--tema-destaque)` num alias: o valor congela e o `data-tema`
+aninhado para de funcionar.
+
+A pele é vestida **no site inteiro** por `src/dados/tema.ts` (função pura, com
+testes), aplicada por um script síncrono no layout da loja — o site é estático,
+e decidir no servidor congelaria a data do build. Uma seção pode ter o seu
+`data-tema` próprio, e aí ela mantém a cor dela dentro da pele global.
+`?tema=natal` pré-visualiza fora de época; valor inventado cai no calendário.
 
 ## Tipografia
 

@@ -85,7 +85,7 @@ export function Catalogo({ inicial, ordemInicial }: { inicial: Filtro; ordemInic
 		<div className="lj-faixa lj-secao">
 			<h1 className="lj-h2">Produtos</h1>
 			<p className="lj-corpo mt-2">
-				Tudo que a oficina faz. Filtre por categoria, ocasião ou por quando você precisa.
+				Filtre por categoria, ocasião ou por quando você precisa.
 			</p>
 
 			{/*

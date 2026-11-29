@@ -25,28 +25,42 @@
  * Aplicado por `data-tema` no site inteiro ou só numa seção.
  */
 :root,
+/*
+ * A cor da época. `--tema-capa` é um FUNDO CHEIO, não um tingido: na versão
+ * anterior ela era quase branca (#eaf1ff sobre bancada #f4f2ef), e trocar de
+ * Natal para Páscoa não mudava nada que o olho registrasse.
+ *
+ *   --tema-destaque    a cor da época sobre papel claro: elo, link, selo
+ *   --tema-capa        o fundo cheio da capa de seção
+ *   --tema-capa-tinta  o texto dentro dela
+ *   --tema-capa-traco  o desenho dentro dela, que precisa ser claro agora
+ */
 [data-tema="neutro"] {
 	--tema-destaque: #1e56d6;
-	--tema-capa: #eaf1ff;
-	--tema-capa-tinta: #0a0a0a;
+	--tema-capa: #143a8f;
+	--tema-capa-tinta: #ffffff;
+	--tema-capa-traco: #9dbcff;
 }
 
 [data-tema="natal"] {
 	--tema-destaque: #0f7a3d;
-	--tema-capa: #eaf6ee;
-	--tema-capa-tinta: #0a0a0a;
+	--tema-capa: #0e4f2a;
+	--tema-capa-tinta: #ffffff;
+	--tema-capa-traco: #8fd9ad;
 }
 
 [data-tema="professores"] {
 	--tema-destaque: #b45309;
-	--tema-capa: #fdf4e3;
-	--tema-capa-tinta: #0a0a0a;
+	--tema-capa: #7a3c07;
+	--tema-capa-tinta: #ffffff;
+	--tema-capa-traco: #f3c58a;
 }
 
 [data-tema="religioso"] {
 	--tema-destaque: #5b4bb5;
-	--tema-capa: #efecfb;
-	--tema-capa-tinta: #0a0a0a;
+	--tema-capa: #3a3080;
+	--tema-capa-tinta: #ffffff;
+	--tema-capa-traco: #bfb6f0;
 }
 
 body {

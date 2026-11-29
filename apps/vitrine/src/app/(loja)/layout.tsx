@@ -7,6 +7,7 @@ import {
 	GavetaCarrinho,
 } from "@/componentes/loja/carrinho";
 import { Rodape } from "@/componentes/loja/rodape";
+import { JANELAS, TEMAS } from "@/dados/tema";
 import "../loja.css";
 
 /**
@@ -46,9 +47,39 @@ const corpo = Hanken_Grotesk({
 	display: "swap",
 });
 
+/**
+ * Veste a pele da época ANTES da primeira pintura.
+ *
+ * O site é estático — 43 páginas geradas no build — e um tema decidido no
+ * servidor congelaria a data da compilação: em dezembro o site continuaria
+ * azul até alguém publicar de novo. Um `useEffect` resolveria, mas piscaria
+ * azul antes de virar verde.
+ *
+ * Daí o script síncrono, como o do tema escuro do sistema. As janelas vêm
+ * serializadas de `@/dados/tema`, para a regra do calendário viver num lugar
+ * só e ser testável.
+ *
+ * `?tema=natal` pré-visualiza a pele fora de época, e aceita só o que é tema
+ * de verdade — o resto da URL nunca vira atributo. Falha em silêncio: sem
+ * JavaScript, fica o azul da marca, que é o tema do ano todo.
+ */
+const APLICAR_TEMA = `try{
+var T=${JSON.stringify(TEMAS)},J=${JSON.stringify(JANELAS)};
+var p=new URLSearchParams(location.search).get("tema");
+var t=T.indexOf(p)>=0?p:null;
+if(!t){var d=new Date(),h=(d.getMonth()+1)*100+d.getDate();t="neutro";
+for(var i=0;i<J.length;i++){var a=J[i].de,b=J[i].ate;
+if(a<=b?(h>=a&&h<=b):(h>=a||h<=b)){t=J[i].tema;break}}}
+document.currentScript.parentElement.dataset.tema=t}catch(e){}`;
+
 export default function LayoutLoja({ children }: { children: React.ReactNode }) {
 	return (
-		<div className={`loja ${display.variable} ${corpo.variable}`} data-tema="neutro">
+		<div
+			className={`loja ${display.variable} ${corpo.variable}`}
+			data-tema="neutro"
+			suppressHydrationWarning
+		>
+			<script dangerouslySetInnerHTML={{ __html: APLICAR_TEMA }} />
 			<CarrinhoProvider>
 				<Cabecalho />
 				<main>{children}</main>

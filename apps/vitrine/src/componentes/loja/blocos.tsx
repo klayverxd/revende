@@ -93,7 +93,7 @@ export const PASSOS = [
 	{
 		titulo: "A gente imprime e confere",
 		texto:
-			"Peça por peça, à mão, aqui na oficina. Nada sai daqui sem passar pela conferência e pela embalagem.",
+			"Peça por peça, à mão. Nada sai daqui sem a gente conferir e embalar.",
 	},
 	{
 		titulo: "Chega na sua casa",
@@ -172,7 +172,7 @@ export function ChamadaRevendedores() {
 	return (
 		<section className="lj-secao">
 			<div className="lj-faixa">
-				<div className="lj-bloco sm:flex sm:items-center sm:justify-between sm:gap-8">
+				<div className="lj-bloco lj-bloco-cheio sm:flex sm:items-center sm:justify-between sm:gap-8">
 					<div>
 						<p className="lj-olho">Para lojas e revendedores</p>
 						<h2 className="lj-h2 mt-2">Quer revender nossas peças?</h2>
@@ -181,7 +181,7 @@ export function ChamadaRevendedores() {
 							trabalhamos com consignação: você expõe e só paga o que vender.
 						</p>
 					</div>
-					<Link href="/revendedores" className="lj-btn mt-5 flex-none sm:mt-0">
+					<Link href="/revendedores" className="lj-btn lj-btn-claro mt-5 flex-none sm:mt-0">
 						Ver as condições
 						<Seta />
 					</Link>

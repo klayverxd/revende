@@ -52,7 +52,7 @@ export default function Contato() {
 				<p className="lj-corpo mt-5">
 					Somos nós dois: quem responde é quem imprime. Atendemos de segunda a sábado,
 					das 9h às 19h — fora desse horário a mensagem fica lá e respondemos assim que
-					abrimos a oficina.
+					ligamos as impressoras.
 				</p>
 			</section>
 
@@ -116,7 +116,7 @@ export default function Contato() {
 				<div className="lj-faixa">
 					<p className="lj-mini flex items-center gap-2">
 						<Bico tamanho={18} />
-						Oficina própria, sem loja física. Trabalhamos por encomenda e enviamos para
+						Sem loja física: imprimimos em casa, por encomenda, e enviamos para
 						todo o Brasil.
 					</p>
 					<Link href="/produtos" className="lj-link mt-5">

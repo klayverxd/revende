@@ -20,12 +20,12 @@ export function Rodape() {
 							<span className="lj-fio-marca" aria-hidden="true" />
 							{MARCA.nome}
 						</p>
-						<p className="lj-display mb-3 text-[1.0625rem] text-[var(--lj-azul)]">
+						<p className="lj-display mb-3 text-[1.0625rem] text-[var(--tema-capa-traco)]">
 							{MARCA.lema}
 						</p>
-						<p className="lj-corpo text-[0.9375rem]">
+						<p className="text-[0.9375rem] leading-relaxed">
 							Peças impressas em 3D, feitas à mão por um casal. Você escolhe o modelo e a
-							cor; a gente imprime, confere peça por peça e manda para todo o Brasil.
+							cor. A gente imprime e manda para todo o Brasil.
 						</p>
 						<div className="mt-4 flex flex-wrap gap-2">
 							<a

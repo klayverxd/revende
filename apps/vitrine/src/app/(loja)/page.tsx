@@ -44,9 +44,8 @@ export default function Home() {
 							de uma linha só.
 						</h1>
 						<p className="lj-corpo mt-5">
-							Um fio de plástico entra na máquina e sai chaveiro, lembrancinha, letreiro
-							ou presente. Você escolhe o modelo e a cor; a gente imprime, confere peça
-							por peça e manda para todo o Brasil.
+							Um fio de plástico entra na máquina e sai chaveiro, lembrancinha ou
+							presente. Você escolhe o modelo e a cor. A gente imprime e manda.
 						</p>
 						<div className="mt-7 flex flex-wrap gap-3">
 							<Link href="/produtos" className="lj-btn">
@@ -99,10 +98,9 @@ export default function Home() {
 			<section className="lj-secao">
 				<div className="lj-faixa">
 					<p className="lj-olho">Quando chega</p>
-					<h2 className="lj-h2 mt-2">Três respostas, e todas aparecem no produto</h2>
+					<h2 className="lj-h2 mt-2">Três respostas, e cada peça traz a sua</h2>
 					<p className="lj-corpo mt-3">
-						Numa oficina sob demanda nada &ldquo;acaba&rdquo;: o que não está pronto volta a ser
-						feito. Por isso cada peça diz, no próprio cartão, em que estado ela está.
+						Aqui nada esgota: o que não está pronto volta a ser impresso. Só muda o prazo.
 					</p>
 					<div className="mt-6">
 						<ComoChega />
@@ -149,7 +147,7 @@ export default function Home() {
 			{/* Um último empurrão para o catálogo, com o que mais sai. */}
 			<section className="lj-secao pt-0">
 				<div className="lj-faixa">
-					<h2 className="lj-h3">Os favoritos da oficina</h2>
+					<h2 className="lj-h3">Os que mais saem</h2>
 				</div>
 				<div className="lj-trilho trilho mt-4">
 					{destaques.map(p => (

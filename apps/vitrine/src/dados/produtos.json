@@ -716,7 +716,7 @@
           "hex": "#ffffff"
         }
       ],
-      "descricao": "A partir de uma foto de vocês. Pintada à mão, uma de cada vez, aqui na oficina.",
+      "descricao": "A partir de uma foto de vocês. Pintada à mão, uma de cada vez.",
       "prazo": "10 a 15 dias",
       "medidas": "12 cm de altura",
       "destaque": true,
@@ -1077,7 +1077,7 @@
     {
       "id": "pronta-entrega",
       "tema": "neutro",
-      "titulo": "Sai hoje da oficina",
+      "titulo": "Sai hoje",
       "subtitulo": "Está impresso, conferido e embalado. É só escolher a cor.",
       "chamada": "Ver tudo que sai hoje",
       "filtro": {

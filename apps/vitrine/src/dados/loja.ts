@@ -14,7 +14,7 @@ import dados from "./produtos.json";
 
 /**
  * As três respostas para "quando chega?", que é a primeira pergunta de quem
- * compra peça impressa. Não existe "esgotado": numa oficina sob demanda, o que
+ * compra peça impressa. Não existe "esgotado": sendo tudo impresso sob demanda, o que
  * acabou volta a ser feito — muda o prazo, não a existência do produto.
  */
 export type Disponibilidade = "PRONTA_ENTREGA" | "EM_PRODUCAO" | "SOB_ENCOMENDA";
@@ -306,7 +306,7 @@ export function percentualOff(p: Produto): number | null {
 
 /* ------------------------------------------------------------- whatsapp --- */
 
-/** O número da oficina. Troque por um `.env` quando a Vitrine for ao ar. */
+/** O número do WhatsApp. Troque por um `.env` quando a Vitrine for ao ar. */
 export const WHATSAPP = "5527999999999";
 
 export interface ItemCarrinho {

@@ -940,8 +940,20 @@ body:has(.loja) {
 	position: absolute;
 	inset: 0;
 	pointer-events: none;
-	color: var(--tema-destaque);
-	opacity: 0.14;
+	/* Dentro da capa o fundo é cheio: o traço da época precisa ser o tom
+	   claro, senão o desenho some no próprio fundo. */
+	color: var(--tema-capa-traco);
+	opacity: 0.22;
+}
+
+/*
+ * Dentro da capa cheia, o link herda o claro: `--tema-destaque` é a cor da
+ * época sobre PAPEL, e sobre o próprio fundo da época ela some. O sublinhado
+ * de "Ver tudo de Natal" estava verde sobre verde.
+ */
+.lj-capa .lj-link {
+	color: var(--tema-capa-tinta);
+	border-bottom-color: var(--tema-capa-traco);
 }
 
 .lj-capa-figura {
@@ -950,7 +962,7 @@ body:has(.loja) {
 	right: 18px;
 	width: 92px;
 	height: 92px;
-	color: var(--tema-destaque);
+	color: var(--tema-capa-traco);
 	pointer-events: none;
 }
 
@@ -1063,6 +1075,32 @@ body:has(.loja) {
 	background-color: var(--lj-papel);
 	box-shadow: var(--lj-relevo), var(--lj-contorno);
 	padding: 20px;
+}
+
+/**
+ * O mesmo bloco, pintado de azul.
+ *
+ * Fecha a página com a cor da marca sem encostar nos cartões de produto, que
+ * continuam brancos — a peça é o assunto, e fundo colorido atrás dela briga
+ * com a cor do filamento.
+ */
+.lj-bloco-cheio {
+	background-color: var(--tema-capa);
+	color: var(--tema-capa-tinta);
+	box-shadow: var(--lj-relevo);
+}
+
+.lj-bloco-cheio .lj-olho {
+	color: var(--tema-capa-traco);
+}
+
+.lj-bloco-cheio h2,
+.lj-bloco-cheio h3 {
+	color: var(--tema-capa-tinta);
+}
+
+.lj-bloco-cheio .lj-corpo {
+	color: rgb(255 255 255 / 0.84);
 }
 
 @media (min-width: 768px) {
@@ -1444,11 +1482,19 @@ body:has(.loja) {
 
 /* ---------------------------------------------------------------- rodapé --- */
 
+/**
+ * O rodapé é a última coisa que se vê, e era mais um retângulo claro num site
+ * todo claro. Na cor cheia ele fecha a página e dá peso ao fim da rolagem.
+ *
+ * Usa `--tema-capa`, não um azul fixo: no ano todo é o azul da marca, e em
+ * dezembro vira verde junto com o resto. É aqui que a troca de pele fica
+ * impossível de não ver.
+ */
 .lj-rodape {
 	margin-top: 32px;
 	padding-block: 40px calc(32px + env(safe-area-inset-bottom));
-	border-top: 1px solid var(--lj-linha);
-	background-color: var(--lj-palco);
+	background-color: var(--tema-capa);
+	color: rgb(255 255 255 / 0.82);
 }
 
 .lj-rodape-grade {
@@ -1469,8 +1515,50 @@ body:has(.loja) {
 	font-weight: 600;
 	letter-spacing: 0.14em;
 	text-transform: uppercase;
-	color: var(--lj-suave);
+	color: var(--tema-capa-traco);
 	margin-bottom: 12px;
+}
+
+/*
+ * `:not(.lj-btn)` não é detalhe: a armadilha já registrada na skill é
+ * exatamente esta — `.lj-rodape a` (0,1,1) vence `.lj-btn-claro` (0,1,0) e
+ * pinta o botão de branco sobre fundo branco. O botão do WhatsApp sumiu
+ * assim, inteiro, na primeira tentativa.
+ */
+.lj-rodape a:not(.lj-btn) {
+	color: rgb(255 255 255 / 0.9);
+}
+
+/**
+ * Dentro do rodapé azul, tudo que era escuro sobre papel vira claro sobre
+ * azul — incluindo a marca, que é um `<p>` com cor própria, e o botão
+ * fantasma, cuja borda sumia contra o fundo.
+ */
+.lj-rodape .lj-marca,
+.lj-rodape .lj-mini {
+	color: rgb(255 255 255 / 0.82);
+}
+
+.lj-rodape .lj-fio-marca {
+	background-color: var(--tema-capa-traco);
+}
+
+.lj-rodape .lj-btn-fantasma {
+	color: #ffffff;
+	border-color: rgb(255 255 255 / 0.4);
+}
+
+@media (hover: hover) {
+	.lj-rodape .lj-btn-fantasma:hover {
+		border-color: rgb(255 255 255 / 0.75);
+		background-color: rgb(255 255 255 / 0.08);
+	}
+}
+
+@media (hover: hover) {
+	.lj-rodape nav a:hover {
+		color: #ffffff;
+	}
 }
 
 /**
@@ -1482,14 +1570,10 @@ body:has(.loja) {
 	display: inline-flex;
 	align-items: center;
 	min-height: 44px;
-	color: var(--lj-tinta);
+	/* Herda a cor do rodapé, que agora é azul cheio: `--lj-tinta` aqui seria
+	   quase preto sobre azul escuro. */
+	color: inherit;
 	font-size: 0.9375rem;
-}
-
-@media (hover: hover) {
-	.lj-rodape nav a:hover {
-		color: var(--lj-azul);
-	}
 }
 
 } /* @layer components */

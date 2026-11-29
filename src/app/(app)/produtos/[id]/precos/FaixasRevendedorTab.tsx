@@ -132,7 +132,7 @@ export default function FaixasRevendedorTab({
 					</div>
 
 					{!temPersonalizacao && (
-						<p className="rounded-nested bg-primary-soft px-4 py-3 text-sm text-primary">
+						<p className="rounded-nested bg-primary-soft px-4 py-3 text-sm text-accent">
 							Usando os preços padrão do produto para este revendedor.
 						</p>
 					)}

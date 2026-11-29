@@ -54,7 +54,7 @@ export default function TabsNav({ abas, label, ativa, className = "" }: TabsNavP
 							"-mb-px shrink-0 border-b-2 px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-150",
 							"outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
 							atual
-								? "border-primary text-primary"
+								? "border-primary text-accent"
 								: "border-transparent text-mid-gray hover:border-hairline hover:text-ink",
 						].join(" ")}
 					>

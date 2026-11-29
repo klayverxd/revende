@@ -39,7 +39,7 @@ export function Sidebar({ user }: Props) {
 	}
 
 	return (
-		<aside className="fixed inset-y-0 left-0 z-30 hidden w-[196px] flex-col bg-surface-alt md:flex">
+		<aside className="fixed inset-y-0 left-0 z-30 hidden w-[196px] flex-col bg-rail md:flex">
 			<div className="shrink-0 px-5 py-5">
 				<p className="text-base leading-none font-semibold tracking-tight text-ink">
 					{APP_NOME}
@@ -63,13 +63,13 @@ export function Sidebar({ user }: Props) {
 									aria-current={ativo ? "page" : undefined}
 									className={`${ITEM_BASE} mb-0.5 ${
 										ativo
-											? "bg-primary-soft font-medium text-primary"
+											? "bg-primary font-medium text-white"
 											: "text-ink hover:bg-canvas"
 									}`}
 								>
 									<Icone
 										aria-hidden
-										className={`size-4 shrink-0 ${ativo ? "text-primary" : "text-mid-gray"}`}
+										className={`size-4 shrink-0 ${ativo ? "text-white" : "text-mid-gray"}`}
 									/>
 									{item.label}
 								</Link>

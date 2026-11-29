@@ -129,8 +129,8 @@ function UltimoCalculoCard({ calculo, aoPreencherCalculadora }: UltimoCalculoCar
 					<dd className="font-semibold text-ink tabular-nums">{fmtBRL(calculo.custo_total)}</dd>
 				</div>
 				<div className="flex items-baseline justify-between gap-3 pt-1 text-sm">
-					<dt className="font-medium text-primary">Por unidade</dt>
-					<dd className="font-semibold text-primary tabular-nums">
+					<dt className="font-medium text-accent">Por unidade</dt>
+					<dd className="font-semibold text-accent tabular-nums">
 						{fmtBRL(calculo.custo_unitario)}
 					</dd>
 				</div>

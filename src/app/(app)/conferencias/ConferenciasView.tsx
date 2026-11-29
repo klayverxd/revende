@@ -160,7 +160,7 @@ const COLUNAS_HISTORICO: ColunaTabela<AcertoHistoricoRow>[] = [
 			row.envio_id ? (
 				<Link
 					href={`/envios/${row.envio_id}`}
-					className="font-medium text-primary hover:underline"
+					className="font-medium text-accent hover:underline"
 				>
 					{row.revendedor_nome}
 				</Link>
@@ -387,7 +387,7 @@ export default function ConferenciasView({
 												return (
 													<div key={a.acerto_id} className="flex items-start justify-between gap-2 px-3 py-2">
 														<dt className="shrink-0">
-															<Link href={`/envios/${a.envio_id}`} className="text-primary hover:underline">
+															<Link href={`/envios/${a.envio_id}`} className="text-accent hover:underline">
 																Envio {i + 1}
 															</Link>
 														</dt>
@@ -417,7 +417,7 @@ export default function ConferenciasView({
 											{card.acertos.length > 1 && card.acertos.map((a, i) => (
 												<div key={a.acerto_id} className="flex items-center justify-between gap-2 px-3 py-2">
 													<dt className="shrink-0">
-														<Link href={`/envios/${a.envio_id}`} className="text-primary hover:underline">
+														<Link href={`/envios/${a.envio_id}`} className="text-accent hover:underline">
 															Envio {i + 1}
 														</Link>
 													</dt>
@@ -436,7 +436,7 @@ export default function ConferenciasView({
 								{card.acertos.length === 1 && card.acertos[0].envio_id && (
 									<Link
 										href={`/envios/${card.acertos[0].envio_id}`}
-										className="inline-flex w-fit items-center gap-1 text-xs text-primary hover:underline"
+										className="inline-flex w-fit items-center gap-1 text-xs text-accent hover:underline"
 									>
 										Ver envio
 										<ChevronRight aria-hidden className="size-3.5" />

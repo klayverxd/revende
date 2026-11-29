@@ -48,7 +48,7 @@ const COLUNAS: ColunaTabela<PedidoFinanceiroRow>[] = [
 			<>
 				<Link
 					href={`/pedidos/${p.pedido_id}`}
-					className="font-medium text-primary hover:underline"
+					className="font-medium text-accent hover:underline"
 				>
 					{p.numero_pedido}
 				</Link>

@@ -64,7 +64,7 @@ const COLUNAS_HISTORICO: ColunaTabela<AcertoHistoricoRow>[] = [
 			r.envio_id ? (
 				<Link
 					href={`/envios/${r.envio_id}`}
-					className="font-medium text-primary hover:underline"
+					className="font-medium text-accent hover:underline"
 				>
 					{r.revendedor_nome}
 				</Link>
@@ -212,7 +212,7 @@ export default function FinanceiroView({ pendentes, historico }: Props) {
 																	<dt className="shrink-0">
 																		<Link
 																			href={`/envios/${a.envio_id}`}
-																			className="text-primary hover:underline"
+																			className="text-accent hover:underline"
 																		>
 																			Envio {i + 1}
 																		</Link>
@@ -259,7 +259,7 @@ export default function FinanceiroView({ pendentes, historico }: Props) {
 																<dt>
 																	<Link
 																		href={`/envios/${a.envio_id}`}
-																		className="text-primary hover:underline"
+																		className="text-accent hover:underline"
 																	>
 																		Envio {i + 1}
 																	</Link>
@@ -281,7 +281,7 @@ export default function FinanceiroView({ pendentes, historico }: Props) {
 										{card.acertos.length === 1 && card.acertos[0].envio_id && (
 											<Link
 												href={`/envios/${card.acertos[0].envio_id}`}
-												className="text-xs text-primary hover:underline"
+												className="text-xs text-accent hover:underline"
 											>
 												Ver envio
 											</Link>

@@ -28,7 +28,11 @@ const BASE = [
  * `className`) quando quiser mesmo o cinza.
  */
 const VARIANTS: Record<ButtonVariant, string> = {
-	primary: "bg-primary text-white not-disabled:hover:bg-primary-hover",
+	// O anel interno só existe no escuro: lá o azul de ação fica em 2,9:1
+	// contra o canvas, abaixo dos 3:1 que o limite de um controle precisa.
+	// No claro o contraste já passa e o anel só sujaria a borda.
+	primary:
+		"bg-primary text-white not-disabled:hover:bg-primary-hover escuro:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.18)]",
 	secondary: "border border-hairline bg-paper text-ink not-disabled:hover:bg-surface-alt",
 	outline: "border border-hairline bg-paper text-ink not-disabled:hover:bg-surface-alt",
 	ghost: "text-ink not-disabled:hover:bg-canvas",

@@ -47,12 +47,12 @@ export function BottomNav() {
 											aria-current={ativo ? "page" : undefined}
 											tabIndex={gavetaAberta ? undefined : -1}
 											className={`flex items-center gap-2.5 rounded-control px-3 py-2.5 text-sm font-medium transition-colors ${
-												ativo ? "bg-primary-soft text-primary" : "text-ink hover:bg-canvas"
+												ativo ? "bg-primary-soft text-accent" : "text-ink hover:bg-canvas"
 											}`}
 										>
 											<Icone
 												aria-hidden
-												className={`size-4 shrink-0 ${ativo ? "text-primary" : "text-mid-gray"}`}
+												className={`size-4 shrink-0 ${ativo ? "text-accent" : "text-mid-gray"}`}
 											/>
 											{item.label}
 										</Link>
@@ -76,7 +76,7 @@ export function BottomNav() {
 							key={item.href}
 							href={item.href}
 							aria-current={ativo ? "page" : undefined}
-							className={`${ITEM} ${ativo ? "text-primary" : "text-mid-gray"}`}
+							className={`${ITEM} ${ativo ? "text-accent" : "text-mid-gray"}`}
 						>
 							<Icone aria-hidden className="size-5" />
 							<span className="text-[11px] leading-none font-medium">{item.label}</span>
@@ -87,7 +87,7 @@ export function BottomNav() {
 					type="button"
 					onClick={() => setGavetaAberta(v => !v)}
 					aria-expanded={gavetaAberta}
-					className={`${ITEM} cursor-pointer ${gavetaAberta ? "text-primary" : "text-mid-gray"}`}
+					className={`${ITEM} cursor-pointer ${gavetaAberta ? "text-accent" : "text-mid-gray"}`}
 				>
 					<LayoutGrid aria-hidden className="size-5" />
 					<span className="text-[11px] leading-none font-medium">Mais</span>

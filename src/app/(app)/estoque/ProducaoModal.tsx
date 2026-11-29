@@ -195,7 +195,7 @@ export default function ProducaoModal({ open, onClose, modelos }: Props) {
 
 				{isNovo && (
 					<fieldset className="flex flex-col gap-3 rounded-nested bg-primary-soft px-3 py-3">
-						<legend className="px-1 text-xs font-semibold tracking-wide text-primary uppercase">
+						<legend className="px-1 text-xs font-semibold tracking-wide text-accent uppercase">
 							Novo produto
 						</legend>
 						<Input

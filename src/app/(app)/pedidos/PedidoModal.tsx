@@ -787,7 +787,7 @@ function ItemRow({
 						<button
 							type="button"
 							onClick={onCriarProduto}
-							className="inline-flex cursor-pointer items-center gap-1 rounded-sm text-xs font-medium text-primary outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+							className="inline-flex cursor-pointer items-center gap-1 rounded-sm text-xs font-medium text-accent outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 						>
 							<Plus aria-hidden className="size-3.5" />
 							Criar novo produto

@@ -62,7 +62,7 @@ export default function Input({
 						<span className="group relative inline-flex cursor-default items-center">
 							<CircleQuestionMark
 								aria-hidden
-								className="size-3.5 text-mid-gray transition-colors group-hover:text-primary"
+								className="size-3.5 text-mid-gray transition-colors group-hover:text-accent"
 							/>
 							<span
 								id={tooltipId}

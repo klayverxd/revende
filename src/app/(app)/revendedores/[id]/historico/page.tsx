@@ -299,7 +299,7 @@ export default async function RevendedorHistoricoPage({ params }: Props) {
 														)}
 														<Link
 															href={`/envios/${envio.envio_id}`}
-															className="ml-auto inline-flex items-center gap-1 text-xs text-primary hover:underline"
+															className="ml-auto inline-flex items-center gap-1 text-xs text-accent hover:underline"
 														>
 															Ver envio
 															<ChevronRight aria-hidden className="size-3.5" />

@@ -179,11 +179,11 @@ function StatusDropdown({
 }
 
 const inlineSelect =
-	"cursor-pointer appearance-none border-0 bg-transparent p-0 text-sm text-ink outline-none transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+	"cursor-pointer appearance-none border-0 bg-transparent p-0 text-sm text-ink outline-none transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 const STATUS_PAG_COLOR: Record<StatusPagamento, string> = {
 	PENDENTE: "text-warning",
-	SINAL_RECEBIDO: "text-primary",
+	SINAL_RECEBIDO: "text-accent",
 	PAGO: "text-success",
 };
 
@@ -468,7 +468,7 @@ export default function PedidosList({ pedidos }: Props) {
 												<div className="flex flex-wrap items-center gap-2">
 													<Link
 														href={`/pedidos/${p.pedido_id}`}
-														className="font-medium text-primary uppercase hover:underline"
+														className="font-medium text-accent uppercase hover:underline"
 													>
 														{p.produtos[0] ?? p.numero_pedido}
 													</Link>

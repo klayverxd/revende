@@ -26,7 +26,7 @@ export default function NaoEncontrado() {
 
 				<Link
 					href="/hoje"
-					className="text-sm font-medium text-primary underline underline-offset-2 hover:text-primary-hover"
+					className="text-sm font-medium text-accent underline underline-offset-2 hover:text-ink"
 				>
 					Ir para o início
 				</Link>

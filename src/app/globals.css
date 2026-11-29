@@ -1,6 +1,14 @@
 @import "tailwindcss";
 
 /**
+ * Variante `escuro:` — para o punhado de ajustes que só o tema escuro precisa
+ * (um anel interno no botão principal, por exemplo). Quase tudo é resolvido
+ * trocando o valor do token; isto é a exceção, não a regra. Se você estiver
+ * escrevendo muitos `escuro:`, provavelmente falta um token.
+ */
+@custom-variant escuro (html[data-tema="escuro"] &);
+
+/**
  * Tokens de design do Imprimimos.
  *
  * Antes disso a paleta existia como hex literal espalhado por dezenas de
@@ -11,56 +19,51 @@
  * `border-marca-200`, `text-marca-500`) em vez de repetir hex no JSX.
  */
 
+/**
+ * Identidade Oficina — `.claude/skills/design-sistema/SKILL.md`.
+ *
+ * A paleta antiga (`marca-50`…`marca-900`, `sucesso`, `atencao`, `perigo`)
+ * saiu daqui: a última tela que a usava migrou, e manter dois conjuntos de
+ * tokens é o jeito mais rápido de uma tela voltar a destoar.
+ *
+ * Estes valores são o **tema claro**. O escuro, que é o padrão, redefine os
+ * mesmos nomes logo abaixo — nenhum componente precisa saber qual está no ar.
+ */
 @theme {
-	/* Azul da marca, do mais escuro ao mais claro */
-	--color-marca-900: #072d54;
-	--color-marca-800: #0a3a6b;
-	--color-marca-700: #0c447c;
-	--color-marca-600: #12539a;
-	--color-marca-500: #185fa5;
-	--color-marca-400: #378add;
-	--color-marca-300: #7fb4e8;
-	--color-marca-200: #b5d4f4;
-	--color-marca-100: #e6f1fb;
-	--color-marca-50: #f4f8fd;
-
-	/* Semânticas — os mesmos tons que o componente Badge já usava */
-	--color-sucesso: #15803d;
-	--color-sucesso-fundo: #f0fdf4;
-	--color-atencao: #b45309;
-	--color-atencao-fundo: #fffbeb;
-	--color-perigo: #b91c1c;
-	--color-perigo-fundo: #fef2f2;
-
 	/* Fonte: o projeto baixava a Geist e nunca aplicava — a variável era
 	   --font-geist e o CSS procurava --font-geist-sans, e ainda havia um
 	   `font-family: Arial` no body sobrepondo tudo. */
 	--font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
 	--font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-}
 
-/**
- * Identidade Oficina — `.claude/skills/imprimimos3d-design/SKILL.md`.
- *
- * Convive com os tokens `marca-*` acima enquanto as telas migram, uma a uma,
- * para os componentes de `@/components/ui`. Tela migrada usa só estes;
- * quando a última migrar, o bloco `marca-*` sai.
- */
-@theme {
-	/* Neutros: canvas → barra lateral → card, sem precisar de borda */
-	--color-canvas: #f5f5f5;
-	--color-surface-alt: #fafafa;
+	/* Neutros: canvas → barra lateral → card, sem precisar de borda.
+	   Os cinzas puros do template original saíram: agora todo neutro tem uma
+	   gota do azul da marca dentro, que é o que o usuário pediu quando disse
+	   que o sistema estava "muito branco". A diferença é pequena de perto e
+	   evidente numa tela cheia. */
+	--color-canvas: #f3f6fc;
+	--color-surface-alt: #eaeff9;
 	--color-paper: #ffffff;
-	--color-ink: #0a0a0a;
-	--color-ink-soft: #171717;
-	--color-mid-gray: #737373;
-	--color-hairline: #e5e5e5;
+	--color-ink: #0d1424;
+	--color-ink-soft: #1b2436;
+	--color-mid-gray: #5c6780;
+	--color-hairline: #dde4f1;
 
-	/* Azul Imprimimos: a única cor de marca — ação, seleção e foco */
+	/* A barra lateral tem token próprio: é o maior bloco de cor da tela e,
+	   em cada tema, a presença do azul depende dela. */
+	--color-rail: #e9f0fd;
+
+	/* Azul Imprimimos: a única cor de marca — ação, seleção e foco.
+	   `primary` é **preenchimento** (sempre com texto branco por cima);
+	   `accent` é o mesmo azul como **texto e ícone**. São dois tokens porque
+	   as duas exigências puxam para lados opostos: branco sobre o azul pede
+	   azul escuro, azul sobre o fundo pede azul claro. No tema escuro isso
+	   deixa de ser detalhe e vira a diferença entre legível e ilegível. */
 	--color-primary: #1e56d6;
 	--color-primary-hover: #1847b3;
-	--color-primary-soft: #eaf1ff;
+	--color-primary-soft: #e3ecff;
 	--color-primary-ring: rgb(30 86 214 / 0.35);
+	--color-accent: #1a4fc4;
 
 	/* Estados: vermelho só em erro e ação destrutiva; verde e laranja só em ponto ou badge */
 	--color-danger: #e7000b;
@@ -75,6 +78,112 @@
 	--shadow-card:
 		0 0 0 1px rgb(23 23 23 / 0.05), 0 1px 3px rgb(0 0 0 / 0.1),
 		0 1px 2px -1px rgb(0 0 0 / 0.1);
+}
+
+/**
+ * TEMA ESCURO — o padrão do sistema.
+ *
+ * O usuário pediu "mais dark, mas sem tom muito escuro: um meio termo". Não é
+ * preto: é uma ardósia azulada no meio do caminho, com três degraus de
+ * profundidade que mantêm a mesma ordem do tema claro —
+ * **barra lateral → canvas → cartão**, do mais fundo ao mais alto. Como todos
+ * os componentes já leem destes tokens, trocar de tema é trocar estas linhas.
+ *
+ * O claro continua existindo (`data-tema="claro"`) e é o que a impressão usa:
+ * romaneio, etiqueta e relatório saem em papel branco.
+ *
+ * Contraste conferido (AA): tinta/canvas 12,9:1 · tinta/cartão 10,6:1 ·
+ * cinza/canvas 6,2:1 · branco sobre o azul de ação 4,8:1.
+ */
+:root,
+html[data-tema="escuro"] {
+	color-scheme: dark;
+
+	--color-canvas: #232b3c;
+	--color-surface-alt: #2a3348;
+	--color-paper: #2e3850;
+	--color-rail: #1b2541;
+	--color-ink: #f1f4fa;
+	--color-ink-soft: #dde4f0;
+	--color-mid-gray: #9fadc4;
+	--color-hairline: #3f4a63;
+
+	/* O azul precisa subir no escuro: `#1E56D6` sobre a ardósia fica em
+	   1,9:1 e some. Este tom dá 4,8:1 com texto branco e 2,9:1 com o
+	   canvas — por isso o botão principal ganha um anel interno claro, que
+	   é o que garante o limite visível de 3:1. */
+	--color-primary: #3569e8;
+	--color-primary-hover: #4a7bf5;
+	--color-primary-soft: #2b3b63;
+	--color-primary-ring: rgb(90 140 255 / 0.45);
+	/* 6,7:1 sobre o canvas e 5,5:1 sobre o cartão: é este azul que vira texto
+	   e ícone no escuro. O de preenchimento (acima) daria 2,9:1 e sumiria. */
+	--color-accent: #8db2ff;
+
+	/* Vermelho, verde e laranja do tema claro escurecem demais aqui. */
+	--color-danger: #ff6b6b;
+	--color-success: #4ade80;
+	--color-warning: #fbbf24;
+
+	--shadow-card:
+		0 0 0 1px rgb(255 255 255 / 0.07), 0 2px 6px rgb(0 0 0 / 0.3),
+		0 1px 2px rgb(0 0 0 / 0.2);
+}
+
+/** O tema claro: o mesmo do `@theme`, reposto quando o usuário escolhe. */
+html[data-tema="claro"] {
+	color-scheme: light;
+
+	--color-canvas: #f3f6fc;
+	--color-surface-alt: #eaeff9;
+	--color-paper: #ffffff;
+	--color-rail: #e9f0fd;
+	--color-ink: #0d1424;
+	--color-ink-soft: #1b2436;
+	--color-mid-gray: #5c6780;
+	--color-hairline: #dde4f1;
+
+	--color-primary: #1e56d6;
+	--color-primary-hover: #1847b3;
+	--color-primary-soft: #e3ecff;
+	--color-primary-ring: rgb(30 86 214 / 0.35);
+	--color-accent: #1a4fc4;
+
+	--color-danger: #e7000b;
+	--color-success: #16a34a;
+	--color-warning: #d97706;
+
+	--shadow-card:
+		0 0 0 1px rgb(23 23 23 / 0.05), 0 1px 3px rgb(0 0 0 / 0.1),
+		0 1px 2px -1px rgb(0 0 0 / 0.1);
+}
+
+/**
+ * Papel é papel. Romaneio, etiqueta e relatório saem sempre no tema claro,
+ * independentemente do que estiver na tela — imprimir a interface escura
+ * gasta tinta e sai ilegível.
+ */
+@media print {
+	:root,
+	html[data-tema="escuro"],
+	html[data-tema="claro"] {
+		color-scheme: light;
+		--color-canvas: #ffffff;
+		--color-surface-alt: #ffffff;
+		--color-paper: #ffffff;
+		--color-rail: #ffffff;
+		--color-ink: #000000;
+		--color-ink-soft: #1b2436;
+		--color-mid-gray: #44505f;
+		--color-hairline: #c8cedb;
+		--color-primary: #1e56d6;
+		--color-primary-soft: #ffffff;
+		--color-accent: #14308a;
+		--color-danger: #b91c1c;
+		--color-success: #15803d;
+		--color-warning: #b45309;
+		--shadow-card: none;
+	}
 }
 
 body {

@@ -35,7 +35,7 @@ const typeClasses: Record<ToastType, string> = {
 const iconColors: Record<ToastType, string> = {
 	success: "text-success",
 	error: "text-danger",
-	info: "text-primary",
+	info: "text-accent",
 };
 
 const typeIcons: Record<ToastType, ReactElement> = {

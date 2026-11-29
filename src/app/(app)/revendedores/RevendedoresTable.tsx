@@ -197,7 +197,7 @@ export default function RevendedoresTable({ revendedores }: Props) {
 			celula: r => (
 				<Link
 					href={`/revendedores/${r.revendedor_id}`}
-					className="font-medium text-ink hover:text-primary hover:underline"
+					className="font-medium text-ink hover:text-accent hover:underline"
 				>
 					{r.nome}
 				</Link>

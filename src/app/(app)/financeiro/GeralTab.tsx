@@ -123,7 +123,7 @@ export default function GeralTab({ data }: Props) {
 									)}
 									{pctAcertos > 0 && (
 										<div
-											className="h-2 rounded-sm bg-neutral-400"
+											className="h-2 rounded-sm bg-mid-gray"
 											style={{ width: `${pctAcertos}%` }}
 											title={`Acertos: ${fmtBRL(g.acertos)}`}
 										/>
@@ -146,7 +146,7 @@ export default function GeralTab({ data }: Props) {
 						Pedidos
 					</span>
 					<span className="flex items-center gap-1.5">
-						<span aria-hidden className="inline-block h-2 w-3 rounded-sm bg-neutral-400" />
+						<span aria-hidden className="inline-block h-2 w-3 rounded-sm bg-mid-gray" />
 						Acertos
 					</span>
 				</div>

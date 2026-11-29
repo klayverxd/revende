@@ -96,7 +96,7 @@ export default function FotoUpload({ modeloId, fotoUrl }: Props) {
 	return (
 		<div className="flex flex-col gap-3">
 			{preview ? (
-				<div className="relative w-40 h-40 rounded-xl overflow-hidden border border-[#B5D4F4] bg-[#F4F8FD]">
+				<div className="relative w-40 h-40 rounded-xl overflow-hidden border border-hairline bg-canvas">
 					<Image
 						src={preview}
 						alt="Foto do produto"
@@ -108,7 +108,7 @@ export default function FotoUpload({ modeloId, fotoUrl }: Props) {
 						<button
 							type="button"
 							onClick={handleRemove}
-							className="absolute top-1.5 right-1.5 bg-white/90 hover:bg-white text-red-600 rounded-full p-1 shadow transition-colors"
+							className="absolute top-1.5 right-1.5 bg-paper/90 hover:bg-paper text-danger rounded-full p-1 shadow transition-colors"
 							title="Remover foto"
 						>
 							<svg
@@ -122,8 +122,8 @@ export default function FotoUpload({ modeloId, fotoUrl }: Props) {
 						</button>
 					)}
 					{uploading && (
-						<div className="absolute inset-0 bg-white/60 flex items-center justify-center">
-							<span className="text-xs text-gray-600">Salvando…</span>
+						<div className="absolute inset-0 bg-paper/60 flex items-center justify-center">
+							<span className="text-xs text-mid-gray">Salvando…</span>
 						</div>
 					)}
 				</div>
@@ -134,7 +134,7 @@ export default function FotoUpload({ modeloId, fotoUrl }: Props) {
 					onClick={() => inputRef.current?.click()}
 					onDrop={handleDrop}
 					onDragOver={e => e.preventDefault()}
-					className="w-40 h-40 rounded-xl border-2 border-dashed border-[#B5D4F4] bg-[#F4F8FD] flex flex-col items-center justify-center gap-2 text-gray-400 hover:border-[#185FA5] hover:text-[#185FA5] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+					className="w-40 h-40 rounded-xl border-2 border-dashed border-hairline bg-canvas flex flex-col items-center justify-center gap-2 text-mid-gray hover:border-primary hover:text-accent transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
 				>
 					{uploading ? (
 						<span className="text-xs">Enviando…</span>
@@ -175,7 +175,7 @@ export default function FotoUpload({ modeloId, fotoUrl }: Props) {
 			/>
 
 			{!preview && (
-				<p className="text-[11px] text-gray-400">
+				<p className="text-[11px] text-mid-gray">
 					JPEG, PNG ou WebP · máx. 5 MB
 				</p>
 			)}

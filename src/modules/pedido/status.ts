@@ -178,20 +178,39 @@ export const STATUS_VARIANTE: Record<PedidoStatus, StatusVariante> = {
 	CANCELADO: "danger",
 };
 
-/** Classes Tailwind para o chip de status nas tabelas. */
+/**
+ * Classes Tailwind para o chip de status nas tabelas.
+ *
+ * Doze tons pastel não sobrevivem ao tema escuro: viram pílulas brancas numa
+ * tela de ardósia. A variante `escuro:` troca o pastel por um véu da mesma
+ * família (15% sobre o cartão) com texto claro — o status continua a mesma
+ * cor, só que lida no escuro.
+ *
+ * Escrito por extenso de propósito: o Tailwind só enxerga nome de classe
+ * literal, e qualquer montagem com template string seria descartada na build.
+ */
 export const STATUS_COR: Record<PedidoStatus, string> = {
-	IDEIA: "bg-slate-50 text-slate-600 border-slate-200",
-	ORCAMENTO: "bg-violet-50 text-violet-700 border-violet-200",
-	NOVO: "bg-blue-50 text-blue-700 border-blue-200",
-	EM_MODELAGEM: "bg-gray-100 text-gray-700 border-gray-200",
-	AGUARDANDO_IMPRESSAO: "bg-amber-50 text-amber-700 border-amber-200",
-	IMPRIMINDO: "bg-orange-50 text-orange-700 border-orange-200",
-	EM_ACABAMENTO: "bg-yellow-50 text-yellow-700 border-yellow-200",
-	MIDIA: "bg-pink-50 text-pink-700 border-pink-200",
-	PRONTO: "bg-teal-50 text-teal-700 border-teal-200",
-	ENVIADO: "bg-indigo-50 text-indigo-700 border-indigo-200",
-	ENTREGUE: "bg-green-50 text-green-700 border-green-200",
-	CANCELADO: "bg-red-50 text-red-700 border-red-200",
+	IDEIA:
+		"bg-slate-50 text-slate-600 border-slate-200 escuro:bg-slate-400/15 escuro:text-slate-200 escuro:border-slate-300/25",
+	ORCAMENTO:
+		"bg-violet-50 text-violet-700 border-violet-200 escuro:bg-violet-400/15 escuro:text-violet-200 escuro:border-violet-300/25",
+	NOVO: "bg-blue-50 text-blue-700 border-blue-200 escuro:bg-blue-400/15 escuro:text-blue-200 escuro:border-blue-300/25",
+	EM_MODELAGEM:
+		"bg-gray-100 text-gray-700 border-gray-200 escuro:bg-gray-400/15 escuro:text-gray-200 escuro:border-gray-300/25",
+	AGUARDANDO_IMPRESSAO:
+		"bg-amber-50 text-amber-700 border-amber-200 escuro:bg-amber-400/15 escuro:text-amber-200 escuro:border-amber-300/25",
+	IMPRIMINDO:
+		"bg-orange-50 text-orange-700 border-orange-200 escuro:bg-orange-400/15 escuro:text-orange-200 escuro:border-orange-300/25",
+	EM_ACABAMENTO:
+		"bg-yellow-50 text-yellow-700 border-yellow-200 escuro:bg-yellow-400/15 escuro:text-yellow-100 escuro:border-yellow-300/25",
+	MIDIA: "bg-pink-50 text-pink-700 border-pink-200 escuro:bg-pink-400/15 escuro:text-pink-200 escuro:border-pink-300/25",
+	PRONTO: "bg-teal-50 text-teal-700 border-teal-200 escuro:bg-teal-400/15 escuro:text-teal-200 escuro:border-teal-300/25",
+	ENVIADO:
+		"bg-indigo-50 text-indigo-700 border-indigo-200 escuro:bg-indigo-400/15 escuro:text-indigo-200 escuro:border-indigo-300/25",
+	ENTREGUE:
+		"bg-green-50 text-green-700 border-green-200 escuro:bg-green-400/15 escuro:text-green-200 escuro:border-green-300/25",
+	CANCELADO:
+		"bg-red-50 text-red-700 border-red-200 escuro:bg-red-400/15 escuro:text-red-200 escuro:border-red-300/25",
 };
 
 /**

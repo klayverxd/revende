@@ -18,7 +18,7 @@ interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 const VARIANTS: Record<Variant, string> = {
 	neutral: "bg-canvas text-ink",
 	outline: "border border-hairline text-ink",
-	info: "bg-primary-soft text-primary",
+	info: "bg-primary-soft text-accent",
 	success: "bg-canvas text-ink",
 	warning: "bg-canvas text-ink",
 	danger: "bg-danger/10 text-danger",

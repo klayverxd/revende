@@ -55,7 +55,7 @@ const COLUNAS_CONSIGNACAO: ColunaTabela<LinhaConsignacao>[] = [
 		alinhamento: "direita",
 		larguraClasse: "w-16",
 		celula: l => (
-			<Link href={`/envios/${l.envio_id}`} className="text-xs text-primary hover:underline">
+			<Link href={`/envios/${l.envio_id}`} className="text-xs text-accent hover:underline">
 				Abrir
 			</Link>
 		),
@@ -196,7 +196,7 @@ const COLUNAS_ACERTOS: ColunaTabela<LinhaAcerto>[] = [
 		larguraClasse: "w-24",
 		celula: a =>
 			a.data_envio && a.envio_id ? (
-				<Link href={`/envios/${a.envio_id}`} className="text-xs text-primary hover:underline">
+				<Link href={`/envios/${a.envio_id}`} className="text-xs text-accent hover:underline">
 					{fmtData(a.data_envio)}
 				</Link>
 			) : (

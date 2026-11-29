@@ -243,7 +243,7 @@ export async function removerComentario(comentarioId: string) {
 // ─── Etiquetas ────────────────────────────────────────────────────────────
 
 const CORES_PADRAO = [
-	"#185FA5",
+	"#1E56D6",
 	"#15803D",
 	"#B45309",
 	"#B91C1C",
@@ -259,7 +259,7 @@ export async function criarEtiqueta(nome: string, cor?: string) {
 			nome: zTexto(40),
 			cor: z
 				.string()
-				.regex(/^#[0-9A-Fa-f]{6}$/, "Cor deve ser um hex tipo #185FA5")
+				.regex(/^#[0-9A-Fa-f]{6}$/, "Cor deve ser um hex tipo #1E56D6")
 				.optional(),
 		}),
 		{ nome, cor },

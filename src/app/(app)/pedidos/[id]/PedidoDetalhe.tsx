@@ -138,7 +138,7 @@ const COLUNAS_ITENS: ColunaTabela<Item>[] = [
 						<>
 							<Link
 								href={`/produtos/${item.modelo_id}`}
-								className="font-medium text-primary uppercase hover:underline"
+								className="font-medium text-accent uppercase hover:underline"
 							>
 								{modelo.nome}
 							</Link>
@@ -276,7 +276,7 @@ export default function PedidoDetalhe({ pedido }: Props) {
 			<div className="flex flex-col gap-3">
 				<Link
 					href="/pedidos"
-					className="inline-flex w-fit items-center gap-1.5 text-sm text-primary hover:underline"
+					className="inline-flex w-fit items-center gap-1.5 text-sm text-accent hover:underline"
 				>
 					<ArrowLeft aria-hidden className="size-4" />
 					Pedidos
@@ -320,7 +320,7 @@ export default function PedidoDetalhe({ pedido }: Props) {
 							else if (active) stepClass = "cursor-default border-primary bg-primary text-white";
 							else if (future)
 								stepClass =
-									"cursor-pointer border-hairline bg-paper text-primary hover:bg-primary-soft";
+									"cursor-pointer border-hairline bg-paper text-accent hover:bg-primary-soft";
 							return (
 								<button
 									key={s}
@@ -392,7 +392,7 @@ export default function PedidoDetalhe({ pedido }: Props) {
 									href={`https://wa.me/55${pedido.cliente_telefone.replace(/\D/g, "")}`}
 									target="_blank"
 									rel="noopener noreferrer"
-									className="text-primary hover:underline"
+									className="text-accent hover:underline"
 								>
 									{pedido.cliente_telefone}
 								</a>

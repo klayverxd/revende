@@ -237,7 +237,7 @@ export default function Combobox({
 											className={[
 												"flex cursor-pointer items-center gap-2 rounded-nested px-3 py-2 text-sm select-none",
 												i === destaque ? "bg-canvas" : "",
-												marcada ? "font-medium text-primary" : "text-ink",
+												marcada ? "font-medium text-accent" : "text-ink",
 											].join(" ")}
 										>
 											<span className="min-w-0 flex-1 truncate">{opt.label}</span>
@@ -246,7 +246,7 @@ export default function Combobox({
 											)}
 											<Check
 												aria-hidden
-												className={`size-4 shrink-0 ${marcada ? "text-primary" : "invisible"}`}
+												className={`size-4 shrink-0 ${marcada ? "text-accent" : "invisible"}`}
 											/>
 										</li>
 									);

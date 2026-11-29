@@ -232,7 +232,7 @@ export default function CustoCalculadoraInline({ config, quantidade, onUsarPreco
 						<dt>Custo total ({fmtQtd(quantidade)} un.)</dt>
 						<dd className="tabular-nums">{fmtBRL(custo.custoTotal)}</dd>
 					</div>
-					<div className="flex items-baseline justify-between gap-3 pt-1 font-semibold text-primary">
+					<div className="flex items-baseline justify-between gap-3 pt-1 font-semibold text-accent">
 						<dt>Custo por unidade</dt>
 						<dd className="tabular-nums">{fmtBRL(custo.custoUnitario)}</dd>
 					</div>
@@ -252,7 +252,7 @@ export default function CustoCalculadoraInline({ config, quantidade, onUsarPreco
 						/>
 					</div>
 					<div className="flex flex-wrap items-center justify-between gap-2 rounded-nested bg-primary-soft px-3 py-2">
-						<span className="text-sm text-primary">
+						<span className="text-sm text-accent">
 							Preço sugerido:{" "}
 							<strong className="font-semibold tabular-nums">{fmtBRL(precoSugerido)}</strong>
 						</span>

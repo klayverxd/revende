@@ -566,7 +566,7 @@ export default function ConfigCalculadoraView({
 									</div>
 									<div className="flex justify-between gap-3">
 										<dt className="font-medium text-ink">Depreciação por hora</dt>
-										<dd className="font-semibold text-primary tabular-nums">
+										<dd className="font-semibold text-accent tabular-nums">
 											{depHora.toLocaleString("pt-BR", {
 												style: "currency",
 												currency: "BRL",

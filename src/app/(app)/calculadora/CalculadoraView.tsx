@@ -490,7 +490,7 @@ export default function CalculadoraView({
 							Para calcular, cadastre ao menos uma impressora e uma matéria-prima em{" "}
 							<Link
 								href="/calculadora/config"
-								className="font-medium text-primary underline underline-offset-2"
+								className="font-medium text-accent underline underline-offset-2"
 							>
 								Configurar custos
 							</Link>
@@ -874,7 +874,7 @@ export default function CalculadoraView({
 												<th
 													scope="row"
 													className={`py-2.5 pr-2 pl-4 text-left align-top sm:pl-5 ${
-														destacada ? "font-semibold text-primary" : "font-medium text-ink"
+														destacada ? "font-semibold text-accent" : "font-medium text-ink"
 													}`}
 												>
 													{fmtLucro(linha.pct)}

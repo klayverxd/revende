@@ -17,32 +17,69 @@ A **tela da calculadora** (`src/app/(app)/calculadora/`) já foi refeita no layo
 - reutilize os componentes e padrões dela (extraia para `src/components/ui/` o que ainda estiver local à calculadora);
 - se a calculadora divergir desta skill em algum detalhe concreto, **siga a calculadora** e registre a divergência em `docs/design-decisoes.md` para revisão do usuário.
 
+## Dois temas, um conjunto de nomes
+
+O sistema tem **tema escuro (padrão)** e tema claro, trocados por
+`data-tema="escuro|claro"` no `<html>` e guardados no `localStorage`. Um script
+inline no `layout.tsx` aplica o tema salvo **antes da primeira pintura**; sem
+ele, quem escolheu o claro veria a tela escura piscar.
+
+**Nenhum componente sabe qual tema está no ar.** Todos leem os mesmos nomes de
+token; o que muda é o valor. Se você se pegar escrevendo muitos `escuro:`,
+falta um token — a variante existe para a exceção (hoje, um anel interno no
+botão principal), não para a regra.
+
+A impressão força o tema claro (`@media print`): romaneio, etiqueta e relatório
+saem em papel branco.
+
 ## Tokens de cor
 
 ### Neutros (a maior parte da interface)
 
-| Token | Hex | Uso |
-|---|---|---|
-| `--color-canvas` | `#f5f5f5` | fundo da página, preenchimento de inputs, botões secundários |
-| `--color-surface-alt` | `#fafafa` | barra lateral, variante sutil de card |
-| `--color-paper` | `#ffffff` | cards, popovers, modais, tabelas |
-| `--color-ink` | `#0a0a0a` | texto principal, títulos, ícones |
-| `--color-ink-soft` | `#171717` | texto secundário forte, badge sólido neutro |
-| `--color-mid-gray` | `#737373` | texto auxiliar, placeholders, rótulos, ícones em repouso |
-| `--color-hairline` | `#e5e5e5` | bordas, divisórias, contorno de cards e badges |
+Os cinzas puros saíram: todo neutro tem uma gota do azul da marca dentro. É
+pouco de perto e evidente numa tela cheia — foi o pedido do usuário ("o sistema
+está muito branco, faltou o azul").
 
-Camadas sem precisar de bordas: canvas (`#f5f5f5`) → barra lateral (`#fafafa`) → card (`#ffffff`).
+| Token | Escuro (padrão) | Claro | Uso |
+|---|---|---|---|
+| `--color-rail` | `#1b2541` | `#e9f0fd` | **barra lateral** — o maior bloco de cor da tela, e onde o azul aparece |
+| `--color-canvas` | `#232b3c` | `#f3f6fc` | fundo da página, preenchimento de inputs, botões secundários |
+| `--color-surface-alt` | `#2a3348` | `#eaeff9` | hover de botão de contorno, variante sutil de card |
+| `--color-paper` | `#2e3850` | `#ffffff` | cards, popovers, modais, tabelas |
+| `--color-ink` | `#f1f4fa` | `#0d1424` | texto principal, títulos, ícones |
+| `--color-ink-soft` | `#dde4f0` | `#1b2436` | texto secundário forte, badge sólido neutro |
+| `--color-mid-gray` | `#9fadc4` | `#5c6780` | texto auxiliar, placeholders, rótulos, ícones em repouso |
+| `--color-hairline` | `#3f4a63` | `#dde4f1` | bordas, divisórias, contorno de cards e badges |
+
+A ordem de profundidade é a mesma nos dois temas: **barra lateral → canvas →
+card**, do mais fundo ao mais alto. No escuro os degraus são sutis (1,2:1) e
+quem separa o card é o `--shadow-card`, que ali ganha um anel branco a 7%.
 
 ### Marca (azul Imprimimos)
 
-| Token | Hex | Uso |
-|---|---|---|
-| `--color-primary` | `#1E56D6` | botão principal, link, item ativo do menu, seleção, gráficos (série principal) |
-| `--color-primary-hover` | `#1847B3` | hover e pressionado do botão principal |
-| `--color-primary-soft` | `#EAF1FF` | fundo do item ativo do menu, linha selecionada, badge da marca |
-| `--color-primary-ring` | `rgb(30 86 214 / 0.35)` | anel de foco de inputs e botões |
+**São dois azuis, e confundi-los é o erro mais caro do tema escuro.**
+`primary` é **preenchimento** (sempre com texto branco por cima); `accent` é o
+mesmo azul como **texto e ícone**. As duas exigências puxam para lados opostos:
+branco sobre azul pede azul escuro; azul sobre o fundo pede azul claro.
 
-Contraste verificado: texto branco sobre `#1E56D6` = 6,25:1; `#1E56D6` sobre `#EAF1FF` = 5,5:1 (ambos passam WCAG AA).
+| Token | Escuro | Claro | Uso |
+|---|---|---|---|
+| `--color-primary` | `#3569e8` | `#1E56D6` | fundo do botão principal, item ativo do menu, ponto de gráfico |
+| `--color-accent` | `#8db2ff` | `#1a4fc4` | **texto e ícone** em azul: link, valor em destaque, ícone ativo |
+| `--color-primary-hover` | `#4a7bf5` | `#1847B3` | hover e pressionado do botão principal |
+| `--color-primary-soft` | `#2b3b63` | `#e3ecff` | fundo de linha selecionada, badge da marca, aba ativa |
+| `--color-primary-ring` | `rgb(90 140 255 / .45)` | `rgb(30 86 214 / .35)` | anel de foco de inputs |
+
+Contraste conferido (WCAG AA). Claro: branco sobre `primary` 6,25:1; `accent`
+sobre branco 7,1:1; `accent` sobre canvas 6,6:1. Escuro: branco sobre `primary`
+4,8:1; `accent` sobre canvas 6,7:1; `accent` sobre card 5,5:1; `accent` sobre
+`primary-soft` 5,2:1.
+
+No escuro o `primary` fica em 2,9:1 contra o canvas — abaixo dos 3:1 que o
+limite de um controle exige. Por isso o botão principal leva
+`escuro:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.18)]`: um anel interno claro
+que desenha a borda. **Não troque o azul por um mais claro para resolver isso**
+— aí o texto branco é que cai abaixo de 4,5:1.
 
 ### Estados (uso restrito)
 
@@ -150,37 +187,56 @@ Use **shadcn/ui** (Radix + Tailwind) como base dos componentes, ajustando os tok
 
 ## Tokens para o Tailwind v4 (`globals.css`)
 
+Não há `tailwind.config`. A forma real, resumida — a fonte da verdade é
+`src/app/globals.css`, que também traz o tema de impressão:
+
 ```css
 @import "tailwindcss";
 
-@theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* Para a exceção que só o escuro precisa. Use pouco. */
+@custom-variant escuro (html[data-tema="escuro"] &);
 
-  --color-canvas: #f5f5f5;
-  --color-surface-alt: #fafafa;
-  --color-paper: #ffffff;
-  --color-ink: #0a0a0a;
-  --color-ink-soft: #171717;
-  --color-mid-gray: #737373;
-  --color-hairline: #e5e5e5;
+/* @theme = tema CLARO. Define os nomes e o fallback. */
+@theme {
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
 
-  --color-primary: #1E56D6;
-  --color-primary-hover: #1847B3;
-  --color-primary-soft: #EAF1FF;
+  --color-canvas: #f3f6fc;      --color-surface-alt: #eaeff9;
+  --color-paper: #ffffff;       --color-rail: #e9f0fd;
+  --color-ink: #0d1424;         --color-ink-soft: #1b2436;
+  --color-mid-gray: #5c6780;    --color-hairline: #dde4f1;
+
+  --color-primary: #1e56d6;     --color-accent: #1a4fc4;
+  --color-primary-hover: #1847b3;
+  --color-primary-soft: #e3ecff;
   --color-primary-ring: rgb(30 86 214 / 0.35);
 
-  --color-danger: #e7000b;
-  --color-success: #16a34a;
-  --color-warning: #d97706;
+  --color-danger: #e7000b; --color-success: #16a34a; --color-warning: #d97706;
 
-  --radius-sm: 6px;
-  --radius-nested: 10px;
-  --radius-control: 18px;
-  --radius-card: 24px;
-
-  --shadow-card: 0 0 0 1px rgb(23 23 23 / 0.05), 0 1px 3px rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --radius-sm: 6px; --radius-nested: 10px;
+  --radius-control: 18px; --radius-card: 24px;
+  --shadow-card: 0 0 0 1px rgb(23 23 23 / .05), 0 1px 3px rgb(0 0 0 / .1),
+                 0 1px 2px -1px rgb(0 0 0 / .1);
 }
+
+/* O ESCURO é o padrão: redefine os mesmos nomes em `:root`. */
+:root,
+html[data-tema="escuro"] {
+  color-scheme: dark;
+  --color-canvas: #232b3c;      --color-surface-alt: #2a3348;
+  --color-paper: #2e3850;       --color-rail: #1b2541;
+  --color-ink: #f1f4fa;         --color-ink-soft: #dde4f0;
+  --color-mid-gray: #9fadc4;    --color-hairline: #3f4a63;
+  --color-primary: #3569e8;     --color-accent: #8db2ff;
+  --color-primary-hover: #4a7bf5;
+  --color-primary-soft: #2b3b63;
+  --color-primary-ring: rgb(90 140 255 / 0.45);
+  --color-danger: #ff6b6b; --color-success: #4ade80; --color-warning: #fbbf24;
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / .07), 0 2px 6px rgb(0 0 0 / .3),
+                 0 1px 2px rgb(0 0 0 / .2);
+}
+
+/* O claro volta quando o usuário escolhe. */
+html[data-tema="claro"] { color-scheme: light; /* os valores do @theme */ }
 
 body {
   background: var(--color-canvas);
@@ -190,6 +246,12 @@ body {
   line-height: 1.43;
 }
 ```
+
+**Por que `:root` e não só `[data-tema="escuro"]`:** o bloco do escuro vem
+depois do `@theme`, que também escreve em `:root`. Empatando a especificidade,
+o último vence — então o escuro é o padrão mesmo antes de qualquer atributo, e
+o servidor não precisa adivinhar nada. O claro ganha por ser mais específico
+(`html[data-tema="claro"]`).
 
 Ao adotar o shadcn/ui, mapeie as variáveis dele (`--primary`, `--background`, `--card`, `--border`, `--ring`, `--destructive`, `--radius`) para estes tokens, em vez de manter duas paletas.
 

@@ -24,7 +24,7 @@ export default function BulkActionBar({
 			role="status"
 			className="flex flex-wrap items-center gap-3 rounded-control border border-hairline bg-primary-soft px-4 py-2.5 motion-safe:animate-[slideDown_0.15s_ease-out]"
 		>
-			<span className="text-sm font-medium text-primary">
+			<span className="text-sm font-medium text-accent">
 				{selectedCount} {selectedCount === 1 ? "item selecionado" : "itens selecionados"}
 			</span>
 

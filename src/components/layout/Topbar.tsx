@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { usePageHeader } from "./page-header-context";
 import { getTitleFromPathname } from "./nav-config";
+import { BotaoTema } from "./BotaoTema";
 
 export function Topbar() {
 	const pathname = usePathname();
@@ -13,7 +14,10 @@ export function Topbar() {
 	return (
 		<header className="flex h-12 shrink-0 items-center justify-between gap-4 border-b border-hairline bg-paper px-4 md:px-6">
 			<p className="truncate text-sm font-medium text-ink">{displayTitle}</p>
-			{actionButton != null && <div className="shrink-0">{actionButton}</div>}
+			<div className="flex shrink-0 items-center gap-2">
+				{actionButton}
+				<BotaoTema />
+			</div>
 		</header>
 	);
 }

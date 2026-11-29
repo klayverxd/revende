@@ -178,7 +178,7 @@ export default function CardDetalhe({
 				<div className="flex items-center gap-2 text-xs text-mid-gray">
 					<Link
 						href="/producao"
-						className="inline-flex items-center gap-1 transition-colors hover:text-primary"
+						className="inline-flex items-center gap-1 transition-colors hover:text-accent"
 					>
 						<ArrowLeft aria-hidden className="size-3.5" />
 						Esteira
@@ -246,7 +246,7 @@ export default function CardDetalhe({
 						type="button"
 						onClick={() => setEtiquetasAbertas(v => !v)}
 						aria-expanded={etiquetasAbertas}
-						className="inline-flex cursor-pointer items-center gap-1 rounded-control border border-dashed border-hairline px-2 py-0.5 text-xs font-medium text-mid-gray transition-colors hover:border-primary hover:text-primary"
+						className="inline-flex cursor-pointer items-center gap-1 rounded-control border border-dashed border-hairline px-2 py-0.5 text-xs font-medium text-mid-gray transition-colors hover:border-primary hover:text-accent"
 					>
 						<Plus aria-hidden className="size-3" />
 						Etiqueta

@@ -168,7 +168,7 @@ function InlineAtacado({ preco, qtd, onSave }: InlineAtacadoProps) {
 			<button
 				type="button"
 				onClick={startEdit}
-				className="inline-flex w-full cursor-pointer items-center justify-end gap-1 rounded-nested px-2 py-1 text-xs text-ink/60 transition-colors duration-150 outline-none hover:bg-primary-soft hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+				className="inline-flex w-full cursor-pointer items-center justify-end gap-1 rounded-nested px-2 py-1 text-xs text-ink/60 transition-colors duration-150 outline-none hover:bg-primary-soft hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 				title="Clique para adicionar preço atacado"
 			>
 				<Plus aria-hidden className="size-3.5" />
@@ -468,7 +468,7 @@ export default function ProdutosTable({ produtos }: ProdutosTableProps) {
 											<td className="px-2 py-2 align-middle font-medium text-ink">
 												<Link
 													href={`/produtos/${p.modelo_id}`}
-													className="rounded-sm uppercase outline-none transition-colors duration-150 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+													className="rounded-sm uppercase outline-none transition-colors duration-150 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 												>
 													{p.nome}
 												</Link>

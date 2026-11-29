@@ -6,6 +6,13 @@
  * (números por unidade). Essa tradução precisa de teste, e o motor não pode
  * conhecer o formulário.
  *
+ * **A seção de acabamento saiu da calculadora em 2026-11-29**, a pedido do
+ * usuário: na prática ele preenche peso, tempo e quantidade, e mais quatro
+ * blocos de formulário atrapalhavam o uso de todo dia. O motor continua
+ * aceitando mão de obra, insumos, embalagem e modelagem (`@/modules/custo`,
+ * com testes), e esta tradução fica aqui para quando a tela voltar — é o que
+ * transforma o que foi digitado no que o motor recebe.
+ *
  * Não importa Supabase, React nem Next.
  */
 

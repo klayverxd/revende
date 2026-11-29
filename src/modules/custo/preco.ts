@@ -1,47 +1,22 @@
 /**
- * Formação de preço — piso, arredondamento, atacado e consignado.
+ * Formação de preço — piso, atacado, canais e consignado.
  *
  * Tudo aqui é função pura sobre o resultado do motor de custo. A regra que
  * atravessa o arquivo: **markup não é margem.** "300% de lucro" é preço =
  * custo × 4; a margem sobre o preço é 75%. Confundir os dois é o erro clássico
  * de precificação, e é por isso que os dois aparecem juntos na tela.
+ *
+ * NÃO HÁ ARREDONDAMENTO POR CANAL, e isso foi uma decisão corrigida. A versão
+ * anterior fechava o preço em inteiro ou em ,90 "para proteger a margem". Em
+ * peça barata isso colapsava linhas inteiras da tabela: com custo de R$0,86,
+ * 50% e 100% de lucro davam os mesmos R$2,00, e 250% e 300% davam os mesmos
+ * R$4,00. A tabela existe para mostrar a diferença entre um markup e outro, e
+ * o arredondamento apagava justamente essa diferença. O preço sai com
+ * centavos; quem quiser vender a R$30 em vez de R$29,37 arredonda na hora de
+ * anunciar, que é onde essa decisão pertence.
  */
 
 import type { ResultadoCusto } from "./calcular";
-
-/* ------------------------------------------------------- arredondamento --- */
-
-export const ARREDONDAMENTOS = ["nenhum", "redondo", "quebrado"] as const;
-export type Arredondamento = (typeof ARREDONDAMENTOS)[number];
-
-export const ROTULO_ARREDONDAMENTO: Record<Arredondamento, string> = {
-	nenhum: "Como saiu",
-	redondo: "Inteiro",
-	quebrado: "Terminar em ,90",
-};
-
-/**
- * Ajusta o preço ao hábito do canal.
- *
- * `redondo` — feira e consignado: ninguém quer dar troco de moeda numa barraca,
- *   e a etiqueta da loja parceira fica legível de longe.
- * `quebrado` — site, Instagram e marketplace: R$29,90 é o preço que o olho
- *   lê como "vinte e nove".
- *
- * **Sempre para cima.** Arredondar para baixo come margem sem ninguém
- * decidir — R$30,04 virando R$29,90 tudo bem, mas R$30,04 virando R$30,00
- * repetido mil vezes é dinheiro que some da planilha.
- */
-export function arredondarPreco(valor: number, modo: Arredondamento): number {
-	if (valor <= 0) return 0;
-	if (modo === "redondo") return Math.ceil(valor);
-	if (modo === "quebrado") {
-		const inteiro = Math.floor(valor);
-		// Já passou de ,90? então sobe para o ,90 do real seguinte.
-		return valor <= inteiro + 0.9 ? inteiro + 0.9 : inteiro + 1.9;
-	}
-	return valor;
-}
 
 /* ----------------------------------------------------------------- piso --- */
 
@@ -67,8 +42,8 @@ export function piso(custo: ResultadoCusto, markupMinimoPct: number): Piso {
 }
 
 export function abaixoDoPiso(preco: number, p: Piso): boolean {
-	// Um centavo de tolerância: arredondamento de canal não pode disparar
-	// alarme falso.
+	// Um centavo de tolerância: centavo de diferença na conta não pode
+	// disparar alarme falso.
 	return preco < p.preco - 0.01;
 }
 
@@ -171,7 +146,6 @@ export interface Canal {
 	/** Fração: 20% é 0.2. Vale quando o canal não tem faixas. */
 	readonly comissaoFrac: number;
 	readonly taxaFixa: number;
-	readonly arredondamento: Arredondamento;
 	/**
 	 * Faixas por preço, se o canal tiver. Estavam fixas no código
 	 * (`FAIXAS_SHOPEE`) — comissão de marketplace muda por anúncio da
@@ -219,25 +193,24 @@ export function precoNoCanal(liquidoDesejado: number, canal: Canal): PrecoNoCana
 		 * sai menor do que o pedido.
 		 */
 		for (const f of faixas) {
-			const r = aplicar(liquidoDesejado, f.comissaoFrac, f.taxaFixa, canal.arredondamento);
+			const r = aplicar(liquidoDesejado, f.comissaoFrac, f.taxaFixa);
 			if (f.ateValor === null || r.preco <= f.ateValor + 0.005) return r;
 		}
 		const ultima = faixas.at(-1)!;
-		return aplicar(liquidoDesejado, ultima.comissaoFrac, ultima.taxaFixa, canal.arredondamento);
+		return aplicar(liquidoDesejado, ultima.comissaoFrac, ultima.taxaFixa);
 	}
 
-	return aplicar(liquidoDesejado, canal.comissaoFrac, canal.taxaFixa, canal.arredondamento);
+	return aplicar(liquidoDesejado, canal.comissaoFrac, canal.taxaFixa);
 }
 
 function aplicar(
 	liquidoDesejado: number,
 	comissaoFrac: number,
 	taxaFixa: number,
-	arredondamento: Arredondamento,
 ): PrecoNoCanal {
 	const c = Math.min(0.95, Math.max(0, comissaoFrac));
 	const t = Math.max(0, taxaFixa);
-	const preco = arredondarPreco((liquidoDesejado + t) / (1 - c), arredondamento);
+	const preco = (liquidoDesejado + t) / (1 - c);
 	const comissao = preco * c + t;
 	return { preco, comissao, liquido: preco - comissao, rotulo: rotuloTaxa(c, t) };
 }

@@ -28,7 +28,7 @@ async function carregar() {
 				.maybeSingle(),
 			supabase
 				.from("config_canal")
-				.select("canal_id, nome, slug, comissao_pct, taxa_fixa, arredondamento, ordem")
+				.select("canal_id, nome, slug, comissao_pct, taxa_fixa, ordem")
 				.is("deleted_at", null)
 				.order("ordem"),
 			supabase

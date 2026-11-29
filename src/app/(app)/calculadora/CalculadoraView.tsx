@@ -28,20 +28,13 @@ import {
 import {
 	BASE_FALHAS,
 	calcularCusto,
+	lucroPorHoraDeMaquina,
 	normalizarQuantidade,
-	type ModoExtra,
+	precoPorPeca,
 } from "@/modules/custo";
 import { piso as calcularPiso } from "@/modules/custo/preco";
-import {
-	etapasParaMotor,
-	insumosParaMotor,
-	normalizarLinhas,
-	type LinhaEtapa,
-	type LinhaInsumo,
-} from "@/modules/calculadora/acabamento";
 import type { ConfigCalculadora } from "@/lib/queries/calculadora";
 import ConsignadoInverso from "./ConsignadoInverso";
-import SecaoAcabamento from "./SecaoAcabamento";
 import TabelaPrecos from "./TabelaPrecos";
 import { atualizarCustoProduto, type CalculoSnapshot } from "./actions";
 import ProdutoModal, { type ProdutoInitialValues } from "@/app/(app)/produtos/ProdutoModal";
@@ -123,26 +116,15 @@ interface PersistedState {
 	materiaQtd: string;
 	custoExtraId: string;
 	custoExtraVal: string;
-	modoExtra?: ModoExtra;
 	modoPlacas?: ModoPlacas;
 	unidadesInd?: string;
 	placasInd?: PlacaIndividual[];
-	etapas?: LinhaEtapa[];
-	insumos?: LinhaInsumo[];
-	embalagemId?: string;
-	modelagemHoras?: string;
-	modelagemValorHora?: string;
 	precoPrateleira?: string;
 	comissaoRevendaPct?: number;
 }
 
 /** Lucro sobre o custo que a tabela de preços sempre mostra. */
 const LUCROS_PADRAO = [50, 100, 150, 200, 250, 300, 400];
-
-const MODOS_EXTRA = [
-	{ value: "repassado" as const, label: "Repassado" },
-	{ value: "margem" as const, label: "Entra na margem" },
-];
 
 /** A tabela de preço mostra por peça ou o lote inteiro. */
 export type VisaoPreco = "peca" | "lote";
@@ -202,7 +184,6 @@ export default function CalculadoraView({
 	const [materiaQtd, setMateriaQtd] = useState("0");
 	const [custoExtraId, setCustoExtraId] = useState("");
 	const [custoExtraVal, setCustoExtraVal] = useState("0");
-	const [modoExtra, setModoExtra] = useState<ModoExtra>("repassado");
 	const [visaoPreco, setVisaoPreco] = useState<VisaoPreco>("peca");
 	const [modoPlacas, setModoPlacas] = useState<ModoPlacas>("igual");
 	const [unidadesInd, setUnidadesInd] = useState("1");
@@ -210,16 +191,6 @@ export default function CalculadoraView({
 	// servidor e cliente gerarem ids diferentes não causa erro de hidratação.
 	const [placasInd, setPlacasInd] = useState<PlacaIndividual[]>(() => [placaNova()]);
 
-	// --- Acabamento: o que acontece depois que a impressora para ---
-	const [etapas, setEtapas] = useState<readonly LinhaEtapa[]>([]);
-	const [insumos, setInsumos] = useState<readonly LinhaInsumo[]>([]);
-	const [embalagemId, setEmbalagemId] = useState(
-		() => config.embalagens.find(e => e.padrao)?.embalagem_id ?? "",
-	);
-	const [modelagemHoras, setModelagemHoras] = useState("0");
-	const [modelagemValorHora, setModelagemValorHora] = useState(
-		() => String(config.maoDeObra.find(t => /modelagem/i.test(t.nome))?.valor_hora ?? 50),
-	);
 	const [precoPrateleira, setPrecoPrateleira] = useState("");
 
 	// Restaura o último cálculo depois da hidratação
@@ -240,30 +211,12 @@ export default function CalculadoraView({
 		if (saved.materiaQtd !== undefined) setMateriaQtd(saved.materiaQtd);
 		if (saved.custoExtraId !== undefined) setCustoExtraId(saved.custoExtraId);
 		if (saved.custoExtraVal !== undefined) setCustoExtraVal(saved.custoExtraVal);
-		if (saved.modoExtra === "repassado" || saved.modoExtra === "margem")
-			setModoExtra(saved.modoExtra);
 		if (saved.modoPlacas) setModoPlacas(saved.modoPlacas);
 		if (saved.unidadesInd !== undefined) setUnidadesInd(saved.unidadesInd);
 		// normalizarPlacas reemite id repetido ou ausente: o localStorage pode
 		// guardar um estado já corrompido pela versão que numerava com contador.
 		const salvas = normalizarPlacas(saved.placasInd);
 		if (salvas.length > 0) setPlacasInd(salvas);
-		setEtapas(
-			normalizarLinhas<LinhaEtapa>(saved.etapas, ["tipoId", "minutos"], {
-				tipoId: "",
-				minutos: "0",
-			}),
-		);
-		setInsumos(
-			normalizarLinhas<LinhaInsumo>(saved.insumos, ["insumoId", "quantidade"], {
-				insumoId: "",
-				quantidade: "1",
-			}),
-		);
-		if (saved.embalagemId !== undefined) setEmbalagemId(saved.embalagemId);
-		if (saved.modelagemHoras !== undefined) setModelagemHoras(saved.modelagemHoras);
-		if (saved.modelagemValorHora !== undefined)
-			setModelagemValorHora(saved.modelagemValorHora);
 		if (saved.precoPrateleira !== undefined) setPrecoPrateleira(saved.precoPrateleira);
 		if (typeof saved.comissaoRevendaPct === "number")
 			setComissaoRevendaPct(saved.comissaoRevendaPct);
@@ -345,15 +298,9 @@ export default function CalculadoraView({
 			materiaQtd,
 			custoExtraId,
 			custoExtraVal,
-			modoExtra,
 			modoPlacas,
 			unidadesInd,
 			placasInd,
-			etapas: [...etapas],
-			insumos: [...insumos],
-			embalagemId,
-			modelagemHoras,
-			modelagemValorHora,
 			precoPrateleira,
 			comissaoRevendaPct,
 		};
@@ -372,15 +319,9 @@ export default function CalculadoraView({
 		materiaQtd,
 		custoExtraId,
 		custoExtraVal,
-		modoExtra,
 		modoPlacas,
 		unidadesInd,
 		placasInd,
-		etapas,
-		insumos,
-		embalagemId,
-		modelagemHoras,
-		modelagemValorHora,
 		precoPrateleira,
 		comissaoRevendaPct,
 	]);
@@ -419,7 +360,6 @@ export default function CalculadoraView({
 
 	const precoMaterial = selectedMat?.preco_por_unidade ?? 0;
 	const unidadeMaterial = selectedMat?.unidade_medida;
-	const embalagemEscolhida = config.embalagens.find(e => e.embalagem_id === embalagemId);
 
 	const custo = calcularCusto({
 		placas: isIndividual
@@ -450,11 +390,6 @@ export default function CalculadoraView({
 		precoKwh,
 		pctFalhas: falhas,
 		baseFalhas: BASE_FALHAS,
-		maoDeObra: etapasParaMotor(etapas, config.maoDeObra, parseNum),
-		insumos: insumosParaMotor(insumos, config.insumos, parseNum),
-		embalagemPorUnidade: embalagemEscolhida?.custo ?? 0,
-		modelagemHoras: parseNum(modelagemHoras),
-		modelagemValorHora: parseNum(modelagemValorHora),
 		custoExtraLote: custoExtraTotal,
 	});
 
@@ -493,6 +428,19 @@ export default function CalculadoraView({
 		.sort((a, b) => a - b);
 
 	const piso = calcularPiso(custo, config.preco.markupMinimoPct);
+
+	/**
+	 * Lucro por hora de impressora ocupada — o número que decide a fila.
+	 *
+	 * Usa o lucro que o usuário digitou; sem ele, o markup de varejo
+	 * configurado. Duas peças com o mesmo lucro por unidade rendem muito
+	 * diferente quando uma leva 40 minutos e a outra leva seis horas.
+	 */
+	const lucroReferencia = lucroDesejado > 0 ? lucroDesejado : config.preco.markupVarejoPct;
+	const lucroPorHora = lucroPorHoraDeMaquina(
+		custo,
+		precoPorPeca(custo, lucroReferencia).ganho,
+	);
 
 	/** Multiplicador da visão: 1 para "por peça", a quantidade para "o lote". */
 	const fatorVisao = visaoPreco === "lote" ? qtdTotal : 1;
@@ -579,9 +527,17 @@ export default function CalculadoraView({
 
 	return (
 		<MotionConfig reducedMotion="user">
-			<div className="grid grid-cols-1 items-start gap-4 sm:gap-6 xl:grid-cols-[minmax(0,1fr)_23.75rem]">
-				{/* ── Entrada: o que o fatiador informa ─────────────────────── */}
-				<Card title="Impressão" className="@container xl:col-start-1 xl:row-start-1">
+			{/*
+			  * A composição muda com um propósito: o PREÇO fica acima da dobra.
+			  *
+			  * A tabela de canais era a última coisa da página, e quem faz um
+			  * orçamento mexe no peso, rola até embaixo, olha o preço, rola de
+			  * volta. A entrada virou uma faixa compacta no topo — é pouca coisa
+			  * para preencher — e o resultado ocupa o resto da tela.
+			  */}
+			<div className="flex flex-col gap-4 sm:gap-5">
+				{/* ── O que o fatiador informa ───────────────────────────────── */}
+				<Card title="Impressão" className="@container">
 					{semCadastro && (
 						<p className="mb-4 rounded-nested bg-canvas px-4 py-3 text-sm text-ink">
 							Para calcular, cadastre ao menos uma impressora e uma matéria-prima em{" "}
@@ -595,32 +551,39 @@ export default function CalculadoraView({
 						</p>
 					)}
 
-					<div className="grid grid-cols-1 gap-4 @lg:grid-cols-2">
+					{/*
+					  * Larguras ATADAS ao conteúdo, não à coluna. Os dois selects
+					  * ocupavam metade do card cada e ficavam com 400px para um nome
+					  * de impressora — o olho percorria a largura inteira para ler
+					  * "Kobra X".
+					  */}
+					<div className="flex flex-wrap items-end gap-3">
 						<Select
 							label="Impressora"
 							value={equipamentoId}
 							onChange={e => setEquipamentoId(e.target.value)}
 							options={equipamentos.map(e => ({ value: e.equipamento_id, label: e.nome }))}
+							className="w-full @sm:w-52"
 						/>
 						<Select
 							label="Matéria-prima"
 							value={materiaId}
 							onChange={e => setMateriaId(e.target.value)}
 							options={materias.map(m => ({ value: m.materia_prima_id, label: m.nome }))}
+							className="w-full @sm:w-44"
 						/>
-					</div>
-
-					<div className="mt-6 flex flex-col gap-4">
 						<SegmentedControl
 							label="Como são as placas"
 							options={MODOS_PLACAS}
 							value={modoPlacas}
 							onChange={setModoPlacas}
-							className="w-full @lg:w-auto @lg:self-start"
+							className="w-full @sm:w-auto"
 						/>
+					</div>
 
+					<div className="mt-3 flex flex-wrap items-end gap-3">
 						{isIndividual ? (
-							<div className="flex flex-col gap-2">
+							<div className="flex w-full flex-col gap-2">
 								<div className={`${GRADE_PLACA} text-xs font-medium text-mid-gray`} aria-hidden>
 									<span>#</span>
 									<span>Horas</span>
@@ -678,11 +641,11 @@ export default function CalculadoraView({
 								</ul>
 
 								{placasInd.length > 1 && (
-									<div className={`${GRADE_PLACA} border-t border-hairline pt-2 text-sm font-medium text-ink tabular-nums`}>
+									<div
+										className={`${GRADE_PLACA} border-t border-hairline pt-2 text-sm font-medium text-ink tabular-nums`}
+									>
 										<span />
-										<span className="col-span-2">
-											Total {fmtTempo(custo.horasMaquina * 60)}
-										</span>
+										<span className="col-span-2">Total {fmtTempo(custo.horasMaquina * 60)}</span>
 										<span>
 											{fmtQtd(totalPesoDigitado)} {medida.sufixo}
 										</span>
@@ -690,8 +653,8 @@ export default function CalculadoraView({
 									</div>
 								)}
 
-								<div className="mt-2 flex flex-wrap items-end justify-between gap-3">
-									<Button variant="outline" onClick={addPlaca}>
+								<div className="mt-1 flex flex-wrap items-end justify-between gap-3">
+									<Button variant="outline" size="sm" onClick={addPlaca}>
 										<Plus aria-hidden />
 										Adicionar placa
 									</Button>
@@ -705,16 +668,17 @@ export default function CalculadoraView({
 								</div>
 							</div>
 						) : (
-							<div className="grid grid-cols-2 gap-4 @md:grid-cols-4">
-								<fieldset className="col-span-2 flex flex-col gap-1.5">
+							<>
+								<fieldset className="flex w-full flex-col gap-1.5 @sm:w-auto">
 									<legend className={`${LABEL} mb-1.5`}>Tempo por placa</legend>
-									<div className="grid grid-cols-2 gap-2">
+									<div className="flex gap-2">
 										<Input
 											aria-label="Horas"
 											type="number"
 											suffix="h"
 											value={tempoHInput}
 											onChange={e => setTempoHInput(e.target.value)}
+											className="w-full @sm:w-24"
 										/>
 										<Input
 											aria-label="Minutos"
@@ -722,6 +686,7 @@ export default function CalculadoraView({
 											suffix="min"
 											value={tempoMInput}
 											onChange={e => setTempoMInput(e.target.value)}
+											className="w-full @sm:w-28"
 										/>
 									</div>
 								</fieldset>
@@ -732,28 +697,34 @@ export default function CalculadoraView({
 									suffix={medida.sufixo}
 									value={materiaQtd}
 									onChange={e => setMateriaQtd(e.target.value)}
+									className="w-[calc(50%-0.375rem)] @sm:w-32"
 								/>
 								<Input
 									label="Peças por placa"
 									type="number"
 									value={quantidade}
 									onChange={e => setQuantidade(e.target.value)}
+									className="w-[calc(50%-0.375rem)] @sm:w-32"
 								/>
 								<Input
 									label="Placas"
 									type="number"
-									hint="Quantas vezes vai imprimir"
 									value={numPlacas}
 									onChange={e => setnumPlacas(e.target.value)}
-									className="col-span-2 @md:col-span-1"
+									className="w-full @sm:w-24"
 								/>
-							</div>
+							</>
 						)}
-					</div>
 
-					<div className="mt-6 grid grid-cols-1 gap-4 border-t border-hairline pt-5 @lg:grid-cols-2">
+						{/*
+						  * O custo extra é do LOTE e sempre repassado: entra depois da
+						  * margem, soma o mesmo no preço e não muda o lucro. Havia um
+						  * interruptor para fazê-lo entrar na margem; ninguém usava a
+						  * segunda opção, e uma escolha que só tem uma resposta certa
+						  * é uma chance de errar.
+						  */}
 						<Select
-							label="Custo extra"
+							label="Custo extra do lote"
 							value={custoExtraId}
 							onChange={e => {
 								const id = e.target.value;
@@ -766,278 +737,239 @@ export default function CalculadoraView({
 								{ value: "", label: "Nenhum" },
 								...custosExtras.map(x => ({ value: x.custo_extra_id, label: x.nome })),
 							]}
+							className="w-full @sm:w-52"
 						/>
 						<Input
-							label="Valor do custo extra (R$)"
+							label="Valor"
 							type="number"
 							step="0.01"
-							hint="Fixo para o lote inteiro, somado uma vez."
+							suffix="R$"
 							value={custoExtraVal}
 							onChange={e => setCustoExtraVal(e.target.value)}
+							className="w-full @sm:w-32"
 						/>
+						{custoExtraTotal > 0 && (
+							<p className="pb-2.5 text-sm text-mid-gray">
+								Somado uma vez ao lote e repassado no preço:{" "}
+								<strong className="font-medium text-ink">
+									{fmtBRL(custo.unidade.extra)}
+								</strong>{" "}
+								por peça, sem mexer no lucro.
+							</p>
+						)}
 					</div>
+				</Card>
 
-					{custoExtraTotal > 0 && (
-						<div className="mt-4 rounded-nested border border-hairline p-3">
-							<SegmentedControl
-								label="O que fazer com o custo extra no preço"
-								value={modoExtra}
-								onChange={setModoExtra}
-								options={MODOS_EXTRA}
+				{/* ── O resultado, lado a lado: o custo e o que cobrar ────────── */}
+				<div className="grid grid-cols-1 items-start gap-4 sm:gap-5 xl:grid-cols-[21rem_minmax(0,1fr)]">
+					<Card aria-labelledby="custo-por-peca">
+						<h2 id="custo-por-peca" className="text-sm font-medium text-mid-gray">
+							Custo por peça
+						</h2>
+						<p className="mt-1 text-4xl font-semibold tracking-tight text-ink tabular-nums">
+							<AnimatedNumber value={custoUnitario} format={fmtBRLZero} />
+						</p>
+						<p className="mt-1 text-sm text-mid-gray">
+							{temCusto ? resumoLote : "Preencha o tempo e o peso da placa."}
+						</p>
+
+						<h3 className="mt-5 text-sm font-medium text-ink">Composição do lote</h3>
+						<dl className="mt-1.5 text-sm">
+							<LinhaCusto rotulo="Matéria-prima" valor={composicao.material} />
+							<LinhaCusto rotulo="Energia" valor={composicao.energia} />
+							<LinhaCusto rotulo="Depreciação" valor={composicao.depreciacao} />
+							<LinhaCusto rotulo={`Falhas (${fmtPct(falhas)})`} valor={composicao.falhas} />
+							{custoExtraTotal > 0 && (
+								<LinhaCusto rotulo="Custo extra" valor={custoExtraTotal} />
+							)}
+							<div className="mt-1 flex items-baseline justify-between gap-3 border-t border-hairline pt-2.5">
+								<dt className="font-medium text-ink">Total do lote</dt>
+								<dd className="font-semibold text-ink tabular-nums">
+									{fmtBRLZero(custoTotalGeral)}
+								</dd>
+							</div>
+						</dl>
+
+						{temCusto && (
+							<p className="mt-4 text-xs text-mid-gray">
+								{fmtTempo(custo.horasMaquina * 60)} de impressora · {fmtBRL(lucroPorHora)}{" "}
+								de lucro por hora a {fmtQtd(lucroReferencia)}%
+							</p>
+						)}
+					</Card>
+
+					<Card
+						title="Preço por canal"
+						description={
+							visaoPreco === "lote"
+								? `O lote de ${fmtQtd(qtdTotal)} peças em cada canal. A comissão e a taxa de cada um já estão no preço.`
+								: "Quanto cobrar em cada canal para ganhar o mesmo por peça."
+						}
+						action={
+							<div className="flex flex-wrap items-end justify-end gap-3">
+								<Input
+									label="Lucro desejado"
+									type="number"
+									step="0.1"
+									suffix="%"
+									value={lucroCustom}
+									onChange={e => setLucroCustom(e.target.value)}
+									className="w-32"
+								/>
+								{qtdTotal > 1 && (
+									<SegmentedControl
+										label="Ver os valores"
+										value={visaoPreco}
+										onChange={setVisaoPreco}
+										options={[
+											{ value: "peca" as const, label: "Por peça" },
+											{ value: "lote" as const, label: `Lote (${fmtQtd(qtdTotal)})` },
+										]}
+									/>
+								)}
+							</div>
+						}
+					>
+						{temCusto ? (
+							<TabelaPrecos
+								custo={custo}
+								canais={config.canais}
+								markups={lucrosDaTabela}
+								markupDestacado={lucroDesejado}
+								piso={piso}
+								faixasAtacado={config.faixasAtacado}
+								markupVarejoPct={config.preco.markupVarejoPct}
+								quantidade={qtdTotal}
+								fator={fatorVisao}
+								visao={visaoPreco}
 							/>
-							<p className="mt-2 text-sm text-mid-gray">
-								{modoExtra === "repassado" ? (
+						) : (
+							<p className="rounded-nested bg-canvas px-4 py-10 text-center text-sm text-ink/75">
+								Preencha o tempo e o peso da placa para ver os preços.
+							</p>
+						)}
+
+						{!config.configurada && (
+							<p className="mt-3 px-4 text-xs text-mid-gray sm:px-5">
+								{config.semCanaisCadastrados ? (
 									<>
-										{fmtBRL(custoExtraTotal)} entram depois da margem:{" "}
-										<strong className="font-medium text-ink">
-											{fmtBRL(custoExtraTotal)}
-										</strong>{" "}
-										a mais no lote, {fmtBRL(custo.unidade.extra)} por peça, e o lucro não
-										muda. Para despesa do lote — frete, uma compra avulsa.
+										Nenhum canal cadastrado ainda: a tabela usa os de fábrica.{" "}
+										<Link
+											href="/calculadora/config/preco"
+											className="font-medium text-accent underline underline-offset-2"
+										>
+											Cadastrar os seus
+										</Link>
+										.
 									</>
 								) : (
 									<>
-										{fmtBRL(custoExtraTotal)} entram antes, como qualquer custo: com{" "}
-										{fmtQtd(lucroDesejado > 0 ? lucroDesejado : 300)}% de lucro viram{" "}
-										<strong className="font-medium text-ink">
-											{fmtBRL(
-												custoExtraTotal *
-													(1 + (lucroDesejado > 0 ? lucroDesejado : 300) / 100),
-											)}
-										</strong>{" "}
-										no lote. Para insumo que faz parte da peça — argola, ímã, LED.
+										Canais, preço mínimo e atacado estão nos valores de fábrica: a
+										migration 028 ainda não foi aplicada neste banco.
 									</>
 								)}
 							</p>
-						</div>
-					)}
-				</Card>
-
-				{/* ── Resultado: custo por peça e onde guardá-lo ─────────────── */}
-				<Card
-					aria-labelledby="custo-por-peca"
-					className="@container xl:col-start-2 xl:row-span-2 xl:row-start-1"
-				>
-					<div className="grid grid-cols-1 gap-6 @3xl:grid-cols-2 @3xl:gap-10">
-						<div>
-							<h2 id="custo-por-peca" className="text-sm font-medium text-mid-gray">
-								Custo por peça
-							</h2>
-							<p className="mt-1 text-4xl font-semibold tracking-tight text-ink tabular-nums">
-								<AnimatedNumber value={custoUnitario} format={fmtBRLZero} />
-							</p>
-							<p className="mt-1 text-sm text-mid-gray">
-								{temCusto ? resumoLote : "Preencha o tempo e o peso da placa."}
-							</p>
-
-							<h3 className="mt-6 text-sm font-medium text-ink">Composição do lote</h3>
-							<dl className="mt-2 text-sm">
-								<LinhaCusto rotulo="Matéria-prima" valor={composicao.material} />
-								<LinhaCusto rotulo="Energia" valor={composicao.energia} />
-								<LinhaCusto rotulo="Depreciação" valor={composicao.depreciacao} />
-								<LinhaCusto rotulo={`Falhas (${fmtPct(falhas)})`} valor={composicao.falhas} />
-								{composicao.maoDeObra > 0 && (
-									<LinhaCusto rotulo="Mão de obra" valor={composicao.maoDeObra} />
-								)}
-								{composicao.insumos > 0 && (
-									<LinhaCusto rotulo="Insumos" valor={composicao.insumos} />
-								)}
-								{composicao.embalagem > 0 && (
-									<LinhaCusto rotulo="Embalagem" valor={composicao.embalagem} />
-								)}
-								{composicao.modelagem > 0 && (
-									<LinhaCusto rotulo="Modelagem" valor={composicao.modelagem} />
-								)}
-								{custoExtraTotal > 0 && <LinhaCusto rotulo="Custo extra" valor={custoExtraTotal} />}
-								<div className="mt-1 flex items-baseline justify-between gap-3 border-t border-hairline pt-2.5">
-									<dt className="font-medium text-ink">Total</dt>
-									<dd className="font-semibold text-ink tabular-nums">{fmtBRLZero(custoTotalGeral)}</dd>
-								</div>
-							</dl>
-						</div>
-
-						<div className="border-t border-hairline pt-5 @3xl:border-t-0 @3xl:border-l @3xl:pt-0 @3xl:pl-10">
-							<h3 className="text-sm font-semibold text-ink">Salvar no catálogo</h3>
-							<p className="mt-0.5 text-sm text-mid-gray">
-								{temCusto
-									? `Guarda ${fmtBRL(custoUnitario)} como custo de produção do produto.`
-									: "Com o custo calculado, ele pode ir para um produto."}
-							</p>
-
-							<div className="mt-4 flex flex-col gap-3">
-								<Input
-									label="Nome do novo produto"
-									value={novoNome}
-									onChange={e => setNovoNome(e.target.value)}
-								/>
-								{similaresAoNovo.length > 0 && (
-									<div className="rounded-nested bg-canvas p-3">
-										<p className="flex items-center gap-2 text-sm font-medium text-ink">
-											<span aria-hidden className="size-2 shrink-0 rounded-full bg-warning" />
-											Já existe produto com nome parecido
-										</p>
-										<ul className="mt-2 flex flex-col gap-1.5">
-											{similaresAoNovo.slice(0, 5).map(m => (
-												<li key={m.modelo_id} className="flex items-center justify-between gap-2">
-													<span className="min-w-0 truncate text-sm text-ink/75">
-														{m.codigo ? `${m.codigo} · ` : ""}
-														{m.nome}
-													</span>
-													<Button
-														variant="outline"
-														size="sm"
-														onClick={() => {
-															setModeloExistente(m.modelo_id);
-															setNovoNome("");
-														}}
-													>
-														Usar este
-													</Button>
-												</li>
-											))}
-										</ul>
-									</div>
-								)}
-								<Button onClick={abrirModalCriar} className="w-full">
-									<PackagePlus aria-hidden />
-									Salvar como novo produto
-								</Button>
-							</div>
-
-							<div className="my-5 flex items-center gap-3 text-xs text-mid-gray" aria-hidden>
-								<span className="h-px flex-1 bg-hairline" />
-								ou
-								<span className="h-px flex-1 bg-hairline" />
-							</div>
-
-							<div className="flex flex-col gap-3">
-								<Combobox
-									label="Produto existente"
-									placeholder="Escolha o produto"
-									searchPlaceholder="Buscar por nome ou código"
-									value={modeloExistente}
-									onChange={setModeloExistente}
-									options={modelos.map(m => ({ value: m.modelo_id, label: m.nome, sublabel: m.codigo }))}
-								/>
-								<Button
-									variant="outline"
-									loading={salvando}
-									disabled={!temCusto}
-									onClick={atualizarProdutoExistente}
-									className="w-full"
-								>
-									<RefreshCw aria-hidden />
-									Atualizar custo do produto
-								</Button>
-							</div>
-						</div>
-					</div>
-				</Card>
-
-				{/* ── Acabamento: o que acontece depois da impressora ──────── */}
-				<Card
-					title="Acabamento e montagem"
-					description="O tempo de mão de obra, os insumos que não são impressos e a embalagem. É onde está a maior parte do custo de uma peça pequena."
-					className="@container xl:col-start-1 xl:row-start-2"
-				>
-					<SecaoAcabamento
-						tipos={config.maoDeObra}
-						insumosCadastrados={config.insumos}
-						embalagens={config.embalagens}
-						etapas={etapas}
-						onEtapas={fn => setEtapas(prev => fn(prev))}
-						insumos={insumos}
-						onInsumos={fn => setInsumos(prev => fn(prev))}
-						embalagemId={embalagemId}
-						onEmbalagem={setEmbalagemId}
-						modelagemHoras={modelagemHoras}
-						onModelagemHoras={setModelagemHoras}
-						modelagemValorHora={modelagemValorHora}
-						onModelagemValorHora={setModelagemValorHora}
-						unidades={qtdTotal}
-						custoMaoDeObra={custo.unidade.maoDeObra}
-						custoInsumos={custo.unidade.insumos}
-						custoEmbalagem={custo.unidade.embalagem}
-						custoModelagem={custo.unidade.modelagem}
-					/>
-				</Card>
-
-				{/* ── Saída: preço por canal ────────────────────────────────── */}
-				<Card
-					title="Preço por canal"
-					description={
-						visaoPreco === "lote"
-							? `Quanto o lote inteiro de ${fmtQtd(qtdTotal)} peças rende em cada canal.`
-							: "Quanto cobrar em cada canal para ganhar o mesmo por peça."
-					}
-					className="xl:col-span-2 xl:row-start-3"
-				>
-					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-						<Input
-							label="Lucro desejado"
-							type="number"
-							step="0.1"
-							suffix="%"
-							hint="Sobre o custo. A linha fica destacada na tabela."
-							value={lucroCustom}
-							onChange={e => setLucroCustom(e.target.value)}
-						/>
-						{qtdTotal > 1 && (
-							<SegmentedControl
-								label="Ver os valores"
-								value={visaoPreco}
-								onChange={setVisaoPreco}
-								options={[
-									{ value: "peca" as const, label: "Por peça" },
-									{ value: "lote" as const, label: `O lote (${fmtQtd(qtdTotal)})` },
-								]}
-							/>
 						)}
-					</div>
+					</Card>
+				</div>
 
-					{temCusto ? (
-						<TabelaPrecos
+				{/* ── O que fazer com o número ────────────────────────────────── */}
+				<div className="grid grid-cols-1 items-start gap-4 sm:gap-5 xl:grid-cols-2">
+					<Card
+						title="Salvar no catálogo"
+						description={
+							temCusto
+								? `Guarda ${fmtBRL(custoUnitario)} como custo de produção do produto.`
+								: "Com o custo calculado, ele pode ir para um produto."
+						}
+						className="@container"
+					>
+						<div className="flex flex-col gap-3">
+							<Input
+								label="Nome do novo produto"
+								value={novoNome}
+								onChange={e => setNovoNome(e.target.value)}
+							/>
+							{similaresAoNovo.length > 0 && (
+								<div className="rounded-nested bg-canvas p-3">
+									<p className="flex items-center gap-2 text-sm font-medium text-ink">
+										<span aria-hidden className="size-2 shrink-0 rounded-full bg-warning" />
+										Já existe produto com nome parecido
+									</p>
+									<ul className="mt-2 flex flex-col gap-1.5">
+										{similaresAoNovo.slice(0, 5).map(m => (
+											<li key={m.modelo_id} className="flex items-center justify-between gap-2">
+												<span className="min-w-0 truncate text-sm text-ink/75">
+													{m.codigo ? `${m.codigo} · ` : ""}
+													{m.nome}
+												</span>
+												<Button
+													variant="outline"
+													size="sm"
+													onClick={() => {
+														setModeloExistente(m.modelo_id);
+														setNovoNome("");
+													}}
+												>
+													Usar este
+												</Button>
+											</li>
+										))}
+									</ul>
+								</div>
+							)}
+							<Button onClick={abrirModalCriar} className="w-full @sm:w-auto @sm:self-start">
+								<PackagePlus aria-hidden />
+								Salvar como novo produto
+							</Button>
+						</div>
+
+						<div className="my-5 flex items-center gap-3 text-xs text-mid-gray" aria-hidden>
+							<span className="h-px flex-1 bg-hairline" />
+							ou
+							<span className="h-px flex-1 bg-hairline" />
+						</div>
+
+						<div className="flex flex-col gap-3 @sm:flex-row @sm:items-end">
+							<Combobox
+								label="Produto existente"
+								placeholder="Escolha o produto"
+								searchPlaceholder="Buscar por nome ou código"
+								value={modeloExistente}
+								onChange={setModeloExistente}
+								options={modelos.map(m => ({
+									value: m.modelo_id,
+									label: m.nome,
+									sublabel: m.codigo,
+								}))}
+								className="min-w-0 flex-1"
+							/>
+							<Button
+								variant="outline"
+								loading={salvando}
+								disabled={!temCusto}
+								onClick={atualizarProdutoExistente}
+							>
+								<RefreshCw aria-hidden />
+								Atualizar custo
+							</Button>
+						</div>
+					</Card>
+
+					<Card
+						title="Consignado: o preço que a loja oferece"
+						description="A parceira fala “aqui eu vendo a R$8” — a pergunta é se vale. É o caminho inverso do da tabela."
+						className="@container"
+					>
+						<ConsignadoInverso
 							custo={custo}
-							canais={config.canais}
-							markups={lucrosDaTabela}
-							markupDestacado={lucroDesejado}
-							modoExtra={modoExtra}
-							piso={piso}
-							faixasAtacado={config.faixasAtacado}
-							markupVarejoPct={config.preco.markupVarejoPct}
-							quantidade={qtdTotal}
-							fator={fatorVisao}
-							visao={visaoPreco}
+							preco={precoPrateleira}
+							onPreco={setPrecoPrateleira}
+							comissaoPct={comissaoRevendaPct}
+							onComissaoPct={setComissaoRevendaPct}
 						/>
-					) : (
-						<p className="mt-5 rounded-nested bg-canvas px-4 py-6 text-center text-sm text-ink/75">
-							Preencha o tempo e o peso da placa para ver os preços.
-						</p>
-					)}
-
-					{!config.configurada && (
-						<p className="mt-4 text-xs text-mid-gray">
-							Canais, preço mínimo e atacado estão nos valores de fábrica: a migration
-							028 ainda não foi aplicada neste banco.
-						</p>
-					)}
-				</Card>
-
-				{/* ── Consignado: a loja diz o preço, você descobre o lucro ── */}
-				<Card
-					title="Consignado: o preço que a loja oferece"
-					description="A parceira fala “aqui eu vendo a R$8” — a pergunta é se vale. É o caminho inverso do da tabela."
-					className="@container xl:col-span-2 xl:row-start-4"
-				>
-					<ConsignadoInverso
-						custo={custo}
-						preco={precoPrateleira}
-						onPreco={setPrecoPrateleira}
-						comissaoPct={comissaoRevendaPct}
-						onComissaoPct={setComissaoRevendaPct}
-					/>
-				</Card>
-
+					</Card>
+				</div>
 			</div>
 
 			<ProdutoModal

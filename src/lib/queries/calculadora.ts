@@ -1,10 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import {
-	normalizarFaixas,
-	type Arredondamento,
-	type Canal,
-	type FaixaAtacado,
-} from "@/modules/custo/preco";
+import { normalizarFaixas, type Canal, type FaixaAtacado } from "@/modules/custo/preco";
 
 /**
  * A configuração de preço da calculadora: canais, markups, piso, atacado,
@@ -50,8 +45,14 @@ export interface ConfigCalculadora {
 	readonly maoDeObra: TipoMaoDeObra[];
 	readonly insumos: InsumoCadastrado[];
 	readonly embalagens: EmbalagemCadastrada[];
-	/** `false` enquanto a 028 não rodou: a tela mostra os valores de fábrica. */
+	/** `false` quando os canais vêm do padrão de fábrica, não do cadastro. */
 	readonly configurada: boolean;
+	/**
+	 * `true` quando a tabela de canais existe mas está vazia — workspace novo,
+	 * cuja semente da 028 não alcançou. Separado de `configurada` porque a
+	 * saída é outra: ali é rodar a migration, aqui é cadastrar um canal.
+	 */
+	readonly semCanaisCadastrados: boolean;
 }
 
 /**
@@ -62,31 +63,18 @@ export interface ConfigCalculadora {
  */
 export const CONFIG_PADRAO: ConfigCalculadora = {
 	canais: [
-		{
-			id: "direto",
-			nome: "Venda direta",
-			comissaoFrac: 0,
-			taxaFixa: 0,
-			arredondamento: "redondo",
-		},
+		{ id: "direto", nome: "Venda direta", comissaoFrac: 0, taxaFixa: 0 },
 		{
 			id: "shopee",
 			nome: "Shopee",
 			comissaoFrac: 0.2,
 			taxaFixa: 4,
-			arredondamento: "quebrado",
 			faixas: [
 				{ ateValor: 79.99, comissaoFrac: 0.2, taxaFixa: 4 },
 				{ ateValor: null, comissaoFrac: 0.14, taxaFixa: 20 },
 			],
 		},
-		{
-			id: "consignado",
-			nome: "Consignado",
-			comissaoFrac: 0.3,
-			taxaFixa: 0,
-			arredondamento: "redondo",
-		},
+		{ id: "consignado", nome: "Consignado", comissaoFrac: 0.3, taxaFixa: 0 },
 	],
 	preco: { markupVarejoPct: 300, markupAtacadoPct: 175, markupMinimoPct: 80 },
 	faixasAtacado: [],
@@ -94,11 +82,8 @@ export const CONFIG_PADRAO: ConfigCalculadora = {
 	insumos: [],
 	embalagens: [],
 	configurada: false,
+	semCanaisCadastrados: false,
 };
-
-function arredondamentoValido(v: unknown): Arredondamento {
-	return v === "redondo" || v === "quebrado" ? v : "nenhum";
-}
 
 export async function carregarConfigCalculadora(): Promise<ConfigCalculadora> {
 	try {
@@ -107,7 +92,7 @@ export async function carregarConfigCalculadora(): Promise<ConfigCalculadora> {
 			await Promise.all([
 				supabase
 					.from("config_canal")
-					.select("canal_id, nome, slug, comissao_pct, taxa_fixa, arredondamento, ordem")
+					.select("canal_id, nome, slug, comissao_pct, taxa_fixa, ordem")
 					.eq("ativo", true)
 					.is("deleted_at", null)
 					.order("ordem"),
@@ -146,6 +131,12 @@ export async function carregarConfigCalculadora(): Promise<ConfigCalculadora> {
 		// também cai aqui: a calculadora segue com o padrão de fábrica.
 		if (canais.error || preco.error) return CONFIG_PADRAO;
 
+		// A tabela respondeu: a migration está aplicada. Lista vazia é
+		// workspace sem cadastro, não banco desatualizado.
+		if ((canais.data ?? []).length === 0) {
+			return { ...CONFIG_PADRAO, semCanaisCadastrados: true };
+		}
+
 		const porCanal = new Map<string, { ateValor: number | null; comissaoFrac: number; taxaFixa: number }[]>();
 		for (const f of faixasCanal.data ?? []) {
 			const lista = porCanal.get(f.canal_id as string) ?? [];
@@ -162,11 +153,8 @@ export async function carregarConfigCalculadora(): Promise<ConfigCalculadora> {
 			nome: c.nome as string,
 			comissaoFrac: Number(c.comissao_pct ?? 0) / 100,
 			taxaFixa: Number(c.taxa_fixa ?? 0),
-			arredondamento: arredondamentoValido(c.arredondamento),
 			faixas: porCanal.get(c.canal_id as string) ?? [],
 		}));
-
-		if (listaCanais.length === 0) return CONFIG_PADRAO;
 
 		return {
 			canais: listaCanais,
@@ -200,6 +188,7 @@ export async function carregarConfigCalculadora(): Promise<ConfigCalculadora> {
 				padrao: Boolean(e.padrao),
 			})),
 			configurada: true,
+			semCanaisCadastrados: false,
 		};
 	} catch {
 		return CONFIG_PADRAO;

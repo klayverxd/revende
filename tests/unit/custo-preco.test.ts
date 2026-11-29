@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { calcularCusto, type EntradaCusto } from "@/modules/custo/calcular";
 import {
 	abaixoDoPiso,
-	arredondarPreco,
 	lucroNoConsignado,
 	lucroPorHora,
 	markupParaQuantidade,
@@ -27,41 +26,6 @@ const BASE: EntradaCusto = {
 
 const centavos = (v: number) => Math.round(v * 100) / 100;
 
-describe("arredondamento por canal", () => {
-	test("inteiro é para feira e consignado — ninguém dá troco de moeda", () => {
-		assert.equal(arredondarPreco(29.1, "redondo"), 30);
-		assert.equal(arredondarPreco(29.9, "redondo"), 30);
-		assert.equal(arredondarPreco(30, "redondo"), 30);
-	});
-
-	test("terminar em ,90 é para site e marketplace", () => {
-		assert.equal(arredondarPreco(29.1, "quebrado"), 29.9);
-		assert.equal(arredondarPreco(29.9, "quebrado"), 29.9);
-	});
-
-	/**
-	 * Já passou do ,90? sobe para o ,90 do real seguinte. Voltar para o ,90
-	 * anterior seria arredondar para baixo, que é onde a margem escorre.
-	 */
-	test("acima do ,90 sobe, nunca desce", () => {
-		assert.equal(arredondarPreco(29.95, "quebrado"), 30.9);
-		assert.equal(centavos(arredondarPreco(30.04, "redondo")), 31);
-	});
-
-	test("arredondar nunca reduz o preço", () => {
-		for (const v of [1.01, 7.5, 12.99, 29.95, 100.4]) {
-			for (const modo of ["redondo", "quebrado"] as const) {
-				assert.ok(arredondarPreco(v, modo) >= v, `${v} em ${modo}`);
-			}
-		}
-	});
-
-	test("sem arredondamento, o valor passa inteiro", () => {
-		assert.equal(arredondarPreco(29.1234, "nenhum"), 29.1234);
-		assert.equal(arredondarPreco(0, "quebrado"), 0);
-	});
-});
-
 describe("piso de preço", () => {
 	const custo = calcularCusto(BASE);
 	const p = piso(custo, 80);
@@ -83,7 +47,7 @@ describe("piso de preço", () => {
 		assert.equal(abaixoDoPiso(p.preco, p), false);
 	});
 
-	test("um centavo de tolerância, para o arredondamento não dar alarme falso", () => {
+	test("um centavo de tolerância, para a conta não dar alarme falso", () => {
 		assert.equal(abaixoDoPiso(p.preco - 0.005, p), false);
 		assert.equal(abaixoDoPiso(p.preco - 0.5, p), true);
 	});
@@ -173,7 +137,6 @@ describe("preço no canal", () => {
 		nome: "Shopee",
 		comissaoFrac: 0.2,
 		taxaFixa: 4,
-		arredondamento: "nenhum",
 	};
 
 	/**
@@ -193,10 +156,16 @@ describe("preço no canal", () => {
 		assert.equal(centavos(liquidoDoIngenuo), 8.8);
 	});
 
-	test("o arredondamento do canal entra no preço final", () => {
-		const r = precoNoCanal(10, { ...shopee, arredondamento: "quebrado" });
-		assert.equal(r.preco, 17.9);
-		assert.ok(r.liquido > 10, "arredondar para cima só pode sobrar");
+	/**
+	 * O preço sai com centavos, sem fechar em inteiro nem em ,90. Arredondar
+	 * colapsava linhas inteiras da tabela: com custo de R$0,86, 50% e 100% de
+	 * lucro davam o mesmo preço.
+	 */
+	test("markups diferentes dão preços diferentes", () => {
+		const precos = [50, 100, 150, 200, 250, 300, 400].map(
+			pct => precoNoCanal(0.86 * (1 + pct / 100), shopee).preco,
+		);
+		assert.equal(new Set(precos.map(p => centavos(p))).size, precos.length);
 	});
 
 	test("canal sem comissão nem taxa é o preço direto", () => {
@@ -205,7 +174,6 @@ describe("preço no canal", () => {
 			nome: "Direto",
 			comissaoFrac: 0,
 			taxaFixa: 0,
-			arredondamento: "nenhum",
 		};
 		assert.equal(precoNoCanal(25, direto).preco, 25);
 	});
@@ -306,7 +274,6 @@ describe("canal com faixas por preço", () => {
 		nome: "Shopee",
 		comissaoFrac: 0.2,
 		taxaFixa: 4,
-		arredondamento: "nenhum",
 		faixas: [
 			{ ateValor: 79.99, comissaoFrac: 0.2, taxaFixa: 4 },
 			{ ateValor: null, comissaoFrac: 0.14, taxaFixa: 20 },

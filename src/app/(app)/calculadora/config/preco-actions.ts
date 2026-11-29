@@ -130,7 +130,6 @@ const schemaCanal = z.object({
 		.regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Use só letras minúsculas, números e hífen"),
 	comissao_pct: z.number().min(0).max(95),
 	taxa_fixa: zValor,
-	arredondamento: z.enum(["nenhum", "redondo", "quebrado"]),
 	ordem: z.number().min(0).max(1000),
 });
 
@@ -140,7 +139,6 @@ export async function salvarCanal(input: {
 	slug: string;
 	comissao_pct: number;
 	taxa_fixa: number;
-	arredondamento: "nenhum" | "redondo" | "quebrado";
 	ordem: number;
 }) {
 	const { canal_id, ...dados } = validar(

@@ -229,7 +229,10 @@ rodar, confira pela consulta se foram criados.
 `supabase/consultas/conferir_migrations_aplicadas.sql` (12 de 12). Use essa consulta
 para saber o que está aplicado: o histórico do Supabase não serve.
 
-**Da `025` à `030` ainda NÃO foram aplicadas** (vitrine, filamentos, identidade,
+**A `031` ainda NÃO foi aplicada.** Da `025` à `030` foram aplicadas em 2026-11-29.
+A `031` tira o arredondamento por canal e arquiva Feira e Instagram.
+
+**(histórico) Da `025` à `030`** (vitrine, filamentos, identidade,
 calculadora, livro do consignado e a conversão dos envios). O passo a passo, com as consultas de
 conferência, está em `docs/migrations-pendentes.md`; `supabase/consultas/aplicar_pendentes.sql`
 junta tudo numa colagem só. Depois da `026` vem `supabase/consultas/importar_filamentos.sql`,
@@ -501,8 +504,14 @@ anexos e capa no card, mensagens prontas de WhatsApp, tabela reutilizável e bus
   tabela da Shopee saiu de `FAIXAS_SHOPEE`), preço mínimo com alerta, faixas de atacado,
   mão de obra, insumos, embalagem, modelagem rateada, consignado no sentido
   preço → lucro, e impressora/matéria **padrão** (era "o primeiro da lista"). Telas:
-  `SecaoAcabamento`, `TabelaPrecos`, `ConsignadoInverso` e `/calculadora/config/preco`.
-  **Falta:** importação de `.3mf`/`.gcode` — ver `regras-calculadora`.
+  `TabelaPrecos`, `ConsignadoInverso` e `/calculadora/config/preco`.
+  **O arredondamento por canal foi REMOVIDO (migration `031`)**: fechar o preço em
+  inteiro ou em ,90 colapsava markups diferentes no mesmo valor — com custo de R$0,86,
+  50% e 100% davam os mesmos R$2,00. O preço sai com centavos. Saíram também os canais
+  Feira e Instagram, o interruptor "repassado × entra na margem" (é sempre repassado) e
+  a seção de acabamento da tela — o motor continua aceitando mão de obra, insumos,
+  embalagem e modelagem, e `src/modules/calculadora/acabamento.ts` guarda a tradução
+  para quando a tela voltar. **Falta:** importação de `.3mf`/`.gcode`.
 - **Consignado: remodelado para saldo por loja.** O livro de movimentações
   (`loja_movimento`) substitui o modelo centrado no envio: saldo = `SUM(delta)`, e
   enviar, repor, retirar, conferir e registrar perda são independentes. Feito:
@@ -515,6 +524,13 @@ anexos e capa no card, mensagens prontas de WhatsApp, tabela reutilizável e bus
   no cliente, não no servidor. **Falta:** desativar `envio`/`envio_item` depois que os
   saldos forem conferidos no banco real; comissão em níveis (geral → loja → produto);
   romaneio com aceite. Ver `regras-consignado`.
+- **Consignado — falta marcar `quem_recebe` nas 3 lojas reais.** As migrations `029`
+  e `030` foram aplicadas em 2026-11-29 e a conversão bateu (`saldos_divergentes: 0`,
+  127 movimentos). O campo está em *Revendedores → (loja) → Cadastro*, card "Como esta
+  loja funciona". O padrão é `EMPRESA` ("você recebe"); onde o cliente paga ao lojista,
+  o acerto mostra o lado errado até alguém trocar. Também não conferido em tela com os
+  dados reais: o fluxo foi validado ponta a ponta numa conta de teste, em workspace
+  vazio.
 - **Wire do `Database` nos clients Supabase** (incremental, módulo a módulo).
 - **Conferência com produção:** ver o commit de reconciliação das migrations no
   `git log`; repetir a conferência antes de migrations grandes.

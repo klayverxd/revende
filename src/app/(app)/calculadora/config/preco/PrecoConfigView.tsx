@@ -15,7 +15,7 @@ import {
 	type ColunaTabela,
 } from "@/components/ui";
 import { fmtBRL, fmtPct, fmtQtd, parseNum } from "@/lib/format";
-import { ROTULO_ARREDONDAMENTO, rotuloTaxa, type Arredondamento } from "@/modules/custo/preco";
+import { rotuloTaxa } from "@/modules/custo/preco";
 import {
 	arquivarCanal,
 	arquivarEmbalagem,
@@ -38,7 +38,6 @@ export interface CanalRow {
 	slug: string;
 	comissao_pct: number;
 	taxa_fixa: number;
-	arredondamento: string;
 	ordem: number;
 }
 
@@ -91,10 +90,6 @@ interface Props {
 	readonly insumos: InsumoRow[];
 	readonly embalagens: EmbalagemRow[];
 }
-
-const ARREDONDAMENTOS: { value: Arredondamento; label: string }[] = (
-	["nenhum", "redondo", "quebrado"] as const
-).map(v => ({ value: v, label: ROTULO_ARREDONDAMENTO[v] }));
 
 function slugificar(nome: string) {
 	return nome
@@ -153,14 +148,12 @@ export default function PrecoConfigView({
 	const [canalNome, setCanalNome] = useState("");
 	const [canalComissao, setCanalComissao] = useState("0");
 	const [canalTaxa, setCanalTaxa] = useState("0");
-	const [canalArred, setCanalArred] = useState<Arredondamento>("nenhum");
 
 	function abrirCanal(c?: CanalRow) {
 		setCanalEdit(c ?? null);
 		setCanalNome(c?.nome ?? "");
 		setCanalComissao(String(c?.comissao_pct ?? 0));
 		setCanalTaxa(String(c?.taxa_fixa ?? 0));
-		setCanalArred((c?.arredondamento as Arredondamento) ?? "nenhum");
 		setCanalOpen(true);
 	}
 
@@ -173,7 +166,6 @@ export default function PrecoConfigView({
 					slug: canalEdit?.slug ?? slugificar(canalNome),
 					comissao_pct: parseNum(canalComissao),
 					taxa_fixa: parseNum(canalTaxa),
-					arredondamento: canalArred,
 					ordem: canalEdit?.ordem ?? canais.length + 1,
 				}),
 			"Canal salvo",
@@ -364,16 +356,6 @@ export default function PrecoConfigView({
 					</ul>
 				);
 			},
-		},
-		{
-			id: "arredondamento",
-			cabecalho: "Arredondar",
-			soDesktop: true,
-			celula: c => (
-				<Badge variant="neutral">
-					{ROTULO_ARREDONDAMENTO[(c.arredondamento as Arredondamento) ?? "nenhum"]}
-				</Badge>
-			),
 		},
 		{
 			id: "acoes",
@@ -726,13 +708,11 @@ export default function PrecoConfigView({
 							onChange={e => setCanalTaxa(e.target.value)}
 						/>
 					</div>
-					<Select
-						label="Como fechar o preço"
-						value={canalArred}
-						onChange={e => setCanalArred(e.target.value as Arredondamento)}
-						options={ARREDONDAMENTOS}
-						hint="Inteiro para feira e consignado; ,90 para site e marketplace."
-					/>
+					<p className="text-sm text-mid-gray">
+						O preço sai com centavos, sem fechar em inteiro nem em ,90: arredondar
+						colapsava linhas da tabela — com custo de R$&nbsp;0,86, 50% e 100% de lucro
+						davam o mesmo preço.
+					</p>
 				</div>
 			</Modal>
 

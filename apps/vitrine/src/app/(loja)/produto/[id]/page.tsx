@@ -1,0 +1,179 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import {
+	nomeCategoria,
+	nomeOcasiao,
+	nomeTema,
+	percentualOff,
+	preco,
+	produtoPorId,
+	produtos,
+	ROTULO_DISPONIBILIDADE,
+} from "@/dados/loja";
+import { Peca, Seta } from "@/componentes/loja/arte";
+import { Cartao, SeloEntrega } from "@/componentes/loja/cartao";
+import { AcoesProduto } from "@/componentes/loja/detalhe";
+
+/** Catálogo fixo: todas as fichas saem estáticas, e a página abre instantânea. */
+export function generateStaticParams() {
+	return produtos.map(p => ({ id: p.id }));
+}
+
+/**
+ * A prévia de compartilhamento. Metade das visitas chega de um link colado no
+ * WhatsApp ou no Instagram, e um link sem nome nem preço é um link que ninguém
+ * abre — por isso título e descrição trazem os dois.
+ */
+export async function generateMetadata({
+	params,
+}: {
+	params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+	const { id } = await params;
+	const produto = produtoPorId(id);
+	if (!produto) return { title: "Produto não encontrado" };
+
+	const titulo = `${produto.nome} — ${preco(produto.preco)}`;
+	return {
+		title: `${titulo} | Imprimimos 3D`,
+		description: produto.descricao,
+		openGraph: { title: titulo, description: produto.descricao, type: "website" },
+	};
+}
+
+export default async function PaginaProduto({ params }: { params: Promise<{ id: string }> }) {
+	const { id } = await params;
+	const produto = produtoPorId(id);
+	if (!produto) notFound();
+
+	const off = percentualOff(produto);
+	const entrega = ROTULO_DISPONIBILIDADE[produto.disponibilidade];
+	const relacionados = produtos
+		.filter(p => p.id !== produto.id && p.categoria === produto.categoria)
+		.slice(0, 4);
+
+	return (
+		<>
+			<div className="lj-faixa pb-2 pt-5">
+				<nav className="lj-mini flex flex-wrap items-center gap-1.5" aria-label="Você está em">
+					<Link href="/produtos" className="underline">
+						Produtos
+					</Link>
+					<span aria-hidden="true">/</span>
+					<Link href={`/produtos?categoria=${produto.categoria}`} className="underline">
+						{nomeCategoria(produto.categoria)}
+					</Link>
+				</nav>
+			</div>
+
+			<article className="lj-faixa pb-4">
+				<div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-12">
+					<div className="relative overflow-hidden rounded-[var(--lj-r-grande)] bg-[var(--lj-papel)] shadow-[var(--lj-relevo),var(--lj-contorno)]">
+						{off !== null && <span className="lj-selo">-{off}%</span>}
+						<div className="lj-palco camadas">
+							<Peca forma={produto.forma} titulo={produto.nome} />
+						</div>
+					</div>
+
+					<div className="mt-7 lg:mt-0">
+						<SeloEntrega estado={produto.disponibilidade} />
+						<h1 className="lj-h2 mt-3">{produto.nome}</h1>
+
+						<div className="lj-precos mt-4">
+							<span className="lj-preco text-[1.75rem]">{preco(produto.preco)}</span>
+							{produto.precoDe !== null && (
+								<span className="lj-preco-de text-base">{preco(produto.precoDe)}</span>
+							)}
+						</div>
+
+						<p className="lj-corpo mt-4">{produto.descricao}</p>
+						<p className="lj-mini mt-3">{entrega.explica}</p>
+
+						<AcoesProduto produto={produto} />
+
+						{produto.atacado && (
+							<p className="lj-mini mt-4">
+								Leva em quantidade?{" "}
+								<Link href="/revendedores" className="font-semibold underline">
+									Temos preço de atacado
+								</Link>{" "}
+								para esta peça.
+							</p>
+						)}
+
+						<dl className="mt-8">
+							<div className="lj-dado">
+								<dt>Prazo de produção</dt>
+								<dd>{produto.prazo}</dd>
+							</div>
+							<div className="lj-dado">
+								<dt>Medidas</dt>
+								<dd>{produto.medidas}</dd>
+							</div>
+							<div className="lj-dado">
+								<dt>Categoria</dt>
+								<dd>{nomeCategoria(produto.categoria)}</dd>
+							</div>
+							<div className="lj-dado">
+								<dt>Personalizável</dt>
+								<dd>{produto.personalizavel ? "Sim, com o seu nome" : "Não"}</dd>
+							</div>
+							<div className="lj-dado">
+								<dt>Material</dt>
+								<dd>PLA</dd>
+							</div>
+						</dl>
+
+						{(produto.ocasioes.length > 0 || produto.temas.length > 0) && (
+							<div className="mt-6">
+								<p className="lj-olho mb-2">Combina com</p>
+								<div className="flex flex-wrap gap-2">
+									{produto.ocasioes.map(o => (
+										<Link key={o} href={`/produtos?ocasiao=${o}`} className="lj-chip">
+											{nomeOcasiao(o)}
+										</Link>
+									))}
+									{produto.temas.map(t => (
+										<Link key={t} href={`/produtos?tema=${t}`} className="lj-chip">
+											{nomeTema(t)}
+										</Link>
+									))}
+								</div>
+							</div>
+						)}
+
+						<p className="lj-mini mt-6">
+							Impresso em PLA, um plástico rígido de fonte vegetal. Não deixe no carro
+							fechado nem batendo sol: calor demais deforma a peça.
+						</p>
+					</div>
+				</div>
+			</article>
+
+			{relacionados.length > 0 && (
+				<section className="lj-secao">
+					<div className="lj-faixa">
+						<h2 className="lj-h3">Quem viu esta também olhou</h2>
+					</div>
+					<div className="lj-trilho trilho mt-4">
+						{relacionados.map(p => (
+							<div key={p.id} className="lj-item-trilho">
+								<Cartao produto={p} />
+							</div>
+						))}
+					</div>
+					<div className="lj-faixa mt-5">
+						<Link
+							href={`/produtos?categoria=${produto.categoria}`}
+							className="lj-link"
+						>
+							Ver tudo em {nomeCategoria(produto.categoria)}
+							<Seta />
+						</Link>
+					</div>
+				</section>
+			)}
+		</>
+	);
+}

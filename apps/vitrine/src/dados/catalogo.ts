@@ -5,7 +5,7 @@
  * e nenhuma delas deve depender do Supabase. Quando a Vitrine for real, isto
  * dá lugar a uma leitura de view pública.
  */
-import dados from "./produtos.json";
+import dados from "./amostras.json";
 
 export interface Produto {
 	id: string;

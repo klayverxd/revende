@@ -1,0 +1,130 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import { linkAssunto } from "@/dados/loja";
+import { Bico, Insta, Seta, Whats } from "@/componentes/loja/arte";
+import { Duvidas } from "@/componentes/loja/blocos";
+
+export const metadata: Metadata = {
+	title: "Contato — Imprimimos 3D",
+	description:
+		"Fale com a gente no WhatsApp: pedido, orçamento de peça personalizada, revenda ou dúvida sobre um produto.",
+};
+
+/**
+ * O contato.
+ *
+ * Sem formulário, e por um motivo: um formulário precisaria de servidor, de
+ * e-mail e de alguém olhando uma caixa de entrada — e a resposta sairia
+ * horas depois. O WhatsApp é onde o atendimento já acontece. O que esta
+ * página faz é abrir a conversa com o assunto certo já escrito, para quem
+ * chega não precisar explicar do zero.
+ */
+const ASSUNTOS = [
+	{
+		titulo: "Quero fazer um pedido",
+		texto: "Já sabe o que quer? Manda a lista que a gente confirma cor, prazo e frete.",
+		assunto: "Oi! Quero fazer um pedido.",
+	},
+	{
+		titulo: "Quero uma peça personalizada",
+		texto:
+			"Com nome, numa cor específica, num tamanho diferente — ou algo que não existe no site.",
+		assunto: "Oi! Queria uma peça personalizada. A ideia é ___.",
+	},
+	{
+		titulo: "Quero revender",
+		texto: "Preço de atacado e consignação para lojas e para quem vende em feira.",
+		assunto: "Oi! Quero revender as peças de vocês. Minha loja é em ___ e vende ___.",
+	},
+	{
+		titulo: "Tenho uma dúvida",
+		texto: "Sobre um produto, sobre o prazo, sobre o envio ou sobre um pedido em andamento.",
+		assunto: "Oi! Tenho uma dúvida.",
+	},
+];
+
+export default function Contato() {
+	return (
+		<>
+			<section className="lj-faixa pb-2 pt-8 sm:pt-14">
+				<p className="lj-olho">Contato</p>
+				<h1 className="lj-h1 mt-3">Fala com a gente</h1>
+				<p className="lj-corpo mt-5">
+					Somos nós dois: quem responde é quem imprime. Atendemos de segunda a sábado,
+					das 9h às 19h — fora desse horário a mensagem fica lá e respondemos assim que
+					abrimos a oficina.
+				</p>
+			</section>
+
+			<section className="lj-secao">
+				<div className="lj-faixa">
+					<div className="grid gap-3 sm:grid-cols-2">
+						{ASSUNTOS.map(a => (
+							<a
+								key={a.titulo}
+								className="lj-bloco block"
+								href={linkAssunto(a.assunto)}
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								<span className="flex items-start justify-between gap-4">
+									<span>
+										<span className="lj-h3 block">{a.titulo}</span>
+										<span className="lj-corpo mt-1 block text-[0.9375rem]">{a.texto}</span>
+									</span>
+									<span className="mt-1 flex-none text-[var(--lj-azul)]">
+										<Whats tamanho={22} />
+									</span>
+								</span>
+							</a>
+						))}
+					</div>
+				</div>
+			</section>
+
+			<section className="lj-secao pt-0">
+				<div className="lj-faixa">
+					<div className="lj-bloco sm:flex sm:items-center sm:justify-between sm:gap-8">
+						<div>
+							<h2 className="lj-h3">Veja o que acabou de sair da impressora</h2>
+							<p className="lj-corpo mt-1 text-[0.9375rem]">
+								As peças novas aparecem lá primeiro, geralmente ainda na mesa.
+							</p>
+						</div>
+						<a
+							className="lj-btn lj-btn-claro mt-4 flex-none sm:mt-0"
+							href="https://www.instagram.com/"
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							<Insta tamanho={18} />
+							No Instagram
+						</a>
+					</div>
+				</div>
+			</section>
+
+			<section className="lj-secao pt-0">
+				<div className="lj-faixa">
+					<p className="lj-olho">Antes de perguntar</p>
+					<h2 className="lj-h2 mb-5 mt-2">Talvez a resposta esteja aqui</h2>
+					<Duvidas />
+				</div>
+			</section>
+
+			<section className="lj-secao pt-0">
+				<div className="lj-faixa">
+					<p className="lj-mini flex items-center gap-2">
+						<Bico tamanho={18} />
+						Oficina própria, sem loja física. Trabalhamos por encomenda e enviamos para
+						todo o Brasil.
+					</p>
+					<Link href="/produtos" className="lj-link mt-5">
+						Ver os produtos
+						<Seta />
+					</Link>
+				</div>
+			</section>
+		</>
+	);
+}

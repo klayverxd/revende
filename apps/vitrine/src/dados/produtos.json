@@ -1,113 +1,911 @@
 {
+  "categorias": [
+    {
+      "id": "chaveiros",
+      "nome": "Chaveiros",
+      "resumo": "Nome, time, bichinho — o presente que cabe no bolso."
+    },
+    {
+      "id": "lembrancinhas",
+      "nome": "Lembrancinhas",
+      "resumo": "Para a turma inteira, com o nome de cada um."
+    },
+    {
+      "id": "letreiros",
+      "nome": "Letreiros",
+      "resumo": "De mesa, de parede e de fachada. Nome ou frase curta."
+    },
+    {
+      "id": "decoracao",
+      "nome": "Decoração",
+      "resumo": "Para a estante, a mesa e a parede de casa."
+    },
+    {
+      "id": "luminarias",
+      "nome": "Luminárias",
+      "resumo": "Luz quente dentro de uma peça impressa."
+    },
+    {
+      "id": "brinquedos",
+      "nome": "Brinquedos",
+      "resumo": "Articulados, sensoriais e de encaixe."
+    },
+    {
+      "id": "miniaturas",
+      "nome": "Miniaturas e colecionáveis",
+      "resumo": "Pintadas à mão, uma de cada vez."
+    },
+    {
+      "id": "religioso",
+      "nome": "Religioso",
+      "resumo": "Batizado, primeira comunhão, crisma e devoção."
+    },
+    {
+      "id": "utilidades",
+      "nome": "Utilidades e organização",
+      "resumo": "Resolve uma coisa chata da casa ou do trabalho."
+    },
+    {
+      "id": "cozinha",
+      "nome": "Carimbos e cortadores",
+      "resumo": "Para confeitaria, artesanato e pequenos negócios."
+    }
+  ],
+  "ocasioes": [
+    {
+      "id": "natal",
+      "nome": "Natal"
+    },
+    {
+      "id": "pascoa",
+      "nome": "Páscoa"
+    },
+    {
+      "id": "maes",
+      "nome": "Dia das Mães"
+    },
+    {
+      "id": "pais",
+      "nome": "Dia dos Pais"
+    },
+    {
+      "id": "professores",
+      "nome": "Dia dos Professores"
+    },
+    {
+      "id": "criancas",
+      "nome": "Dia das Crianças"
+    },
+    {
+      "id": "batizado",
+      "nome": "Batizado"
+    },
+    {
+      "id": "comunhao",
+      "nome": "Primeira comunhão"
+    },
+    {
+      "id": "aniversario",
+      "nome": "Aniversário"
+    },
+    {
+      "id": "casamento",
+      "nome": "Casamento"
+    }
+  ],
+  "temasProduto": [
+    {
+      "id": "infantil",
+      "nome": "Infantil"
+    },
+    {
+      "id": "geek",
+      "nome": "Geek"
+    },
+    {
+      "id": "games",
+      "nome": "Games"
+    },
+    {
+      "id": "anime",
+      "nome": "Anime"
+    },
+    {
+      "id": "times",
+      "nome": "Times"
+    },
+    {
+      "id": "fe",
+      "nome": "Fé"
+    },
+    {
+      "id": "negocios",
+      "nome": "Para negócios"
+    }
+  ],
   "produtos": [
     {
       "id": "chaveiro-nome",
       "nome": "Chaveiro com nome",
-      "categoria": "Personalizados",
-      "ocasiao": "Lembrancinha",
+      "categoria": "chaveiros",
+      "ocasioes": [
+        "professores",
+        "aniversario",
+        "casamento"
+      ],
+      "temas": [],
+      "personalizavel": true,
+      "disponibilidade": "EM_PRODUCAO",
       "preco": 12.9,
       "precoDe": null,
-      "cores": ["#1E56D6", "#e7000b", "#16a34a", "#FFC23D", "#0a0a0a", "#ffffff"],
-      "esgotado": false,
-      "descricao": "O nome sai em relevo, numa peça só. Escolha a cor da base e a da letra.",
+      "cores": [
+        "#1E56D6",
+        "#e7000b",
+        "#16a34a",
+        "#FFC23D",
+        "#0a0a0a",
+        "#ffffff"
+      ],
+      "descricao": "O nome sai em relevo, numa peça só. Você escolhe a cor da base e a da letra.",
       "prazo": "2 a 4 dias",
-      "medidas": "6 x 2,5 cm"
+      "medidas": "6 x 2,5 cm",
+      "destaque": true,
+      "atacado": true,
+      "forma": "chaveiro"
     },
     {
-      "id": "carimbo-logo",
-      "nome": "Carimbo com a sua logo",
-      "categoria": "Carimbos",
-      "ocasiao": "Para negócios",
-      "preco": 48.0,
-      "precoDe": 59.0,
-      "cores": ["#1E56D6", "#0a0a0a"],
-      "esgotado": false,
-      "descricao": "Mande a imagem; a gente devolve o carimbo pronto para usar.",
-      "prazo": "4 a 6 dias",
-      "medidas": "até 5 x 5 cm"
-    },
-    {
-      "id": "cortador-estrela",
-      "nome": "Cortador estrela",
-      "categoria": "Cortadores",
-      "ocasiao": "Festa",
-      "preco": 18.5,
+      "id": "chaveiro-time",
+      "nome": "Chaveiro do time",
+      "categoria": "chaveiros",
+      "ocasioes": [
+        "pais",
+        "aniversario"
+      ],
+      "temas": [
+        "times"
+      ],
+      "personalizavel": false,
+      "disponibilidade": "PRONTA_ENTREGA",
+      "preco": 14.0,
       "precoDe": null,
-      "cores": ["#1E56D6", "#FFC23D"],
-      "esgotado": false,
-      "descricao": "Corta e marca num movimento. Lavável à mão.",
-      "prazo": "2 a 3 dias",
-      "medidas": "7 cm de ponta a ponta"
+      "cores": [
+        "#1E56D6",
+        "#e7000b",
+        "#16a34a",
+        "#0a0a0a"
+      ],
+      "descricao": "Escudo em duas cores, trocadas no meio da impressão. Sem adesivo, sem tinta.",
+      "prazo": "sai hoje",
+      "medidas": "5 x 4 cm",
+      "destaque": false,
+      "atacado": true,
+      "forma": "chaveiro"
+    },
+    {
+      "id": "chaveiro-bichinho",
+      "nome": "Chaveiro bichinho articulado",
+      "categoria": "chaveiros",
+      "ocasioes": [
+        "criancas",
+        "aniversario"
+      ],
+      "temas": [
+        "infantil"
+      ],
+      "personalizavel": false,
+      "disponibilidade": "PRONTA_ENTREGA",
+      "preco": 16.0,
+      "precoDe": 19.9,
+      "cores": [
+        "#FFC23D",
+        "#16a34a",
+        "#8b5cf6",
+        "#e7000b"
+      ],
+      "descricao": "Sai da impressora já montado e já mexendo. O rabo e as patas dobram.",
+      "prazo": "sai hoje",
+      "medidas": "7 cm esticado",
+      "destaque": true,
+      "atacado": true,
+      "forma": "articulado"
+    },
+    {
+      "id": "lembrancinha-turma",
+      "nome": "Lembrancinha da turma",
+      "categoria": "lembrancinhas",
+      "ocasioes": [
+        "professores",
+        "criancas"
+      ],
+      "temas": [],
+      "personalizavel": true,
+      "disponibilidade": "SOB_ENCOMENDA",
+      "preco": 9.5,
+      "precoDe": null,
+      "cores": [
+        "#1E56D6",
+        "#FFC23D",
+        "#16a34a",
+        "#ffffff"
+      ],
+      "descricao": "Uma por aluno, com o nome de cada um. A partir de 15 unidades.",
+      "prazo": "7 a 10 dias",
+      "medidas": "5 x 5 cm",
+      "destaque": false,
+      "atacado": true,
+      "forma": "medalha"
+    },
+    {
+      "id": "lembrancinha-batizado",
+      "nome": "Lembrancinha de batizado",
+      "categoria": "lembrancinhas",
+      "ocasioes": [
+        "batizado",
+        "comunhao"
+      ],
+      "temas": [
+        "fe"
+      ],
+      "personalizavel": true,
+      "disponibilidade": "SOB_ENCOMENDA",
+      "preco": 11.0,
+      "precoDe": null,
+      "cores": [
+        "#ffffff",
+        "#eaf1ff",
+        "#FFC23D"
+      ],
+      "descricao": "Terço de mão ou anjinho, com o nome e a data no verso. A partir de 20 unidades.",
+      "prazo": "10 a 15 dias",
+      "medidas": "4 x 6 cm",
+      "destaque": false,
+      "atacado": true,
+      "forma": "anjo"
     },
     {
       "id": "letreiro-mesa",
       "nome": "Letreiro de mesa",
-      "categoria": "Letreiros",
-      "ocasiao": "Casamento",
+      "categoria": "letreiros",
+      "ocasioes": [
+        "casamento",
+        "aniversario"
+      ],
+      "temas": [],
+      "personalizavel": true,
+      "disponibilidade": "SOB_ENCOMENDA",
       "preco": 64.0,
       "precoDe": null,
-      "cores": ["#ffffff", "#FFC23D", "#0a0a0a"],
-      "esgotado": true,
-      "descricao": "Nome ou frase curta, em pé, sem precisar de suporte.",
+      "cores": [
+        "#ffffff",
+        "#FFC23D",
+        "#0a0a0a",
+        "#1E56D6"
+      ],
+      "descricao": "Nome ou frase curta, em pé, sem precisar de suporte atrás.",
       "prazo": "5 a 7 dias",
-      "medidas": "20 cm de largura"
+      "medidas": "20 cm de largura",
+      "destaque": true,
+      "atacado": false,
+      "forma": "letreiro"
     },
     {
-      "id": "miniatura-casal",
-      "nome": "Miniatura do casal",
-      "categoria": "Miniaturas",
-      "ocasiao": "Casamento",
-      "preco": 129.0,
-      "precoDe": 149.0,
-      "cores": ["#ffffff"],
-      "esgotado": false,
-      "descricao": "A partir de uma foto. Pintada à mão, uma de cada vez.",
-      "prazo": "10 a 15 dias",
-      "medidas": "12 cm de altura"
+      "id": "letreiro-infantil",
+      "nome": "Letreiro infantil de parede",
+      "categoria": "letreiros",
+      "ocasioes": [
+        "aniversario",
+        "criancas"
+      ],
+      "temas": [
+        "infantil"
+      ],
+      "personalizavel": true,
+      "disponibilidade": "SOB_ENCOMENDA",
+      "preco": 98.0,
+      "precoDe": 119.0,
+      "cores": [
+        "#1E56D6",
+        "#FFC23D",
+        "#16a34a",
+        "#ec4899"
+      ],
+      "descricao": "O nome da criança com um ícone do lado: dinossauro, foguete, coroa ou bailarina.",
+      "prazo": "7 a 12 dias",
+      "medidas": "15 cm de altura por letra",
+      "destaque": false,
+      "atacado": false,
+      "forma": "letreiro"
+    },
+    {
+      "id": "vaso-ondas",
+      "nome": "Vaso de ondas",
+      "categoria": "decoracao",
+      "ocasioes": [
+        "maes",
+        "aniversario"
+      ],
+      "temas": [],
+      "personalizavel": false,
+      "disponibilidade": "PRONTA_ENTREGA",
+      "preco": 54.0,
+      "precoDe": null,
+      "cores": [
+        "#ffffff",
+        "#1E56D6",
+        "#16a34a",
+        "#0a0a0a"
+      ],
+      "descricao": "Impresso numa linha contínua, de baixo até em cima. Aceita planta de verdade com o copinho junto.",
+      "prazo": "sai hoje",
+      "medidas": "14 cm de altura",
+      "destaque": true,
+      "atacado": false,
+      "forma": "vaso"
     },
     {
       "id": "porta-caneta-geek",
       "nome": "Porta-caneta geek",
-      "categoria": "Decoração",
-      "ocasiao": "Presente",
+      "categoria": "decoracao",
+      "ocasioes": [
+        "professores",
+        "pais"
+      ],
+      "temas": [
+        "geek",
+        "games"
+      ],
+      "personalizavel": false,
+      "disponibilidade": "PRONTA_ENTREGA",
       "preco": 39.9,
       "precoDe": null,
-      "cores": ["#1E56D6", "#16a34a", "#0a0a0a"],
-      "esgotado": false,
-      "descricao": "Cabe caneta, pincel e chave de fenda. Não escorrega na mesa.",
+      "cores": [
+        "#1E56D6",
+        "#16a34a",
+        "#0a0a0a"
+      ],
+      "descricao": "Cabe caneta, pincel e chave de fenda. Tem peso embaixo, não escorrega na mesa.",
+      "prazo": "sai hoje",
+      "medidas": "9 x 9 x 10 cm",
+      "destaque": false,
+      "atacado": true,
+      "forma": "copo"
+    },
+    {
+      "id": "quadro-camadas",
+      "nome": "Quadro de camadas",
+      "categoria": "decoracao",
+      "ocasioes": [
+        "casamento",
+        "maes"
+      ],
+      "temas": [],
+      "personalizavel": true,
+      "disponibilidade": "SOB_ENCOMENDA",
+      "preco": 145.0,
+      "precoDe": null,
+      "cores": [
+        "#ffffff",
+        "#0a0a0a",
+        "#1E56D6"
+      ],
+      "descricao": "A silhueta de uma foto sua, em relevo, camada sobre camada. Fica em pé ou na parede.",
+      "prazo": "12 a 18 dias",
+      "medidas": "20 x 25 cm",
+      "destaque": false,
+      "atacado": false,
+      "forma": "quadro"
+    },
+    {
+      "id": "luminaria-lua",
+      "nome": "Luminária lua",
+      "categoria": "luminarias",
+      "ocasioes": [
+        "aniversario",
+        "criancas"
+      ],
+      "temas": [
+        "infantil"
+      ],
+      "personalizavel": false,
+      "disponibilidade": "EM_PRODUCAO",
+      "preco": 89.0,
+      "precoDe": 109.0,
+      "cores": [
+        "#ffffff"
+      ],
+      "descricao": "A luz atravessa a parede fina da peça e mostra as crateras. Liga na tomada ou no USB.",
       "prazo": "3 a 5 dias",
-      "medidas": "9 x 9 x 10 cm"
+      "medidas": "12 cm de diâmetro",
+      "destaque": true,
+      "atacado": false,
+      "forma": "lua"
+    },
+    {
+      "id": "luminaria-nome",
+      "nome": "Luminária com nome",
+      "categoria": "luminarias",
+      "ocasioes": [
+        "aniversario",
+        "criancas",
+        "natal"
+      ],
+      "temas": [
+        "infantil"
+      ],
+      "personalizavel": true,
+      "disponibilidade": "SOB_ENCOMENDA",
+      "preco": 115.0,
+      "precoDe": null,
+      "cores": [
+        "#ffffff",
+        "#eaf1ff"
+      ],
+      "descricao": "O nome acende por dentro. Base com interruptor de toque e três intensidades.",
+      "prazo": "8 a 12 dias",
+      "medidas": "até 25 cm de largura",
+      "destaque": false,
+      "atacado": false,
+      "forma": "letreiro"
+    },
+    {
+      "id": "dragao-articulado",
+      "nome": "Dragão articulado",
+      "categoria": "brinquedos",
+      "ocasioes": [
+        "criancas",
+        "aniversario"
+      ],
+      "temas": [
+        "infantil",
+        "geek"
+      ],
+      "personalizavel": false,
+      "disponibilidade": "PRONTA_ENTREGA",
+      "preco": 45.0,
+      "precoDe": null,
+      "cores": [
+        "#16a34a",
+        "#8b5cf6",
+        "#e7000b",
+        "#1E56D6",
+        "#FFC23D"
+      ],
+      "descricao": "Vinte e duas juntas que já saem montadas da impressora. Não tem cola nem parafuso.",
+      "prazo": "sai hoje",
+      "medidas": "24 cm de comprimento",
+      "destaque": true,
+      "atacado": true,
+      "forma": "dragao"
+    },
+    {
+      "id": "cubo-infinito",
+      "nome": "Cubo infinito",
+      "categoria": "brinquedos",
+      "ocasioes": [
+        "criancas",
+        "professores"
+      ],
+      "temas": [
+        "infantil"
+      ],
+      "personalizavel": false,
+      "disponibilidade": "PRONTA_ENTREGA",
+      "preco": 22.0,
+      "precoDe": 28.0,
+      "cores": [
+        "#1E56D6",
+        "#FFC23D",
+        "#ec4899",
+        "#16a34a"
+      ],
+      "descricao": "Dobra, vira e dobra de novo, sem fim. Para as mãos que não param.",
+      "prazo": "sai hoje",
+      "medidas": "6 x 6 cm",
+      "destaque": false,
+      "atacado": true,
+      "forma": "cubo"
+    },
+    {
+      "id": "polvo-humor",
+      "nome": "Polvo de dois humores",
+      "categoria": "brinquedos",
+      "ocasioes": [
+        "criancas",
+        "aniversario"
+      ],
+      "temas": [
+        "infantil"
+      ],
+      "personalizavel": false,
+      "disponibilidade": "PRONTA_ENTREGA",
+      "preco": 25.0,
+      "precoDe": null,
+      "cores": [
+        "#ec4899",
+        "#1E56D6",
+        "#16a34a",
+        "#FFC23D"
+      ],
+      "descricao": "Vira do avesso e troca de cara: contente de um lado, emburrado do outro.",
+      "prazo": "sai hoje",
+      "medidas": "8 cm",
+      "destaque": true,
+      "atacado": true,
+      "forma": "polvo"
+    },
+    {
+      "id": "miniatura-casal",
+      "nome": "Miniatura do casal",
+      "categoria": "miniaturas",
+      "ocasioes": [
+        "casamento"
+      ],
+      "temas": [],
+      "personalizavel": true,
+      "disponibilidade": "SOB_ENCOMENDA",
+      "preco": 129.0,
+      "precoDe": 149.0,
+      "cores": [
+        "#ffffff"
+      ],
+      "descricao": "A partir de uma foto de vocês. Pintada à mão, uma de cada vez, aqui na oficina.",
+      "prazo": "10 a 15 dias",
+      "medidas": "12 cm de altura",
+      "destaque": true,
+      "atacado": false,
+      "forma": "miniatura"
+    },
+    {
+      "id": "miniatura-pet",
+      "nome": "Miniatura do seu pet",
+      "categoria": "miniaturas",
+      "ocasioes": [
+        "aniversario",
+        "maes"
+      ],
+      "temas": [],
+      "personalizavel": true,
+      "disponibilidade": "SOB_ENCOMENDA",
+      "preco": 98.0,
+      "precoDe": null,
+      "cores": [
+        "#ffffff"
+      ],
+      "descricao": "Manda três fotos do bicho, de ângulos diferentes. A gente modela e pinta.",
+      "prazo": "10 a 15 dias",
+      "medidas": "8 cm de altura",
+      "destaque": false,
+      "atacado": false,
+      "forma": "miniatura"
+    },
+    {
+      "id": "presepio",
+      "nome": "Presépio de mesa",
+      "categoria": "religioso",
+      "ocasioes": [
+        "natal"
+      ],
+      "temas": [
+        "fe"
+      ],
+      "personalizavel": false,
+      "disponibilidade": "EM_PRODUCAO",
+      "preco": 69.9,
+      "precoDe": null,
+      "cores": [
+        "#ffffff",
+        "#FFC23D",
+        "#0a0a0a"
+      ],
+      "descricao": "Sete peças que se encaixam numa base só. Guarda desmontado na caixa.",
+      "prazo": "3 a 6 dias",
+      "medidas": "22 cm de largura montado",
+      "destaque": true,
+      "atacado": true,
+      "forma": "presepio"
+    },
+    {
+      "id": "porta-terco",
+      "nome": "Porta-terço de parede",
+      "categoria": "religioso",
+      "ocasioes": [
+        "comunhao",
+        "batizado"
+      ],
+      "temas": [
+        "fe"
+      ],
+      "personalizavel": false,
+      "disponibilidade": "PRONTA_ENTREGA",
+      "preco": 25.0,
+      "precoDe": null,
+      "cores": [
+        "#ffffff",
+        "#eaf1ff",
+        "#FFC23D",
+        "#0a0a0a"
+      ],
+      "descricao": "Segura o terço sem enroscar. Prega com uma fita dupla-face, que vai junto.",
+      "prazo": "sai hoje",
+      "medidas": "9 x 14 cm",
+      "destaque": false,
+      "atacado": true,
+      "forma": "terco"
+    },
+    {
+      "id": "organizador-gaveta",
+      "nome": "Organizador de gaveta",
+      "categoria": "utilidades",
+      "ocasioes": [],
+      "temas": [
+        "negocios"
+      ],
+      "personalizavel": true,
+      "disponibilidade": "EM_PRODUCAO",
+      "preco": 34.0,
+      "precoDe": null,
+      "cores": [
+        "#ffffff",
+        "#0a0a0a",
+        "#1E56D6"
+      ],
+      "descricao": "Você manda a medida da gaveta e a gente faz as divisórias que encaixam nela.",
+      "prazo": "4 a 7 dias",
+      "medidas": "sob medida",
+      "destaque": false,
+      "atacado": false,
+      "forma": "caixa"
+    },
+    {
+      "id": "suporte-celular",
+      "nome": "Suporte de celular",
+      "categoria": "utilidades",
+      "ocasioes": [
+        "pais",
+        "professores"
+      ],
+      "temas": [
+        "negocios"
+      ],
+      "personalizavel": false,
+      "disponibilidade": "PRONTA_ENTREGA",
+      "preco": 29.9,
+      "precoDe": 35.0,
+      "cores": [
+        "#0a0a0a",
+        "#1E56D6",
+        "#ffffff",
+        "#16a34a"
+      ],
+      "descricao": "Dobra e vira dois ângulos: de assistir e de digitar. Cabe com a capa.",
+      "prazo": "sai hoje",
+      "medidas": "10 x 8 cm",
+      "destaque": false,
+      "atacado": true,
+      "forma": "caixa"
+    },
+    {
+      "id": "carimbo-logo",
+      "nome": "Carimbo com a sua logo",
+      "categoria": "cozinha",
+      "ocasioes": [],
+      "temas": [
+        "negocios"
+      ],
+      "personalizavel": true,
+      "disponibilidade": "SOB_ENCOMENDA",
+      "preco": 48.0,
+      "precoDe": 59.0,
+      "cores": [
+        "#1E56D6",
+        "#0a0a0a"
+      ],
+      "descricao": "Manda a imagem da logo; a gente devolve o carimbo pronto para usar na massa ou no papel.",
+      "prazo": "4 a 6 dias",
+      "medidas": "até 5 x 5 cm",
+      "destaque": true,
+      "atacado": false,
+      "forma": "carimbo"
+    },
+    {
+      "id": "cortador-estrela",
+      "nome": "Cortador estrela",
+      "categoria": "cozinha",
+      "ocasioes": [
+        "natal",
+        "aniversario"
+      ],
+      "temas": [],
+      "personalizavel": false,
+      "disponibilidade": "PRONTA_ENTREGA",
+      "preco": 18.5,
+      "precoDe": null,
+      "cores": [
+        "#1E56D6",
+        "#FFC23D"
+      ],
+      "descricao": "Corta e marca o desenho no mesmo movimento. Lava à mão, com água morna.",
+      "prazo": "sai hoje",
+      "medidas": "7 cm de ponta a ponta",
+      "destaque": false,
+      "atacado": true,
+      "forma": "estrela"
+    },
+    {
+      "id": "cortador-coelho",
+      "nome": "Cortador de coelho",
+      "categoria": "cozinha",
+      "ocasioes": [
+        "pascoa"
+      ],
+      "temas": [],
+      "personalizavel": false,
+      "disponibilidade": "EM_PRODUCAO",
+      "preco": 18.5,
+      "precoDe": null,
+      "cores": [
+        "#1E56D6",
+        "#ec4899"
+      ],
+      "descricao": "Para biscoito de Páscoa. Vem com o carimbo do pelo, que é uma peça separada.",
+      "prazo": "2 a 4 dias",
+      "medidas": "8 cm de altura",
+      "destaque": false,
+      "atacado": true,
+      "forma": "coelho"
+    },
+    {
+      "id": "arvore-nomes",
+      "nome": "Árvore de Natal com nomes",
+      "categoria": "decoracao",
+      "ocasioes": [
+        "natal"
+      ],
+      "temas": [],
+      "personalizavel": true,
+      "disponibilidade": "SOB_ENCOMENDA",
+      "preco": 59.9,
+      "precoDe": null,
+      "cores": [
+        "#16a34a",
+        "#ffffff",
+        "#FFC23D"
+      ],
+      "descricao": "Cada galho leva o nome de alguém da família. Diga quantos nomes e quais.",
+      "prazo": "6 a 10 dias",
+      "medidas": "20 cm de altura",
+      "destaque": true,
+      "atacado": false,
+      "forma": "arvore"
+    },
+    {
+      "id": "enfeite-tricotado",
+      "nome": "Enfeite com textura de tricô",
+      "categoria": "decoracao",
+      "ocasioes": [
+        "natal"
+      ],
+      "temas": [],
+      "personalizavel": false,
+      "disponibilidade": "PRONTA_ENTREGA",
+      "preco": 23.0,
+      "precoDe": 29.0,
+      "cores": [
+        "#e7000b",
+        "#16a34a",
+        "#ffffff",
+        "#FFC23D"
+      ],
+      "descricao": "Parece de lã e é de plástico: a textura sai da própria impressão, camada por camada.",
+      "prazo": "sai hoje",
+      "medidas": "9 cm de altura",
+      "destaque": false,
+      "atacado": true,
+      "forma": "bola"
     }
   ],
   "secoes": [
     {
+      "id": "natal",
+      "tema": "natal",
+      "titulo": "Natal na mesa e na árvore",
+      "subtitulo": "Presépio, enfeites e a árvore com o nome de cada um da família.",
+      "chamada": "Ver tudo de Natal",
+      "filtro": {
+        "ocasiao": "natal"
+      },
+      "produtos": [
+        "presepio",
+        "arvore-nomes",
+        "enfeite-tricotado",
+        "cortador-estrela",
+        "luminaria-nome"
+      ]
+    },
+    {
+      "id": "pronta-entrega",
+      "tema": "neutro",
+      "titulo": "Sai hoje da oficina",
+      "subtitulo": "Está impresso, conferido e embalado. É só escolher a cor.",
+      "chamada": "Ver tudo que sai hoje",
+      "filtro": {
+        "disponibilidade": "PRONTA_ENTREGA"
+      },
+      "produtos": [
+        "dragao-articulado",
+        "polvo-humor",
+        "vaso-ondas",
+        "chaveiro-bichinho",
+        "suporte-celular",
+        "porta-caneta-geek"
+      ]
+    },
+    {
       "id": "professores",
       "tema": "professores",
       "titulo": "Dia dos Professores",
-      "subtitulo": "Lembrancinha que a turma inteira dá",
+      "subtitulo": "A lembrancinha que a turma inteira dá, com o nome de cada aluno.",
       "chamada": "Ver a coleção",
-      "produtos": ["chaveiro-nome", "carimbo-logo", "porta-caneta-geek"]
+      "filtro": {
+        "ocasiao": "professores"
+      },
+      "produtos": [
+        "lembrancinha-turma",
+        "chaveiro-nome",
+        "porta-caneta-geek",
+        "cubo-infinito"
+      ]
     },
     {
-      "id": "mais-pedidos",
-      "tema": "neutro",
-      "titulo": "Os mais pedidos",
-      "subtitulo": "O que sai toda semana da oficina",
-      "chamada": "Ver tudo",
+      "id": "religioso",
+      "tema": "religioso",
+      "titulo": "Batizado e primeira comunhão",
+      "subtitulo": "Lembrancinha com o nome e a data, no acabamento que a ocasião pede.",
+      "chamada": "Ver a coleção",
+      "filtro": {
+        "ocasiao": "batizado"
+      },
       "produtos": [
-        "chaveiro-nome",
-        "cortador-estrela",
-        "porta-caneta-geek",
-        "letreiro-mesa",
+        "lembrancinha-batizado",
+        "porta-terco",
+        "presepio"
+      ]
+    },
+    {
+      "id": "personalizados",
+      "tema": "neutro",
+      "titulo": "Com o seu nome",
+      "subtitulo": "Você escolhe o nome, a cor e o tamanho. A gente modela e imprime.",
+      "chamada": "Ver personalizáveis",
+      "filtro": {
+        "personalizavel": true
+      },
+      "produtos": [
+        "letreiro-infantil",
         "miniatura-casal",
-        "carimbo-logo"
+        "quadro-camadas",
+        "letreiro-mesa",
+        "carimbo-logo",
+        "miniatura-pet"
       ]
     }
   ],
   "temas": [
-    { "id": "neutro", "nome": "Neutro" },
-    { "id": "natal", "nome": "Natal" },
-    { "id": "professores", "nome": "Dia dos Professores" },
-    { "id": "religioso", "nome": "Religioso" }
+    {
+      "id": "neutro",
+      "nome": "Neutro"
+    },
+    {
+      "id": "natal",
+      "nome": "Natal"
+    },
+    {
+      "id": "professores",
+      "nome": "Dia dos Professores"
+    },
+    {
+      "id": "religioso",
+      "nome": "Religioso"
+    }
   ]
 }

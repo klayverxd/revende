@@ -1,5 +1,15 @@
 # Oito direções para a Vitrine — comparação
 
+> **Decidido em 2026-11-28.** O usuário escolheu três — **Minimalista divertido,
+> Formas orgânicas e Playful 3D** — e pediu uma junção. Ela virou o site de
+> verdade, em `apps/vitrine/src/app/(loja)/`, sob a tese *"a linha vira objeto"*
+> (fio → forma → volume). As regras definitivas estão em
+> `.claude/skills/design-vitrine/SKILL.md`.
+>
+> Este documento continua valendo como **registro da comparação**, não como
+> plano. As oito amostras seguem em `/amostras`, congeladas, com o catálogo
+> antigo em `src/dados/amostras.json` — não as evolua.
+
 Amostras em `apps/vitrine`, rota `/amostras`. Para ver: `npm run dev -w apps/vitrine`
 e abrir `http://localhost:3001/amostras` — **no celular primeiro**, que é por onde
 quase todo cliente chega.

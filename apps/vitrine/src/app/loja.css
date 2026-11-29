@@ -1,0 +1,1360 @@
+/**
+ * A identidade da Vitrine — a junção escolhida pelo usuário entre Minimalista
+ * divertido, Formas orgânicas e Playful 3D.
+ *
+ * ────────────────────────────────────────────────────────────────────────────
+ * A TESE, EM UMA FRASE: **a linha vira objeto.**
+ *
+ * Não é um apanhado das três direções, é o que as três já estavam dizendo
+ * separadas — e que é, literalmente, como uma peça é feita aqui:
+ *
+ *   1. FIO (da Minimalista). Tudo é a mesma linha de 2px: o ícone, a peça do
+ *      herói, o elo entre duas seções, o desenho da época do ano. Por isso
+ *      todo traço usa `non-scaling-stroke` — 2px em 360px e 2px em 1440px.
+ *
+ *   2. FORMA (da Orgânica). A linha nunca desenha um canto vivo: silhuetas
+ *      fluidas, cantos largos e um papel levemente quente. É a mão do casal
+ *      na peça, e é o que faz uma data religiosa caber sem freio.
+ *
+ *   3. VOLUME (da Playful 3D). O que a linha fecha ganha corpo: LUZ ÚNICA,
+ *      de cima e da esquerda, em toda a página. Topo claro, sombra caindo
+ *      para baixo e para a direita, e o toque afunda a peça na bancada.
+ *
+ * A ordem importa: fio → forma → volume é a ordem da impressora. Nenhum
+ * componente inventa a própria luz nem o próprio raio; se inventar, a página
+ * vira colagem.
+ * ────────────────────────────────────────────────────────────────────────────
+ *
+ * COR. O azul da marca é a ação e só a ação — botão, foco, contador, link.
+ * A cor da época (`--tema-*`) é o filamento: capa, figura, selo de seção.
+ * Trocar de estação é trocar o rolo, nunca trocar o botão de comprar.
+ *
+ * DESEMPENHO. Só `transform` e `opacity` se animam. Nada de `box-shadow`,
+ * `filter` ou `blur` em transição: sombra desfocada repintada a cada quadro
+ * é o jeito mais rápido de travar a página num celular no 4G.
+ */
+
+.loja {
+	/* ---------------------------------------------------------- superfície */
+	/* Papel levemente quente: branco puro contra o azul fica de laboratório. */
+	--lj-bancada: #f4f2ef;
+	--lj-papel: #ffffff;
+	--lj-palco: #edeae5;
+	--lj-tinta: #15171c;
+	--lj-suave: #585d69; /* 6,9:1 sobre a bancada */
+	--lj-linha: #e3dfd8;
+	--lj-linha-forte: #cfc9c0;
+
+	/* ---------------------------------------------------------------- cor */
+	--lj-azul: var(--color-marca);
+	--lj-azul-escuro: var(--color-marca-escuro);
+	--lj-azul-claro: var(--color-marca-claro);
+	--lj-promo: #b42318; /* 6,2:1 sobre papel */
+
+	/* ------------------------------------------------------------- forma */
+	/* Cantos largos e desiguais em escala: o olho lê "moldado", não "caixa". */
+	--lj-r-mini: 12px;
+	--lj-r: 18px;
+	--lj-r-medio: 24px;
+	--lj-r-grande: 32px;
+
+	/* ------------------------------------------------------------ volume */
+	/* Uma luz só, de cima e da esquerda. Toda sombra desta folha vem daqui. */
+	--lj-relevo:
+		0 1px 2px rgb(21 23 28 / 0.05), 0 6px 14px -8px rgb(21 23 28 / 0.18),
+		0 16px 32px -20px rgb(21 23 28 / 0.26);
+	--lj-relevo-alto:
+		0 2px 4px rgb(21 23 28 / 0.06), 0 12px 24px -10px rgb(21 23 28 / 0.2),
+		0 28px 52px -26px rgb(21 23 28 / 0.3);
+	--lj-contorno: inset 0 0 0 1px rgb(21 23 28 / 0.06);
+	--lj-brilho: inset 0 1px 0 rgb(255 255 255 / 0.85);
+
+	--lj-mola: cubic-bezier(0.2, 0.9, 0.25, 1);
+
+	background-color: var(--lj-bancada);
+	color: var(--lj-tinta);
+	font-family: var(--fonte-corpo), ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+	font-size: 16px;
+	line-height: 1.55;
+	min-height: 100dvh;
+	overflow-x: clip;
+	/* A barra do polegar nunca pode cobrir o fim da página. */
+	padding-bottom: calc(80px + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 768px) {
+	.loja {
+		padding-bottom: 0;
+	}
+}
+
+/* A cor precisa chegar na área de overscroll do celular. */
+body:has(.loja) {
+	background-color: #f4f2ef;
+}
+
+/* ------------------------------------------------------------------ texto --- */
+
+/**
+ * Os títulos. `SOFT` arredonda as serifas e `WONK` troca algumas letras por
+ * variantes de traço mais solto — é o que impede a Fraunces de soar formal
+ * demais e o que traz a mão da direção Orgânica para a tipografia. `opsz`
+ * alto deixa o desenho mais aberto, que é como ela foi feita para títulos.
+ */
+.loja h1,
+.loja h2,
+.loja h3,
+.lj-display {
+	font-family: var(--fonte-display), Georgia, serif;
+	font-weight: 600;
+	font-variation-settings: "SOFT" 40, "WONK" 1, "opsz" 48;
+	line-height: 1.08;
+	letter-spacing: -0.015em;
+	text-wrap: balance;
+}
+
+.lj-h1 {
+	font-size: clamp(2.25rem, 10vw, 4.25rem);
+}
+.lj-h2 {
+	font-size: clamp(1.75rem, 7vw, 2.75rem);
+}
+.lj-h3 {
+	font-size: 1.125rem;
+	line-height: 1.25;
+	letter-spacing: -0.01em;
+}
+
+/**
+ * Sobrancelha: o único texto em caixa alta do site. Prefixada com `.loja`
+ * porque às vezes ela é um `h3` — e `.loja h3` (que põe a serifa) tem mais
+ * peso do que uma classe sozinha.
+ */
+.loja .lj-olho {
+	font-family: var(--fonte-corpo), system-ui, sans-serif;
+	font-variation-settings: normal;
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: var(--lj-suave);
+}
+
+.lj-suave {
+	color: var(--lj-suave);
+}
+
+.lj-corpo {
+	font-size: 1.0625rem;
+	line-height: 1.6;
+	color: var(--lj-suave);
+	max-width: 40ch;
+}
+
+.lj-mini {
+	font-size: 0.8125rem;
+	color: var(--lj-suave);
+}
+
+/* -------------------------------------------------------------- estrutura --- */
+
+.lj-faixa {
+	width: 100%;
+	max-width: 1120px;
+	margin-inline: auto;
+	padding-inline: 16px;
+}
+
+.lj-secao {
+	padding-block: 44px;
+}
+
+@media (min-width: 640px) {
+	.lj-faixa {
+		padding-inline: 24px;
+	}
+	.lj-secao {
+		padding-block: 64px;
+	}
+}
+
+@media (min-width: 1024px) {
+	.lj-faixa {
+		padding-inline: 40px;
+	}
+	.lj-secao {
+		padding-block: 88px;
+	}
+}
+
+/* ------------------------------------------------------------- cabeçalho --- */
+
+.lj-topo {
+	position: sticky;
+	top: 0;
+	z-index: 30;
+	background-color: color-mix(in srgb, var(--lj-bancada) 88%, transparent);
+	backdrop-filter: blur(10px);
+	border-bottom: 1px solid var(--lj-linha);
+}
+
+.lj-topo-linha {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 60px;
+}
+
+.lj-marca {
+	display: inline-flex;
+	align-items: center;
+	/* A marca também é um link (volta para a home): 44px de alvo como os outros. */
+	min-height: 44px;
+	gap: 9px;
+	font-family: var(--fonte-display), Georgia, serif;
+	font-weight: 600;
+	font-size: 1.0625rem;
+	letter-spacing: -0.02em;
+	white-space: nowrap;
+	margin-inline-end: auto;
+}
+
+/** O fio da marca: o mesmo traço de 2px que atravessa o site inteiro. */
+.lj-fio-marca {
+	display: inline-block;
+	width: 20px;
+	height: 2px;
+	border-radius: 2px;
+	background-color: var(--lj-azul);
+	flex: none;
+}
+
+.lj-menu {
+	display: none;
+}
+
+@media (min-width: 900px) {
+	.lj-menu {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		margin-inline: 8px auto;
+	}
+	.lj-marca {
+		margin-inline-end: 0;
+	}
+}
+
+.lj-menu-item {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	padding-inline: 12px;
+	white-space: nowrap;
+	border-radius: 999px;
+	font-size: 0.9375rem;
+	font-weight: 500;
+	color: var(--lj-suave);
+	transition: color 140ms linear, background-color 140ms linear;
+}
+
+.lj-menu-item[aria-current="page"] {
+	color: var(--lj-tinta);
+	font-weight: 600;
+}
+
+@media (hover: hover) {
+	.lj-menu-item:hover {
+		color: var(--lj-tinta);
+		background-color: var(--lj-palco);
+	}
+}
+
+/** Alvo de 44px para tudo que é ícone no topo. */
+.lj-icone-botao {
+	position: relative;
+	display: inline-grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	flex: none;
+	border: 0;
+	border-radius: 999px;
+	background-color: transparent;
+	color: var(--lj-tinta);
+	cursor: pointer;
+	touch-action: manipulation;
+	transition: background-color 140ms linear, transform 140ms var(--lj-mola);
+}
+
+.lj-icone-botao:active {
+	transform: scale(0.9);
+	background-color: var(--lj-palco);
+}
+
+@media (hover: hover) {
+	.lj-icone-botao:hover {
+		background-color: var(--lj-palco);
+	}
+}
+
+/* ----------------------------------------------------------------- busca --- */
+
+.lj-busca {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	min-height: 48px;
+	padding-inline: 14px;
+	border-radius: 999px;
+	border: 1px solid var(--lj-linha);
+	background-color: var(--lj-papel);
+	color: var(--lj-suave);
+	box-shadow: var(--lj-brilho);
+	transition: border-color 140ms linear, box-shadow 140ms linear;
+}
+
+.lj-busca:focus-within {
+	border-color: var(--lj-azul);
+	box-shadow: var(--lj-brilho), 0 0 0 3px var(--color-marca-anel);
+}
+
+.lj-busca input {
+	flex: 1 1 auto;
+	/* Estica na altura toda da pílula: senão o alvo de toque é só a altura do
+	   texto, e metade dos toques cai no vazio ao redor. */
+	align-self: stretch;
+	min-width: 0;
+	border: 0;
+	background: transparent;
+	font: inherit;
+	font-size: 1rem; /* abaixo de 16px o iOS dá zoom ao focar */
+	color: var(--lj-tinta);
+	outline: none;
+}
+
+.lj-busca input::placeholder {
+	color: var(--lj-suave);
+}
+
+/* --------------------------------------------------------------- botões --- */
+
+.lj-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-height: 50px;
+	padding-inline: 22px;
+	border: 0;
+	border-radius: 999px;
+	background-color: var(--lj-azul);
+	color: #ffffff;
+	font: inherit;
+	font-size: 0.9375rem;
+	font-weight: 600;
+	letter-spacing: -0.005em;
+	text-align: center;
+	cursor: pointer;
+	touch-action: manipulation;
+	box-shadow: var(--lj-relevo), var(--lj-brilho);
+	transition: transform 150ms var(--lj-mola), background-color 140ms linear;
+}
+
+/* A peça afunda na bancada: é o volume respondendo ao dedo. */
+.lj-btn:active,
+.lj-btn[data-press="1"] {
+	transform: translateY(2px) scale(0.985);
+	background-color: var(--lj-azul-escuro);
+}
+
+@media (hover: hover) {
+	.lj-btn:hover {
+		background-color: var(--lj-azul-escuro);
+	}
+}
+
+.lj-btn-claro {
+	background-color: var(--lj-papel);
+	color: var(--lj-tinta);
+	box-shadow: var(--lj-relevo), var(--lj-contorno);
+}
+
+.lj-btn-claro:active,
+.lj-btn-claro[data-press="1"] {
+	background-color: var(--lj-palco);
+}
+
+@media (hover: hover) {
+	.lj-btn-claro:hover {
+		background-color: var(--lj-palco);
+	}
+}
+
+.lj-btn-fantasma {
+	background-color: transparent;
+	color: var(--lj-tinta);
+	box-shadow: inset 0 0 0 2px var(--lj-linha-forte);
+}
+
+.lj-btn-fantasma:active,
+.lj-btn-fantasma[data-press="1"] {
+	background-color: var(--lj-palco);
+	transform: translateY(2px) scale(0.985);
+}
+
+@media (hover: hover) {
+	.lj-btn-fantasma:hover {
+		background-color: var(--lj-palco);
+	}
+}
+
+.lj-btn-largo {
+	width: 100%;
+}
+
+/** Link com o fio embaixo: o sublinhado é o filamento, e ele estica ao tocar. */
+.lj-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 44px;
+	font-weight: 600;
+	color: var(--lj-tinta);
+	border-bottom: 2px solid var(--tema-destaque);
+	align-self: flex-start;
+	transition: gap 160ms var(--lj-mola);
+}
+
+.lj-link:hover,
+.lj-link:active {
+	gap: 13px;
+}
+
+/* ----------------------------------------------------------------- chips --- */
+
+.lj-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	min-height: 42px;
+	padding-inline: 14px;
+	border: 0;
+	border-radius: 999px;
+	background-color: var(--lj-papel);
+	color: var(--lj-tinta);
+	font: inherit;
+	font-size: 0.875rem;
+	font-weight: 500;
+	white-space: nowrap;
+	cursor: pointer;
+	touch-action: manipulation;
+	box-shadow: var(--lj-contorno);
+	transition: transform 140ms var(--lj-mola), background-color 140ms linear,
+		box-shadow 140ms linear, color 140ms linear;
+}
+
+.lj-chip:active {
+	transform: scale(0.955);
+}
+
+.lj-chip[aria-pressed="true"] {
+	background-color: var(--lj-tinta);
+	color: #ffffff;
+	box-shadow: var(--lj-relevo);
+}
+
+.lj-chip[disabled] {
+	color: var(--lj-linha-forte);
+	cursor: default;
+	transform: none;
+}
+
+@media (hover: hover) {
+	.lj-chip:not([disabled]):not([aria-pressed="true"]):hover {
+		background-color: var(--lj-palco);
+	}
+}
+
+.lj-chip-conta {
+	font-size: 0.75rem;
+	font-weight: 600;
+	color: var(--lj-suave);
+	font-variant-numeric: tabular-nums;
+}
+
+.lj-chip[aria-pressed="true"] .lj-chip-conta {
+	color: rgb(255 255 255 / 0.7);
+}
+
+/* -------------------------------------------------------- disponibilidade --- */
+
+/**
+ * "Quando chega?" é a primeira pergunta de quem compra peça impressa — por
+ * isso o selo fica no cartão, não só na ficha. Cada estado tem cor própria e
+ * texto próprio: a cor sozinha nunca carrega a informação.
+ */
+.lj-entrega {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 10px 4px 8px;
+	border-radius: 999px;
+	font-size: 0.75rem;
+	font-weight: 600;
+	line-height: 1.3;
+	white-space: nowrap;
+}
+
+.lj-entrega::before {
+	content: "";
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	background-color: currentColor;
+	flex: none;
+}
+
+.lj-entrega[data-estado="PRONTA_ENTREGA"] {
+	background-color: #e7f4ec;
+	color: #0b6b35;
+}
+.lj-entrega[data-estado="EM_PRODUCAO"] {
+	background-color: #fbf1df;
+	color: #8a4b06;
+}
+.lj-entrega[data-estado="SOB_ENCOMENDA"] {
+	background-color: var(--lj-azul-claro);
+	color: var(--lj-azul-escuro);
+}
+
+/* --------------------------------------------------------------- cartão --- */
+
+.lj-grade {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 14px;
+}
+
+@media (min-width: 640px) {
+	.lj-grade {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 20px;
+	}
+}
+
+@media (min-width: 1024px) {
+	.lj-grade {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 24px;
+	}
+}
+
+.lj-cartao {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	border-radius: var(--lj-r-medio);
+	background-color: var(--lj-papel);
+	box-shadow: var(--lj-relevo), var(--lj-contorno);
+	overflow: hidden;
+	transition: transform 180ms var(--lj-mola);
+}
+
+.lj-cartao:active,
+.lj-cartao[data-press="1"] {
+	transform: translateY(2px) scale(0.99);
+}
+
+@media (hover: hover) {
+	.lj-cartao:hover {
+		transform: translateY(-3px);
+	}
+}
+
+/**
+ * O palco da peça: fundo em degradê com a luz vindo de cima e da esquerda,
+ * exatamente como a sombra que o cartão projeta na bancada.
+ */
+.lj-palco {
+	position: relative;
+	aspect-ratio: 1;
+	background-image: radial-gradient(
+		120% 100% at 22% 12%,
+		#ffffff 0%,
+		var(--lj-palco) 72%,
+		#e3ded6 100%
+	);
+	overflow: hidden;
+}
+
+.lj-palco svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+/** As linhas de camada: assinatura da impressão, bem fraca. */
+.lj-palco.camadas {
+	background-image: repeating-linear-gradient(
+			to bottom,
+			rgb(21 23 28 / 0.045) 0 1px,
+			transparent 1px 5px
+		),
+		radial-gradient(120% 100% at 22% 12%, #ffffff 0%, var(--lj-palco) 72%, #e3ded6 100%);
+}
+
+.lj-cartao-texto {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: 5px;
+	padding: 12px 13px 14px;
+}
+
+/**
+ * Link esticado: o nome do produto cobre o cartão inteiro, sem aninhar botão
+ * dentro de link. O `+` tem `z-index: 1` e continua acima deste pseudo.
+ */
+.lj-estica::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+}
+
+/**
+ * O nome do produto é grotesca, não serifa, mesmo sendo `h3`: numa grade de
+ * vinte e seis cartões a serifa cansa e atrapalha a varredura. A serifa é da
+ * hierarquia da página (manchete, título de seção), não da listagem.
+ * `.loja .lj-cartao-nome` só para ganhar de `.loja h3`.
+ */
+.loja .lj-cartao-nome {
+	font-family: var(--fonte-corpo), system-ui, sans-serif;
+	font-variation-settings: normal;
+	font-size: 0.9375rem;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: -0.01em;
+	/* Duas linhas no máximo: no celular, a terceira linha empurra o preço para fora. */
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+
+/* `margin-top: auto` alinha o preço pelo rodapé do cartão: numa grade, nome
+   de uma linha e nome de duas deixariam os preços em alturas diferentes. */
+.lj-precos {
+	display: flex;
+	align-items: baseline;
+	gap: 7px;
+	flex-wrap: wrap;
+	margin-top: auto;
+	padding-top: 4px;
+}
+
+.lj-preco {
+	font-size: 1.0625rem;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+	font-variant-numeric: tabular-nums;
+}
+
+.lj-preco-de {
+	font-size: 0.8125rem;
+	color: var(--lj-suave);
+	text-decoration: line-through;
+}
+
+.lj-selo {
+	position: absolute;
+	top: 9px;
+	left: 9px;
+	z-index: 1;
+	padding: 3px 9px;
+	border-radius: 999px;
+	background-color: var(--lj-promo);
+	color: #ffffff;
+	font-size: 0.6875rem;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	box-shadow: var(--lj-relevo);
+}
+
+/** Adicionar: 44px no canto da peça, e o único ponto azul do cartão. */
+.lj-mais {
+	position: absolute;
+	right: 8px;
+	bottom: 8px;
+	z-index: 1;
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border: 0;
+	border-radius: 999px;
+	background-color: var(--lj-papel);
+	color: var(--lj-tinta);
+	cursor: pointer;
+	touch-action: manipulation;
+	box-shadow: var(--lj-relevo), var(--lj-contorno);
+	transition: transform 150ms var(--lj-mola), background-color 140ms linear,
+		color 140ms linear;
+}
+
+.lj-mais:active,
+.lj-cartao[data-press="1"] .lj-mais {
+	transform: scale(0.86);
+	background-color: var(--lj-azul);
+	color: #ffffff;
+}
+
+@media (hover: hover) {
+	.lj-mais:hover {
+		background-color: var(--lj-azul);
+		color: #ffffff;
+	}
+}
+
+/* ---------------------------------------------------------------- trilho --- */
+
+.lj-trilho {
+	padding-inline: 16px;
+	padding-block: 6px 10px;
+	scroll-padding-inline-start: 16px;
+}
+
+@media (min-width: 640px) {
+	.lj-trilho {
+		padding-inline: 24px;
+		scroll-padding-inline-start: 24px;
+	}
+}
+
+@media (min-width: 1024px) {
+	.lj-trilho {
+		padding-inline: 40px;
+		scroll-padding-inline-start: 40px;
+	}
+}
+
+/* Da largura máxima em diante o trilho sangra, mas o primeiro cartão nasce
+   na mesma coluna do título — senão a grade some. 1040 = 1120 menos o respiro. */
+@media (min-width: 1200px) {
+	.lj-trilho {
+		padding-inline: calc((100% - 1040px) / 2);
+		scroll-padding-inline-start: calc((100% - 1040px) / 2);
+	}
+}
+
+/* 170px deixa o terceiro cartão espiando em 390px: é o convite para arrastar. */
+.lj-item-trilho {
+	width: 170px;
+}
+
+@media (min-width: 640px) {
+	.lj-item-trilho {
+		width: 230px;
+	}
+}
+
+/* ------------------------------------------------------------------ capa --- */
+
+/**
+ * A capa de seção: a forma orgânica da junção. O fundo é a cor da época, a
+ * silhueta é uma curva (nunca um retângulo) e a figura é o mesmo fio de 2px.
+ */
+.lj-capa {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-end;
+	gap: 8px;
+	min-height: 236px;
+	padding: 24px 20px 22px;
+	border-radius: var(--lj-r-grande);
+	background-color: var(--tema-capa);
+	color: var(--tema-capa-tinta);
+	overflow: hidden;
+	box-shadow: var(--lj-contorno);
+}
+
+@media (min-width: 768px) {
+	.lj-capa {
+		min-height: 320px;
+		padding: 48px 44px 44px;
+		justify-content: center;
+	}
+}
+
+.lj-capa-texto {
+	position: relative;
+	z-index: 1;
+	max-width: 21ch;
+}
+
+@media (min-width: 768px) {
+	.lj-capa-texto {
+		max-width: 28ch;
+	}
+}
+
+/** A curva orgânica que fecha a capa — a mesma linha, só que cheia. */
+.lj-capa-curva {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	color: var(--tema-destaque);
+	opacity: 0.14;
+}
+
+.lj-capa-figura {
+	position: absolute;
+	top: 18px;
+	right: 18px;
+	width: 92px;
+	height: 92px;
+	color: var(--tema-destaque);
+	pointer-events: none;
+}
+
+@media (min-width: 768px) {
+	.lj-capa-figura {
+		top: auto;
+		bottom: 44px;
+		right: 56px;
+		width: 168px;
+		height: 168px;
+	}
+}
+
+.lj-capa-camadas {
+	position: absolute;
+	inset: 0;
+	opacity: 0.5;
+	pointer-events: none;
+}
+
+/* ------------------------------------------------------------------- fio --- */
+
+/** O elo entre duas seções: o fio continuando a descer pela página. */
+.lj-fio {
+	display: block;
+	width: 60px;
+	height: 56px;
+	margin-inline: auto;
+	color: var(--lj-azul);
+}
+
+.lj-fio-tema {
+	color: var(--tema-destaque);
+}
+
+/* Traço que se desenha uma vez, quando entra na tela. */
+.lj-desenho {
+	stroke-dasharray: var(--traco, 600);
+	stroke-dashoffset: var(--traco, 600);
+}
+
+.lj-desenho[data-visivel="1"] {
+	animation: lj-desenhar 900ms var(--lj-mola) both;
+}
+
+@keyframes lj-desenhar {
+	to {
+		stroke-dashoffset: 0;
+	}
+}
+
+/* ------------------------------------------------------------- categoria --- */
+
+/**
+ * O atalho de categoria: a peça em volume sobre o palco, com o nome embaixo.
+ * É a porta de entrada de quem chega sem saber o que quer.
+ */
+.lj-categoria {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 9px;
+	min-width: 0;
+	text-align: center;
+}
+
+.lj-categoria-palco {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 84px;
+	height: 84px;
+	border-radius: var(--lj-r-medio);
+	background-image: radial-gradient(110% 100% at 25% 12%, #ffffff 0%, var(--lj-palco) 100%);
+	color: var(--lj-tinta);
+	box-shadow: var(--lj-relevo), var(--lj-contorno);
+	transition: transform 180ms var(--lj-mola), color 160ms linear;
+}
+
+.lj-categoria:active .lj-categoria-palco {
+	transform: translateY(2px) scale(0.95);
+	color: var(--lj-azul);
+}
+
+@media (hover: hover) {
+	.lj-categoria:hover .lj-categoria-palco {
+		transform: translateY(-3px);
+		color: var(--lj-azul);
+	}
+}
+
+.lj-categoria-palco svg {
+	width: 46px;
+	height: 46px;
+}
+
+.lj-categoria-nome {
+	font-size: 0.8125rem;
+	font-weight: 600;
+	line-height: 1.25;
+	letter-spacing: -0.005em;
+	max-width: 11ch;
+}
+
+/* --------------------------------------------------------------- blocos --- */
+
+/** Caixa branca com volume — a unidade de conteúdo fora do catálogo. */
+.lj-bloco {
+	border-radius: var(--lj-r-medio);
+	background-color: var(--lj-papel);
+	box-shadow: var(--lj-relevo), var(--lj-contorno);
+	padding: 20px;
+}
+
+@media (min-width: 768px) {
+	.lj-bloco {
+		padding: 28px;
+	}
+}
+
+/** Passo numerado do "Como funciona". O número é o fio virando algarismo. */
+.lj-passo {
+	position: relative;
+	display: flex;
+	gap: 14px;
+	align-items: flex-start;
+}
+
+.lj-passo-num {
+	display: grid;
+	place-items: center;
+	width: 42px;
+	height: 42px;
+	flex: none;
+	border-radius: 999px;
+	background-color: var(--lj-papel);
+	color: var(--lj-azul);
+	font-family: var(--fonte-display), Georgia, serif;
+	font-size: 1.125rem;
+	font-weight: 600;
+	box-shadow: var(--lj-relevo), var(--lj-contorno);
+}
+
+/** Pergunta e resposta: fio de 1px separando, sem caixa. */
+.lj-dobra {
+	border-top: 1px solid var(--lj-linha);
+}
+
+.lj-dobra:last-child {
+	border-bottom: 1px solid var(--lj-linha);
+}
+
+.lj-dobra summary {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	min-height: 56px;
+	padding-block: 10px;
+	font-weight: 600;
+	cursor: pointer;
+	list-style: none;
+	touch-action: manipulation;
+}
+
+.lj-dobra summary::-webkit-details-marker {
+	display: none;
+}
+
+.lj-dobra summary svg {
+	flex: none;
+	color: var(--lj-suave);
+	transition: rotate 180ms var(--lj-mola);
+}
+
+.lj-dobra[open] summary svg {
+	rotate: 45deg;
+}
+
+.lj-dobra-corpo {
+	padding-bottom: 16px;
+	color: var(--lj-suave);
+	max-width: 62ch;
+}
+
+/** Ficha técnica: um dado por linha, separado por fio. */
+.lj-dado {
+	display: flex;
+	justify-content: space-between;
+	gap: 16px;
+	padding-block: 11px;
+	border-top: 1px solid var(--lj-linha);
+	font-size: 0.9375rem;
+}
+
+.lj-dado:last-child {
+	border-bottom: 1px solid var(--lj-linha);
+}
+
+.lj-dado dt {
+	color: var(--lj-suave);
+}
+
+.lj-dado dd {
+	font-weight: 600;
+	text-align: right;
+}
+
+/* --------------------------------------------------------- amostra de cor --- */
+
+/** Amostra de filamento: o carretel visto de frente. */
+.lj-cor {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border: 2px solid transparent;
+	border-radius: 999px;
+	background-color: transparent;
+	cursor: pointer;
+	touch-action: manipulation;
+	transition: transform 160ms var(--lj-mola), border-color 140ms linear;
+}
+
+.lj-cor::before {
+	content: "";
+	width: 28px;
+	height: 28px;
+	border-radius: 999px;
+	background-color: var(--cor);
+	box-shadow: inset 0 0 0 1px rgb(21 23 28 / 0.18), inset 0 2px 4px rgb(255 255 255 / 0.35);
+}
+
+.lj-cor::after {
+	content: "";
+	position: absolute;
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	background-color: var(--lj-papel);
+	box-shadow: inset 0 0 0 1px rgb(21 23 28 / 0.22);
+}
+
+.lj-cor:active {
+	transform: scale(0.88);
+}
+
+.lj-cor[aria-pressed="true"] {
+	border-color: var(--lj-tinta);
+}
+
+/* ----------------------------------------------------------- barra e gaveta --- */
+
+.lj-barra {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 40;
+	padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+	background-color: color-mix(in srgb, var(--lj-bancada) 92%, transparent);
+	backdrop-filter: blur(10px);
+	border-top: 1px solid var(--lj-linha);
+}
+
+.lj-barra-interno {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+	max-width: 1040px;
+	margin-inline: auto;
+}
+
+.lj-barra-resumo {
+	display: flex;
+	align-items: center;
+	gap: 11px;
+	flex: 1 1 auto;
+	min-width: 0;
+	min-height: 48px;
+	padding-inline: 12px 16px;
+	border: 0;
+	border-radius: 999px;
+	background-color: transparent;
+	font: inherit;
+	color: inherit;
+	text-align: left;
+	cursor: pointer;
+	touch-action: manipulation;
+	transition: background-color 140ms linear;
+}
+
+.lj-barra-resumo:active {
+	background-color: var(--lj-palco);
+}
+
+.lj-contador {
+	position: absolute;
+	top: -3px;
+	right: -5px;
+	display: grid;
+	place-items: center;
+	min-width: 20px;
+	height: 20px;
+	padding-inline: 5px;
+	border-radius: 999px;
+	background-color: var(--lj-azul);
+	color: #ffffff;
+	font-size: 0.6875rem;
+	font-weight: 700;
+	line-height: 1;
+}
+
+.lj-pula {
+	animation: lj-pular 320ms var(--lj-mola);
+}
+
+@keyframes lj-pular {
+	0% {
+		transform: scale(1);
+	}
+	45% {
+		transform: scale(1.35);
+	}
+	100% {
+		transform: scale(1);
+	}
+}
+
+.lj-fundo {
+	position: fixed;
+	inset: 0;
+	z-index: 50;
+	border: 0;
+	background-color: rgb(21 23 28 / 0.4);
+	animation: lj-surgir 180ms linear both;
+}
+
+.lj-gaveta {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 51;
+	max-height: 86dvh;
+	overflow: auto;
+	padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+	border-radius: var(--lj-r-grande) var(--lj-r-grande) 0 0;
+	background-color: var(--lj-bancada);
+	animation: lj-subir 240ms var(--lj-mola) both;
+}
+
+@media (min-width: 768px) {
+	.lj-gaveta {
+		left: auto;
+		right: 24px;
+		bottom: 24px;
+		width: 420px;
+		border-radius: var(--lj-r-grande);
+	}
+}
+
+.lj-puxador {
+	width: 40px;
+	height: 4px;
+	margin: 0 auto 14px;
+	border-radius: 999px;
+	background-color: var(--lj-linha-forte);
+}
+
+@keyframes lj-subir {
+	from {
+		opacity: 0;
+		transform: translateY(18px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+@keyframes lj-surgir {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+.lj-linha-item {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding-block: 12px;
+	border-bottom: 1px solid var(--lj-linha);
+}
+
+.lj-mini-palco {
+	width: 54px;
+	height: 54px;
+	flex: none;
+	border-radius: var(--lj-r-mini);
+	background-image: radial-gradient(110% 100% at 25% 12%, #ffffff 0%, var(--lj-palco) 100%);
+	box-shadow: var(--lj-contorno);
+	overflow: hidden;
+}
+
+.lj-mini-palco svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.lj-qtd {
+	display: grid;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	border: 0;
+	border-radius: 999px;
+	background-color: var(--lj-papel);
+	color: var(--lj-tinta);
+	font: inherit;
+	cursor: pointer;
+	touch-action: manipulation;
+	box-shadow: var(--lj-contorno);
+	transition: transform 140ms var(--lj-mola);
+}
+
+.lj-qtd:active {
+	transform: scale(0.88);
+}
+
+.lj-toast {
+	position: fixed;
+	left: 50%;
+	bottom: calc(84px + env(safe-area-inset-bottom));
+	z-index: 45;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 11px 18px;
+	border-radius: 999px;
+	background-color: var(--lj-tinta);
+	color: #ffffff;
+	font-size: 0.875rem;
+	font-weight: 600;
+	white-space: nowrap;
+	transform: translateX(-50%);
+	box-shadow: var(--lj-relevo-alto);
+	animation: lj-toast-entra 240ms var(--lj-mola) both;
+}
+
+@media (min-width: 768px) {
+	.lj-toast {
+		bottom: 24px;
+	}
+}
+
+@keyframes lj-toast-entra {
+	from {
+		opacity: 0;
+		transform: translate(-50%, 12px);
+	}
+	to {
+		opacity: 1;
+		transform: translate(-50%, 0);
+	}
+}
+
+/* ----------------------------------------------------------------- vazio --- */
+
+.lj-vazio {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 12px;
+	padding-block: 56px;
+	text-align: center;
+	color: var(--lj-suave);
+}
+
+.lj-vazio svg {
+	width: 72px;
+	height: 72px;
+	color: var(--lj-linha-forte);
+}
+
+/* ---------------------------------------------------------------- rodapé --- */
+
+.lj-rodape {
+	margin-top: 32px;
+	padding-block: 40px calc(32px + env(safe-area-inset-bottom));
+	border-top: 1px solid var(--lj-linha);
+	background-color: var(--lj-palco);
+}
+
+.lj-rodape-grade {
+	display: grid;
+	gap: 28px;
+}
+
+@media (min-width: 640px) {
+	.lj-rodape-grade {
+		grid-template-columns: 1.4fr 1fr 1fr;
+		gap: 32px;
+	}
+}
+
+.lj-rodape h3 {
+	font-family: var(--fonte-corpo), system-ui, sans-serif;
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: var(--lj-suave);
+	margin-bottom: 10px;
+}
+
+/**
+ * Só os links de lista do rodapé — se a regra valesse para todo `a`, ela
+ * venceria o `min-height` dos botões do rodapé por especificidade e os
+ * deixaria com 40px de alvo, abaixo do mínimo de toque.
+ */
+.lj-rodape nav a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	color: var(--lj-tinta);
+	font-size: 0.9375rem;
+}
+
+@media (hover: hover) {
+	.lj-rodape nav a:hover {
+		color: var(--lj-azul);
+	}
+}

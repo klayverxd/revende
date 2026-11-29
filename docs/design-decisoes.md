@@ -19,6 +19,10 @@ As regras completas estão em `.claude/skills/design-sistema/SKILL.md` (sistema)
 | 2026-11 | Filamentos com interface interativa (cartões, chips, ações diretas) em vez de tabela, baseada na planilha atual. | Manipulação frequente e rápida, inclusive no celular. |
 | 2026-11 | Ferramenta de revisão visual: skill Impeccable (`/impeccable critique`, `audit`, `polish`, `animate`). | Diagnóstico e refinamento tela a tela. |
 | 2026-11 | **Prioridade máxima da Vitrine: layout mobile.** Tudo é desenhado, construído e avaliado primeiro em 390px; desktop é adaptação. | A maioria dos clientes chega pelo Instagram e WhatsApp, no celular. |
+| 2026-11-28 | **Direção da Vitrine escolhida: a junção de Minimalista divertido + Formas orgânicas + Playful 3D**, com a tese "a linha vira objeto" (fio → forma → volume). As oito amostras ficam em `/amostras` como registro. | Escolha do usuário entre as oito. As três juntas dizem a mesma coisa que uma peça impressa: uma linha, em curva, acumulando em objeto. |
+| 2026-11-28 | Tipografia da Vitrine: **Fraunces** (variável, eixos SOFT/WONK) nos títulos e **Hanken Grotesk** no corpo. Listagem de produto usa a grotesca, não a serifa. | A serifa traz a mão do casal e veste data religiosa; numa grade de 26 cartões ela cansa e atrapalha a varredura. |
+| 2026-11-28 | **A Vitrine não usa `motion`.** Microinterações em CSS (`transform`/`opacity`). | Medido nas amostras: a única que usou a biblioteca ficou 50 kB mais pesada que as outras sete, sem ganho visível. |
+| 2026-11-28 | **Disponibilidade com três estados** (pronta entrega, em produção, sob encomenda) com selo no cartão, e **sem "esgotado"**. | Numa oficina sob demanda o que acabou volta a ser feito: muda o prazo, não a existência do produto. "Quando chega?" é a primeira pergunta de quem compra peça impressa. |
 
 ## Ajustes concretos feitos na implementação
 

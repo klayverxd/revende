@@ -1,163 +1,212 @@
 ---
 name: design-vitrine
-description: Regras de design, layout e microinterações do SITE DE VENDAS (Vitrine) da Imprimimos 3D (apps/vitrine): páginas públicas, seções com capas divisórias, cards de produto, carrinho, temas sazonais e as amostras de direção visual. Use sempre que mexer em apps/vitrine ou em qualquer tela pública de venda. NÃO use para o sistema interno (use design-sistema).
+description: Regras de design, layout e microinterações do SITE DE VENDAS (Vitrine) da Imprimimos 3D (apps/vitrine) na direção escolhida "Fio, forma e volume": páginas públicas, seções com capas divisórias, cartões de produto, busca, filtros, carrinho e temas sazonais. Use sempre que mexer em apps/vitrine ou em qualquer tela pública de venda. NÃO use para o sistema interno (use design-sistema).
 ---
 
 # Design da Vitrine – Imprimimos 3D
 
-## Estado atual: exploração
+## Estado atual: direção escolhida
 
-A direção visual da Vitrine **ainda não foi escolhida**. O trabalho atual é produzir
-**amostras** para o usuário comparar. Não construa a vitrine completa antes de ele
-escolher uma direção. Quando ele escolher, substitua a seção "Direções em teste" por
-regras definitivas e registre a decisão em `docs/design-decisoes.md`.
+A exploração acabou. Em 2026-11-28 o usuário escolheu, entre oito amostras, a
+**junção de Minimalista divertido + Formas orgânicas + Playful 3D**. A
+implementação de referência é o próprio site: `apps/vitrine/src/app/(loja)/`
+e `apps/vitrine/src/componentes/loja/`, com os tokens em
+`apps/vitrine/src/app/loja.css`.
+
+As oito amostras continuam em `/amostras` como registro da comparação, com o
+catálogo congelado em `src/dados/amostras.json`. **Não evolua as amostras** e
+não misture o catálogo delas com o da loja (`src/dados/produtos.json` via
+`src/dados/loja.ts`).
+
+## A tese: a linha vira objeto
+
+Não é um apanhado das três direções — é o que as três já diziam separadas, e
+é literalmente como a peça é feita. **A ordem importa: fio → forma → volume**,
+que é a ordem da impressora.
+
+1. **FIO** (da Minimalista). Tudo é a mesma linha de 2px: ícone, peça do herói,
+   elo entre seções, figura da época. Todo traço usa `vector-effect:
+   non-scaling-stroke` — 2px em 360px e 2px em 1440px. Sem isso a linha engorda
+   com a tela e a assinatura some no desktop.
+2. **FORMA** (da Orgânica). A linha nunca desenha um canto vivo: silhuetas
+   fluidas, cantos largos (12/18/24/32px), papel levemente quente (`#f4f2ef`).
+   É a mão do casal, e é o que faz uma data religiosa caber sem freio.
+3. **VOLUME** (da Playful 3D). O que a linha fecha ganha corpo. **Luz única,
+   de cima e da esquerda, em toda a página:** topo claro (`--lj-brilho`),
+   sombra caindo para baixo e para a direita (`--lj-relevo`), e o toque afunda
+   a peça (`translateY(2px) scale(.985)`).
+
+Nenhum componente inventa a própria luz nem o próprio raio. Se inventar, a
+página vira colagem.
 
 ## Prioridade máxima: celular
 
-**O layout mobile é a prioridade número um da Vitrine.** A maioria dos visitantes chega
-pelo Instagram e pelo WhatsApp, no celular. Toda tela é desenhada, construída e avaliada
-**primeiro em 390px** (com teste em 360px); o desktop é uma adaptação depois.
+**O layout mobile é a prioridade número um.** A maioria dos visitantes chega
+pelo Instagram e pelo WhatsApp, no celular. Toda tela é desenhada, construída e
+avaliada **primeiro em 390px** (com teste em 360px); o desktop é adaptação.
 
-- **Zona do polegar:** ações principais (adicionar ao carrinho, ver carrinho, finalizar
-  pelo WhatsApp) ao alcance do polegar, na parte de baixo da tela; barra inferior fixa
-  com o carrinho e o botão de pedir quando fizer sentido.
-- **Alvos de toque** de no mínimo 44×44px, com espaço entre eles; nada depende de hover.
-  Todo efeito de hover precisa de um equivalente no toque (estado pressionado).
-- **Gestos naturais:** carrosséis com deslizar horizontal e encaixe (*scroll snap*),
-  galeria de fotos com deslizar, chips de filtro em linha rolável.
-- **Leitura no celular:** texto de corpo com no mínimo 16px, títulos que não quebram em
-  excesso, nada de texto sobre arte sem contraste; capas de seção legíveis em 390px.
-- **Peso e velocidade no 4G:** imagens WebP no tamanho do celular, carregamento
-  preguiçoso abaixo da dobra, poucas fontes, animações leves (transform e opacity).
-- **Navegação curta:** do Instagram ao produto e ao WhatsApp em poucos toques; busca e
-  categorias sempre acessíveis no topo.
-- **Avaliação:** toda revisão e todo screenshot começa pelo celular; uma direção que só
-  fica bonita no desktop é descartada.
+- **Zona do polegar:** `.lj-barra` fixa embaixo com o resumo do carrinho e o
+  botão de pedir — e **só aparece quando há item no carrinho**; barra vazia é
+  60px roubados de quem está olhando produto.
+- **Alvos de toque de 44×44px no mínimo.** Confira com o script de auditoria
+  (abaixo), não a olho: o erro mais comum é uma regra de rodapé ou de campo
+  ganhando por especificidade e derrubando um `min-height`.
+- **Gestos:** carrossel `.lj-trilho` com `scroll-snap`, cartão de 170px para o
+  terceiro espiar na borda — é o convite para arrastar, sem seta nem texto.
+- **Leitura:** corpo nunca abaixo de 16px; campo de busca em 16px (abaixo
+  disso o iOS dá zoom ao focar).
+- **Peso no 4G:** composições SVG, nunca imagem de banco. Nada de `motion` na
+  Vitrine: as microinterações são CSS (a amostra Retropop usou e ficou 50 kB
+  mais pesada que as outras sete, sem ganho visível).
+- **Avaliação:** toda revisão e todo screenshot começa pelo celular.
+
+## Cor
+
+| Papel | Token | Regra |
+|---|---|---|
+| Ação | `--lj-azul` (`#1E56D6`) | Botão, foco, contador, `+` do cartão, link de ênfase. **Só isso.** |
+| Época | `--tema-destaque`, `--tema-capa` | Capa de seção, figura, elo do fio. Trocar de estação é trocar o rolo, nunca o botão de comprar. |
+| Papel/bancada | `--lj-papel`, `--lj-bancada` | Branco no cartão, quente na bancada. Branco puro no fundo fica de laboratório. |
+| Promoção | `--lj-promo` (`#b42318`) | Selo de desconto e preço riscado. |
+
+Tema sazonal é **pele**: `data-tema="natal|professores|religioso|neutro"` num
+elemento, e só mudam a cor de destaque e o fundo da capa. Tipografia, grade e
+componentes nunca mudam com a época. **Nunca** faça `--x: var(--tema-destaque)`
+num alias: o valor congela e o `data-tema` aninhado para de funcionar.
+
+## Tipografia
+
+- **Fraunces** nos títulos (`h1`–`h3`, `.lj-display`), variável, com
+  `font-variation-settings: "SOFT" 40, "WONK" 1, "opsz" 48`. É a contribuição
+  da Orgânica: tem mão, e nos tamanhos grandes parece extrudada.
+- **Hanken Grotesk** no corpo e em toda a interface densa.
+- **Listagem usa grotesca, não serifa.** O nome do produto no cartão é
+  `h3`, mas leva `.loja .lj-cartao-nome` justamente para vencer `.loja h3`:
+  numa grade de 26 cartões a serifa cansa e atrapalha a varredura. A serifa é
+  da hierarquia da página, não da listagem. O mesmo vale para `.loja .lj-olho`.
+- Poucos pesos: cada peso é um arquivo a mais no 4G, e a hierarquia aqui se faz
+  por tamanho e espaço.
+
+## Estrutura do site
+
+```
+/                    home: herói, categorias, seções sazonais, como funciona,
+                     revendedores, dúvidas, favoritos
+/produtos            catálogo com busca, filtros e ordem (estado espelhado na URL)
+/produto/[id]        ficha: peça, selo de entrega, cor, carrinho, ficha técnica
+/como-funciona       os 4 passos, os 3 estados de entrega, como a peça é feita
+/revendedores        atacado × consignação, como começar, peças de giro
+/contato             4 assuntos que abrem o WhatsApp com a mensagem pronta
+/amostras            as 8 direções comparadas (congelado)
+```
+
+- **Home em seções** com **capa divisória** (`.lj-capa`): título, subtítulo,
+  chamada, tema e filtro vêm de `produtos.json`, nunca do código. A chamada da
+  capa é um link para o catálogo já filtrado — a seção e o filtro são a mesma
+  ideia.
+- O **elo do fio** (`FioElo`) costura uma seção na outra e muda de cor dentro
+  da seção sazonal: é a prova visual de que a época é pele.
+
+## Disponibilidade — a regra de negócio que virou design
+
+Três estados, e **não existe "esgotado"**: numa oficina sob demanda o que
+acabou volta a ser feito; muda o prazo, não a existência do produto.
+
+| Estado | Selo | Significado |
+|---|---|---|
+| `PRONTA_ENTREGA` | verde | Impresso e embalado aqui. Sai hoje. |
+| `EM_PRODUCAO` | âmbar | Está na impressora agora. Poucos dias. |
+| `SOB_ENCOMENDA` | azul | Feito depois do pedido, do jeito que pedirem. |
+
+O selo aparece **no cartão**, não só na ficha: "quando chega?" é a primeira
+pergunta de quem compra peça impressa. Cor e texto sempre juntos — a cor
+sozinha nunca carrega a informação.
+
+## Busca e filtros
+
+- Busca por nome, categoria, ocasião, tema, descrição e "personalizado", com
+  acento normalizado: quem digita no celular quase nunca põe acento.
+- **Entre valores do mesmo campo, OU; entre campos diferentes, E.**
+- **Todo chip mostra quantos produtos traria** com os outros filtros valendo, e
+  o que levaria a zero fica desligado. O contrário — deixar marcar e só depois
+  dizer "nada encontrado" — gasta um toque do cliente para nada.
+- O filtro é espelhado na URL (`?q=&categoria=&ocasiao=&entrega=`) com
+  `history.replaceState`, não com `router.replace`: no App Router o replace
+  refaz o render do servidor a cada toque de chip, e aqui não há nada no
+  servidor para refazer.
+- Gaveta no celular, coluna fixa no desktop, **um só componente**
+  (`PainelFiltros`), para as duas nunca divergirem.
+
+## Carrinho
+
+Mora só na memória da aba, de propósito: não há conta nem checkout, e o pedido
+fecha no WhatsApp com mensagem pronta. Guardar no `localStorage` só traria um
+carrinho de ontem com **preço de ontem** — preço errado na mão do cliente é
+pior do que carrinho vazio.
+
+## Microinterações
+
+- Adicionar: o `+` comprime e vira azul; o contador pula.
+- Cartão: eleva no hover, afunda no toque (`translateY`), nunca os dois.
+- Capa: a figura se desenha **uma vez** ao entrar na tela (IntersectionObserver
+  só liga a animação — sem JS a figura aparece pronta).
+- Peça do herói: `.imprimindo` sobe camada por camada, uma vez.
+
+Limites: até 300 ms; nenhuma animação em loop; nada que atrase produto e preço;
+`prefers-reduced-motion` troca tudo por mudança instantânea. **Só `transform` e
+`opacity` animam** — `box-shadow`, `filter` e `blur` animados repintam a cada
+quadro e travam o celular.
+
+## Armadilhas já pagas (não repita)
+
+1. **`background:` curto apaga `background-image`.** Foi o que matou a textura
+   `.camadas` em três das oito amostras, sem aviso. Use `background-color`.
+2. **Especificidade de `.loja h3`** vence uma classe sozinha — por isso
+   `.loja .lj-cartao-nome` e `.loja .lj-olho`.
+3. **`.lj-rodape a` vencia o `min-height` do botão** e deixava alvos de 40px.
+   Regra de elemento com escopo largo derruba componente; escopo-a (`nav a`).
+4. **Botão dentro de link é HTML inválido** e no celular o toque vira loteria.
+   O cartão usa link esticado (`.lj-estica::after`) com o `+` acima por
+   `z-index`.
+5. **`next/font` não aceita `axes` junto de `weight` fixo.** Fraunces entra
+   como variável e os eixos vão no CSS.
+
+## Qualidade mínima — e como conferir
+
+Contraste WCAG AA, foco visível, responsivo até 360px, sem rolagem horizontal.
+Depois de mexer, rode isto no console com a página aberta em 390px:
+
+```js
+const d = document.documentElement;
+const p = [...document.querySelectorAll('a,button,summary,input,select')]
+  .filter(e => { if (e.classList.contains('lj-estica')) return false;
+    const r = e.getBoundingClientRect();
+    return r.width > 0 && (r.width < 44 || r.height < 44); })
+  .map(e => e.tagName + '.' + e.className.toString().slice(0, 30));
+const semTextura = [...document.querySelectorAll('.camadas')]
+  .filter(e => !getComputedStyle(e).backgroundImage.includes('repeating-linear-gradient')).length;
+({ overflowX: d.scrollWidth - d.clientWidth, semTextura, pequenos: p });
+```
+
+Esperado: `overflowX: 0`, `semTextura: 0`, `pequenos: []`. Link inline dentro de
+frase é a única exceção aceita na lista de alvos.
 
 ## O que a marca precisa transmitir
 
 - **Impressão 3D feita à mão por um casal**, divertida, criativa e confiável.
-- **Coringa para o ano todo:** a mesma base precisa vestir bem Natal, Páscoa, Dia das
-  Mães, Dia dos Pais, **Dia dos Professores**, Dia das Crianças, datas **religiosas**
-  (batizado, primeira comunhão, crisma), aniversários, casamentos e geek.
-- **Âncora da marca:** o azul `#1E56D6` e o nome Imprimimos 3D aparecem em todas as
-  direções. As demais cores variam por direção e por tema sazonal.
-- **Motivos próprios da impressão 3D**, presentes em todas as direções como assinatura:
-  linhas de camada (listras finas horizontais), o filamento como uma linha contínua que
-  desenha formas, o bico, peças "sendo impressas" camada por camada. Nada de clip-art
-  genérico, personagens licenciados ou fotos de banco de imagens.
+- **Coringa para o ano todo:** Natal, Páscoa, Dia das Mães e dos Pais, Dia dos
+  Professores, Dia das Crianças, datas religiosas, aniversários, casamentos e
+  geek — tudo com a mesma base e só a pele trocada.
+- **Motivos próprios da impressão 3D** como assinatura: linhas de camada, o
+  filamento como linha contínua, o bico, a peça sendo impressa. Nada de
+  clip-art, personagem licenciado ou foto de banco de imagens.
 
-## Estrutura (vale para qualquer direção)
+## O que ainda falta na Vitrine
 
-- **Home em seções**, como a estrutura da Shopee: cada seção é uma coleção (ocasião,
-  data sazonal ou categoria) com uma **capa divisória** (arte de abertura com título,
-  subtítulo e chamada) seguida de um carrossel ou grade de produtos.
-- As capas são **dados**, não código fixo: título, subtítulo, arte (imagem ou composição
-  gerada por CSS/SVG), tema de cor e ordem. Trocar a época do ano = trocar capas e tema.
-- **Temas sazonais como "pele":** um conjunto pequeno de tokens (cor de destaque, cor de
-  fundo da capa, 1–2 elementos decorativos) aplicado via atributo, por exemplo
-  `data-tema="natal"`, no site inteiro ou só numa seção. A base (tipografia, grade,
-  componentes) nunca muda com a época.
-- **Mobile primeiro** (ver "Prioridade máxima: celular").
-- **Funcional sempre:** em poucos segundos o visitante encontra produto, preço e o botão
-  de pedir. O carrinho finaliza pelo WhatsApp com mensagem pronta.
-
-## Direções em teste (amostras)
-
-Cada amostra deve parecer um site de verdade, não um mood board.
-
-**A. Neo-brutalismo divertido (Playful Brutalism)**
-Bordas pretas de 2–3px, sombras sólidas deslocadas (ex.: `4px 4px 0 #0a0a0a`), cores
-chapadas e saturadas com o azul da marca como cor principal, tipografia display pesada
-e grande, selos e etiquetas levemente girados, grade visível. Botões que "afundam" ao
-clicar (deslocamento + sombra encurtando).
-
-**B. Retropop**
-Paleta quente inspirada nos anos 60–70 (creme, laranja, mostarda) contrastando com o
-azul da marca, tipografia display arredondada, formas de pílula e arcos, padrões de
-bolinhas e listras (que conversam com as linhas de camada), textura de grão sutil.
-
-**C. Formas orgânicas**
-Formas fluidas (blobs), cantos muito arredondados, cores mais suaves com o azul como
-âncora, tipografia amigável, elementos que se deformam levemente ao passar o mouse.
-
-**D. Tradicional (loja de confiança)**
-Serifa clássica nos títulos, grade simétrica, muito branco, molduras discretas, selos
-de garantia e prazo, o azul da marca como cor dominante e sóbria. Fala "negócio
-sério, entrega no prazo, pode comprar". *Risco:* vira e-commerce genérico de
-prateleira se o artesanal não aparecer — o feito à mão precisa estar visível.
-
-**E. Minimalista divertido**
-Base minimalista de verdade (muito espaço, poucos elementos, tipografia neutra bem
-ajustada) com **um** gesto divertido por tela: um detalhe que se move, uma cor que
-aparece só no ponto certo, um desenho de linha contínua. *Risco:* a diversão precisa
-ser real e intencional; senão é só minimalismo sem graça, e aí a direção não se
-distingue da Tradicional.
-
-**F. Soft 3D / Claymorphism**
-Superfícies de massinha: cantos muito arredondados, sombra interna **e** externa
-suaves, cores pastel saturadas, objetos que parecem moldáveis e com volume. É a
-direção que mais conversa com o produto — a peça impressa tem volume de verdade.
-*Risco:* contraste baixo é o pecado nativo do estilo, e sombra macia não pode ser o
-único sinal de que algo é clicável. Precisa de borda ou texto para sustentar o AA.
-
-**G. Swiss Modernism (estilo internacional)**
-Grade rígida e visível, tipografia grotesca neutra, hierarquia só por tamanho e peso,
-alinhamento à esquerda, muito espaço em branco, zero ornamento. A cor é sinal, nunca
-decoração. *Risco:* é fria, e o negócio é "feito à mão por um casal" — precisa de um
-ponto de calor deliberado para não parecer uma consultoria.
-
-**H. Playful 3D**
-Objetos tridimensionais de verdade na composição: peças em perspectiva, sombras com
-direção consistente, profundidade em camadas, elementos que giram e saltam levemente
-ao toque. *Risco:* peso e desempenho no 4G, e a tentação de usar render genérico em
-vez das peças que a oficina realmente faz.
-
-Para todas, use fontes gratuitas (Google Fonts, licença OFL), com fallback. Evite
-fontes onipresentes como única personalidade (Inter, Roboto, Poppins).
-
-## Microinterações (catálogo para as amostras)
-
-- Adicionar ao carrinho: o botão reage (compressão e retorno) e o contador do carrinho "pula".
-- Card de produto: no hover, leve elevação ou inclinação coerente com a direção
-  (na brutalista, a sombra sólida cresce).
-- Seletor de cor com amostras redondas de filamento; a foto ou ilustração troca de cor com transição.
-- Filtros em chips com troca animada da grade (animação de layout).
-- Capa de seção: um elemento "imprime" camada por camada **uma vez** quando entra na tela.
-- Skeleton de carregamento com padrão de linhas de camada.
-- Toast "Adicionado" com ícone animado.
-
-Limites: interações até 300 ms; nenhuma animação em loop contínuo; nada que atrase o
-acesso a produto e preço; `prefers-reduced-motion` troca tudo por mudanças instantâneas
-ou fades curtos. Use Motion (motion.dev).
-
-## Entregável das amostras
-
-- Rota `/amostras` com um índice e uma página por direção: `/amostras/brutalista`,
-  `/amostras/retropop`, `/amostras/organica`, `/amostras/tradicional`,
-  `/amostras/minimalista`, `/amostras/clay`, `/amostras/swiss`, `/amostras/playful3d`.
-- Cada página contém: topo/hero, **duas capas de seção** (uma neutra e uma sazonal),
-  grade de 6 produtos fictícios, um card de produto em todos os estados (normal, hover,
-  promoção, esgotado), um trecho de página de produto com seletor de cor e o carrinho
-  com a microinteração.
-- Um **seletor de tema sazonal** na página (Neutro, Natal, Dia dos Professores, Religioso)
-  para provar que a direção é coringa.
-- Dados fictícios locais (JSON), sem Supabase. Imagens de produto como composições
-  CSS/SVG ou placeholders neutros; nenhuma marca ou personagem de terceiros.
-- As amostras são construídas **primeiro para o celular (390px)**; o desktop é a
-  adaptação.
-- Todas usam o **mesmo catálogo fictício** (`src/dados/catalogo.ts`) e os mesmos
-  quatro temas sazonais: o que muda entre elas é só a direção visual, para a
-  comparação ser honesta.
-- Screenshots de cada amostra **primeiro em celular (390px)** e depois em desktop
-  (1440px), com e sem tema sazonal, salvos em `docs/vitrine/amostras/`.
-- Cada amostra precisa mostrar no celular: a barra inferior com carrinho, o carrossel
-  com deslizar, o estado pressionado dos botões e uma capa de seção legível.
-- `docs/vitrine/amostras.md` comparando todas, **começando pela experiência no
-  celular**: pontos fortes, riscos (legibilidade, contraste, desempenho, toque,
-  adequação às datas religiosas) e uma recomendação.
-
-## Qualidade mínima
-
-Contraste WCAG AA (cuidado com cores saturadas e texto sobre capas), foco visível,
-responsivo até 360px, imagens WebP responsivas, Lighthouse de desempenho bom no celular.
+- Ligar no banco: `loja.ts` lê `produtos.json`; trocar por uma leitura da view
+  pública `catalogo_publico` (só anon key, só campos de cliente).
+- Fotos reais no lugar das composições SVG (que ficam como *fallback* de
+  produto sem foto, e como skeleton).
+- Número real do WhatsApp (hoje `WHATSAPP` em `loja.ts` é placeholder) e o
+  link do Instagram.
+- Visualizador 3D, sitemap e estatísticas de visita (requisitos 5.14).

@@ -171,19 +171,41 @@ Limites: até 300 ms; nenhuma animação em loop; nada que atrase produto e pre�
 `opacity` animam** — `box-shadow`, `filter` e `blur` animados repintam a cada
 quadro e travam o celular.
 
+## Espaçamento
+
+**Todo espaçamento da folha é múltiplo de 4:** 4, 8, 12, 16, 20, 24, 28, 32,
+40, 44, 48, 56, 64, 88. Não é purismo — a folha chegou a ter 26 valores
+distintos, 11 deles fora de qualquer escala (5px num cartão, 6px num selo, 7px
+num preço, 9px numa categoria, 13px numa grade), porque cada componente
+escolheu o seu. O olho lê a diferença de 1px entre dois blocos vizinhos como
+desalinhamento, sem conseguir nomear o que está errado. Valor novo fora da
+escala precisa de um motivo escrito ao lado; ajuste óptico é motivo, "ficou
+melhor assim" não é.
+
 ## Armadilhas já pagas (não repita)
 
 1. **`background:` curto apaga `background-image`.** Foi o que matou a textura
    `.camadas` em três das oito amostras, sem aviso. Use `background-color`.
 2. **Especificidade de `.loja h3`** vence uma classe sozinha — por isso
    `.loja .lj-cartao-nome` e `.loja .lj-olho`.
+2b. **Componente vencia utilitária do Tailwind.** `loja.css` é importado depois
+   do Tailwind, e no empate de especificidade ganhava pela ordem:
+   `.lj-btn { display: inline-flex }` vencia `lg:hidden`, e o botão de filtro e
+   o menu de hambúrguer apareciam no desktop ao lado da navegação completa.
+   Tudo abaixo dos tokens vive em **`@layer components`**; os tokens ficam de
+   fora, acima. Regra nova de componente entra dentro da camada.
 3. **`.lj-rodape a` vencia o `min-height` do botão** e deixava alvos de 40px.
    Regra de elemento com escopo largo derruba componente; escopo-a (`nav a`).
 4. **Botão dentro de link é HTML inválido** e no celular o toque vira loteria.
    O cartão usa link esticado (`.lj-estica::after`) com o `+` acima por
    `z-index`.
 5. **`next/font` não aceita `axes` junto de `weight` fixo.** Fraunces entra
-   como variável e os eixos vão no CSS.
+   como variável e os eixos vão no CSS. O build dela busca a fonte no Google:
+   uma falha de rede derruba `npm run build` com "An error occurred in
+   `next/font`" — rode de novo antes de procurar culpa no código.
+6. **Controle estilizado no JSX sai da folha.** O `<select>` de ordenação
+   nasceu com classes soltas e virou a única superfície branca sem o brilho de
+   topo, parecendo colada de outro site. Controle novo ganha classe `.lj-*`.
 
 ## Qualidade mínima — e como conferir
 

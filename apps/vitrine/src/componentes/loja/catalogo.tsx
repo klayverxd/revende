@@ -88,7 +88,15 @@ export function Catalogo({ inicial, ordemInicial }: { inicial: Filtro; ordemInic
 				Tudo que a oficina faz. Filtre por categoria, ocasião ou por quando você precisa.
 			</p>
 
-			<div className="mt-6 flex gap-3">
+			{/*
+			  * A busca acompanha a largura da GRADE, não a da página.
+			  *
+			  * Em largura total ela atravessava por cima da coluna de filtros
+			  * sem se alinhar a nada, e sobravam mil pixels para digitar
+			  * "chaveiro". O teto de 34rem a prende numa medida de leitura e
+			  * a deixa no mesmo eixo do primeiro cartão.
+			  */}
+			<div className="mt-6 flex gap-3 lg:max-w-[34rem]">
 				<form
 					role="search"
 					className="lj-busca"
@@ -166,7 +174,7 @@ export function Catalogo({ inicial, ordemInicial }: { inicial: Filtro; ordemInic
 						<label className="lj-mini flex items-center gap-2">
 							Ordenar
 							<select
-								className="min-h-[44px] rounded-full border border-[var(--lj-linha)] bg-[var(--lj-papel)] px-3 text-[var(--lj-tinta)]"
+								className="lj-select"
 								value={ordem}
 								onChange={e => setOrdem(e.target.value as Ordem)}
 							>

@@ -51,6 +51,21 @@
 	--lj-azul-claro: var(--color-marca-claro);
 	--lj-promo: #b42318; /* 6,2:1 sobre papel */
 
+	/* ------------------------------------------------------------ espaço */
+	/*
+	 * TODO espaçamento desta folha é múltiplo de 4: 4, 8, 12, 16, 20, 24,
+	 * 28, 32, 40, 44, 48, 56, 64, 88.
+	 *
+	 * Não é purismo. A folha tinha 26 valores distintos, 11 deles fora de
+	 * qualquer escala — 5px num cartão, 6px num selo, 7px num preço, 9px numa
+	 * categoria, 13px numa grade — porque cada componente escolheu o seu. O
+	 * olho lê a diferença de 1px entre dois blocos vizinhos como
+	 * desalinhamento, sem conseguir nomear o que está errado.
+	 *
+	 * Valor novo que não for múltiplo de 4 precisa de um motivo escrito ao
+	 * lado. Ajuste ÓPTICO é motivo; "ficou melhor assim" não é.
+	 */
+
 	/* ------------------------------------------------------------ medida */
 	/*
 	 * O cabeçalho é sticky, e quem grudar embaixo dele precisa saber a altura
@@ -101,6 +116,25 @@
 body:has(.loja) {
 	background-color: #f4f2ef;
 }
+
+/**
+ * DAQUI PARA BAIXO, TUDO É COMPONENTE — e componente perde para utilitária.
+ *
+ * Esta folha é importada DEPOIS do Tailwind. Sem a camada, uma regra de
+ * componente empatava em especificidade com uma utilitária e ganhava pela
+ * ordem: `.lj-btn { display: inline-flex }` vencia `lg:hidden`, e o botão de
+ * filtro e o menu de hambúrguer — os dois marcados como só-celular —
+ * apareciam no desktop ao lado da navegação completa e da coluna de filtros.
+ *
+ * `@layer components` resolve a classe inteira do problema: as utilitárias do
+ * Tailwind moram numa camada posterior e passam a vencer sempre, que é o que
+ * quem escreve `lg:hidden` no JSX espera.
+ *
+ * Os tokens ficam de FORA da camada, acima: eles são a base, e dentro da
+ * camada perderiam para qualquer utilitária que redefinisse a mesma
+ * propriedade.
+ */
+@layer components {
 
 /* ------------------------------------------------------------------ texto --- */
 
@@ -237,7 +271,7 @@ body:has(.loja) {
 	align-items: center;
 	/* A marca também é um link (volta para a home): 44px de alvo como os outros. */
 	min-height: 44px;
-	gap: 9px;
+	gap: 8px;
 	font-family: var(--fonte-display), Georgia, serif;
 	font-weight: 600;
 	font-size: 1.0625rem;
@@ -334,7 +368,7 @@ body:has(.loja) {
 	gap: 8px;
 	width: 100%;
 	min-height: 48px;
-	padding-inline: 14px;
+	padding-inline: 16px;
 	border-radius: 999px;
 	border: 1px solid var(--lj-linha);
 	background-color: var(--lj-papel);
@@ -366,6 +400,40 @@ body:has(.loja) {
 	color: var(--lj-suave);
 }
 
+/**
+ * O menu de ordenação do catálogo.
+ *
+ * Era estilizado à mão no JSX, com classes soltas, e por isso ficou a única
+ * superfície branca da página SEM o brilho de topo — a luz desta folha vem
+ * toda de cima e da esquerda, e um controle sem ela parece colado de outro
+ * site. A seta é desenhada aqui porque `appearance: none` apaga a nativa, e
+ * a do sistema operacional não combina com nenhum traço da marca.
+ */
+.lj-select {
+	appearance: none;
+	min-height: 48px;
+	padding-inline: 16px 40px;
+	border-radius: 999px;
+	border: 1px solid var(--lj-linha);
+	background-color: var(--lj-papel);
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6760' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: right 14px center;
+	background-size: 18px;
+	color: var(--lj-tinta);
+	font: inherit;
+	font-size: 1rem; /* abaixo de 16px o iOS dá zoom ao focar */
+	cursor: pointer;
+	box-shadow: var(--lj-brilho);
+	transition: border-color 140ms linear, box-shadow 140ms linear;
+}
+
+.lj-select:focus-visible {
+	outline: none;
+	border-color: var(--lj-azul);
+	box-shadow: var(--lj-brilho), 0 0 0 3px var(--color-marca-anel);
+}
+
 /* --------------------------------------------------------------- campos --- */
 
 /**
@@ -378,7 +446,7 @@ body:has(.loja) {
 .lj-campo {
 	width: 100%;
 	min-height: 48px;
-	padding: 12px 14px;
+	padding: 12px 16px;
 	border-radius: var(--lj-r);
 	border: 1px solid var(--lj-linha);
 	background-color: var(--lj-papel);
@@ -412,7 +480,7 @@ body:has(.loja) {
 	justify-content: center;
 	gap: 8px;
 	min-height: 50px;
-	padding-inline: 22px;
+	padding-inline: 24px;
 	border: 0;
 	border-radius: 999px;
 	background-color: var(--lj-azul);
@@ -495,7 +563,7 @@ body:has(.loja) {
 
 .lj-link:hover,
 .lj-link:active {
-	gap: 13px;
+	gap: 12px;
 }
 
 /* ----------------------------------------------------------------- chips --- */
@@ -503,9 +571,9 @@ body:has(.loja) {
 .lj-chip {
 	display: inline-flex;
 	align-items: center;
-	gap: 7px;
+	gap: 8px;
 	min-height: 42px;
-	padding-inline: 14px;
+	padding-inline: 16px;
 	border: 0;
 	border-radius: 999px;
 	background-color: var(--lj-papel);
@@ -564,8 +632,8 @@ body:has(.loja) {
 .lj-entrega {
 	display: inline-flex;
 	align-items: center;
-	gap: 6px;
-	padding: 4px 10px 4px 8px;
+	gap: 8px;
+	padding: 4px 12px 4px 8px;
 	border-radius: 999px;
 	font-size: 0.75rem;
 	font-weight: 600;
@@ -600,7 +668,7 @@ body:has(.loja) {
 .lj-grade {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 14px;
+	gap: 16px;
 }
 
 @media (min-width: 640px) {
@@ -676,8 +744,8 @@ body:has(.loja) {
 	display: flex;
 	flex: 1 1 auto;
 	flex-direction: column;
-	gap: 5px;
-	padding: 12px 13px 14px;
+	gap: 4px;
+	padding: 12px 12px 16px;
 }
 
 /**
@@ -715,7 +783,7 @@ body:has(.loja) {
 .lj-precos {
 	display: flex;
 	align-items: baseline;
-	gap: 7px;
+	gap: 8px;
 	flex-wrap: wrap;
 	margin-top: auto;
 	padding-top: 4px;
@@ -739,7 +807,7 @@ body:has(.loja) {
 	top: 9px;
 	left: 9px;
 	z-index: 1;
-	padding: 3px 9px;
+	padding: 4px 8px;
 	border-radius: 999px;
 	background-color: var(--lj-promo);
 	color: #ffffff;
@@ -788,7 +856,7 @@ body:has(.loja) {
 
 .lj-trilho {
 	padding-inline: 16px;
-	padding-block: 6px 10px;
+	padding-block: 8px 12px;
 	scroll-padding-inline-start: 16px;
 }
 
@@ -839,7 +907,7 @@ body:has(.loja) {
 	justify-content: flex-end;
 	gap: 8px;
 	min-height: 236px;
-	padding: 24px 20px 22px;
+	padding: 24px 20px;
 	border-radius: var(--lj-r-grande);
 	background-color: var(--tema-capa);
 	color: var(--tema-capa-tinta);
@@ -944,7 +1012,7 @@ body:has(.loja) {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: 9px;
+	gap: 8px;
 	min-width: 0;
 	text-align: center;
 }
@@ -1007,7 +1075,7 @@ body:has(.loja) {
 .lj-passo {
 	position: relative;
 	display: flex;
-	gap: 14px;
+	gap: 16px;
 	align-items: flex-start;
 }
 
@@ -1041,7 +1109,7 @@ body:has(.loja) {
 	justify-content: space-between;
 	gap: 16px;
 	min-height: 56px;
-	padding-block: 10px;
+	padding-block: 12px;
 	font-weight: 600;
 	cursor: pointer;
 	list-style: none;
@@ -1073,7 +1141,7 @@ body:has(.loja) {
 	display: flex;
 	justify-content: space-between;
 	gap: 16px;
-	padding-block: 11px;
+	padding-block: 12px;
 	border-top: 1px solid var(--lj-linha);
 	font-size: 0.9375rem;
 }
@@ -1143,7 +1211,7 @@ body:has(.loja) {
 	right: 0;
 	bottom: 0;
 	z-index: 40;
-	padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+	padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
 	background-color: color-mix(in srgb, var(--lj-bancada) 92%, transparent);
 	backdrop-filter: blur(10px);
 	border-top: 1px solid var(--lj-linha);
@@ -1152,7 +1220,7 @@ body:has(.loja) {
 .lj-barra-interno {
 	display: flex;
 	align-items: center;
-	gap: 10px;
+	gap: 8px;
 	width: 100%;
 	max-width: 1040px;
 	margin-inline: auto;
@@ -1161,7 +1229,7 @@ body:has(.loja) {
 .lj-barra-resumo {
 	display: flex;
 	align-items: center;
-	gap: 11px;
+	gap: 12px;
 	flex: 1 1 auto;
 	min-width: 0;
 	min-height: 48px;
@@ -1189,7 +1257,7 @@ body:has(.loja) {
 	place-items: center;
 	min-width: 20px;
 	height: 20px;
-	padding-inline: 5px;
+	padding-inline: 4px;
 	border-radius: 999px;
 	background-color: var(--lj-azul);
 	color: #ffffff;
@@ -1250,7 +1318,7 @@ body:has(.loja) {
 .lj-puxador {
 	width: 40px;
 	height: 4px;
-	margin: 0 auto 14px;
+	margin: 0 auto 16px;
 	border-radius: 999px;
 	background-color: var(--lj-linha-forte);
 }
@@ -1326,8 +1394,8 @@ body:has(.loja) {
 	z-index: 45;
 	display: flex;
 	align-items: center;
-	gap: 10px;
-	padding: 11px 18px;
+	gap: 12px;
+	padding: 12px 20px;
 	border-radius: 999px;
 	background-color: var(--lj-tinta);
 	color: #ffffff;
@@ -1402,7 +1470,7 @@ body:has(.loja) {
 	letter-spacing: 0.14em;
 	text-transform: uppercase;
 	color: var(--lj-suave);
-	margin-bottom: 10px;
+	margin-bottom: 12px;
 }
 
 /**
@@ -1423,3 +1491,5 @@ body:has(.loja) {
 		color: var(--lj-azul);
 	}
 }
+
+} /* @layer components */

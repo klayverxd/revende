@@ -14,7 +14,7 @@ import {
 	SegmentedControl,
 	Select,
 } from "@/components/ui";
-import { HINT, LABEL } from "@/components/ui/field-classes";
+import { LABEL } from "@/components/ui/field-classes";
 import { arredondar, fmtBRL, fmtBRLZero, fmtPct, fmtQtd, fmtTempo, parseNum } from "@/lib/format";
 import {
 	adicionarPlaca,
@@ -29,10 +29,20 @@ import {
 	BASE_FALHAS,
 	calcularCusto,
 	normalizarQuantidade,
-	precoPorPeca,
 	type ModoExtra,
 } from "@/modules/custo";
-import { precoConsignado, precoShopee } from "@/modules/preco/canais";
+import { piso as calcularPiso } from "@/modules/custo/preco";
+import {
+	etapasParaMotor,
+	insumosParaMotor,
+	normalizarLinhas,
+	type LinhaEtapa,
+	type LinhaInsumo,
+} from "@/modules/calculadora/acabamento";
+import type { ConfigCalculadora } from "@/lib/queries/calculadora";
+import ConsignadoInverso from "./ConsignadoInverso";
+import SecaoAcabamento from "./SecaoAcabamento";
+import TabelaPrecos from "./TabelaPrecos";
 import { atualizarCustoProduto, type CalculoSnapshot } from "./actions";
 import ProdutoModal, { type ProdutoInitialValues } from "@/app/(app)/produtos/ProdutoModal";
 
@@ -41,6 +51,8 @@ export interface EquipamentoAtivo {
 	nome: string;
 	potencia_watts: number;
 	depreciacao_hora: number;
+	/** O que a calculadora abre selecionado. Antes era "o primeiro da lista". */
+	padrao?: boolean;
 }
 
 export interface MateriaPrimaAtiva {
@@ -48,6 +60,7 @@ export interface MateriaPrimaAtiva {
 	nome: string;
 	preco_por_unidade: number;
 	unidade_medida: string;
+	padrao?: boolean;
 }
 
 export interface ModeloOption {
@@ -71,6 +84,19 @@ interface Props {
 	readonly materias: MateriaPrimaAtiva[];
 	readonly modelos: ModeloOption[];
 	readonly custosExtras: CustoExtraAtivo[];
+	readonly config: ConfigCalculadora;
+}
+
+/**
+ * O que a tela abre selecionado.
+ *
+ * Era `lista[0]`, e qual é o primeiro depende da ordenação da consulta:
+ * bastava renomear um equipamento para a calculadora passar a abrir com
+ * outro, sem ninguém notar. Agora é cadastro, com a lista como último
+ * recurso.
+ */
+function escolherPadrao<T extends { padrao?: boolean }>(lista: readonly T[]): T | undefined {
+	return lista.find(x => x.padrao) ?? lista[0];
 }
 
 const LS_KEY = "calculadora_state";
@@ -101,6 +127,13 @@ interface PersistedState {
 	modoPlacas?: ModoPlacas;
 	unidadesInd?: string;
 	placasInd?: PlacaIndividual[];
+	etapas?: LinhaEtapa[];
+	insumos?: LinhaInsumo[];
+	embalagemId?: string;
+	modelagemHoras?: string;
+	modelagemValorHora?: string;
+	precoPrateleira?: string;
+	comissaoRevendaPct?: number;
 }
 
 /** Lucro sobre o custo que a tabela de preços sempre mostra. */
@@ -145,11 +178,6 @@ function plural(n: number, um: string, varios: string) {
 	return `${fmtQtd(n)} ${n === 1 ? um : varios}`;
 }
 
-function fmtLucro(pct: number) {
-	return fmtPct(pct, { fracao: false, casas: Number.isInteger(pct) ? 0 : 1 });
-}
-
-
 export default function CalculadoraView({
 	precoKwh,
 	pctFalhasPadrao,
@@ -157,15 +185,20 @@ export default function CalculadoraView({
 	materias,
 	modelos,
 	custosExtras,
+	config,
 }: Props) {
 	const { showToast } = useToast();
 
-	const [equipamentoId, setEquipamentoId] = useState(equipamentos[0]?.equipamento_id ?? "");
+	const [equipamentoId, setEquipamentoId] = useState(
+		escolherPadrao(equipamentos)?.equipamento_id ?? "",
+	);
 	const [tempoHInput, setTempoHInput] = useState("0");
 	const [tempoMInput, setTempoMInput] = useState("0");
 	const [quantidade, setQuantidade] = useState("1");
 	const [numPlacas, setnumPlacas] = useState("1");
-	const [materiaId, setMateriaId] = useState(materias[0]?.materia_prima_id ?? "");
+	const [materiaId, setMateriaId] = useState(
+		escolherPadrao(materias)?.materia_prima_id ?? "",
+	);
 	const [materiaQtd, setMateriaQtd] = useState("0");
 	const [custoExtraId, setCustoExtraId] = useState("");
 	const [custoExtraVal, setCustoExtraVal] = useState("0");
@@ -176,6 +209,18 @@ export default function CalculadoraView({
 	// O id é só `key` do React e alvo dos handlers; nunca chega ao HTML, então
 	// servidor e cliente gerarem ids diferentes não causa erro de hidratação.
 	const [placasInd, setPlacasInd] = useState<PlacaIndividual[]>(() => [placaNova()]);
+
+	// --- Acabamento: o que acontece depois que a impressora para ---
+	const [etapas, setEtapas] = useState<readonly LinhaEtapa[]>([]);
+	const [insumos, setInsumos] = useState<readonly LinhaInsumo[]>([]);
+	const [embalagemId, setEmbalagemId] = useState(
+		() => config.embalagens.find(e => e.padrao)?.embalagem_id ?? "",
+	);
+	const [modelagemHoras, setModelagemHoras] = useState("0");
+	const [modelagemValorHora, setModelagemValorHora] = useState(
+		() => String(config.maoDeObra.find(t => /modelagem/i.test(t.nome))?.valor_hora ?? 50),
+	);
+	const [precoPrateleira, setPrecoPrateleira] = useState("");
 
 	// Restaura o último cálculo depois da hidratação
 	useEffect(() => {
@@ -203,6 +248,25 @@ export default function CalculadoraView({
 		// guardar um estado já corrompido pela versão que numerava com contador.
 		const salvas = normalizarPlacas(saved.placasInd);
 		if (salvas.length > 0) setPlacasInd(salvas);
+		setEtapas(
+			normalizarLinhas<LinhaEtapa>(saved.etapas, ["tipoId", "minutos"], {
+				tipoId: "",
+				minutos: "0",
+			}),
+		);
+		setInsumos(
+			normalizarLinhas<LinhaInsumo>(saved.insumos, ["insumoId", "quantidade"], {
+				insumoId: "",
+				quantidade: "1",
+			}),
+		);
+		if (saved.embalagemId !== undefined) setEmbalagemId(saved.embalagemId);
+		if (saved.modelagemHoras !== undefined) setModelagemHoras(saved.modelagemHoras);
+		if (saved.modelagemValorHora !== undefined)
+			setModelagemValorHora(saved.modelagemValorHora);
+		if (saved.precoPrateleira !== undefined) setPrecoPrateleira(saved.precoPrateleira);
+		if (typeof saved.comissaoRevendaPct === "number")
+			setComissaoRevendaPct(saved.comissaoRevendaPct);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
@@ -285,6 +349,13 @@ export default function CalculadoraView({
 			modoPlacas,
 			unidadesInd,
 			placasInd,
+			etapas: [...etapas],
+			insumos: [...insumos],
+			embalagemId,
+			modelagemHoras,
+			modelagemValorHora,
+			precoPrateleira,
+			comissaoRevendaPct,
 		};
 		try {
 			localStorage.setItem(LS_KEY, JSON.stringify(state));
@@ -305,6 +376,13 @@ export default function CalculadoraView({
 		modoPlacas,
 		unidadesInd,
 		placasInd,
+		etapas,
+		insumos,
+		embalagemId,
+		modelagemHoras,
+		modelagemValorHora,
+		precoPrateleira,
+		comissaoRevendaPct,
 	]);
 
 	// --- Placas individuais: a lógica está em @/modules/calculadora/placas ---
@@ -341,6 +419,7 @@ export default function CalculadoraView({
 
 	const precoMaterial = selectedMat?.preco_por_unidade ?? 0;
 	const unidadeMaterial = selectedMat?.unidade_medida;
+	const embalagemEscolhida = config.embalagens.find(e => e.embalagem_id === embalagemId);
 
 	const custo = calcularCusto({
 		placas: isIndividual
@@ -371,6 +450,11 @@ export default function CalculadoraView({
 		precoKwh,
 		pctFalhas: falhas,
 		baseFalhas: BASE_FALHAS,
+		maoDeObra: etapasParaMotor(etapas, config.maoDeObra, parseNum),
+		insumos: insumosParaMotor(insumos, config.insumos, parseNum),
+		embalagemPorUnidade: embalagemEscolhida?.custo ?? 0,
+		modelagemHoras: parseNum(modelagemHoras),
+		modelagemValorHora: parseNum(modelagemValorHora),
 		custoExtraLote: custoExtraTotal,
 	});
 
@@ -391,38 +475,24 @@ export default function CalculadoraView({
 	}
 
 	// === PREÇO POR CANAL ===
-	const comissaoRevendaFrac = comissaoRevendaPct / 100;
 	const lucroDesejado = parseNum(lucroCustom);
-	const lucrosDaTabela = [...new Set([...LUCROS_PADRAO, ...(lucroDesejado > 0 ? [lucroDesejado] : [])])].sort(
-		(a, b) => a - b
-	);
-
 	/**
-	 * A margem incide sobre o custo de IMPRESSÃO; o custo extra entra depois,
-	 * quando é repassado.
-	 *
-	 * Sem esta separação, R$10 de custo extra num lote de 10 peças somavam R$1
-	 * por peça ANTES da margem — e com 300% de lucro viravam R$4 de preço. O
-	 * usuário pagou 10 e cobrava 40, sem que isso fosse uma decisão de
-	 * ninguém: era um efeito colateral da ordem das contas.
-	 *
-	 * O lucro continua sendo preço − custo real: o repasse entra no preço e no
-	 * custo, e se cancela. É o que "repassado" quer dizer.
+	 * A escada padrão, mais o que está configurado (varejo e atacado) e o que
+	 * o usuário digitou. O varejo e o atacado vêm do cadastro para que a linha
+	 * que importa esteja sempre na tabela, e não só na cabeça de alguém.
 	 */
-	const linhasPreco =
-		custoUnitario > 0
-			? lucrosDaTabela.map(pct => {
-					const p = precoPorPeca(custo, pct, modoExtra);
-					return {
-						pct,
-						ganho: p.ganho,
-						margem: p.margemSobrePreco,
-						direto: p.preco,
-						shopee: precoShopee(p.preco),
-						consignado: precoConsignado(p.preco, comissaoRevendaFrac),
-					};
-				})
-			: [];
+	const lucrosDaTabela = [
+		...new Set([
+			...LUCROS_PADRAO,
+			config.preco.markupVarejoPct,
+			config.preco.markupAtacadoPct,
+			...(lucroDesejado > 0 ? [lucroDesejado] : []),
+		]),
+	]
+		.filter(p => p > 0)
+		.sort((a, b) => a - b);
+
+	const piso = calcularPiso(custo, config.preco.markupMinimoPct);
 
 	/** Multiplicador da visão: 1 para "por peça", a quantidade para "o lote". */
 	const fatorVisao = visaoPreco === "lote" ? qtdTotal : 1;
@@ -454,6 +524,10 @@ export default function CalculadoraView({
 			custo_materias_primas: arredondar(custo.lote.material, 4),
 			custo_depreciacao: arredondar(custo.lote.depreciacao, 4),
 			custo_falhas: arredondar(custo.lote.falhas, 4),
+			custo_mao_de_obra: arredondar(custo.lote.maoDeObra, 4),
+			custo_insumos: arredondar(custo.lote.insumos, 4),
+			custo_embalagem: arredondar(custo.lote.embalagem, 4),
+			custo_modelagem: arredondar(custo.lote.modelagem, 4),
 			custo_extra: arredondar(custoExtraTotal, 4),
 			custo_total: arredondar(custoTotalGeral, 4),
 			quantidade: qtdTotal,
@@ -762,6 +836,18 @@ export default function CalculadoraView({
 								<LinhaCusto rotulo="Energia" valor={composicao.energia} />
 								<LinhaCusto rotulo="Depreciação" valor={composicao.depreciacao} />
 								<LinhaCusto rotulo={`Falhas (${fmtPct(falhas)})`} valor={composicao.falhas} />
+								{composicao.maoDeObra > 0 && (
+									<LinhaCusto rotulo="Mão de obra" valor={composicao.maoDeObra} />
+								)}
+								{composicao.insumos > 0 && (
+									<LinhaCusto rotulo="Insumos" valor={composicao.insumos} />
+								)}
+								{composicao.embalagem > 0 && (
+									<LinhaCusto rotulo="Embalagem" valor={composicao.embalagem} />
+								)}
+								{composicao.modelagem > 0 && (
+									<LinhaCusto rotulo="Modelagem" valor={composicao.modelagem} />
+								)}
 								{custoExtraTotal > 0 && <LinhaCusto rotulo="Custo extra" valor={custoExtraTotal} />}
 								<div className="mt-1 flex items-baseline justify-between gap-3 border-t border-hairline pt-2.5">
 									<dt className="font-medium text-ink">Total</dt>
@@ -848,6 +934,34 @@ export default function CalculadoraView({
 					</div>
 				</Card>
 
+				{/* ── Acabamento: o que acontece depois da impressora ──────── */}
+				<Card
+					title="Acabamento e montagem"
+					description="O tempo de mão de obra, os insumos que não são impressos e a embalagem. É onde está a maior parte do custo de uma peça pequena."
+					className="@container xl:col-start-1 xl:row-start-2"
+				>
+					<SecaoAcabamento
+						tipos={config.maoDeObra}
+						insumosCadastrados={config.insumos}
+						embalagens={config.embalagens}
+						etapas={etapas}
+						onEtapas={fn => setEtapas(prev => fn(prev))}
+						insumos={insumos}
+						onInsumos={fn => setInsumos(prev => fn(prev))}
+						embalagemId={embalagemId}
+						onEmbalagem={setEmbalagemId}
+						modelagemHoras={modelagemHoras}
+						onModelagemHoras={setModelagemHoras}
+						modelagemValorHora={modelagemValorHora}
+						onModelagemValorHora={setModelagemValorHora}
+						unidades={qtdTotal}
+						custoMaoDeObra={custo.unidade.maoDeObra}
+						custoInsumos={custo.unidade.insumos}
+						custoEmbalagem={custo.unidade.embalagem}
+						custoModelagem={custo.unidade.modelagem}
+					/>
+				</Card>
+
 				{/* ── Saída: preço por canal ────────────────────────────────── */}
 				<Card
 					title="Preço por canal"
@@ -856,7 +970,7 @@ export default function CalculadoraView({
 							? `Quanto o lote inteiro de ${fmtQtd(qtdTotal)} peças rende em cada canal.`
 							: "Quanto cobrar em cada canal para ganhar o mesmo por peça."
 					}
-					className="xl:col-start-1 xl:row-start-2"
+					className="xl:col-span-2 xl:row-start-3"
 				>
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 						<Input
@@ -868,38 +982,7 @@ export default function CalculadoraView({
 							value={lucroCustom}
 							onChange={e => setLucroCustom(e.target.value)}
 						/>
-						<div className="flex flex-col gap-1.5">
-							<label htmlFor="comissao-consignado" className={LABEL}>
-								Comissão do consignatário
-							</label>
-							<div className="flex h-10 items-center gap-3 sm:h-9">
-								<input
-									id="comissao-consignado"
-									type="range"
-									min={5}
-									max={50}
-									step={5}
-									value={comissaoRevendaPct}
-									onChange={e => setComissaoRevendaPct(Number(e.target.value))}
-									aria-valuetext={`${comissaoRevendaPct}%`}
-									aria-describedby="comissao-consignado-dica"
-									className="h-1.5 flex-1 cursor-pointer rounded-full accent-primary outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
-								/>
-								<output
-									htmlFor="comissao-consignado"
-									className="w-10 text-right text-sm font-medium text-ink tabular-nums"
-								>
-									{comissaoRevendaPct}%
-								</output>
-							</div>
-							<p id="comissao-consignado-dica" className={HINT}>
-								Fica com o estabelecimento; você recebe {100 - comissaoRevendaPct}%.
-							</p>
-						</div>
-					</div>
-
-					{linhasPreco.length > 0 && qtdTotal > 1 && (
-						<div className="mt-5">
+						{qtdTotal > 1 && (
 							<SegmentedControl
 								label="Ver os valores"
 								value={visaoPreco}
@@ -909,98 +992,52 @@ export default function CalculadoraView({
 									{ value: "lote" as const, label: `O lote (${fmtQtd(qtdTotal)})` },
 								]}
 							/>
-						</div>
-					)}
+						)}
+					</div>
 
-					{linhasPreco.length > 0 ? (
-						<div className="-mx-4 mt-4 overflow-x-auto sm:-mx-5">
-							<table className="w-full text-sm">
-								<caption className="sr-only">
-									{visaoPreco === "lote"
-										? `Preço do lote de ${qtdTotal} peças em cada canal, para cada lucro sobre o custo`
-										: "Preço por peça em cada canal de venda, para cada lucro sobre o custo"}
-								</caption>
-								<thead>
-									<tr className="border-b border-hairline text-xs font-medium text-mid-gray">
-										<th scope="col" className="py-2 pr-2 pl-4 text-left font-medium sm:pl-5">
-											Lucro
-										</th>
-										<th scope="col" className="hidden px-2 py-2 text-right font-medium sm:table-cell">
-											Você ganha
-										</th>
-										<th scope="col" className="px-2 py-2 text-right font-medium">
-											Venda direta
-										</th>
-										<th scope="col" className="px-2 py-2 text-right font-medium">
-											Shopee
-										</th>
-										<th scope="col" className="py-2 pr-4 pl-2 text-right font-medium sm:pr-5">
-											Consignado
-										</th>
-									</tr>
-								</thead>
-								<tbody>
-									{linhasPreco.map(linha => {
-										const destacada = linha.pct === lucroDesejado;
-										return (
-											<tr
-												key={linha.pct}
-												className={`border-b border-hairline tabular-nums last:border-0 ${
-													destacada ? "bg-primary-soft" : "hover:bg-surface-alt"
-												}`}
-											>
-												<th
-													scope="row"
-													className={`py-2.5 pr-2 pl-4 text-left align-top sm:pl-5 ${
-														destacada ? "font-semibold text-accent" : "font-medium text-ink"
-													}`}
-												>
-													{fmtLucro(linha.pct)}
-													{destacada && <span className="sr-only"> (lucro desejado)</span>}
-													<span className="block text-xs font-normal text-ink/65 sm:hidden">
-														+{fmtBRL(linha.ganho * fatorVisao)}
-													</span>
-												</th>
-												<td className="hidden px-2 py-2.5 text-right align-top text-ink/75 sm:table-cell">
-													+{fmtBRL(linha.ganho * fatorVisao)}
-													<span className="block text-xs text-ink/55">
-														{fmtPct(linha.margem)} do preço
-													</span>
-												</td>
-												<td className={`px-2 py-2.5 text-right align-top text-ink ${destacada ? "font-semibold" : "font-medium"}`}>
-													{fmtBRL(linha.direto * fatorVisao)}
-												</td>
-												<td className={`px-2 py-2.5 text-right align-top text-ink ${destacada ? "font-semibold" : "font-medium"}`}>
-													{fmtBRL((linha.shopee?.preco ?? 0) * fatorVisao)}
-													<span className="hidden text-xs font-normal text-ink/65 sm:block">
-														{linha.shopee?.faixa.rotulo}
-													</span>
-												</td>
-												<td
-													className={`py-2.5 pr-4 pl-2 text-right align-top text-ink sm:pr-5 ${destacada ? "font-semibold" : "font-medium"}`}
-												>
-													{fmtBRL((linha.consignado?.preco ?? 0) * fatorVisao)}
-													<span className="hidden text-xs font-normal text-ink/65 sm:block">
-														comissão {fmtBRL((linha.consignado?.comissao ?? 0) * fatorVisao)}
-													</span>
-												</td>
-											</tr>
-										);
-									})}
-								</tbody>
-							</table>
-						</div>
+					{temCusto ? (
+						<TabelaPrecos
+							custo={custo}
+							canais={config.canais}
+							markups={lucrosDaTabela}
+							markupDestacado={lucroDesejado}
+							modoExtra={modoExtra}
+							piso={piso}
+							faixasAtacado={config.faixasAtacado}
+							markupVarejoPct={config.preco.markupVarejoPct}
+							quantidade={qtdTotal}
+							fator={fatorVisao}
+							visao={visaoPreco}
+						/>
 					) : (
 						<p className="mt-5 rounded-nested bg-canvas px-4 py-6 text-center text-sm text-ink/75">
 							Preencha o tempo e o peso da placa para ver os preços.
 						</p>
 					)}
 
-					<p className="mt-4 text-xs text-mid-gray">
-						Em todos os canais você recebe o mesmo valor por peça: a taxa da Shopee (tabela 2026)
-						e a comissão do consignatário já estão somadas ao preço.
-					</p>
+					{!config.configurada && (
+						<p className="mt-4 text-xs text-mid-gray">
+							Canais, preço mínimo e atacado estão nos valores de fábrica: a migration
+							028 ainda não foi aplicada neste banco.
+						</p>
+					)}
 				</Card>
+
+				{/* ── Consignado: a loja diz o preço, você descobre o lucro ── */}
+				<Card
+					title="Consignado: o preço que a loja oferece"
+					description="A parceira fala “aqui eu vendo a R$8” — a pergunta é se vale. É o caminho inverso do da tabela."
+					className="@container xl:col-span-2 xl:row-start-4"
+				>
+					<ConsignadoInverso
+						custo={custo}
+						preco={precoPrateleira}
+						onPreco={setPrecoPrateleira}
+						comissaoPct={comissaoRevendaPct}
+						onComissaoPct={setComissaoRevendaPct}
+					/>
+				</Card>
+
 			</div>
 
 			<ProdutoModal

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Settings2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { carregarConfigCalculadora, carregarPadroes } from "@/lib/queries/calculadora";
 import { buttonClasses } from "@/components/ui/button-classes";
 import CalculadoraView, {
 	type EquipamentoAtivo,
@@ -18,6 +19,8 @@ export default async function CalculadoraPage() {
 		{ data: materias },
 		{ data: modelos },
 		{ data: custosExtras },
+		config,
+		padroes,
 	] = await Promise.all([
 		supabase
 			.from("config_energia")
@@ -48,6 +51,8 @@ export default async function CalculadoraPage() {
 			.eq("ativo", true)
 			.is("deleted_at", null)
 			.order("nome"),
+		carregarConfigCalculadora(),
+		carregarPadroes(),
 	]);
 
 	return (
@@ -70,10 +75,17 @@ export default async function CalculadoraPage() {
 			<CalculadoraView
 				precoKwh={(energia?.preco_kwh as number | null) ?? 0}
 				pctFalhasPadrao={(energia?.pct_falhas as number | null) ?? 0.05}
-				equipamentos={(equipamentos ?? []) as unknown as EquipamentoAtivo[]}
-				materias={(materias ?? []) as unknown as MateriaPrimaAtiva[]}
+				equipamentos={((equipamentos ?? []) as unknown as EquipamentoAtivo[]).map(e => ({
+					...e,
+					padrao: e.equipamento_id === padroes.equipamentoId,
+				}))}
+				materias={((materias ?? []) as unknown as MateriaPrimaAtiva[]).map(m => ({
+					...m,
+					padrao: m.materia_prima_id === padroes.materiaId,
+				}))}
 				modelos={(modelos ?? []) as unknown as ModeloOption[]}
 				custosExtras={(custosExtras ?? []) as unknown as CustoExtraAtivo[]}
+				config={config}
 			/>
 		</div>
 	);

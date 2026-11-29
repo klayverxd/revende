@@ -1,0 +1,243 @@
+import { createClient } from "@/lib/supabase/server";
+import {
+	normalizarFaixas,
+	type Arredondamento,
+	type Canal,
+	type FaixaAtacado,
+} from "@/modules/custo/preco";
+
+/**
+ * A configuração de preço da calculadora: canais, markups, piso, atacado,
+ * mão de obra, insumos e embalagem.
+ *
+ * **Nunca estoura.** A calculadora é a tela mais usada do sistema; sem a
+ * migration 028 — ou com o banco fora do ar — ela carrega com o padrão
+ * abaixo, que é exatamente o que estava escrito no código antes de existir
+ * configuração. A tela avisa, em uma linha, que os valores são os de fábrica.
+ */
+
+export interface ConfigPreco {
+	readonly markupVarejoPct: number;
+	readonly markupAtacadoPct: number;
+	readonly markupMinimoPct: number;
+}
+
+export interface TipoMaoDeObra {
+	readonly tipo_id: string;
+	readonly nome: string;
+	readonly valor_hora: number;
+}
+
+export interface InsumoCadastrado {
+	readonly insumo_id: string;
+	readonly nome: string;
+	readonly custo_unitario: number;
+	readonly unidade: string;
+}
+
+export interface EmbalagemCadastrada {
+	readonly embalagem_id: string;
+	readonly nome: string;
+	readonly custo: number;
+	readonly canal_id: string | null;
+	readonly padrao: boolean;
+}
+
+export interface ConfigCalculadora {
+	readonly canais: Canal[];
+	readonly preco: ConfigPreco;
+	readonly faixasAtacado: FaixaAtacado[];
+	readonly maoDeObra: TipoMaoDeObra[];
+	readonly insumos: InsumoCadastrado[];
+	readonly embalagens: EmbalagemCadastrada[];
+	/** `false` enquanto a 028 não rodou: a tela mostra os valores de fábrica. */
+	readonly configurada: boolean;
+}
+
+/**
+ * O padrão de fábrica — o que estava escrito no código antes da 028.
+ *
+ * A tabela da Shopee veio de `FAIXAS_SHOPEE`, em `@/modules/preco/canais`; o
+ * markup de 300% e o de atacado de 175% vieram da skill `regras-calculadora`.
+ */
+export const CONFIG_PADRAO: ConfigCalculadora = {
+	canais: [
+		{
+			id: "direto",
+			nome: "Venda direta",
+			comissaoFrac: 0,
+			taxaFixa: 0,
+			arredondamento: "redondo",
+		},
+		{
+			id: "shopee",
+			nome: "Shopee",
+			comissaoFrac: 0.2,
+			taxaFixa: 4,
+			arredondamento: "quebrado",
+			faixas: [
+				{ ateValor: 79.99, comissaoFrac: 0.2, taxaFixa: 4 },
+				{ ateValor: null, comissaoFrac: 0.14, taxaFixa: 20 },
+			],
+		},
+		{
+			id: "consignado",
+			nome: "Consignado",
+			comissaoFrac: 0.3,
+			taxaFixa: 0,
+			arredondamento: "redondo",
+		},
+	],
+	preco: { markupVarejoPct: 300, markupAtacadoPct: 175, markupMinimoPct: 80 },
+	faixasAtacado: [],
+	maoDeObra: [],
+	insumos: [],
+	embalagens: [],
+	configurada: false,
+};
+
+function arredondamentoValido(v: unknown): Arredondamento {
+	return v === "redondo" || v === "quebrado" ? v : "nenhum";
+}
+
+export async function carregarConfigCalculadora(): Promise<ConfigCalculadora> {
+	try {
+		const supabase = await createClient();
+		const [canais, faixasCanal, preco, atacado, maoDeObra, insumos, embalagens] =
+			await Promise.all([
+				supabase
+					.from("config_canal")
+					.select("canal_id, nome, slug, comissao_pct, taxa_fixa, arredondamento, ordem")
+					.eq("ativo", true)
+					.is("deleted_at", null)
+					.order("ordem"),
+				supabase
+					.from("config_canal_faixa")
+					.select("canal_id, ate_valor, comissao_pct, taxa_fixa"),
+				supabase
+					.from("config_preco")
+					.select("markup_varejo_pct, markup_atacado_pct, markup_minimo_pct")
+					.maybeSingle(),
+				supabase
+					.from("config_faixa_atacado")
+					.select("a_partir_de, markup_pct")
+					.order("a_partir_de"),
+				supabase
+					.from("config_mao_de_obra")
+					.select("tipo_id, nome, valor_hora")
+					.eq("ativo", true)
+					.is("deleted_at", null)
+					.order("ordem"),
+				supabase
+					.from("config_insumo")
+					.select("insumo_id, nome, custo_unitario, unidade")
+					.eq("ativo", true)
+					.is("deleted_at", null)
+					.order("nome"),
+				supabase
+					.from("config_embalagem")
+					.select("embalagem_id, nome, custo, canal_id, padrao")
+					.eq("ativo", true)
+					.is("deleted_at", null)
+					.order("nome"),
+			]);
+
+		// Tabela inexistente é o caso esperado antes da 028. Qualquer outro erro
+		// também cai aqui: a calculadora segue com o padrão de fábrica.
+		if (canais.error || preco.error) return CONFIG_PADRAO;
+
+		const porCanal = new Map<string, { ateValor: number | null; comissaoFrac: number; taxaFixa: number }[]>();
+		for (const f of faixasCanal.data ?? []) {
+			const lista = porCanal.get(f.canal_id as string) ?? [];
+			lista.push({
+				ateValor: (f.ate_valor as number | null) ?? null,
+				comissaoFrac: Number(f.comissao_pct ?? 0) / 100,
+				taxaFixa: Number(f.taxa_fixa ?? 0),
+			});
+			porCanal.set(f.canal_id as string, lista);
+		}
+
+		const listaCanais: Canal[] = (canais.data ?? []).map(c => ({
+			id: c.canal_id as string,
+			nome: c.nome as string,
+			comissaoFrac: Number(c.comissao_pct ?? 0) / 100,
+			taxaFixa: Number(c.taxa_fixa ?? 0),
+			arredondamento: arredondamentoValido(c.arredondamento),
+			faixas: porCanal.get(c.canal_id as string) ?? [],
+		}));
+
+		if (listaCanais.length === 0) return CONFIG_PADRAO;
+
+		return {
+			canais: listaCanais,
+			preco: {
+				markupVarejoPct: Number(preco.data?.markup_varejo_pct ?? 300),
+				markupAtacadoPct: Number(preco.data?.markup_atacado_pct ?? 175),
+				markupMinimoPct: Number(preco.data?.markup_minimo_pct ?? 80),
+			},
+			faixasAtacado: normalizarFaixas(
+				(atacado.data ?? []).map(f => ({
+					aPartirDe: Number(f.a_partir_de ?? 0),
+					markupPct: Number(f.markup_pct ?? 0),
+				})),
+			),
+			maoDeObra: (maoDeObra.data ?? []).map(m => ({
+				tipo_id: m.tipo_id as string,
+				nome: m.nome as string,
+				valor_hora: Number(m.valor_hora ?? 0),
+			})),
+			insumos: (insumos.data ?? []).map(i => ({
+				insumo_id: i.insumo_id as string,
+				nome: i.nome as string,
+				custo_unitario: Number(i.custo_unitario ?? 0),
+				unidade: (i.unidade as string) ?? "un",
+			})),
+			embalagens: (embalagens.data ?? []).map(e => ({
+				embalagem_id: e.embalagem_id as string,
+				nome: e.nome as string,
+				custo: Number(e.custo ?? 0),
+				canal_id: (e.canal_id as string | null) ?? null,
+				padrao: Boolean(e.padrao),
+			})),
+			configurada: true,
+		};
+	} catch {
+		return CONFIG_PADRAO;
+	}
+}
+
+/**
+ * Qual impressora e qual matéria-prima a calculadora abre selecionadas.
+ *
+ * Vem em consulta separada porque a coluna `padrao` só existe depois da 028:
+ * pedi-la junto do resto faria a consulta inteira falhar num banco sem a
+ * migration, e a calculadora ficaria sem equipamento nenhum.
+ */
+export async function carregarPadroes(): Promise<{
+	equipamentoId: string | null;
+	materiaId: string | null;
+}> {
+	try {
+		const supabase = await createClient();
+		const [equip, materia] = await Promise.all([
+			supabase
+				.from("config_equipamento")
+				.select("equipamento_id")
+				.eq("padrao", true)
+				.is("deleted_at", null)
+				.maybeSingle(),
+			supabase
+				.from("config_materia_prima")
+				.select("materia_prima_id")
+				.eq("padrao", true)
+				.is("deleted_at", null)
+				.maybeSingle(),
+		]);
+		return {
+			equipamentoId: (equip.data?.equipamento_id as string | undefined) ?? null,
+			materiaId: (materia.data?.materia_prima_id as string | undefined) ?? null,
+		};
+	} catch {
+		return { equipamentoId: null, materiaId: null };
+	}
+}

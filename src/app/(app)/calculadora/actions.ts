@@ -17,6 +17,10 @@ export interface SalvarCalculoInput {
 	custo_materias_primas: number;
 	custo_depreciacao: number;
 	custo_falhas: number;
+	custo_mao_de_obra: number;
+	custo_insumos: number;
+	custo_embalagem: number;
+	custo_modelagem: number;
 	custo_extra: number;
 	custo_total: number;
 	quantidade: number;
@@ -195,10 +199,25 @@ export async function atualizarCustoProduto(
 		.eq("modelo_id", modeloId);
 	if (error) throw new Error(error.message);
 	if (calculo) {
-		await supabase.from("calculo_custo").insert({
+		const { error: erroSnapshot } = await supabase.from("calculo_custo").insert({
 			...calculo,
 			salvo_em_modelo_id: modeloId,
 		});
+		/**
+		 * Antes da migration 028 as quatro parcelas de acabamento não existem
+		 * como coluna, e o insert inteiro falha. Grava o que o banco aceita:
+		 * perder o detalhe do acabamento é melhor do que perder o snapshot.
+		 */
+		if (erroSnapshot) {
+			const semAcabamento = { ...calculo } as Partial<CalculoSnapshot>;
+			delete semAcabamento.custo_mao_de_obra;
+			delete semAcabamento.custo_insumos;
+			delete semAcabamento.custo_embalagem;
+			delete semAcabamento.custo_modelagem;
+			await supabase
+				.from("calculo_custo")
+				.insert({ ...semAcabamento, salvo_em_modelo_id: modeloId });
+		}
 	}
 	revalidatePath("/produtos");
 	revalidatePath("/calculadora");

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { linkProduto, type Produto } from "@/dados/loja";
+import { linkProduto, type Cor, type Produto } from "@/dados/loja";
 import { Carretel, Whats } from "./arte";
 import { useCarrinho } from "./carrinho";
 
@@ -14,7 +14,7 @@ import { useCarrinho } from "./carrinho";
  */
 export function AcoesProduto({ produto }: { produto: Produto }) {
 	const { adicionar, abrir } = useCarrinho();
-	const [cor, setCor] = useState<string>(produto.cores[0] ?? "");
+	const [cor, setCor] = useState<Cor | null>(produto.cores[0] ?? null);
 
 	return (
 		<div>
@@ -24,16 +24,18 @@ export function AcoesProduto({ produto }: { produto: Produto }) {
 					<div className="flex flex-wrap gap-1">
 						{produto.cores.map(c => (
 							<button
-								key={c}
+								key={c.hex}
 								type="button"
 								className="lj-cor"
-								style={{ "--cor": c } as React.CSSProperties}
-								aria-pressed={cor === c}
-								aria-label={`Cor ${c}`}
+								style={{ "--cor": c.hex } as React.CSSProperties}
+								aria-pressed={cor?.hex === c.hex}
+								aria-label={`Cor ${c.nome}`}
+								title={c.nome}
 								onClick={() => setCor(c)}
 							/>
 						))}
 					</div>
+					{cor && <p className="lj-mini mt-2">Escolhida: {cor.nome}</p>}
 					<p className="lj-mini mt-2">
 						Outras cores sob consulta — temos mais rolos do que cabe aqui.
 					</p>
@@ -45,7 +47,7 @@ export function AcoesProduto({ produto }: { produto: Produto }) {
 					type="button"
 					className="lj-btn flex-1"
 					onClick={() => {
-						adicionar(produto, cor || null);
+						adicionar(produto, cor);
 						abrir();
 					}}
 				>

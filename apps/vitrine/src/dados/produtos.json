@@ -139,12 +139,30 @@
       "preco": 12.9,
       "precoDe": null,
       "cores": [
-        "#1E56D6",
-        "#e7000b",
-        "#16a34a",
-        "#FFC23D",
-        "#0a0a0a",
-        "#ffffff"
+        {
+          "nome": "Azul",
+          "hex": "#1E56D6"
+        },
+        {
+          "nome": "Vermelho",
+          "hex": "#e7000b"
+        },
+        {
+          "nome": "Verde",
+          "hex": "#16a34a"
+        },
+        {
+          "nome": "Amarelo",
+          "hex": "#FFC23D"
+        },
+        {
+          "nome": "Preto",
+          "hex": "#0a0a0a"
+        },
+        {
+          "nome": "Branco",
+          "hex": "#ffffff"
+        }
       ],
       "descricao": "O nome sai em relevo, numa peça só. Você escolhe a cor da base e a da letra.",
       "prazo": "2 a 4 dias",
@@ -166,13 +184,25 @@
       ],
       "personalizavel": false,
       "disponibilidade": "PRONTA_ENTREGA",
-      "preco": 14.0,
+      "preco": 14,
       "precoDe": null,
       "cores": [
-        "#1E56D6",
-        "#e7000b",
-        "#16a34a",
-        "#0a0a0a"
+        {
+          "nome": "Azul",
+          "hex": "#1E56D6"
+        },
+        {
+          "nome": "Vermelho",
+          "hex": "#e7000b"
+        },
+        {
+          "nome": "Verde",
+          "hex": "#16a34a"
+        },
+        {
+          "nome": "Preto",
+          "hex": "#0a0a0a"
+        }
       ],
       "descricao": "Escudo em duas cores, trocadas no meio da impressão. Sem adesivo, sem tinta.",
       "prazo": "sai hoje",
@@ -194,13 +224,25 @@
       ],
       "personalizavel": false,
       "disponibilidade": "PRONTA_ENTREGA",
-      "preco": 16.0,
+      "preco": 16,
       "precoDe": 19.9,
       "cores": [
-        "#FFC23D",
-        "#16a34a",
-        "#8b5cf6",
-        "#e7000b"
+        {
+          "nome": "Amarelo",
+          "hex": "#FFC23D"
+        },
+        {
+          "nome": "Verde",
+          "hex": "#16a34a"
+        },
+        {
+          "nome": "Roxo",
+          "hex": "#8b5cf6"
+        },
+        {
+          "nome": "Vermelho",
+          "hex": "#e7000b"
+        }
       ],
       "descricao": "Sai da impressora já montado e já mexendo. O rabo e as patas dobram.",
       "prazo": "sai hoje",
@@ -223,10 +265,22 @@
       "preco": 9.5,
       "precoDe": null,
       "cores": [
-        "#1E56D6",
-        "#FFC23D",
-        "#16a34a",
-        "#ffffff"
+        {
+          "nome": "Azul",
+          "hex": "#1E56D6"
+        },
+        {
+          "nome": "Amarelo",
+          "hex": "#FFC23D"
+        },
+        {
+          "nome": "Verde",
+          "hex": "#16a34a"
+        },
+        {
+          "nome": "Branco",
+          "hex": "#ffffff"
+        }
       ],
       "descricao": "Uma por aluno, com o nome de cada um. A partir de 15 unidades.",
       "prazo": "7 a 10 dias",
@@ -248,12 +302,21 @@
       ],
       "personalizavel": true,
       "disponibilidade": "SOB_ENCOMENDA",
-      "preco": 11.0,
+      "preco": 11,
       "precoDe": null,
       "cores": [
-        "#ffffff",
-        "#eaf1ff",
-        "#FFC23D"
+        {
+          "nome": "Branco",
+          "hex": "#ffffff"
+        },
+        {
+          "nome": "Branco pérola",
+          "hex": "#eaf1ff"
+        },
+        {
+          "nome": "Amarelo",
+          "hex": "#FFC23D"
+        }
       ],
       "descricao": "Terço de mão ou anjinho, com o nome e a data no verso. A partir de 20 unidades.",
       "prazo": "10 a 15 dias",
@@ -273,13 +336,25 @@
       "temas": [],
       "personalizavel": true,
       "disponibilidade": "SOB_ENCOMENDA",
-      "preco": 64.0,
+      "preco": 64,
       "precoDe": null,
       "cores": [
-        "#ffffff",
-        "#FFC23D",
-        "#0a0a0a",
-        "#1E56D6"
+        {
+          "nome": "Branco",
+          "hex": "#ffffff"
+        },
+        {
+          "nome": "Amarelo",
+          "hex": "#FFC23D"
+        },
+        {
+          "nome": "Preto",
+          "hex": "#0a0a0a"
+        },
+        {
+          "nome": "Azul",
+          "hex": "#1E56D6"
+        }
       ],
       "descricao": "Nome ou frase curta, em pé, sem precisar de suporte atrás.",
       "prazo": "5 a 7 dias",
@@ -301,13 +376,25 @@
       ],
       "personalizavel": true,
       "disponibilidade": "SOB_ENCOMENDA",
-      "preco": 98.0,
-      "precoDe": 119.0,
+      "preco": 98,
+      "precoDe": 119,
       "cores": [
-        "#1E56D6",
-        "#FFC23D",
-        "#16a34a",
-        "#ec4899"
+        {
+          "nome": "Azul",
+          "hex": "#1E56D6"
+        },
+        {
+          "nome": "Amarelo",
+          "hex": "#FFC23D"
+        },
+        {
+          "nome": "Verde",
+          "hex": "#16a34a"
+        },
+        {
+          "nome": "Rosa",
+          "hex": "#ec4899"
+        }
       ],
       "descricao": "O nome da criança com um ícone do lado: dinossauro, foguete, coroa ou bailarina.",
       "prazo": "7 a 12 dias",
@@ -327,13 +414,25 @@
       "temas": [],
       "personalizavel": false,
       "disponibilidade": "PRONTA_ENTREGA",
-      "preco": 54.0,
+      "preco": 54,
       "precoDe": null,
       "cores": [
-        "#ffffff",
-        "#1E56D6",
-        "#16a34a",
-        "#0a0a0a"
+        {
+          "nome": "Branco",
+          "hex": "#ffffff"
+        },
+        {
+          "nome": "Azul",
+          "hex": "#1E56D6"
+        },
+        {
+          "nome": "Verde",
+          "hex": "#16a34a"
+        },
+        {
+          "nome": "Preto",
+          "hex": "#0a0a0a"
+        }
       ],
       "descricao": "Impresso numa linha contínua, de baixo até em cima. Aceita planta de verdade com o copinho junto.",
       "prazo": "sai hoje",
@@ -359,9 +458,18 @@
       "preco": 39.9,
       "precoDe": null,
       "cores": [
-        "#1E56D6",
-        "#16a34a",
-        "#0a0a0a"
+        {
+          "nome": "Azul",
+          "hex": "#1E56D6"
+        },
+        {
+          "nome": "Verde",
+          "hex": "#16a34a"
+        },
+        {
+          "nome": "Preto",
+          "hex": "#0a0a0a"
+        }
       ],
       "descricao": "Cabe caneta, pincel e chave de fenda. Tem peso embaixo, não escorrega na mesa.",
       "prazo": "sai hoje",
@@ -381,12 +489,21 @@
       "temas": [],
       "personalizavel": true,
       "disponibilidade": "SOB_ENCOMENDA",
-      "preco": 145.0,
+      "preco": 145,
       "precoDe": null,
       "cores": [
-        "#ffffff",
-        "#0a0a0a",
-        "#1E56D6"
+        {
+          "nome": "Branco",
+          "hex": "#ffffff"
+        },
+        {
+          "nome": "Preto",
+          "hex": "#0a0a0a"
+        },
+        {
+          "nome": "Azul",
+          "hex": "#1E56D6"
+        }
       ],
       "descricao": "A silhueta de uma foto sua, em relevo, camada sobre camada. Fica em pé ou na parede.",
       "prazo": "12 a 18 dias",
@@ -408,10 +525,13 @@
       ],
       "personalizavel": false,
       "disponibilidade": "EM_PRODUCAO",
-      "preco": 89.0,
-      "precoDe": 109.0,
+      "preco": 89,
+      "precoDe": 109,
       "cores": [
-        "#ffffff"
+        {
+          "nome": "Branco",
+          "hex": "#ffffff"
+        }
       ],
       "descricao": "A luz atravessa a parede fina da peça e mostra as crateras. Liga na tomada ou no USB.",
       "prazo": "3 a 5 dias",
@@ -434,11 +554,17 @@
       ],
       "personalizavel": true,
       "disponibilidade": "SOB_ENCOMENDA",
-      "preco": 115.0,
+      "preco": 115,
       "precoDe": null,
       "cores": [
-        "#ffffff",
-        "#eaf1ff"
+        {
+          "nome": "Branco",
+          "hex": "#ffffff"
+        },
+        {
+          "nome": "Branco pérola",
+          "hex": "#eaf1ff"
+        }
       ],
       "descricao": "O nome acende por dentro. Base com interruptor de toque e três intensidades.",
       "prazo": "8 a 12 dias",
@@ -461,14 +587,29 @@
       ],
       "personalizavel": false,
       "disponibilidade": "PRONTA_ENTREGA",
-      "preco": 45.0,
+      "preco": 45,
       "precoDe": null,
       "cores": [
-        "#16a34a",
-        "#8b5cf6",
-        "#e7000b",
-        "#1E56D6",
-        "#FFC23D"
+        {
+          "nome": "Verde",
+          "hex": "#16a34a"
+        },
+        {
+          "nome": "Roxo",
+          "hex": "#8b5cf6"
+        },
+        {
+          "nome": "Vermelho",
+          "hex": "#e7000b"
+        },
+        {
+          "nome": "Azul",
+          "hex": "#1E56D6"
+        },
+        {
+          "nome": "Amarelo",
+          "hex": "#FFC23D"
+        }
       ],
       "descricao": "Vinte e duas juntas que já saem montadas da impressora. Não tem cola nem parafuso.",
       "prazo": "sai hoje",
@@ -490,13 +631,25 @@
       ],
       "personalizavel": false,
       "disponibilidade": "PRONTA_ENTREGA",
-      "preco": 22.0,
-      "precoDe": 28.0,
+      "preco": 22,
+      "precoDe": 28,
       "cores": [
-        "#1E56D6",
-        "#FFC23D",
-        "#ec4899",
-        "#16a34a"
+        {
+          "nome": "Azul",
+          "hex": "#1E56D6"
+        },
+        {
+          "nome": "Amarelo",
+          "hex": "#FFC23D"
+        },
+        {
+          "nome": "Rosa",
+          "hex": "#ec4899"
+        },
+        {
+          "nome": "Verde",
+          "hex": "#16a34a"
+        }
       ],
       "descricao": "Dobra, vira e dobra de novo, sem fim. Para as mãos que não param.",
       "prazo": "sai hoje",
@@ -518,13 +671,25 @@
       ],
       "personalizavel": false,
       "disponibilidade": "PRONTA_ENTREGA",
-      "preco": 25.0,
+      "preco": 25,
       "precoDe": null,
       "cores": [
-        "#ec4899",
-        "#1E56D6",
-        "#16a34a",
-        "#FFC23D"
+        {
+          "nome": "Rosa",
+          "hex": "#ec4899"
+        },
+        {
+          "nome": "Azul",
+          "hex": "#1E56D6"
+        },
+        {
+          "nome": "Verde",
+          "hex": "#16a34a"
+        },
+        {
+          "nome": "Amarelo",
+          "hex": "#FFC23D"
+        }
       ],
       "descricao": "Vira do avesso e troca de cara: contente de um lado, emburrado do outro.",
       "prazo": "sai hoje",
@@ -543,10 +708,13 @@
       "temas": [],
       "personalizavel": true,
       "disponibilidade": "SOB_ENCOMENDA",
-      "preco": 129.0,
-      "precoDe": 149.0,
+      "preco": 129,
+      "precoDe": 149,
       "cores": [
-        "#ffffff"
+        {
+          "nome": "Branco",
+          "hex": "#ffffff"
+        }
       ],
       "descricao": "A partir de uma foto de vocês. Pintada à mão, uma de cada vez, aqui na oficina.",
       "prazo": "10 a 15 dias",
@@ -566,10 +734,13 @@
       "temas": [],
       "personalizavel": true,
       "disponibilidade": "SOB_ENCOMENDA",
-      "preco": 98.0,
+      "preco": 98,
       "precoDe": null,
       "cores": [
-        "#ffffff"
+        {
+          "nome": "Branco",
+          "hex": "#ffffff"
+        }
       ],
       "descricao": "Manda três fotos do bicho, de ângulos diferentes. A gente modela e pinta.",
       "prazo": "10 a 15 dias",
@@ -593,9 +764,18 @@
       "preco": 69.9,
       "precoDe": null,
       "cores": [
-        "#ffffff",
-        "#FFC23D",
-        "#0a0a0a"
+        {
+          "nome": "Branco",
+          "hex": "#ffffff"
+        },
+        {
+          "nome": "Amarelo",
+          "hex": "#FFC23D"
+        },
+        {
+          "nome": "Preto",
+          "hex": "#0a0a0a"
+        }
       ],
       "descricao": "Sete peças que se encaixam numa base só. Guarda desmontado na caixa.",
       "prazo": "3 a 6 dias",
@@ -617,13 +797,25 @@
       ],
       "personalizavel": false,
       "disponibilidade": "PRONTA_ENTREGA",
-      "preco": 25.0,
+      "preco": 25,
       "precoDe": null,
       "cores": [
-        "#ffffff",
-        "#eaf1ff",
-        "#FFC23D",
-        "#0a0a0a"
+        {
+          "nome": "Branco",
+          "hex": "#ffffff"
+        },
+        {
+          "nome": "Branco pérola",
+          "hex": "#eaf1ff"
+        },
+        {
+          "nome": "Amarelo",
+          "hex": "#FFC23D"
+        },
+        {
+          "nome": "Preto",
+          "hex": "#0a0a0a"
+        }
       ],
       "descricao": "Segura o terço sem enroscar. Prega com uma fita dupla-face, que vai junto.",
       "prazo": "sai hoje",
@@ -642,12 +834,21 @@
       ],
       "personalizavel": true,
       "disponibilidade": "EM_PRODUCAO",
-      "preco": 34.0,
+      "preco": 34,
       "precoDe": null,
       "cores": [
-        "#ffffff",
-        "#0a0a0a",
-        "#1E56D6"
+        {
+          "nome": "Branco",
+          "hex": "#ffffff"
+        },
+        {
+          "nome": "Preto",
+          "hex": "#0a0a0a"
+        },
+        {
+          "nome": "Azul",
+          "hex": "#1E56D6"
+        }
       ],
       "descricao": "Você manda a medida da gaveta e a gente faz as divisórias que encaixam nela.",
       "prazo": "4 a 7 dias",
@@ -670,12 +871,24 @@
       "personalizavel": false,
       "disponibilidade": "PRONTA_ENTREGA",
       "preco": 29.9,
-      "precoDe": 35.0,
+      "precoDe": 35,
       "cores": [
-        "#0a0a0a",
-        "#1E56D6",
-        "#ffffff",
-        "#16a34a"
+        {
+          "nome": "Preto",
+          "hex": "#0a0a0a"
+        },
+        {
+          "nome": "Azul",
+          "hex": "#1E56D6"
+        },
+        {
+          "nome": "Branco",
+          "hex": "#ffffff"
+        },
+        {
+          "nome": "Verde",
+          "hex": "#16a34a"
+        }
       ],
       "descricao": "Dobra e vira dois ângulos: de assistir e de digitar. Cabe com a capa.",
       "prazo": "sai hoje",
@@ -694,11 +907,17 @@
       ],
       "personalizavel": true,
       "disponibilidade": "SOB_ENCOMENDA",
-      "preco": 48.0,
-      "precoDe": 59.0,
+      "preco": 48,
+      "precoDe": 59,
       "cores": [
-        "#1E56D6",
-        "#0a0a0a"
+        {
+          "nome": "Azul",
+          "hex": "#1E56D6"
+        },
+        {
+          "nome": "Preto",
+          "hex": "#0a0a0a"
+        }
       ],
       "descricao": "Manda a imagem da logo; a gente devolve o carimbo pronto para usar na massa ou no papel.",
       "prazo": "4 a 6 dias",
@@ -721,8 +940,14 @@
       "preco": 18.5,
       "precoDe": null,
       "cores": [
-        "#1E56D6",
-        "#FFC23D"
+        {
+          "nome": "Azul",
+          "hex": "#1E56D6"
+        },
+        {
+          "nome": "Amarelo",
+          "hex": "#FFC23D"
+        }
       ],
       "descricao": "Corta e marca o desenho no mesmo movimento. Lava à mão, com água morna.",
       "prazo": "sai hoje",
@@ -744,8 +969,14 @@
       "preco": 18.5,
       "precoDe": null,
       "cores": [
-        "#1E56D6",
-        "#ec4899"
+        {
+          "nome": "Azul",
+          "hex": "#1E56D6"
+        },
+        {
+          "nome": "Rosa",
+          "hex": "#ec4899"
+        }
       ],
       "descricao": "Para biscoito de Páscoa. Vem com o carimbo do pelo, que é uma peça separada.",
       "prazo": "2 a 4 dias",
@@ -767,9 +998,18 @@
       "preco": 59.9,
       "precoDe": null,
       "cores": [
-        "#16a34a",
-        "#ffffff",
-        "#FFC23D"
+        {
+          "nome": "Verde",
+          "hex": "#16a34a"
+        },
+        {
+          "nome": "Branco",
+          "hex": "#ffffff"
+        },
+        {
+          "nome": "Amarelo",
+          "hex": "#FFC23D"
+        }
       ],
       "descricao": "Cada galho leva o nome de alguém da família. Diga quantos nomes e quais.",
       "prazo": "6 a 10 dias",
@@ -788,13 +1028,25 @@
       "temas": [],
       "personalizavel": false,
       "disponibilidade": "PRONTA_ENTREGA",
-      "preco": 23.0,
-      "precoDe": 29.0,
+      "preco": 23,
+      "precoDe": 29,
       "cores": [
-        "#e7000b",
-        "#16a34a",
-        "#ffffff",
-        "#FFC23D"
+        {
+          "nome": "Vermelho",
+          "hex": "#e7000b"
+        },
+        {
+          "nome": "Verde",
+          "hex": "#16a34a"
+        },
+        {
+          "nome": "Branco",
+          "hex": "#ffffff"
+        },
+        {
+          "nome": "Amarelo",
+          "hex": "#FFC23D"
+        }
       ],
       "descricao": "Parece de lã e é de plástico: a textura sai da própria impressão, camada por camada.",
       "prazo": "sai hoje",

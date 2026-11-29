@@ -339,6 +339,44 @@ body:has(.loja) {
 	color: var(--lj-suave);
 }
 
+/* --------------------------------------------------------------- campos --- */
+
+/**
+ * Campo de texto do carrinho — nome e observação.
+ *
+ * 16px de fonte não é escolha de estilo: abaixo disso o Safari do iPhone dá
+ * zoom na página ao focar o campo, e o cliente perde o carrinho de vista bem
+ * na hora de fechar o pedido.
+ */
+.lj-campo {
+	width: 100%;
+	min-height: 48px;
+	padding: 12px 14px;
+	border-radius: var(--lj-r);
+	border: 1px solid var(--lj-linha);
+	background-color: var(--lj-papel);
+	color: var(--lj-tinta);
+	font: inherit;
+	font-size: 1rem;
+	outline: none;
+	transition: border-color 140ms linear, box-shadow 140ms linear;
+}
+
+.lj-campo::placeholder {
+	color: var(--lj-suave);
+}
+
+.lj-campo:focus {
+	border-color: var(--lj-azul);
+	box-shadow: 0 0 0 3px var(--color-marca-anel);
+}
+
+.lj-campo-area {
+	min-height: 84px;
+	line-height: 1.5;
+	resize: vertical;
+}
+
 /* --------------------------------------------------------------- botões --- */
 
 .lj-btn {

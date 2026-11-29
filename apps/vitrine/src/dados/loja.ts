@@ -57,6 +57,18 @@ export interface Rotulo {
 	nome: string;
 }
 
+/**
+ * Uma cor de filamento tem nome e hex — os dois.
+ *
+ * Só o hex não basta: a bolinha é desenhada com ele, mas o cliente escolhe
+ * "Azul", e a mensagem que chega no WhatsApp precisa dizer "Azul". Chegou a
+ * sair "cor #1E56D6" num teste, que é exatamente o que ninguém consegue ler.
+ */
+export interface Cor {
+	nome: string;
+	hex: string;
+}
+
 export interface Produto {
 	id: string;
 	nome: string;
@@ -67,7 +79,7 @@ export interface Produto {
 	disponibilidade: Disponibilidade;
 	preco: number;
 	precoDe: number | null;
-	cores: string[];
+	cores: Cor[];
 	descricao: string;
 	prazo: string;
 	medidas: string;
@@ -300,7 +312,7 @@ export const WHATSAPP = "5527999999999";
 export interface ItemCarrinho {
 	produto: Produto;
 	qtd: number;
-	cor: string | null;
+	cor: Cor | null;
 }
 
 export function totalCarrinho(itens: ItemCarrinho[]): number {
@@ -308,17 +320,41 @@ export function totalCarrinho(itens: ItemCarrinho[]): number {
 }
 
 /** O pedido chega por aqui: mensagem pronta, com cor, quantidade e prazo. */
-export function linkCarrinho(itens: ItemCarrinho[]): string {
+export interface DadosDoPedido {
+	/** Como a pessoa quer ser chamada. Opcional. */
+	nome?: string;
+	/** Cor, tamanho, personalização, prazo desejado. Opcional. */
+	observacao?: string;
+}
+
+/**
+ * A mensagem que abre no WhatsApp com o pedido montado.
+ *
+ * Nome e observação entram aqui, e não num formulário que a gente receberia
+ * por e-mail, porque o atendimento já acontece no WhatsApp: o que o cliente
+ * escreve precisa chegar na MESMA conversa em que ele vai tirar dúvida.
+ *
+ * A observação vai no fim, depois do total, por um motivo prático: ela é a
+ * parte que pode ser longa, e no WhatsApp a prévia da mensagem corta. O que
+ * precisa ser lido de relance — itens e total — fica em cima.
+ */
+export function linkCarrinho(itens: ItemCarrinho[], dados: DadosDoPedido = {}): string {
+	const nome = dados.nome?.trim();
+	const observacao = dados.observacao?.trim();
+
 	const linhas = itens.map(i => {
-		const cor = i.cor ? ` · cor ${i.cor}` : "";
+		const cor = i.cor ? ` · cor ${i.cor.nome}` : "";
 		return `• ${i.qtd}x ${i.produto.nome}${cor} — ${preco(i.produto.preco * i.qtd)}`;
 	});
+
 	const texto = [
-		"Oi! Quero pedir:",
+		nome ? `Oi! Aqui é ${nome}. Quero pedir:` : "Oi! Quero pedir:",
 		...linhas,
 		"",
 		`Total: ${preco(totalCarrinho(itens))}`,
+		...(observacao ? ["", `Observação: ${observacao}`] : []),
 	].join("\n");
+
 	return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`;
 }
 

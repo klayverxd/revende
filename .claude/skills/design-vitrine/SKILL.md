@@ -144,6 +144,20 @@ fecha no WhatsApp com mensagem pronta. Guardar no `localStorage` só traria um
 carrinho de ontem com **preço de ontem** — preço errado na mão do cliente é
 pior do que carrinho vazio.
 
+**Nome e observação**, os dois opcionais, entram na mensagem. Existem para o
+cliente não repetir no WhatsApp o que já decidiu no site, e ficam no contexto
+do carrinho (não na gaveta) para sobreviverem a fechá-la e voltar a navegar —
+é comum escrever a observação, lembrar de outra peça e voltar. Campo
+obrigatório antes de falar com a gente é exatamente o atrito que o WhatsApp
+evita, e por isso o rótulo diz "(opcional)".
+
+Na mensagem, a observação vai **depois** do total: ela é a parte que pode ser
+longa, e a prévia do WhatsApp corta. Itens e total ficam em cima.
+
+**Cor tem nome e hex, os dois.** A bolinha é desenhada com o hex, mas o
+cliente escolhe "Azul" e a mensagem precisa dizer "Azul" — chegou a sair
+"cor #1E56D6" num teste, que é o que ninguém consegue ler.
+
 ## Microinterações
 
 - Adicionar: o `+` comprime e vira azul; o contador pula.

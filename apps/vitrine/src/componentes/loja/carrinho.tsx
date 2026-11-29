@@ -5,6 +5,8 @@ import {
 	linkCarrinho,
 	preco,
 	totalCarrinho,
+	type Cor,
+	type DadosDoPedido,
 	type ItemCarrinho,
 	type Produto,
 } from "@/dados/loja";
@@ -23,13 +25,18 @@ interface Ctx {
 	itens: ItemCarrinho[];
 	total: number;
 	quantidade: number;
-	adicionar: (p: Produto, cor?: string | null) => void;
+	adicionar: (p: Produto, cor?: Cor | null) => void;
 	mudarQtd: (id: string, delta: number) => void;
 	remover: (id: string) => void;
 	abrir: () => void;
 	fechar: () => void;
 	aberto: boolean;
 	aviso: string | null;
+	/** Nome e observação ficam aqui, e não na gaveta, para sobreviverem a
+	 *  fechá-la e voltar a navegar — é comum escrever a observação, lembrar de
+	 *  outra peça e voltar. */
+	dados: DadosDoPedido;
+	mudarDados: (d: DadosDoPedido) => void;
 }
 
 const CarrinhoCtx = createContext<Ctx | null>(null);
@@ -44,10 +51,14 @@ export function CarrinhoProvider({ children }: { children: React.ReactNode }) {
 	const [itens, setItens] = useState<ItemCarrinho[]>([]);
 	const [aberto, setAberto] = useState(false);
 	const [aviso, setAviso] = useState<string | null>(null);
+	const [dados, setDados] = useState<DadosDoPedido>({});
 
-	const adicionar = useCallback((produto: Produto, cor: string | null = null) => {
+	const adicionar = useCallback((produto: Produto, cor: Cor | null = null) => {
 		setItens(atuais => {
-			const existente = atuais.find(i => i.produto.id === produto.id && i.cor === cor);
+			// Mesma peça em duas cores são dois itens: juntá-las perderia a cor.
+			const existente = atuais.find(
+				i => i.produto.id === produto.id && i.cor?.hex === cor?.hex,
+			);
 			if (existente) {
 				return atuais.map(i => (i === existente ? { ...i, qtd: i.qtd + 1 } : i));
 			}
@@ -70,6 +81,10 @@ export function CarrinhoProvider({ children }: { children: React.ReactNode }) {
 		setItens(atuais => atuais.filter(i => i.produto.id !== id));
 	}, []);
 
+	const mudarDados = useCallback((d: DadosDoPedido) => {
+		setDados(atuais => ({ ...atuais, ...d }));
+	}, []);
+
 	const valor = useMemo<Ctx>(
 		() => ({
 			itens,
@@ -82,8 +97,10 @@ export function CarrinhoProvider({ children }: { children: React.ReactNode }) {
 			fechar: () => setAberto(false),
 			aberto,
 			aviso,
+			dados,
+			mudarDados,
 		}),
-		[itens, aberto, aviso, adicionar, mudarQtd, remover],
+		[itens, aberto, aviso, dados, adicionar, mudarQtd, remover, mudarDados],
 	);
 
 	return <CarrinhoCtx.Provider value={valor}>{children}</CarrinhoCtx.Provider>;
@@ -107,7 +124,7 @@ export function ContadorCarrinho() {
  * barra fixa vazia é 60px de tela roubados de quem está olhando produto.
  */
 export function BarraCarrinho() {
-	const { quantidade, total, abrir, itens } = useCarrinho();
+	const { quantidade, total, abrir, itens, dados } = useCarrinho();
 	if (quantidade === 0) return null;
 	return (
 		<div className="lj-barra md:hidden">
@@ -126,7 +143,7 @@ export function BarraCarrinho() {
 				</button>
 				<a
 					className="lj-btn"
-					href={linkCarrinho(itens)}
+					href={linkCarrinho(itens, dados)}
 					target="_blank"
 					rel="noopener noreferrer"
 				>
@@ -140,7 +157,8 @@ export function BarraCarrinho() {
 
 /** A gaveta: lista, quantidade e o botão que leva o pedido para o WhatsApp. */
 export function GavetaCarrinho() {
-	const { aberto, fechar, itens, total, mudarQtd, remover } = useCarrinho();
+	const { aberto, fechar, itens, total, mudarQtd, remover, dados, mudarDados } =
+		useCarrinho();
 	if (!aberto) return null;
 
 	return (
@@ -162,13 +180,19 @@ export function GavetaCarrinho() {
 					<>
 						<ul className="mt-2">
 							{itens.map(item => (
-								<li key={`${item.produto.id}-${item.cor ?? ""}`} className="lj-linha-item">
+								<li
+									key={`${item.produto.id}-${item.cor?.hex ?? ""}`}
+									className="lj-linha-item"
+								>
 									<span className="lj-mini-palco">
 										<Peca forma={item.produto.forma} titulo={item.produto.nome} />
 									</span>
 									<span className="min-w-0 flex-1">
 										<span className="block truncate font-semibold">{item.produto.nome}</span>
-										<span className="lj-mini block">{preco(item.produto.preco)} cada</span>
+										<span className="lj-mini block">
+											{preco(item.produto.preco)} cada
+											{item.cor && ` · ${item.cor.nome}`}
+										</span>
 									</span>
 									<span className="flex items-center gap-1.5">
 										<button
@@ -198,17 +222,51 @@ export function GavetaCarrinho() {
 							<span className="text-xl font-bold tabular-nums">{preco(total)}</span>
 						</div>
 
+						{/*
+						 * Os dois campos existem para o cliente não ter de repetir no
+						 * WhatsApp o que já decidiu aqui. Os dois são opcionais e dizem
+						 * isso no rótulo: campo obrigatório antes de falar com a gente é
+						 * exatamente o atrito que o WhatsApp evita.
+						 */}
+						<div className="flex flex-col gap-3 pb-4">
+							<label className="flex flex-col gap-1.5">
+								<span className="text-sm font-medium">Seu nome (opcional)</span>
+								<input
+									type="text"
+									name="nome"
+									autoComplete="given-name"
+									value={dados.nome ?? ""}
+									onChange={e => mudarDados({ nome: e.target.value })}
+									placeholder="Para a gente já te chamar pelo nome"
+									className="lj-campo"
+								/>
+							</label>
+
+							<label className="flex flex-col gap-1.5">
+								<span className="text-sm font-medium">Observações (opcional)</span>
+								<textarea
+									name="observacao"
+									rows={3}
+									value={dados.observacao ?? ""}
+									onChange={e => mudarDados({ observacao: e.target.value })}
+									placeholder="Cor, tamanho, nome na peça, data que precisa…"
+									className="lj-campo lj-campo-area"
+								/>
+							</label>
+						</div>
+
 						<a
 							className="lj-btn lj-btn-largo"
-							href={linkCarrinho(itens)}
+							href={linkCarrinho(itens, dados)}
 							target="_blank"
 							rel="noopener noreferrer"
 						>
 							<Whats tamanho={18} />
-							Fechar pelo WhatsApp
+							Conversar sobre o pedido
 						</a>
 						<p className="lj-mini mt-3 text-center">
-							A mensagem já vai pronta. A gente confirma cor, prazo e frete por lá.
+							A mensagem abre pronta no WhatsApp e só é enviada depois que você
+							confirmar. A gente responde com cor, prazo e frete.
 						</p>
 						<button
 							type="button"

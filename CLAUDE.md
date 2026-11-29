@@ -190,6 +190,7 @@ merge na `main`, senão o deploy de produção quebra.
 | Pix copia e cola | `@/modules/pix/brcode` | montar o EMV à mão |
 | Tela que depende de migration não aplicada | `MigrationPendente` + `carregarOuPedirMigration` | deixar cair no `error.tsx` |
 | Piso, atacado, canal, arredondamento | `@/modules/custo/preco` | tabela de taxa no componente |
+| Orçamento em texto para WhatsApp | `@/modules/custo/orcamento` | montar a mensagem no componente |
 | Canais e markups configurados | `@/lib/queries/calculadora` | ler `config_canal` na página |
 
 ---
@@ -520,7 +521,11 @@ não consegue criar pedido enquanto a `033` não rodar.
   Feira e Instagram, o interruptor "repassado × entra na margem" (é sempre repassado) e
   a seção de acabamento da tela — o motor continua aceitando mão de obra, insumos,
   embalagem e modelagem, e `src/modules/calculadora/acabamento.ts` guarda a tradução
-  para quando a tela voltar. **Falta:** importação de `.3mf`/`.gcode`.
+  para quando a tela voltar. Tem também o **orçamento por WhatsApp**
+  (`@/modules/custo/orcamento` + `MensagemOrcamento`): um canal só, texto pronto
+  para copiar, com o preço arredondado em centavos antes de multiplicar pelo
+  lote — multiplicar a fração cheia dava quatro centavos a mais do que a conta
+  de cabeça de quem lê. **Falta:** importação de `.3mf`/`.gcode`.
 - **Consignado: remodelado para saldo por loja.** O livro de movimentações
   (`loja_movimento`) substitui o modelo centrado no envio: saldo = `SUM(delta)`, e
   enviar, repor, retirar, conferir e registrar perda são independentes. Feito:

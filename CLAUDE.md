@@ -227,16 +227,19 @@ rodar, confira pela consulta se foram criados.
 
 ### Estado da produção
 
-**Aplicadas até a `031`** — a `024` foi conferida em 2026-11-02 com
-`supabase/consultas/conferir_migrations_aplicadas.sql`, e da `025` à `031` subiram em
-2026-11-29. Use as consultas de conferência para saber o que está aplicado: o
-histórico do Supabase não serve.
+**Aplicadas até a `033`** — a `024` foi conferida em 2026-11-02 com
+`supabase/consultas/conferir_migrations_aplicadas.sql`; da `025` à `031` e depois a
+`032` e a `033` subiram em 2026-11-29. Use as consultas de conferência para saber o
+que está aplicado: o histórico do Supabase não serve.
 
-**Pendentes: `032` e `033`**, nesta ordem — anexos do card e a retirada do UNIQUE
-global de `numero_pedido`. A `033` não é cosmética: com ela faltando, a **segunda
-conta do sistema não cria pedido nenhum** (`duplicate key ... pedido_numero_pedido_key`),
-porque o número é gerado por workspace sob RLS mas a unicidade do banco é global —
-exatamente o que a `019` já tinha previsto por escrito.
+A `033` tirou o UNIQUE global de `numero_pedido` — e não era cosmética: sem ela a
+**segunda conta do sistema não criava pedido nenhum**
+(`duplicate key ... pedido_numero_pedido_key`), porque o número é gerado por
+workspace sob RLS mas a unicidade do banco era global, exatamente o que a `019` já
+tinha previsto por escrito. Conferido na tela em 2026-11-29: a conta de teste cria
+card, e o bloco de anexos (`032`) aparece normal, sem o aviso de migration faltando.
+
+**Nenhuma migration pendente.**
 
 Falta também `supabase/consultas/importar_filamentos.sql`, que traz os 109 rolos da
 planilha e roda **uma vez só** — confira em `/insumos/filamentos` antes.
@@ -489,10 +492,11 @@ das migrations com detecção de drift, lint e CI. Banco conferido contra produ�
 - **Calculadora** (`/calculadora`) refeita na identidade nova — **implementação de
   referência** do layout do sistema.
 
-Faltam da Fase 1: a raiz do site abrir em `/hoje` (ainda abre em `/dashboard`), mensagens
-prontas de WhatsApp, tabela reutilizável e busca Ctrl+K. Os anexos e a capa estão escritos,
-mas **nenhuma tela do fluxo novo foi vista contra o banco de verdade** — a conta de teste
-não consegue criar pedido enquanto a `033` não rodar.
+Faltam da Fase 1: a raiz do site abrir em `/hoje` (ainda abre em `/dashboard`) e a
+busca Ctrl+K. O fluxo do card foi percorrido na tela com a conta de teste depois da
+`032` e da `033` (criar card pela esteira, abrir, itens do catálogo, anexos,
+responsável, voltar). **Ainda não foi visto com dado real:** enviar uma imagem de
+verdade e marcar capa.
 
 ---
 
@@ -555,7 +559,8 @@ não consegue criar pedido enquanto a `033` não rodar.
 - **Wire do `Database` nos clients Supabase** (incremental, módulo a módulo).
 - **Conferência com produção:** ver o commit de reconciliação das migrations no
   `git log`; repetir a conferência antes de migrations grandes.
-- `DataTable` não existe; tabelas montadas à mão.
+- `DataTable` existe (`src/components/ui/DataTable.tsx`) e já é usado em várias
+  telas; as mais antigas continuam com a tabela montada à mão.
 - **Filamentos: módulo escrito** (`/insumos/filamentos`), com cinco telas, 36 testes de
   domínio e a importação da planilha ensaiada num Postgres real. **Depende da migration
   `026`, não aplicada**, e depois dela da importação. Nenhuma tela foi vista contra o

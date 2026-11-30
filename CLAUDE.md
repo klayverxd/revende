@@ -512,9 +512,9 @@ não consegue criar pedido enquanto a `033` não rodar.
   snapshot que misturava placa e lote, o custo extra entrando na margem e a base das
   falhas. Depois disso, pela **migration 028**: canais de venda com faixas por preço (a
   tabela da Shopee saiu de `FAIXAS_SHOPEE`), preço mínimo com alerta, faixas de atacado,
-  mão de obra, insumos, embalagem, modelagem rateada, consignado no sentido
-  preço → lucro, e impressora/matéria **padrão** (era "o primeiro da lista"). Telas:
-  `TabelaPrecos`, `ConsignadoInverso` e `/calculadora/config/preco`.
+  mão de obra, insumos, embalagem, modelagem rateada e impressora/matéria
+  **padrão** (era "o primeiro da lista"). Telas: `TabelaPrecos` e
+  `/calculadora/config/preco`.
   **O arredondamento por canal foi REMOVIDO (migration `031`)**: fechar o preço em
   inteiro ou em ,90 colapsava markups diferentes no mesmo valor — com custo de R$0,86,
   50% e 100% davam os mesmos R$2,00. O preço sai com centavos. Saíram também os canais
@@ -525,7 +525,14 @@ não consegue criar pedido enquanto a `033` não rodar.
   (`@/modules/custo/orcamento` + `MensagemOrcamento`): um canal só, texto pronto
   para copiar, com o preço arredondado em centavos antes de multiplicar pelo
   lote — multiplicar a fração cheia dava quatro centavos a mais do que a conta
-  de cabeça de quem lê. **Falta:** importação de `.3mf`/`.gcode`.
+  de cabeça de quem lê.
+  **A escada de markup da tabela agora vai de 50% a 300%**, e a linha do atacado
+  (175%) saiu dela: o atacado é preço por faixa de quantidade, que a própria
+  tabela mostra embaixo, não mais um degrau quebrado no meio de uma escada
+  redonda. Lucro maior continua cabendo pelo campo de lucro desejado. Saiu
+  também o card **"Consignado: o preço que a loja oferece"** (o sentido
+  preço → lucro); `lucroNoConsignado` continua em `@/modules/custo/preco`, com
+  testes, para quando a tela voltar. **Falta:** importação de `.3mf`/`.gcode`.
 - **Consignado: remodelado para saldo por loja.** O livro de movimentações
   (`loja_movimento`) substitui o modelo centrado no envio: saldo = `SUM(delta)`, e
   enviar, repor, retirar, conferir e registrar perda são independentes. Feito:

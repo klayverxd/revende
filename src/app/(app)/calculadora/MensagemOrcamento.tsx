@@ -94,9 +94,21 @@ export default function MensagemOrcamento({
 
 	return (
 		<>
-			<Button variant="outline" size="sm" onClick={abrir}>
+			{/*
+			 * Só o ícone: o botão mora no cabeçalho do card, ao lado do seletor de
+			 * "por peça / o lote", e com o rótulo escrito a linha quebrava no
+			 * celular. `aria-label` e `title` carregam o nome — um para quem lê
+			 * com leitor de tela, outro para quem passa o mouse.
+			 */}
+			<Button
+				variant="outline"
+				size="sm"
+				onClick={abrir}
+				aria-label="Mandar no WhatsApp"
+				title="Mandar no WhatsApp"
+				className="w-8 px-0"
+			>
 				<MessageCircle aria-hidden />
-				Mandar no WhatsApp
 			</Button>
 
 			<Modal

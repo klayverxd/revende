@@ -34,7 +34,6 @@ import {
 } from "@/modules/custo";
 import { piso as calcularPiso } from "@/modules/custo/preco";
 import type { ConfigCalculadora } from "@/lib/queries/calculadora";
-import ConsignadoInverso from "./ConsignadoInverso";
 import MensagemOrcamento from "./MensagemOrcamento";
 import TabelaPrecos from "./TabelaPrecos";
 import { atualizarCustoProduto, type CalculoSnapshot } from "./actions";
@@ -120,12 +119,16 @@ interface PersistedState {
 	modoPlacas?: ModoPlacas;
 	unidadesInd?: string;
 	placasInd?: PlacaIndividual[];
-	precoPrateleira?: string;
-	comissaoRevendaPct?: number;
 }
 
-/** Lucro sobre o custo que a tabela de preços sempre mostra. */
-const LUCROS_PADRAO = [50, 100, 150, 200, 250, 300, 400];
+/**
+ * Lucro sobre o custo que a tabela de preços sempre mostra.
+ *
+ * A escada vai até 300% porque é até ali que se decide preço: acima disso
+ * a linha existia só para ser rolada por cima. Lucro maior continua cabendo
+ * — é só digitar no campo de lucro desejado, que entra na tabela.
+ */
+const LUCROS_PADRAO = [50, 100, 150, 200, 250, 300];
 
 /** A tabela de preço mostra por peça ou o lote inteiro. */
 export type VisaoPreco = "peca" | "lote";
@@ -192,8 +195,6 @@ export default function CalculadoraView({
 	// servidor e cliente gerarem ids diferentes não causa erro de hidratação.
 	const [placasInd, setPlacasInd] = useState<PlacaIndividual[]>(() => [placaNova()]);
 
-	const [precoPrateleira, setPrecoPrateleira] = useState("");
-
 	// Restaura o último cálculo depois da hidratação
 	useEffect(() => {
 		const saved = loadState();
@@ -218,9 +219,6 @@ export default function CalculadoraView({
 		// guardar um estado já corrompido pela versão que numerava com contador.
 		const salvas = normalizarPlacas(saved.placasInd);
 		if (salvas.length > 0) setPlacasInd(salvas);
-		if (saved.precoPrateleira !== undefined) setPrecoPrateleira(saved.precoPrateleira);
-		if (typeof saved.comissaoRevendaPct === "number")
-			setComissaoRevendaPct(saved.comissaoRevendaPct);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
@@ -248,7 +246,6 @@ export default function CalculadoraView({
 		});
 	}, [novoNome, modelos]);
 	const [lucroCustom, setLucroCustom] = useState("");
-	const [comissaoRevendaPct, setComissaoRevendaPct] = useState(30);
 
 	// Carrega um cálculo gravado em outra tela (ex.: página do produto)
 	useEffect(() => {
@@ -302,8 +299,6 @@ export default function CalculadoraView({
 			modoPlacas,
 			unidadesInd,
 			placasInd,
-			precoPrateleira,
-			comissaoRevendaPct,
 		};
 		try {
 			localStorage.setItem(LS_KEY, JSON.stringify(state));
@@ -323,8 +318,6 @@ export default function CalculadoraView({
 		modoPlacas,
 		unidadesInd,
 		placasInd,
-		precoPrateleira,
-		comissaoRevendaPct,
 	]);
 
 	// --- Placas individuais: a lógica está em @/modules/calculadora/placas ---
@@ -413,15 +406,19 @@ export default function CalculadoraView({
 	// === PREÇO POR CANAL ===
 	const lucroDesejado = parseNum(lucroCustom);
 	/**
-	 * A escada padrão, mais o que está configurado (varejo e atacado) e o que
-	 * o usuário digitou. O varejo e o atacado vêm do cadastro para que a linha
-	 * que importa esteja sempre na tabela, e não só na cabeça de alguém.
+	 * A escada padrão, mais o markup de varejo configurado e o que o usuário
+	 * digitou. O varejo vem do cadastro para que a linha que importa esteja
+	 * sempre na tabela, e não só na cabeça de alguém.
+	 *
+	 * **O markup de atacado NÃO entra aqui.** Ele empurrava uma linha quebrada
+	 * (175%) no meio da escada redonda, e atacado não é um preço a mais na
+	 * mesma lista: é outro preço, por faixa de quantidade, que a própria
+	 * tabela já mostra embaixo ("Atacado para N peças").
 	 */
 	const lucrosDaTabela = [
 		...new Set([
 			...LUCROS_PADRAO,
 			config.preco.markupVarejoPct,
-			config.preco.markupAtacadoPct,
 			...(lucroDesejado > 0 ? [lucroDesejado] : []),
 		]),
 	]
@@ -891,8 +888,14 @@ export default function CalculadoraView({
 					</Card>
 				</div>
 
-				{/* ── O que fazer com o número ────────────────────────────────── */}
-				<div className="grid grid-cols-1 items-start gap-4 sm:gap-5 xl:grid-cols-2">
+				{/*
+				  * O que fazer com o número.
+				  *
+				  * Sobrou um card só nesta faixa. A grade de duas colunas ficou para
+				  * trás de propósito: com um item só ela deixava metade da largura
+				  * vazia no desktop, e o espaço ao lado parecia algo que não carregou.
+				  */}
+				<div>
 					<Card
 						title="Salvar no catálogo"
 						description={
@@ -972,20 +975,6 @@ export default function CalculadoraView({
 								Atualizar custo
 							</Button>
 						</div>
-					</Card>
-
-					<Card
-						title="Consignado: o preço que a loja oferece"
-						description="A parceira fala “aqui eu vendo a R$8” — a pergunta é se vale. É o caminho inverso do da tabela."
-						className="@container"
-					>
-						<ConsignadoInverso
-							custo={custo}
-							preco={precoPrateleira}
-							onPreco={setPrecoPrateleira}
-							comissaoPct={comissaoRevendaPct}
-							onComissaoPct={setComissaoRevendaPct}
-						/>
 					</Card>
 				</div>
 			</div>

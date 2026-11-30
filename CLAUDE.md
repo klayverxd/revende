@@ -494,9 +494,11 @@ das migrations com detecção de drift, lint e CI. Banco conferido contra produ�
 
 Faltam da Fase 1: a raiz do site abrir em `/hoje` (ainda abre em `/dashboard`) e a
 busca Ctrl+K. O fluxo do card foi percorrido na tela com a conta de teste depois da
-`032` e da `033` (criar card pela esteira, abrir, itens do catálogo, anexos,
-responsável, voltar). **Ainda não foi visto com dado real:** enviar uma imagem de
-verdade e marcar capa.
+`032` e da `033`: criar card pela esteira, abrir, itens do catálogo, responsável,
+voltar — e **enviar uma imagem de verdade para o bucket**, que subiu, voltou com URL
+assinada, virou capa e aparece no card da esteira. Foi nessa passagem que apareceu o
+defeito da capa: `eh_capa` fica em `pedido_anexo` e a esteira lia `pedido.capa_url`,
+duas colunas diferentes.
 
 ---
 

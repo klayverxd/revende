@@ -47,8 +47,7 @@ export default function Contato() {
 	return (
 		<>
 			<section className="lj-faixa pb-2 pt-8 sm:pt-14">
-				<p className="lj-olho">Contato</p>
-				<h1 className="lj-h1 mt-3">Fala com a gente</h1>
+				<h1 className="lj-h1">Fala com a gente</h1>
 				<p className="lj-corpo mt-5">
 					Somos nós dois: quem responde é quem imprime. Atendemos de segunda a sábado,
 					das 9h às 19h — fora desse horário a mensagem fica lá e respondemos assim que
@@ -106,8 +105,7 @@ export default function Contato() {
 
 			<section className="lj-secao pt-0">
 				<div className="lj-faixa">
-					<p className="lj-olho">Antes de perguntar</p>
-					<h2 className="lj-h2 mb-5 mt-2">Talvez a resposta esteja aqui</h2>
+					<h2 className="lj-h2 mb-5">Talvez a resposta esteja aqui</h2>
 					<Duvidas />
 				</div>
 			</section>

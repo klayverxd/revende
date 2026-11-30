@@ -55,8 +55,7 @@ export default function Revendedores() {
 	return (
 		<>
 			<section className="lj-faixa pb-2 pt-8 sm:pt-14">
-				<p className="lj-olho">Para lojas e revendedores</p>
-				<h1 className="lj-h1 mt-3">
+				<h1 className="lj-h1">
 					Você expõe.
 					<br />A gente imprime.
 				</h1>
@@ -117,8 +116,7 @@ export default function Revendedores() {
 
 			<section className="lj-secao pt-0" id="como-comecar">
 				<div className="lj-faixa">
-					<p className="lj-olho">Como começar</p>
-					<h2 className="lj-h2 mb-6 mt-2">Três conversas, e a primeira remessa sai</h2>
+					<h2 className="lj-h2 mb-6">Três conversas, e a primeira remessa sai</h2>
 					<ol className="grid gap-4 sm:grid-cols-3">
 						{PASSOS_LOJISTA.map((p, i) => (
 							<li key={p.titulo} className="lj-bloco">
@@ -135,8 +133,7 @@ export default function Revendedores() {
 
 			<section className="lj-secao pt-0">
 				<div className="lj-faixa">
-					<p className="lj-olho">O que mais sai na prateleira</p>
-					<h2 className="lj-h2 mt-2">As peças com preço de atacado</h2>
+					<h2 className="lj-h2">As peças com preço de atacado</h2>
 					<p className="lj-corpo mt-3">
 						São as que vendem sozinhas: preço baixo, decisão rápida e giro alto. O preço
 						que aparece aqui é o de varejo — o seu é outro.

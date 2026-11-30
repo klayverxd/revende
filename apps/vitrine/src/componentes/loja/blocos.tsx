@@ -30,8 +30,7 @@ export function Categorias() {
 	return (
 		<section className="lj-secao">
 			<Revelar className="lj-faixa">
-				<p className="lj-olho">O que você procura?</p>
-				<h2 className="lj-h2 mt-2">Comece por aqui</h2>
+				<h2 className="lj-h2">O que você procura?</h2>
 			</Revelar>
 
 			<Revelar className="lj-trilho trilho mt-6 sm:hidden">
@@ -184,8 +183,7 @@ export function ChamadaRevendedores() {
 			<div className="lj-faixa">
 				<div className="lj-bloco lj-bloco-cheio sm:flex sm:items-center sm:justify-between sm:gap-8">
 					<div>
-						<p className="lj-olho">Para lojas e revendedores</p>
-						<h2 className="lj-h2 mt-2">Quer revender nossas peças?</h2>
+						<h2 className="lj-h2">Quer revender nossas peças?</h2>
 						<p className="lj-corpo mt-3">
 							Preço de atacado, peças que já vendem e reposição combinada. Também
 							trabalhamos com consignação: você expõe e só paga o que vender.

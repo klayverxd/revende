@@ -33,8 +33,7 @@ export default function ComoFunciona() {
 			<section className="lj-faixa pb-2 pt-8 sm:pt-14">
 				<div className="lg:grid lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-12">
 					<div>
-						<p className="lj-olho">Como funciona</p>
-						<h1 className="lj-h1 mt-3">Do carrinho até a sua casa</h1>
+						<h1 className="lj-h1">Do carrinho até a sua casa</h1>
 						<p className="lj-corpo mt-5">
 							Não tem cadastro, não tem checkout e não tem boleto. O carrinho vira uma
 							mensagem pronta no WhatsApp, e dali em diante é conversa com a gente —
@@ -57,8 +56,7 @@ export default function ComoFunciona() {
 
 			<section className="lj-secao pt-0">
 				<div className="lj-faixa">
-					<p className="lj-olho">Quando chega</p>
-					<h2 className="lj-h2 mb-3 mt-2">Pronta entrega, em produção, sob encomenda</h2>
+					<h2 className="lj-h2 mb-3">Pronta entrega, em produção, sob encomenda</h2>
 					<p className="lj-corpo mb-6">
 						Aqui nada esgota — o que não está pronto volta a ser
 						feito. O que muda é o prazo, e é isso que o selo de cada produto diz.
@@ -73,8 +71,7 @@ export default function ComoFunciona() {
 
 			<section className="lj-secao pt-0">
 				<div className="lj-faixa">
-					<p className="lj-olho">Como a peça é feita</p>
-					<h2 className="lj-h2 mb-6 mt-2">Fio, camada e mão</h2>
+					<h2 className="lj-h2 mb-6">Como a peça é feita</h2>
 					<div className="grid gap-4 sm:grid-cols-3">
 						{ETAPAS_DA_PECA.map(e => (
 							<div key={e.titulo} className="lj-bloco">
@@ -91,8 +88,7 @@ export default function ComoFunciona() {
 
 			<section className="lj-secao pt-0">
 				<div className="lj-faixa">
-					<p className="lj-olho">Dúvidas</p>
-					<h2 className="lj-h2 mb-5 mt-2">O que mais perguntam</h2>
+					<h2 className="lj-h2 mb-5">O que mais perguntam</h2>
 					<Duvidas />
 					<Link href="/produtos" className="lj-link mt-7">
 						Ver os produtos

@@ -1,16 +1,16 @@
 # Migrations: como aplicar
 
-## Pendentes: 032 e 033, nesta ordem
+## Nenhuma pendente
 
-| # | Arquivo | O que traz | Sem ela |
-|---|---|---|---|
-| 032 | `032_pedido_anexos.sql` | o bucket `pedido-anexos` e os campos de caminho e capa | o card não aceita imagem; o painel de anexos falha ao enviar |
-| 033 | `033_numero_pedido_por_workspace.sql` | tira o UNIQUE global de `numero_pedido` | **a segunda conta do sistema não consegue criar pedido nenhum** |
+A fila está vazia: a **032** (bucket `pedido-anexos`, caminho e capa) e a
+**033** (retirada do UNIQUE global de `numero_pedido`) foram aplicadas em
+2026-11-29, nesta ordem, e conferidas na tela — a conta de teste cria card e
+o bloco de anexos aparece normal.
 
-A `033` corrige um problema que a `019` já tinha diagnosticado e deixado
+A `033` corrigiu um problema que a `019` já tinha diagnosticado e deixado
 anotado: `PED-2026-0001` é gerado com MAX+1 sob RLS, ou seja, por workspace,
-mas produção carrega um `UNIQUE` global herdado do painel. Com uma conta só
-isso nunca aparece. Com duas, a segunda bate em
+mas produção carregava um `UNIQUE` global herdado do painel. Com uma conta só
+isso nunca apareceu. Com duas, a segunda batia em
 `duplicate key value violates unique constraint "pedido_numero_pedido_key"`
 ao criar qualquer card — sem nada repetido do lado dela.
 

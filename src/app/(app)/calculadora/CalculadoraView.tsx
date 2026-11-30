@@ -17,6 +17,17 @@ import {
 import { LABEL } from "@/components/ui/field-classes";
 import { arredondar, fmtBRL, fmtBRLZero, fmtPct, fmtQtd, fmtTempo, parseNum } from "@/lib/format";
 import {
+	adicionarComponente,
+	atualizarComponente,
+	normalizarComponentes,
+	paraInsumos,
+	quantosValem,
+	removerComponente,
+	totalPorPeca,
+	type CampoComponente,
+	type ComponentePeca,
+} from "@/modules/calculadora/componentes";
+import {
 	adicionarPlaca,
 	atualizarPlaca,
 	normalizarPlacas,
@@ -119,6 +130,7 @@ interface PersistedState {
 	modoPlacas?: ModoPlacas;
 	unidadesInd?: string;
 	placasInd?: PlacaIndividual[];
+	componentes?: ComponentePeca[];
 }
 
 /**
@@ -194,6 +206,7 @@ export default function CalculadoraView({
 	// O id é só `key` do React e alvo dos handlers; nunca chega ao HTML, então
 	// servidor e cliente gerarem ids diferentes não causa erro de hidratação.
 	const [placasInd, setPlacasInd] = useState<PlacaIndividual[]>(() => [placaNova()]);
+	const [componentes, setComponentes] = useState<ComponentePeca[]>([]);
 
 	// Restaura o último cálculo depois da hidratação
 	useEffect(() => {
@@ -219,6 +232,7 @@ export default function CalculadoraView({
 		// guardar um estado já corrompido pela versão que numerava com contador.
 		const salvas = normalizarPlacas(saved.placasInd);
 		if (salvas.length > 0) setPlacasInd(salvas);
+		setComponentes(normalizarComponentes(saved.componentes));
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
@@ -299,6 +313,7 @@ export default function CalculadoraView({
 			modoPlacas,
 			unidadesInd,
 			placasInd,
+			componentes,
 		};
 		try {
 			localStorage.setItem(LS_KEY, JSON.stringify(state));
@@ -318,7 +333,31 @@ export default function CalculadoraView({
 		modoPlacas,
 		unidadesInd,
 		placasInd,
+		componentes,
 	]);
+
+	// --- Componentes da peça: a lógica está em @/modules/calculadora/componentes ---
+	function addComponente() {
+		setComponentes(adicionarComponente);
+	}
+	function removeComponente(id: string) {
+		setComponentes(lista => removerComponente(lista, id));
+	}
+	function updateComponente(id: string, campo: CampoComponente, valor: string) {
+		setComponentes(lista => atualizarComponente(lista, id, campo, valor));
+	}
+	/** Escolher do cadastro preenche nome e custo; "Outro" libera os campos. */
+	function escolherInsumo(id: string, insumoId: string) {
+		setComponentes(lista => {
+			let nova = atualizarComponente(lista, id, "insumoId", insumoId);
+			const item = config.insumos.find(i => i.insumo_id === insumoId);
+			if (item) {
+				nova = atualizarComponente(nova, id, "nome", item.nome);
+				nova = atualizarComponente(nova, id, "valor", String(item.custo_unitario));
+			}
+			return nova;
+		});
+	}
 
 	// --- Placas individuais: a lógica está em @/modules/calculadora/placas ---
 	function addPlaca() {
@@ -349,6 +388,7 @@ export default function CalculadoraView({
 	 * conforme onde fosse calculado.
 	 */
 	const custoExtraTotal = parseNum(custoExtraVal);
+	const totalComponentes = totalPorPeca(componentes);
 	const qtdTotalInd = Math.max(1, parseNum(unidadesInd) || 1);
 	const qtdTotal = isIndividual ? qtdTotalInd : qtdPorPlaca * placas;
 
@@ -384,6 +424,7 @@ export default function CalculadoraView({
 		precoKwh,
 		pctFalhas: falhas,
 		baseFalhas: BASE_FALHAS,
+		insumos: paraInsumos(componentes),
 		custoExtraLote: custoExtraTotal,
 	});
 
@@ -758,6 +799,110 @@ export default function CalculadoraView({
 					</div>
 				</Card>
 
+				{/*
+				  * Os componentes da peça — e por que eles ficam em outro card.
+				  *
+				  * O card de cima é o que sai da impressora: tempo, peso, placas. Este
+				  * é o que entra na peça depois dela. São duas contas diferentes e com
+				  * lugares diferentes no preço: estes entram ANTES da margem, porque
+				  * comprar, guardar e montar cada argola é trabalho, e é a margem que
+				  * paga trabalho. O custo extra do lote, ali em cima, é repasse.
+				  */}
+				<Card
+					title="Componentes da peça"
+					description="Argola, embalagem, adesivo, tag NFC — o que entra em cada peça e não sai da impressora."
+					className="@container"
+				>
+					{componentes.length === 0 ? (
+						<p className="text-sm text-mid-gray">
+							Nenhum por enquanto. Um vaso é só plástico; um chaveiro quase nunca é.
+						</p>
+					) : (
+						<ul className="flex flex-col gap-2">
+							<AnimatePresence initial={false}>
+								{componentes.map((c, idx) => (
+									<motion.li
+										key={c.id}
+										layout
+										initial={{ opacity: 0, y: -4 }}
+										animate={{ opacity: 1, y: 0 }}
+										exit={{ opacity: 0 }}
+										transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+										className="flex flex-wrap items-end gap-2"
+									>
+										{config.insumos.length > 0 ? (
+											<Select
+												aria-label={`Componente ${idx + 1}`}
+												value={c.insumoId}
+												onChange={e => escolherInsumo(c.id, e.target.value)}
+												options={[
+													{ value: "", label: "Outro…" },
+													...config.insumos.map(i => ({
+														value: i.insumo_id,
+														label: i.nome,
+													})),
+												]}
+												className="min-w-0 flex-1 basis-full @sm:basis-40"
+											/>
+										) : null}
+										{!c.insumoId && (
+											<Input
+												aria-label={`Nome do componente ${idx + 1}`}
+												placeholder="Argola"
+												value={c.nome}
+												onChange={e => updateComponente(c.id, "nome", e.target.value)}
+												className="min-w-0 flex-1 basis-full @sm:basis-40"
+											/>
+										)}
+										<Input
+											aria-label={`Quantas por peça — componente ${idx + 1}`}
+											type="number"
+											step="1"
+											suffix="/peça"
+											value={c.qtd}
+											onChange={e => updateComponente(c.id, "qtd", e.target.value)}
+											className="w-[calc(50%-1.5rem)] @sm:w-28"
+										/>
+										<Input
+											aria-label={`Custo de cada um — componente ${idx + 1}`}
+											type="number"
+											step="0.01"
+											suffix="R$"
+											value={c.valor}
+											onChange={e => updateComponente(c.id, "valor", e.target.value)}
+											className="w-[calc(50%-1.5rem)] @sm:w-32"
+										/>
+										<button
+											type="button"
+											onClick={() => removeComponente(c.id)}
+											aria-label={`Remover componente ${idx + 1}`}
+											className="grid size-9 cursor-pointer place-items-center rounded-control text-mid-gray transition-colors duration-150 outline-none hover:bg-canvas hover:text-ink focus-visible:outline-2 focus-visible:outline-primary"
+										>
+											<X className="size-4" aria-hidden />
+										</button>
+									</motion.li>
+								))}
+							</AnimatePresence>
+						</ul>
+					)}
+
+					<div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+						<Button variant="outline" size="sm" onClick={addComponente}>
+							<Plus aria-hidden />
+							Adicionar componente
+						</Button>
+						{totalComponentes > 0 && (
+							<p className="text-sm text-mid-gray">
+								<strong className="font-medium text-ink tabular-nums">
+									{fmtBRL(totalComponentes)}
+								</strong>{" "}
+								por peça, em {plural(quantosValem(componentes), "item", "itens")} — entra
+								antes da margem.
+							</p>
+						)}
+					</div>
+				</Card>
+
 				{/* ── O resultado, lado a lado: o custo e o que cobrar ────────── */}
 				<div className="grid grid-cols-1 items-start gap-4 sm:gap-5 xl:grid-cols-[21rem_minmax(0,1fr)]">
 					<Card aria-labelledby="custo-por-peca">
@@ -777,6 +922,9 @@ export default function CalculadoraView({
 							<LinhaCusto rotulo="Energia" valor={composicao.energia} />
 							<LinhaCusto rotulo="Depreciação" valor={composicao.depreciacao} />
 							<LinhaCusto rotulo={`Falhas (${fmtPct(falhas)})`} valor={composicao.falhas} />
+							{composicao.insumos > 0 && (
+								<LinhaCusto rotulo="Componentes" valor={composicao.insumos} />
+							)}
 							{custoExtraTotal > 0 && (
 								<LinhaCusto rotulo="Custo extra" valor={custoExtraTotal} />
 							)}

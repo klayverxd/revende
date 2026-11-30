@@ -176,6 +176,8 @@ export async function buscarCardsEsteira(
 	const comentariosPorPedido = contar(comentarios as { pedido_id: string }[]);
 	const anexosPorPedido = contar(anexos as { pedido_id: string }[]);
 
+	const capaPorPedido = await assinarCapas(supabase, ids);
+
 	return linhas.map(l => {
 		const itens = lista<{
 			quantidade: number | null;
@@ -213,7 +215,7 @@ export async function buscarCardsEsteira(
 			cliente_nome: l.cliente_nome,
 			data_prazo: l.data_prazo,
 			prazo_concluido: l.prazo_concluido ?? false,
-			capa_url: l.capa_url,
+			capa_url: capaPorPedido.get(l.pedido_id) ?? l.capa_url,
 			ordem_esteira: l.ordem_esteira,
 			responsavel_id: l.responsavel_id,
 			tem_descricao: Boolean(l.descricao_md?.trim()),
@@ -226,6 +228,61 @@ export async function buscarCardsEsteira(
 			financeiro: calcularFinanceiroPedido(l, itens),
 		};
 	});
+}
+
+/**
+ * A capa de cada card — que é o anexo marcado como capa, não um campo do pedido.
+ *
+ * Marcar um anexo como capa grava `pedido_anexo.eh_capa`. A esteira lia
+ * `pedido.capa_url` e por isso nunca mostrava a imagem: eram dois lugares
+ * diferentes, e nada escrevia o segundo.
+ *
+ * Copiar a URL para `pedido.capa_url` não resolveria. O bucket é privado e a
+ * URL de leitura é assinada, com validade de uma hora — guardada numa coluna,
+ * ela estaria vencida na próxima vez que alguém abrisse o quadro. Por isso a
+ * assinatura acontece aqui, na montagem da esteira. `pedido.capa_url` continua
+ * valendo para capa posta por link, e entra como alternativa quando não há
+ * anexo de capa.
+ *
+ * **Falha aqui não derruba o quadro.** Sem a migration `032` a tabela não tem
+ * `eh_capa`, e o certo é o card perder a miniatura, não a esteira inteira
+ * perder os cards — mesma escolha que `card.ts` faz com o painel de anexos.
+ */
+async function assinarCapas(
+	supabase: Awaited<ReturnType<typeof createClient>>,
+	ids: readonly string[],
+): Promise<Map<string, string>> {
+	const porPedido = new Map<string, string>();
+	if (ids.length === 0) return porPedido;
+
+	const { data: capas, error } = await supabase
+		.from("pedido_anexo")
+		.select("pedido_id, caminho")
+		.in("pedido_id", ids as string[])
+		.eq("eh_capa", true)
+		.is("deleted_at", null);
+	if (error) return porPedido;
+
+	const linhas = (capas ?? []) as { pedido_id: string; caminho: string | null }[];
+	const caminhos = linhas
+		.map(c => c.caminho)
+		.filter((c): c is string => Boolean(c));
+	if (caminhos.length === 0) return porPedido;
+
+	const { data: assinadas } = await supabase.storage
+		.from("pedido-anexos")
+		.createSignedUrls(caminhos, 60 * 60);
+
+	const urlPorCaminho = new Map<string, string>();
+	for (const item of assinadas ?? []) {
+		if (item.path && item.signedUrl) urlPorCaminho.set(item.path, item.signedUrl);
+	}
+
+	for (const c of linhas) {
+		const url = c.caminho ? urlPorCaminho.get(c.caminho) : undefined;
+		if (url) porPedido.set(c.pedido_id, url);
+	}
+	return porPedido;
 }
 
 /** Etiquetas disponíveis no workspace, para o seletor do card. */

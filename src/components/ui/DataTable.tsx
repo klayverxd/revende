@@ -95,7 +95,7 @@ export default function DataTable<T>({
 	}
 
 	return (
-		<div className={`-mx-4 overflow-x-auto sm:-mx-5 ${className}`}>
+		<div className={`-mx-4 overflow-x-auto overscroll-x-contain sm:-mx-5 ${className}`}>
 			<table className="w-full text-sm">
 				<caption className="sr-only">{titulo}</caption>
 				<thead>

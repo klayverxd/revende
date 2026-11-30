@@ -400,7 +400,7 @@ export default function ProdutosTable({ produtos }: ProdutosTableProps) {
 				/>
 			) : (
 				<Card>
-					<div className="-mx-4 overflow-x-auto sm:-mx-5">
+					<div className="-mx-4 overflow-x-auto overscroll-x-contain sm:-mx-5">
 						<table className="w-full text-sm">
 							<caption className="sr-only">
 								Produtos do catálogo, com custo, preço e estoque

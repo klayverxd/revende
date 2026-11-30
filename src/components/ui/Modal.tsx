@@ -71,7 +71,7 @@ export default function Modal({
 				aria-modal="true"
 				aria-label={title}
 				tabIndex={-1}
-				className="relative z-10 m-auto mx-4 flex max-h-[90vh] w-full min-w-0 flex-col rounded-card border border-hairline bg-paper shadow-[0_0_0_1px_rgb(23_23_23/0.05),0_24px_48px_-12px_rgb(0_0_0/0.25)] outline-none sm:max-w-lg"
+				className="relative z-10 m-auto mx-4 flex max-h-[90dvh] w-full min-w-0 flex-col rounded-card border border-hairline bg-paper shadow-[0_0_0_1px_rgb(23_23_23/0.05),0_24px_48px_-12px_rgb(0_0_0/0.25)] outline-none sm:max-w-lg"
 			>
 				{title && (
 					<div className="flex items-center justify-between gap-3 border-b border-hairline px-5 py-4">
@@ -87,7 +87,7 @@ export default function Modal({
 					</div>
 				)}
 
-				<div className="flex-1 overflow-x-hidden overflow-y-auto px-5 py-4">{children}</div>
+				<div className="flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
 
 				{footer && (
 					<div className="flex items-center justify-end gap-2 border-t border-hairline px-5 py-4">

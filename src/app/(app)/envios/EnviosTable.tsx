@@ -136,7 +136,7 @@ export default function EnviosTable({ envios }: Props) {
 	return (
 		<div className="flex flex-col gap-4">
 			<div className="flex flex-wrap items-center gap-3">
-				<div className="-mx-4 min-w-0 max-w-full overflow-x-auto px-4 sm:mx-0 sm:px-0">
+				<div className="-mx-4 min-w-0 max-w-full overflow-x-auto overscroll-x-contain px-4 sm:mx-0 sm:px-0">
 					<SegmentedControl
 						label="Filtrar envios por situação"
 						options={abas}

@@ -11,6 +11,7 @@ import {
 	type Produto,
 } from "@/dados/loja";
 import { Certo, Fechar, Mais, Menos, Peca, Sacola, Whats } from "./arte";
+import { useTravaRolagem } from "./trava-rolagem";
 
 /**
  * O carrinho da Vitrine.
@@ -159,6 +160,8 @@ export function BarraCarrinho() {
 export function GavetaCarrinho() {
 	const { aberto, fechar, itens, total, mudarQtd, remover, dados, mudarDados } =
 		useCarrinho();
+	// Antes do `return null`: hook não pode ficar atrás de uma saída cedo.
+	useTravaRolagem(aberto);
 	if (!aberto) return null;
 
 	return (

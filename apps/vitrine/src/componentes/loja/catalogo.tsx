@@ -14,6 +14,7 @@ import {
 import { CarretelVazio, Filtro as IconeFiltro, Fechar, Lupa } from "./arte";
 import { Cartao } from "./cartao";
 import { PainelFiltros } from "./filtros";
+import { useTravaRolagem } from "./trava-rolagem";
 
 /**
  * O catálogo: busca, filtros, ordem e grade.
@@ -55,6 +56,22 @@ export function Catalogo({ inicial, ordemInicial }: { inicial: Filtro; ordemInic
 	const [filtro, setFiltro] = useState<Filtro>(inicial);
 	const [ordem, setOrdem] = useState<Ordem>(ordemInicial);
 	const [gaveta, setGaveta] = useState(false);
+	useTravaRolagem(gaveta);
+
+	/*
+	 * A gaveta só existe abaixo de `lg` — acima dela os filtros são uma coluna
+	 * fixa. Quem abre a gaveta e alarga a janela ficaria com a página travada
+	 * por uma gaveta que ninguém vê mais, então ela se fecha na virada.
+	 */
+	useEffect(() => {
+		const largo = window.matchMedia("(min-width: 1024px)");
+		const aoVirar = () => {
+			if (largo.matches) setGaveta(false);
+		};
+		aoVirar();
+		largo.addEventListener("change", aoVirar);
+		return () => largo.removeEventListener("change", aoVirar);
+	}, []);
 
 	/**
 	 * A URL acompanha o filtro, mas sem entrar no histórico: `replaceState`

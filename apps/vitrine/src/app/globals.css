@@ -96,11 +96,19 @@ body {
  */
 @layer components {
 
-/* Carrossel que encaixa ao deslizar — o gesto natural no celular */
+/**
+ * Carrossel que encaixa ao deslizar — o gesto natural no celular.
+ *
+ * `overscroll-behavior-x: contain` prende o gesto no trilho. Sem ele a
+ * rolagem encadeia: ao chegar no último cartão o movimento continua na
+ * página, e no iOS e no Android isso é o gesto de voltar — quem estava
+ * olhando os produtos sai do site sem ter pedido nada.
+ */
 .trilho {
 	display: flex;
 	gap: 12px;
 	overflow-x: auto;
+	overscroll-behavior-x: contain;
 	scroll-snap-type: x mandatory;
 	scrollbar-width: none;
 	-webkit-overflow-scrolling: touch;

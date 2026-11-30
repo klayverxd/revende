@@ -129,7 +129,7 @@ export default async function VendaDiretaDetalhePage({ params }: Props) {
 
 			{/* Tabela à mão: a página é Server Component e o DataTable recebe funções de célula */}
 			<Card>
-				<div className="-mx-4 overflow-x-auto sm:-mx-5">
+				<div className="-mx-4 overflow-x-auto overscroll-x-contain sm:-mx-5">
 					<table className="w-full text-sm">
 						<caption className="sr-only">Itens desta venda</caption>
 						<thead>

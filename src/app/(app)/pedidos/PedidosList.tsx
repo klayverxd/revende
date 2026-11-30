@@ -435,7 +435,7 @@ export default function PedidosList({ pedidos }: Props) {
 						}
 					/>
 				) : (
-					<div className="-mx-4 overflow-x-auto sm:-mx-5">
+					<div className="-mx-4 overflow-x-auto overscroll-x-contain sm:-mx-5">
 						<table className="w-full min-w-[46rem] text-sm">
 							<caption className="sr-only">Pedidos</caption>
 							<thead>

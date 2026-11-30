@@ -261,7 +261,7 @@ export default async function RevendedorHistoricoPage({ params }: Props) {
 						descricao="Registre o primeiro envio para esta loja."
 					/>
 				) : (
-					<div className="-mx-4 overflow-x-auto sm:-mx-5">
+					<div className="-mx-4 overflow-x-auto overscroll-x-contain sm:-mx-5">
 						<table className="w-full text-sm">
 							<caption className="sr-only">
 								Envios desta loja, agrupados por data, com o resultado de cada item

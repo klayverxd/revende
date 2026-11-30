@@ -126,7 +126,17 @@ export default function Esteira({ cards, hoje, nomesPorUsuario }: Props) {
 	}
 
 	return (
-		<div className="flex gap-3 overflow-x-auto rolagem-fina pb-4 -mx-4 px-4 md:mx-0 md:px-0">
+		/*
+		 * `overscroll-x-contain` é o que mantém o gesto dentro do trilho.
+		 * Sem ele, a rolagem encadeia: chegando ao fim das colunas o celular
+		 * continua o movimento na página — e no iOS isso vira o gesto de
+		 * voltar, que tira a pessoa da esteira no meio de arrastar um card.
+		 *
+		 * O encaixe (`snap`) só vale no celular, onde o dedo joga o trilho e
+		 * ele parava no meio de um card. No desktop ele atrapalharia a
+		 * rolagem automática enquanto se arrasta um card entre colunas.
+		 */
+		<div className="flex gap-3 snap-x snap-proximity scroll-pl-4 overflow-x-auto overscroll-x-contain rolagem-fina pb-4 -mx-4 px-4 md:mx-0 md:px-0 md:snap-none md:scroll-pl-0">
 			{COLUNAS_ESTEIRA.map(coluna => {
 				const lista = porColuna.get(coluna.id) ?? [];
 				const recolhida = recolhidas.has(coluna.id);
@@ -145,7 +155,7 @@ export default function Esteira({ cards, hoje, nomesPorUsuario }: Props) {
 							}}
 							onDrop={() => soltar(coluna, 0)}
 							title={`Expandir ${coluna.titulo}`}
-							className={`flex w-11 shrink-0 cursor-pointer flex-col items-center gap-2 rounded-control border bg-canvas py-3 transition-colors hover:bg-primary-soft ${
+							className={`flex w-11 shrink-0 snap-start cursor-pointer flex-col items-center gap-2 rounded-control border bg-canvas py-3 transition-colors hover:bg-primary-soft ${
 								alvo ? "border-primary bg-primary-soft" : "border-hairline"
 							}`}
 						>
@@ -165,7 +175,7 @@ export default function Esteira({ cards, hoje, nomesPorUsuario }: Props) {
 				return (
 					<section
 						key={coluna.id}
-						className={`flex w-[16.5rem] shrink-0 flex-col rounded-card border transition-colors ${
+						className={`flex w-[16.5rem] shrink-0 snap-start flex-col rounded-card border transition-colors ${
 							alvo
 								? "border-primary bg-primary-soft"
 								: "border-hairline bg-canvas"
@@ -215,7 +225,16 @@ export default function Esteira({ cards, hoje, nomesPorUsuario }: Props) {
 							</p>
 						)}
 
-						<div className="rolagem-fina flex max-h-[calc(100vh-19rem)] min-h-16 flex-1 flex-col gap-2 overflow-y-auto px-3 pb-3">
+						{/*
+						 * No celular a coluna NÃO rola por dentro: ela cresce e quem
+						 * rola é a página. Uma caixa de 540px com rolagem própria
+						 * dentro de uma página que também rola rouba o gesto — o
+						 * dedo move a coluna quando a pessoa queria mover a página, e
+						 * a barra de rolagem aparece no meio da tela. `dvh` em vez de
+						 * `vh` porque no celular a barra do navegador entra e sai, e
+						 * `100vh` conta a tela com ela escondida.
+						 */}
+						<div className="rolagem-fina flex min-h-16 flex-1 flex-col gap-2 px-3 pb-3 md:max-h-[calc(100dvh-19rem)] md:overflow-y-auto md:overscroll-contain">
 							{lista.length === 0 && (
 								<p className="py-6 text-center text-xs text-ink/60">
 									{alvo ? "Solte aqui" : "Vazio"}

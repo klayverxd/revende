@@ -81,7 +81,7 @@ export default function FiltroCores({
 			 * anel de selecionado (que passa de 2px para fora) criaria uma barra
 			 * de rolagem VERTICAL numa fileira de bolinhas.
 			 */}
-			<div className="-my-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto overflow-y-hidden py-1">
+			<div className="-my-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto overflow-y-hidden overscroll-x-contain py-1">
 				{visiveis.map(g => {
 					const quantos = contagem.get(g.nome) ?? 0;
 					const ativo = escolhidos.includes(g.nome);

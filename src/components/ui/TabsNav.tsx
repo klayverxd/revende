@@ -48,7 +48,7 @@ export default function TabsNav({ abas, label, ativa, className = "" }: TabsNavP
 			 * do contêiner, sobrava uma fração de pixel e o navegador desenhava
 			 * uma barra de rolagem VERTICAL numa fileira de abas.
 			 */
-			className={`-mx-4 flex gap-0 overflow-x-auto overflow-y-hidden border-b border-hairline px-4 sm:mx-0 sm:px-0 ${className}`}
+			className={`-mx-4 flex gap-0 overflow-x-auto overflow-y-hidden overscroll-x-contain border-b border-hairline px-4 sm:mx-0 sm:px-0 ${className}`}
 		>
 			{abas.map(aba => {
 				const atual = estaAtiva(aba);

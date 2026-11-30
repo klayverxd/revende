@@ -460,7 +460,7 @@ export default function NovoEnvioStepper({
 							</Button>
 						</div>
 
-						<div className="-mx-4 overflow-x-auto sm:-mx-5">
+						<div className="-mx-4 overflow-x-auto overscroll-x-contain sm:-mx-5">
 							<table className="w-full min-w-105 text-sm sm:min-w-190">
 								<caption className="sr-only">
 									Produtos disponíveis para este envio, com quantidade e preço

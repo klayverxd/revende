@@ -224,6 +224,23 @@ export default function CalculadoraView({
 	const [placasInd, setPlacasInd] = useState<PlacaIndividual[]>(() => [placaNova()]);
 	const [componentes, setComponentes] = useState<ComponentePeca[]>([]);
 
+	/**
+	 * `true` depois que o estado salvo foi lido — e o efeito que grava espera
+	 * por ele.
+	 *
+	 * Sem essa trava, o efeito de gravar roda na primeira pintura com os
+	 * valores PADRÃO e escreve por cima do que estava guardado. Em produção o
+	 * estado restaurado é regravado logo em seguida e quase ninguém vê; no
+	 * desenvolvimento, com o StrictMode montando duas vezes, a segunda leitura
+	 * pega o que a primeira gravação já tinha estragado — e o cálculo some ao
+	 * voltar para a calculadora por navegação do cliente.
+	 *
+	 * Isso aparecia pouco porque dava para viver sem. Com o vaivém card →
+	 * calculadora → card, perder o cálculo no caminho é o próprio fluxo
+	 * quebrando.
+	 */
+	const [restaurado, setRestaurado] = useState(false);
+
 	// Restaura o último cálculo depois da hidratação
 	useEffect(() => {
 		const saved = loadState();
@@ -249,6 +266,7 @@ export default function CalculadoraView({
 		const salvas = normalizarPlacas(saved.placasInd);
 		if (salvas.length > 0) setPlacasInd(salvas);
 		setComponentes(normalizarComponentes(saved.componentes));
+		setRestaurado(true);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
@@ -314,8 +332,9 @@ export default function CalculadoraView({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
-	// Persiste o estado a cada mudança
+	// Persiste o estado a cada mudança — nunca antes de ter lido o que havia.
 	useEffect(() => {
+		if (!restaurado) return;
 		const state: PersistedState = {
 			equipamentoId,
 			tempoHInput,
@@ -350,6 +369,7 @@ export default function CalculadoraView({
 		unidadesInd,
 		placasInd,
 		componentes,
+		restaurado,
 	]);
 
 	// --- Componentes da peça: a lógica está em @/modules/calculadora/componentes ---

@@ -178,18 +178,27 @@ export default function ItensDoCard({ pedidoId, itens, modelos, financeiro }: Pr
 							key={i.item_id}
 							className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-hairline py-2.5 last:border-0"
 						>
-							<span className="min-w-0 flex-1">
+							{/*
+							  * No celular o nome fica numa linha só, e o resto desce.
+							  *
+							  * Com `flex-1` e os outros `shrink-0`, a quantidade, o total e
+							  * os botões ficavam com a largura que pediam e o nome herdava o
+							  * que sobrava — uns 90px a 448px, que é uma palavra por linha.
+							  * `basis-full` empurra o resto para a linha de baixo, que é o
+							  * que o `flex-wrap` estava ali para fazer.
+							  */}
+							<span className="min-w-0 basis-full sm:basis-auto sm:flex-1">
 								<span className="font-medium text-ink">{i.descricao}</span>
 								{i.observacao && (
 									<span className="block text-xs text-mid-gray">{i.observacao}</span>
 								)}
 								<Rastro item={i} />
 							</span>
-							<span className="shrink-0 text-sm text-ink/75 tabular-nums">
+							<span className="shrink-0 text-sm text-ink/75 tabular-nums sm:ml-0">
 								{fmtQtd(i.quantidade)} ×{" "}
 								{i.preco_venda_unit == null ? "—" : fmtBRL(i.preco_venda_unit)}
 							</span>
-							<span className="w-24 shrink-0 text-right text-sm font-medium text-ink tabular-nums">
+							<span className="ml-auto shrink-0 text-right text-sm font-medium text-ink tabular-nums sm:ml-0 sm:w-24">
 								{fmtBRL((i.preco_venda_unit ?? 0) * i.quantidade)}
 							</span>
 							<span className="flex shrink-0 gap-1">

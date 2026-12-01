@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { Database, FileText, ImagePlus, Star, X } from "lucide-react";
+import { Database, FileText, ImagePlus, Star, Upload, X } from "lucide-react";
 import { Button, Card, EmptyState, useToast } from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
 import { definirCapa, removerAnexo, salvarAnexo } from "../anexoActions";
@@ -21,6 +21,69 @@ import { definirCapa, removerAnexo, salvarAnexo } from "../anexoActions";
 
 const MAX = 10 * 1024 * 1024;
 const BUCKET = "pedido-anexos";
+
+/** O que o bucket aceita. Vale para o seletor, para o Ctrl+V e para o arrastar. */
+const aceito = (tipo: string) =>
+  tipo.startsWith("image/") || tipo === "application/pdf";
+
+/**
+ * A extensão do arquivo — e por que não basta `nome.split(".").pop()`.
+ *
+ * Um print colado com Ctrl+V chega como `image.png` no Chrome e **sem nome
+ * nenhum** em outros navegadores. Sem nome, o `split` devolvia a string
+ * inteira (vazia) e o caminho no Storage terminava em ponto, que é um arquivo
+ * que depois ninguém consegue abrir.
+ */
+function extensaoDe(arquivo: File): string {
+  const doNome = arquivo.name.includes(".")
+    ? arquivo.name.split(".").pop()?.toLowerCase()
+    : "";
+  if (doNome) return doNome;
+  const doTipo = arquivo.type.split("/")[1]?.split("+")[0];
+  return doTipo || "bin";
+}
+
+/** Nome visível de um arquivo que veio sem nome (print colado). */
+function nomeDe(arquivo: File): string {
+  if (arquivo.name) return arquivo.name;
+  const agora = new Date();
+  const dois = (n: number) => String(n).padStart(2, "0");
+  return `colado-${dois(agora.getHours())}${dois(agora.getMinutes())}${dois(
+    agora.getSeconds()
+  )}.${extensaoDe(arquivo)}`;
+}
+
+/**
+ * Os arquivos de um `paste` ou de um `drop`.
+ *
+ * `items` é o caminho do Ctrl+V (o print não é um arquivo do disco); `files`
+ * é o caminho do arrastar e do "copiar" no Explorer. Os dois existem, e qual
+ * vem preenchido depende do navegador e da origem — então olha os dois.
+ */
+function arquivosDe(dados: DataTransfer | null): File[] {
+  if (!dados) return [];
+  const achados: File[] = [];
+
+  for (const item of Array.from(dados.items ?? [])) {
+    if (item.kind !== "file") continue;
+    const arquivo = item.getAsFile();
+    if (arquivo && aceito(arquivo.type)) achados.push(arquivo);
+  }
+  if (achados.length > 0) return achados;
+
+  return Array.from(dados.files ?? []).filter(f => aceito(f.type));
+}
+
+/** O cursor está num campo de texto? Lá o Ctrl+V de TEXTO é dele. */
+function editandoTexto(): boolean {
+  const alvo = document.activeElement as HTMLElement | null;
+  if (!alvo) return false;
+  return (
+    alvo.tagName === "INPUT" ||
+    alvo.tagName === "TEXTAREA" ||
+    alvo.isContentEditable
+  );
+}
 
 export interface AnexoDoCard {
 	readonly anexoId: string;
@@ -43,18 +106,21 @@ export default function Anexos({ pedidoId, anexos, pendente }: Props) {
 	const inputRef = useRef<HTMLInputElement>(null);
 	const [enviando, setEnviando] = useState(false);
 
-	async function enviar(arquivos: FileList) {
+	async function enviar(entrada: FileList | readonly File[], rotulo = "Anexo") {
+		const arquivos = Array.from(entrada);
+		if (arquivos.length === 0) return;
+
 		setEnviando(true);
 		try {
 			const supabase = createClient();
 			for (const file of arquivos) {
+				const nome = nomeDe(file);
 				if (file.size > MAX) {
-					showToast(`${file.name} passa de 10 MB`, "error");
+					showToast(`${nome} passa de 10 MB`, "error");
 					continue;
 				}
-				const ext = file.name.split(".").pop() ?? "jpg";
 				// O caminho começa pelo pedido: a action recusa qualquer outro.
-				const caminho = `${pedidoId}/${globalThis.crypto.randomUUID()}.${ext}`;
+				const caminho = `${pedidoId}/${globalThis.crypto.randomUUID()}.${extensaoDe(file)}`;
 
 				const { error } = await supabase.storage
 					.from(BUCKET)
@@ -64,12 +130,15 @@ export default function Anexos({ pedidoId, anexos, pendente }: Props) {
 				await salvarAnexo({
 					pedidoId,
 					caminho,
-					nome: file.name,
+					nome,
 					tipo: file.type || undefined,
 					tamanhoBytes: file.size,
 				});
 			}
-			showToast(arquivos.length === 1 ? "Anexo enviado" : "Anexos enviados", "success");
+			showToast(
+				arquivos.length === 1 ? `${rotulo} enviado` : `${rotulo}s enviados`,
+				"success"
+			);
 		} catch (err) {
 			showToast(
 				err instanceof Error ? err.message : "Não foi possível enviar",
@@ -79,6 +148,52 @@ export default function Anexos({ pedidoId, anexos, pendente }: Props) {
 			setEnviando(false);
 			if (inputRef.current) inputRef.current.value = "";
 		}
+	}
+
+	/**
+	 * Ctrl+V em qualquer lugar do card anexa a imagem.
+	 *
+	 * O print do WhatsApp é o anexo mais comum, e salvá-lo em disco só para
+	 * depois escolher no seletor são quatro passos para um gesto que o sistema
+	 * operacional já resolveu. O ouvinte fica na janela porque o card inteiro é
+	 * a área de colar — não só este painel, que costuma estar fora da tela
+	 * quando a pessoa está lendo a descrição.
+	 *
+	 * **Só intercepta quando há imagem.** Colar texto continua sendo colar
+	 * texto; e se o cursor está num campo e o clipboard traz texto junto (o
+	 * caso de copiar de um editor), o campo tem prioridade — ali a pessoa está
+	 * escrevendo, não anexando.
+	 */
+	const enviarRef = useRef(enviar);
+	useEffect(() => {
+		enviarRef.current = enviar;
+	});
+
+	useEffect(() => {
+		if (pendente) return;
+
+		function aoColar(evento: ClipboardEvent) {
+			const dados = evento.clipboardData;
+			const arquivos = arquivosDe(dados);
+			if (arquivos.length === 0) return;
+			if (editandoTexto() && dados?.getData("text/plain")) return;
+
+			evento.preventDefault();
+			void enviarRef.current(arquivos, "Imagem colada");
+		}
+
+		window.addEventListener("paste", aoColar);
+		return () => window.removeEventListener("paste", aoColar);
+	}, [pendente]);
+
+	/**
+	 * Arrastar e soltar. O estado vazio prometia isso desde que nasceu e nunca
+	 * tinha sido ligado — a promessa veio antes da implementação.
+	 */
+	const [arrastando, setArrastando] = useState(false);
+
+	function temArquivo(evento: React.DragEvent) {
+		return Array.from(evento.dataTransfer.types).includes("Files");
 	}
 
 	async function acao(fn: () => Promise<unknown>, ok: string) {
@@ -117,6 +232,34 @@ export default function Anexos({ pedidoId, anexos, pendente }: Props) {
 	}
 
 	return (
+		<div
+			className="relative"
+			onDragOver={e => {
+				if (!temArquivo(e)) return;
+				e.preventDefault();
+				setArrastando(true);
+			}}
+			onDragLeave={e => {
+				// Só larga o destaque ao sair do painel inteiro: `dragleave` dispara
+				// ao cruzar cada filho, e sem isto a moldura piscava.
+				if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+				setArrastando(false);
+			}}
+			onDrop={e => {
+				if (!temArquivo(e)) return;
+				e.preventDefault();
+				setArrastando(false);
+				void enviar(arquivosDe(e.dataTransfer));
+			}}
+		>
+		{arrastando && (
+			<div className="pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-card border-2 border-dashed border-accent bg-canvas/90">
+				<span className="flex items-center gap-2 text-sm font-medium text-accent">
+					<Upload aria-hidden className="size-4" />
+					Solte para anexar
+				</span>
+			</div>
+		)}
 		<Card
 			title="Anexos"
 			description="A referência que o cliente mandou, o print do pedido, o arquivo que chegou."
@@ -146,7 +289,7 @@ export default function Anexos({ pedidoId, anexos, pendente }: Props) {
 			{anexos.length === 0 ? (
 				<EmptyState
 					titulo="Nenhum anexo"
-					descricao="Arraste a foto de referência para cá, ou toque em Anexar."
+					descricao="Cole com Ctrl+V, arraste para cá ou toque em Anexar."
 					icone={<ImagePlus aria-hidden />}
 					acao={
 						<Button size="sm" onClick={() => inputRef.current?.click()}>
@@ -210,5 +353,6 @@ export default function Anexos({ pedidoId, anexos, pendente }: Props) {
 				</ul>
 			)}
 		</Card>
+		</div>
 	);
 }

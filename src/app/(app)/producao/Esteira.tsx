@@ -17,6 +17,7 @@ import type { CardEsteira as Card } from "@/lib/queries/esteira";
 import { moverCard } from "./actions";
 import CardEsteira from "./CardEsteira";
 import CapturaRapida from "./CapturaRapida";
+import { useRolagemLateral } from "./useRolagemLateral";
 
 /**
  * O kanban da esteira de produção.
@@ -60,6 +61,7 @@ export default function Esteira({ cards, hoje, nomesPorUsuario }: Props) {
 		() => new Set(COLUNAS_ESTEIRA.filter(c => c.recolhidaPorPadrao).map(c => c.id))
 	);
 	const arrastandoRef = useRef<string | null>(null);
+	const { trilhoRef, aoArrastarSobre, aoApontar, agarrando } = useRolagemLateral();
 
 	const porColuna = useMemo(() => {
 		const mapa = new Map<string, Card[]>(
@@ -135,8 +137,19 @@ export default function Esteira({ cards, hoje, nomesPorUsuario }: Props) {
 		 * O encaixe (`snap`) só vale no celular, onde o dedo joga o trilho e
 		 * ele parava no meio de um card. No desktop ele atrapalharia a
 		 * rolagem automática enquanto se arrasta um card entre colunas.
+		 *
+		 * `onDragOver` e `onPointerDown` são as três formas de andar de lado —
+		 * borda que puxa com o card no ar, puxar o vazio e botão do meio. Ver
+		 * `useRolagemLateral`.
 		 */
-		<div className="flex gap-3 snap-x snap-proximity scroll-pl-4 overflow-x-auto overscroll-x-contain rolagem-fina pb-4 -mx-4 px-4 md:mx-0 md:px-0 md:snap-none md:scroll-pl-0">
+		<div
+			ref={trilhoRef}
+			onDragOver={aoArrastarSobre}
+			onPointerDown={aoApontar}
+			className={`flex gap-3 snap-x snap-proximity scroll-pl-4 overflow-x-auto overscroll-x-contain rolagem-fina pb-4 -mx-4 px-4 md:mx-0 md:px-0 md:snap-none md:scroll-pl-0 ${
+				agarrando ? "cursor-grabbing select-none" : ""
+			}`}
+		>
 			{COLUNAS_ESTEIRA.map(coluna => {
 				const lista = porColuna.get(coluna.id) ?? [];
 				const recolhida = recolhidas.has(coluna.id);

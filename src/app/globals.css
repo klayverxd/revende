@@ -314,17 +314,33 @@ output,
 }
 
 /* Faixa de rolagem discreta nas colunas da esteira */
+/*
+ * A barra de rolagem fina — e por que ela estava INVISÍVEL.
+ *
+ * Ela pintava o polegar com `--color-marca-200`, token da paleta antiga, que
+ * foi removida. Variável que não existe invalida a declaração inteira: o
+ * polegar ficava sem cor nenhuma, e a barra virava uma faixa de 8px que dá
+ * para arrastar e ninguém consegue ver. Era metade do motivo de o quadro da
+ * esteira parecer sem jeito de andar para o lado.
+ *
+ * 10px, não 8: a barra também é uma alça, e alça de 8px é mira difícil.
+ */
 .rolagem-fina {
 	scrollbar-width: thin;
-	scrollbar-color: var(--color-marca-200) transparent;
+	scrollbar-color: var(--color-hairline) transparent;
 }
 .rolagem-fina::-webkit-scrollbar {
-	width: 8px;
-	height: 8px;
+	width: 10px;
+	height: 10px;
 }
 .rolagem-fina::-webkit-scrollbar-thumb {
-	background-color: var(--color-marca-200);
+	background-color: var(--color-hairline);
 	border-radius: 9999px;
+	border: 2px solid transparent;
+	background-clip: content-box;
+}
+.rolagem-fina::-webkit-scrollbar-thumb:hover {
+	background-color: var(--color-mid-gray);
 }
 .rolagem-fina::-webkit-scrollbar-track {
 	background: transparent;

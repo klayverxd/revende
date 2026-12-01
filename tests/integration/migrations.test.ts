@@ -376,6 +376,61 @@ describe("estrutura do banco", () => {
 		);
 		assert.equal(r.n, 1);
 	});
+
+	/**
+	 * A `034`: o item do pedido aponta para o cálculo que gerou o custo.
+	 *
+	 * O que precisa valer é que o snapshot exista SEM produto. A tela de
+	 * produto filtra por `salvo_em_modelo_id`, então um cálculo de peça que
+	 * não está no catálogo — "20 chaveiros de bola de esporte" — só tem um
+	 * jeito de ser encontrado depois: pelo item que o usou.
+	 */
+	test("034: item do pedido guarda o cálculo, e o cálculo vive sem produto", async () => {
+		assert.ok(
+			await existeColuna("pedido_item", "calculo_id"),
+			"pedido_item.calculo_id não existe"
+		);
+
+		const calculo = await umaLinha<{ calculo_id: string }>(
+			`INSERT INTO calculo_custo (
+				 tempo_impressao_min, materias_primas, pct_falhas,
+				 custo_total, quantidade, custo_unitario, salvo_em_modelo_id
+			 ) VALUES (273, '[]'::jsonb, 0.05, 34.60, 20, 1.73, NULL)
+			 RETURNING calculo_id`
+		);
+
+		const pedido = await umaLinha<{ pedido_id: string }>(
+			`INSERT INTO pedido (numero_pedido, canal, status)
+			 VALUES ('PED-2026-9034', 'WHATSAPP', 'ORCAMENTO')
+			 RETURNING pedido_id`
+		);
+
+		const item = await umaLinha<{ custo_unit: string; calculo_id: string }>(
+			`INSERT INTO pedido_item (
+				 pedido_id, tipo, modelo_id, descricao_custom,
+				 quantidade, preco_venda_unit, custo_unit, calculo_id
+			 ) VALUES ($1, 'CORINGA', NULL, 'Chaveiro bola de esporte',
+				 20, 5.00, 1.73, $2)
+			 RETURNING custo_unit, calculo_id`,
+			[pedido.pedido_id, calculo.calculo_id]
+		);
+
+		assert.equal(item.calculo_id, calculo.calculo_id);
+		assert.equal(Number(item.custo_unit), 1.73);
+
+		// Item sem cálculo continua valendo: o custo digitado à mão é o caso
+		// de sempre, e a coluna nova não pode ter virado obrigação.
+		await db.query(
+			`INSERT INTO pedido_item (pedido_id, tipo, descricao_custom, quantidade, custo_unit)
+			 VALUES ($1, 'CORINGA', 'Sem rastro', 1, 2.00)`,
+			[pedido.pedido_id]
+		);
+
+		await db.query(`DELETE FROM pedido WHERE pedido_id = $1`, [pedido.pedido_id]);
+		await db.query(`DELETE FROM calculo_custo WHERE calculo_id = $1`, [
+			calculo.calculo_id,
+		]);
+	});
 });
 
 // ─── 3. O banco aceita o que o código escreve ─────────────────────────────

@@ -45,9 +45,15 @@ import {
 } from "@/modules/custo";
 import { piso as calcularPiso } from "@/modules/custo/preco";
 import type { ConfigCalculadora } from "@/lib/queries/calculadora";
+import DestinoPedido, {
+	type ColunaOption,
+	type ItemContexto,
+	type PedidoOption,
+} from "./DestinoPedido";
 import MensagemOrcamento from "./MensagemOrcamento";
 import TabelaPrecos from "./TabelaPrecos";
-import { atualizarCustoProduto, type CalculoSnapshot } from "./actions";
+import type { CalculoSnapshot } from "@/lib/queries/calculo";
+import { atualizarCustoProduto } from "./actions";
 import ProdutoModal, { type ProdutoInitialValues } from "@/app/(app)/produtos/ProdutoModal";
 
 export interface EquipamentoAtivo {
@@ -89,6 +95,12 @@ interface Props {
 	readonly modelos: ModeloOption[];
 	readonly custosExtras: CustoExtraAtivo[];
 	readonly config: ConfigCalculadora;
+	/** Pedidos abertos, para o custo poder virar peça de um deles. */
+	readonly pedidos: readonly PedidoOption[];
+	readonly colunas: readonly ColunaOption[];
+	readonly colunaPadrao: string;
+	/** Preenchido quando se chega pelo card, por `?item=`. */
+	readonly itemContexto: ItemContexto | null;
 }
 
 /**
@@ -184,6 +196,10 @@ export default function CalculadoraView({
 	modelos,
 	custosExtras,
 	config,
+	pedidos,
+	colunas,
+	colunaPadrao,
+	itemContexto,
 }: Props) {
 	const { showToast } = useToast();
 
@@ -1037,13 +1053,19 @@ export default function CalculadoraView({
 				</div>
 
 				{/*
-				  * O que fazer com o número.
+				  * O que fazer com o número — e são dois lugares, não um.
 				  *
-				  * Sobrou um card só nesta faixa. A grade de duas colunas ficou para
-				  * trás de propósito: com um item só ela deixava metade da largura
-				  * vazia no desktop, e o espaço ao lado parecia algo que não carregou.
+				  * A grade de duas colunas tinha sido desfeita quando sobrou um card
+				  * só: metade da largura vazia no desktop parece algo que não
+				  * carregou. Com o destino "pedido" ela volta a ter o que pôr dos
+				  * dois lados.
+				  *
+				  * A ordem importa. O catálogo vem primeiro porque é o destino de
+				  * quem está organizando o que vende; o pedido vem depois porque é o
+				  * destino de quem está no meio de um atendimento — e esse chega
+				  * aqui pelo botão, não procurando.
 				  */}
-				<div>
+				<div className="grid gap-4 xl:grid-cols-2 xl:items-start">
 					<Card
 						title="Salvar no catálogo"
 						description={
@@ -1124,6 +1146,19 @@ export default function CalculadoraView({
 							</Button>
 						</div>
 					</Card>
+
+					<DestinoPedido
+						pedidos={pedidos}
+						colunas={colunas}
+						colunaPadrao={colunaPadrao}
+						item={itemContexto}
+						nomeSugerido={novoNome}
+						quantidadeSugerida={qtdTotal}
+						custoUnitario={arredondar(custoUnitario, 4)}
+						precoSugerido={precoPorPeca(custo, lucroReferencia).preco}
+						temCusto={temCusto}
+						snapshot={buildSnapshot}
+					/>
 				</div>
 			</div>
 

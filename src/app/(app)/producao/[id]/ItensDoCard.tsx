@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Calculator, Pencil, Plus, Trash2 } from "lucide-react";
 import {
 	BotaoCancelar,
 	Button,
@@ -14,7 +15,7 @@ import {
 	Stat,
 	useToast,
 } from "@/components/ui";
-import { fmtBRL, fmtPct, fmtQtd, parseNum } from "@/lib/format";
+import { fmtBRL, fmtBRLZero, fmtData, fmtPct, fmtQtd, parseNum } from "@/lib/format";
 import type { FinanceiroPedido } from "@/modules/pedido/financeiro";
 import type { ItemCard } from "@/lib/queries/card";
 import { adicionarItem, atualizarItem, removerItem } from "../itemActions";
@@ -182,6 +183,7 @@ export default function ItensDoCard({ pedidoId, itens, modelos, financeiro }: Pr
 								{i.observacao && (
 									<span className="block text-xs text-mid-gray">{i.observacao}</span>
 								)}
+								<Rastro item={i} />
 							</span>
 							<span className="shrink-0 text-sm text-ink/75 tabular-nums">
 								{fmtQtd(i.quantidade)} ×{" "}
@@ -191,6 +193,21 @@ export default function ItensDoCard({ pedidoId, itens, modelos, financeiro }: Pr
 								{fmtBRL((i.preco_venda_unit ?? 0) * i.quantidade)}
 							</span>
 							<span className="flex shrink-0 gap-1">
+								{/*
+								  * Só no item livre. Num item do catálogo o custo vem do
+								  * produto, e calcular aqui criaria um custo diferente do
+								  * catálogo para a mesma peça, sem ninguém ver.
+								  */}
+								{i.tipo === "CORINGA" && (
+									<Link
+										href={`/calculadora?item=${i.item_id}`}
+										aria-label={`Calcular o custo de ${i.descricao}`}
+										title="Calcular o custo"
+										className="grid size-8 place-items-center rounded-control text-mid-gray transition-colors hover:bg-canvas hover:text-ink"
+									>
+										<Calculator className="size-3.5" aria-hidden />
+									</Link>
+								)}
 								<button
 									type="button"
 									aria-label={`Editar ${i.descricao}`}
@@ -307,7 +324,7 @@ export default function ItensDoCard({ pedidoId, itens, modelos, financeiro }: Pr
 							type="number"
 							step="0.01"
 							suffix="R$"
-							hint="Do catálogo"
+							hint={r.tipo === "PRODUTO" ? "Do catálogo" : "Ou use a calculadora"}
 							value={r.custo}
 							onChange={e => setR(prev => ({ ...prev, custo: e.target.value }))}
 						/>
@@ -322,5 +339,75 @@ export default function ItensDoCard({ pedidoId, itens, modelos, financeiro }: Pr
 				</div>
 			</Modal>
 		</Card>
+	);
+}
+
+/**
+ * De onde veio o custo deste item.
+ *
+ * Um item livre guardava o custo como número digitado, e seis meses depois
+ * ninguém sabia por que era R$1,73: qual impressora, quanto de filamento, se
+ * a argola estava dentro. Com o cálculo atrelado, a resposta está a um
+ * clique — e quando não está, a linha diz isso em voz alta, porque item sem
+ * custo é lucro que o pedido não conta.
+ *
+ * As parcelas são as do LOTE que foi calculado, não as da peça. Dividir aqui
+ * poria conta dentro de componente e, pior, mostraria centavos que não
+ * fecham com o custo gravado por causa do arredondamento.
+ */
+function Rastro({ item }: { item: ItemCard }) {
+	if (item.rastro) {
+		const r = item.rastro;
+		return (
+			<details className="mt-1 text-xs text-mid-gray">
+				<summary className="w-fit cursor-pointer rounded-control transition-colors hover:text-ink">
+					Custo calculado em {fmtData(r.created_at)}
+				</summary>
+				<div className="mt-1.5 rounded-nested bg-canvas p-2.5">
+					<p className="text-ink/70">
+						Lote de {fmtQtd(r.quantidade ?? 0)} ·{" "}
+						{fmtQtd(r.num_placas ?? 0)} placa(s) ·{" "}
+						{fmtQtd(r.tempo_impressao_min ?? 0)} min
+					</p>
+					<dl className="mt-1.5 grid grid-cols-2 gap-x-4">
+						<Parcela rotulo="Filamento" valor={r.custo_materias_primas} />
+						<Parcela rotulo="Energia" valor={r.custo_energia} />
+						<Parcela rotulo="Depreciação" valor={r.custo_depreciacao} />
+						<Parcela rotulo="Falhas" valor={r.custo_falhas} />
+						<Parcela rotulo="Componentes" valor={r.custo_insumos} />
+						<Parcela rotulo="Extra do lote" valor={r.custo_extra} />
+					</dl>
+					<Link
+						href={`/calculadora?item=${item.item_id}`}
+						className="mt-2 inline-block font-medium text-accent hover:underline"
+					>
+						Calcular de novo
+					</Link>
+				</div>
+			</details>
+		);
+	}
+
+	if (item.tipo === "CORINGA" && item.custo_unit == null) {
+		return (
+			<Link
+				href={`/calculadora?item=${item.item_id}`}
+				className="mt-0.5 block w-fit text-xs text-mid-gray hover:text-ink hover:underline"
+			>
+				Sem custo — calcular
+			</Link>
+		);
+	}
+
+	return null;
+}
+
+function Parcela({ rotulo, valor }: { rotulo: string; valor: number | null }) {
+	if (valor == null || valor <= 0) return null;
+	return (
+		<div className="flex items-baseline justify-between gap-2 py-0.5">
+			<dt>{rotulo}</dt>
+			<dd className="text-ink/80 tabular-nums">{fmtBRLZero(valor)}</dd>
+		</div>
 	);
 }

@@ -2,35 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-
-export interface MateriaInput {
-	materia_prima_id: string;
-	quantidade: number;
-}
-
-export interface SalvarCalculoInput {
-	equipamento_id: string;
-	tempo_impressao_min: number;
-	materias_primas: MateriaInput[];
-	pct_falhas: number;
-	custo_energia: number;
-	custo_materias_primas: number;
-	custo_depreciacao: number;
-	custo_falhas: number;
-	custo_mao_de_obra: number;
-	custo_insumos: number;
-	custo_embalagem: number;
-	custo_modelagem: number;
-	custo_extra: number;
-	custo_total: number;
-	quantidade: number;
-	num_placas: number;
-	custo_unitario: number;
-	salvo_em_modelo_id?: string | null;
-	custo_extra_id?: string | null;
-}
-
-export type CalculoSnapshot = Omit<SalvarCalculoInput, "salvo_em_modelo_id">;
+import {
+	gravarSnapshotCalculo,
+	type CalculoSnapshot,
+} from "@/lib/queries/calculo";
 
 export async function salvarPrecoKwh(precoKwh: number) {
 	if (!Number.isFinite(precoKwh) || precoKwh <= 0)
@@ -198,27 +173,7 @@ export async function atualizarCustoProduto(
 		.update({ custo_producao: custoProducao })
 		.eq("modelo_id", modeloId);
 	if (error) throw new Error(error.message);
-	if (calculo) {
-		const { error: erroSnapshot } = await supabase.from("calculo_custo").insert({
-			...calculo,
-			salvo_em_modelo_id: modeloId,
-		});
-		/**
-		 * Antes da migration 028 as quatro parcelas de acabamento não existem
-		 * como coluna, e o insert inteiro falha. Grava o que o banco aceita:
-		 * perder o detalhe do acabamento é melhor do que perder o snapshot.
-		 */
-		if (erroSnapshot) {
-			const semAcabamento = { ...calculo } as Partial<CalculoSnapshot>;
-			delete semAcabamento.custo_mao_de_obra;
-			delete semAcabamento.custo_insumos;
-			delete semAcabamento.custo_embalagem;
-			delete semAcabamento.custo_modelagem;
-			await supabase
-				.from("calculo_custo")
-				.insert({ ...semAcabamento, salvo_em_modelo_id: modeloId });
-		}
-	}
+	if (calculo) await gravarSnapshotCalculo(supabase, calculo, modeloId);
 	revalidatePath("/produtos");
 	revalidatePath("/calculadora");
 }

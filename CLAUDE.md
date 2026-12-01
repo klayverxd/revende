@@ -239,7 +239,11 @@ workspace sob RLS mas a unicidade do banco era global, exatamente o que a `019` 
 tinha previsto por escrito. Conferido na tela em 2026-11-29: a conta de teste cria
 card, e o bloco de anexos (`032`) aparece normal, sem o aviso de migration faltando.
 
-**Nenhuma migration pendente.**
+**Pendente: a `034`** (`pedido_item.calculo_id` — uma coluna anulável que liga
+o item do pedido ao cálculo que gerou o custo). **Nada quebra sem ela:** o
+rastro é lido numa consulta à parte que falha em silêncio, e quem grava o custo
+tenta com a coluna e cai para sem-coluna. Sem a `034` o custo chega e a
+explicação não aparece.
 
 Falta também `supabase/consultas/importar_filamentos.sql`, que traz os 109 rolos da
 planilha e roda **uma vez só** — confira em `/insumos/filamentos` antes.
@@ -558,6 +562,20 @@ duas colunas diferentes.
   o acerto mostra o lado errado até alguém trocar. Também não conferido em tela com os
   dados reais: o fluxo foi validado ponta a ponta numa conta de teste, em workspace
   vazio.
+- **Custo de item que não está no catálogo: as duas portas.** Um pedido pode
+  ter item livre (`pedido_item.tipo = 'CORINGA'`) — "20 chaveiros de bola de
+  esporte" — e o financeiro sempre contou isso: nenhuma consulta de receita ou
+  lucro passa pelo catálogo. O que faltava era de onde vem o custo. Agora a
+  calculadora e o pedido se falam nos dois sentidos: do card, o item livre tem
+  "Calcular o custo" e volta com o número (`/calculadora?item=`); da
+  calculadora, o card **"Usar num pedido"** manda o custo para um pedido que
+  já existe ou **cria o card** na coluna escolhida (padrão Orçamento), com
+  preço, quantidade e descrição. Assim o preço que foi para o orçamento no
+  WhatsApp e o que entra no pedido são o mesmo número, sem redigitar. O
+  snapshot vai para `calculo_custo` com `salvo_em_modelo_id = NULL` e o item
+  aponta para ele (migration `034`). **Decisão:** promover item livre a
+  produto do catálogo foi recusado — catálogo poluído estraga busca, esteira e
+  preço, e não dá para despoluir depois.
 - **Wire do `Database` nos clients Supabase** (incremental, módulo a módulo).
 - **Conferência com produção:** ver o commit de reconciliação das migrations no
   `git log`; repetir a conferência antes de migrations grandes.

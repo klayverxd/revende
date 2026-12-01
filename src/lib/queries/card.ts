@@ -3,6 +3,7 @@
  */
 import { createClient } from "@/lib/supabase/server";
 import { ehMigrationFaltando, exigirSemErro } from "@/lib/queries/erro";
+import { lerRastroDoPedido, type RastroCalculo } from "@/lib/queries/calculo";
 import {
 	calcularFinanceiroPedido,
 	type FinanceiroPedido,
@@ -28,6 +29,8 @@ export interface ItemCard {
 	preco_venda_unit: number | null;
 	custo_unit: number | null;
 	observacao: string | null;
+	/** O cálculo que originou o custo, quando ele veio da calculadora. */
+	rastro: RastroCalculo | null;
 }
 
 export interface ItemChecklist {
@@ -209,6 +212,15 @@ export async function buscarCardCompleto(
 		nomePorId.set(id, email.split("@")[0] || email);
 	}
 
+	/*
+	 * O rastro vem de uma consulta à parte, que falha em silêncio: pedir
+	 * `calculo_id` no select grande derrubaria o card inteiro enquanto a
+	 * migration `034` não estivesse aplicada, e o card é a tela mais usada do
+	 * sistema. Sem a migration, o item fica sem a explicação e o resto fica
+	 * de pé. É a mesma saída da capa na esteira.
+	 */
+	const rastroPorItem = await lerRastroDoPedido(supabase, pedidoId);
+
 	const itens: ItemCard[] = lista<{
 		item_id: string;
 		tipo: string;
@@ -237,6 +249,7 @@ export async function buscarCardCompleto(
 			preco_venda_unit: i.preco_venda_unit,
 			custo_unit: i.custo_unit,
 			observacao: i.observacao,
+			rastro: rastroPorItem.get(i.item_id) ?? null,
 		};
 	});
 

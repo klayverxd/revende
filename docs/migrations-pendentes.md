@@ -1,8 +1,33 @@
 # Migrations: como aplicar
 
-## Nenhuma pendente
+## Pendente: a 034
 
-A fila está vazia: a **032** (bucket `pedido-anexos`, caminho e capa) e a
+`034_pedido_item_calculo.sql` acrescenta **uma coluna anulável**
+(`pedido_item.calculo_id`), que liga o item do pedido ao cálculo que gerou o
+custo dele. Existe por causa do item livre: "20 chaveiros de bola de esporte"
+é uma venda de verdade, que precisa entrar no financeiro, e um produto que não
+vale cadastrar — e até agora o custo dele era um número digitado, sem nenhuma
+explicação guardada.
+
+**Nada quebra sem ela**, e isso é de propósito: o rastro é lido numa consulta
+à parte que falha em silêncio, e as três ações que gravam o custo tentam com a
+coluna e, se ela não existir, gravam sem. Sem a `034` o custo chega ao item e
+a explicação não aparece. Com ela, o item passa a responder "por que R$1,73?".
+
+Conferir depois de rodar:
+
+```sql
+SELECT EXISTS (
+  SELECT 1 FROM information_schema.columns
+  WHERE table_schema = 'public'
+    AND table_name = 'pedido_item'
+    AND column_name = 'calculo_id'
+) AS coluna_criada;
+```
+
+## Já aplicadas até a 033
+
+A **032** (bucket `pedido-anexos`, caminho e capa) e a
 **033** (retirada do UNIQUE global de `numero_pedido`) foram aplicadas em
 2026-11-29, nesta ordem, e conferidas na tela — a conta de teste cria card e
 o bloco de anexos aparece normal.

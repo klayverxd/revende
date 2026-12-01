@@ -227,7 +227,7 @@ rodar, confira pela consulta se foram criados.
 
 ### Estado da produção
 
-**Aplicadas até a `033`** — a `024` foi conferida em 2026-11-02 com
+**Aplicadas até a `034`** — a `024` foi conferida em 2026-11-02 com
 `supabase/consultas/conferir_migrations_aplicadas.sql`; da `025` à `031` e depois a
 `032` e a `033` subiram em 2026-11-29. Use as consultas de conferência para saber o
 que está aplicado: o histórico do Supabase não serve.
@@ -239,11 +239,8 @@ workspace sob RLS mas a unicidade do banco era global, exatamente o que a `019` 
 tinha previsto por escrito. Conferido na tela em 2026-11-29: a conta de teste cria
 card, e o bloco de anexos (`032`) aparece normal, sem o aviso de migration faltando.
 
-**Pendente: a `034`** (`pedido_item.calculo_id` — uma coluna anulável que liga
-o item do pedido ao cálculo que gerou o custo). **Nada quebra sem ela:** o
-rastro é lido numa consulta à parte que falha em silêncio, e quem grava o custo
-tenta com a coluna e cai para sem-coluna. Sem a `034` o custo chega e a
-explicação não aparece.
+A **`034`** (`pedido_item.calculo_id`, anulável, liga o item do pedido ao
+cálculo que gerou o custo) subiu em 2026-12-01. **Nenhuma migration pendente.**
 
 Falta também `supabase/consultas/importar_filamentos.sql`, que traz os 109 rolos da
 planilha e roda **uma vez só** — confira em `/insumos/filamentos` antes.

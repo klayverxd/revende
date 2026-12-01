@@ -75,21 +75,45 @@
 	 */
 
 	/* ------------------------------------------------------------- forma */
-	/* Cantos largos e desiguais em escala: o olho lê "moldado", não "caixa". */
-	--lj-r-mini: 12px;
-	--lj-r: 18px;
-	--lj-r-medio: 24px;
-	--lj-r-grande: 32px;
+	/*
+	 * A escala de cantos, apertada.
+	 *
+	 * Ela nasceu larga (12/18/24/32) porque a direção Orgânica pedia "moldado,
+	 * não caixa". Larga demais: um cartão de 24px e um botão em cápsula leem
+	 * como brinquedo, e a peça — que é o assunto — passa a disputar maciez com
+	 * a moldura. Apertando, a moldura some e sobra a peça, que é o que um site
+	 * caro faz.
+	 *
+	 * O orgânico não foi embora: ele vive na CURVA das capas, nas silhuetas e
+	 * no fio de 2px, que são desenho de verdade. Canto arredondado nunca foi
+	 * onde essa direção morava.
+	 *
+	 * A REGRA, para a escala não voltar a crescer sozinha: cápsula (999px) só
+	 * para o que é disco ou barra — o `+`, o passo numerado, a bolinha de cor,
+	 * o contador, o puxador da gaveta. Tudo que carrega TEXTO (botão, chip,
+	 * campo, selo, aviso) usa a escala abaixo.
+	 */
+	--lj-r-micro: 6px;
+	--lj-r-mini: 8px;
+	--lj-r: 12px;
+	--lj-r-medio: 14px;
+	--lj-r-grande: 20px;
 
 	/* ------------------------------------------------------------ volume */
 	/* Uma luz só, de cima e da esquerda. Toda sombra desta folha vem daqui. */
+	/*
+	 * Menos névoa, mais aresta. A sombra encolheu e o contorno subiu de 6% para
+	 * 9%: num cartão branco sobre a bancada bege, a borda nítida é o que diz
+	 * "objeto" — a sombra larga só diz "flutuando". Trocar fumaça por fio é o
+	 * movimento mais barato na direção do caro.
+	 */
 	--lj-relevo:
-		0 1px 2px rgb(21 23 28 / 0.05), 0 6px 14px -8px rgb(21 23 28 / 0.18),
-		0 16px 32px -20px rgb(21 23 28 / 0.26);
+		0 1px 1px rgb(21 23 28 / 0.04), 0 4px 10px -6px rgb(21 23 28 / 0.12),
+		0 12px 24px -18px rgb(21 23 28 / 0.18);
 	--lj-relevo-alto:
-		0 2px 4px rgb(21 23 28 / 0.06), 0 12px 24px -10px rgb(21 23 28 / 0.2),
-		0 28px 52px -26px rgb(21 23 28 / 0.3);
-	--lj-contorno: inset 0 0 0 1px rgb(21 23 28 / 0.06);
+		0 1px 2px rgb(21 23 28 / 0.05), 0 10px 20px -10px rgb(21 23 28 / 0.14),
+		0 24px 44px -26px rgb(21 23 28 / 0.22);
+	--lj-contorno: inset 0 0 0 1px rgb(21 23 28 / 0.09);
 	--lj-brilho: inset 0 1px 0 rgb(255 255 255 / 0.85);
 
 	--lj-mola: cubic-bezier(0.2, 0.9, 0.25, 1);
@@ -246,20 +270,23 @@ html:has(.loja) {
 /* ------------------------------------------------------------------ texto --- */
 
 /**
- * Os títulos. `SOFT` arredonda as serifas e `WONK` troca algumas letras por
- * variantes de traço mais solto — é o que impede a Fraunces de soar formal
- * demais e o que traz a mão da direção Orgânica para a tipografia. `opsz`
- * alto deixa o desenho mais aberto, que é como ela foi feita para títulos.
+ * Os títulos, na Kanit — a fonte do logotipo.
+ *
+ * Peso 500, não 600: a Kanit é geométrica e já põe bastante tinta no papel;
+ * no peso seguinte um h2 de 44px grita, e grito não é caro. A hierarquia
+ * continua sendo feita por tamanho e espaço, como sempre foi aqui.
+ *
+ * O `-0.02em` é o que ela pede: levemente condensada, nasce um pouco solta
+ * no tamanho de título.
  */
 .loja h1,
 .loja h2,
 .loja h3,
 .lj-display {
-	font-family: var(--fonte-display), Georgia, serif;
-	font-weight: 600;
-	font-variation-settings: "SOFT" 40, "WONK" 1, "opsz" 48;
-	line-height: 1.08;
-	letter-spacing: -0.015em;
+	font-family: var(--fonte-display), ui-sans-serif, system-ui, sans-serif;
+	font-weight: 500;
+	line-height: 1.1;
+	letter-spacing: -0.02em;
 	text-wrap: balance;
 }
 
@@ -271,11 +298,11 @@ html:has(.loja) {
 	 */
 	font-size: clamp(2.25rem, 10vw, 4.25rem);
 	/*
-	 * Mais fechada que o resto dos títulos: a Fraunces abre naturalmente nos
-	 * corpos grandes, e no tamanho do herói o `-0.015em` padrão deixava as
-	 * palavras soltas umas das outras.
+	 * Mais fechada que o resto dos títulos: toda display abre nos corpos
+	 * grandes, e no tamanho do herói o padrão deixa as palavras soltas umas
+	 * das outras.
 	 */
-	letter-spacing: -0.028em;
+	letter-spacing: -0.032em;
 }
 .lj-h2 {
 	font-size: clamp(1.75rem, 7vw, 2.75rem);
@@ -299,7 +326,6 @@ html:has(.loja) {
  */
 .loja .lj-olho {
 	font-family: var(--fonte-corpo), system-ui, sans-serif;
-	font-variation-settings: normal;
 	font-size: 0.6875rem;
 	font-weight: 600;
 	letter-spacing: 0.2em;
@@ -430,13 +456,71 @@ html:has(.loja) {
 	align-items: center;
 	/* A marca também é um link (volta para a home): 44px de alvo como os outros. */
 	min-height: 44px;
-	gap: 8px;
-	font-family: var(--fonte-display), Georgia, serif;
-	font-weight: 600;
-	font-size: 1.0625rem;
-	letter-spacing: -0.02em;
+	gap: 10px;
+	font-size: 1.125rem;
 	white-space: nowrap;
 	margin-inline-end: auto;
+	color: var(--lj-tinta);
+}
+
+/**
+ * A ASSINATURA: Kanit em caixa alta, com o pingo sobre o I maiúsculo.
+ *
+ * O pingo é o detalhe do logotipo da Imprimimos, e nenhuma fonte entrega
+ * isso sozinha — não existe variante OpenType para "I com pingo". Desenhar
+ * a palavra inteira em SVG resolveria, e custaria o texto: nada de
+ * selecionar, de achar pela busca da página, de refluir quando a fonte não
+ * chega. Então o pingo é um `::after` por cima de cada I, medido em `em`: a
+ * mesma regra serve a 18px no cabeçalho e a 28px no rodapé.
+ *
+ * Caixa alta pede tracking POSITIVO. O negativo é para minúscula, onde as
+ * letras já se encaixam; em caixa alta ele empasta as hastes — e a Kanit,
+ * que é condensada, empasta antes das outras.
+ */
+.lj-wordmark {
+	display: inline-flex;
+	align-items: baseline;
+	font-family: var(--fonte-display), ui-sans-serif, system-ui, sans-serif;
+	font-weight: 700;
+	font-size: inherit;
+	line-height: 1;
+	letter-spacing: 0.015em;
+	text-transform: uppercase;
+}
+
+/**
+ * O pingo, nas proporções do logotipo.
+ *
+ * Medido na arte da marca: o pingo tem 34,5% da altura de caixa alta e flutua
+ * a 5% dela acima do I. A caixa alta da Kanit 700 mede 0,65em — conferido no
+ * canvas, com `actualBoundingBoxAscent`, porque chutar isso é como a versão
+ * anterior ficou com o pingo alto demais. O resto é multiplicação:
+ * 0,345 × 0,65 = 0,22em de diâmetro, e 0,65 + 0,034 = 0,69em de altura.
+ *
+ * `bottom` conta da linha de base para cima, e tudo em `em`: a mesma regra
+ * serve a 18px no cabeçalho e a 22px no rodapé.
+ */
+.lj-pingo {
+	position: relative;
+}
+
+.lj-pingo::after {
+	content: "";
+	position: absolute;
+	left: 50%;
+	bottom: 0.69em;
+	width: 0.22em;
+	height: 0.22em;
+	border-radius: 999px;
+	background-color: currentColor;
+	transform: translateX(-50%);
+}
+
+/** O "3D" é do nome, não do desenho: entra mais leve, para não competir. */
+.lj-wordmark-3d {
+	margin-inline-start: 0.3em;
+	font-weight: 500;
+	letter-spacing: 0.02em;
 }
 
 /** O fio da marca: o mesmo traço de 2px que atravessa o site inteiro. */
@@ -512,7 +596,7 @@ html:has(.loja) {
 	min-height: 44px;
 	padding-inline: 12px;
 	white-space: nowrap;
-	border-radius: 999px;
+	border-radius: var(--lj-r-mini);
 	font-size: 0.9375rem;
 	font-weight: 500;
 	color: var(--lj-suave);
@@ -569,7 +653,7 @@ html:has(.loja) {
 	width: 100%;
 	min-height: 48px;
 	padding-inline: 16px;
-	border-radius: 999px;
+	border-radius: var(--lj-r);
 	border: 1px solid var(--lj-linha);
 	background-color: var(--lj-papel);
 	color: var(--lj-suave);
@@ -613,7 +697,7 @@ html:has(.loja) {
 	appearance: none;
 	min-height: 48px;
 	padding-inline: 16px 40px;
-	border-radius: 999px;
+	border-radius: var(--lj-r);
 	border: 1px solid var(--lj-linha);
 	background-color: var(--lj-papel);
 	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6760' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
@@ -682,7 +766,7 @@ html:has(.loja) {
 	min-height: 48px;
 	padding-inline: 24px;
 	border: 0;
-	border-radius: 999px;
+	border-radius: var(--lj-r-mini);
 	background-color: var(--lj-azul);
 	color: #ffffff;
 	font: inherit;
@@ -792,7 +876,7 @@ html:has(.loja) {
 	min-height: 44px;
 	padding-inline: 16px;
 	border: 0;
-	border-radius: 999px;
+	border-radius: var(--lj-r-mini);
 	background-color: var(--lj-papel);
 	color: var(--lj-tinta);
 	font: inherit;
@@ -850,8 +934,8 @@ html:has(.loja) {
 	display: inline-flex;
 	align-items: center;
 	gap: 8px;
-	padding: 4px 12px 4px 8px;
-	border-radius: 999px;
+	padding: 4px 10px 4px 8px;
+	border-radius: var(--lj-r-micro);
 	font-size: 0.75rem;
 	font-weight: 600;
 	line-height: 1.3;
@@ -976,23 +1060,33 @@ html:has(.loja) {
 }
 
 /**
- * O nome do produto é grotesca, não serifa, mesmo sendo `h3`: numa grade de
- * vinte e seis cartões a serifa cansa e atrapalha a varredura. A serifa é da
- * hierarquia da página (manchete, título de seção), não da listagem.
+ * O nome do produto fica na Kanit, a fonte da marca. Ele era grotesca de
+ * corpo porque a display era uma serifa macia, e serifa numa grade de vinte
+ * e seis cartões cansa e atrapalha a varredura. A Kanit é geométrica e
+ * levemente condensada: cabe mais nome por linha e a grade fica com a cara
+ * da marca, que é o que uma listagem de loja deveria ter.
+ *
  * `.loja .lj-cartao-nome` só para ganhar de `.loja h3`.
+ *
+ * ALTURA FIXA DE DUAS LINHAS. São duas no máximo (a terceira empurraria o
+ * preço para fora no celular) e, agora, duas no mínimo. O `min-height`
+ * resolve o que o usuário via como "cartões de tamanhos diferentes": com o
+ * nome ocupando uma linha num cartão e duas no vizinho, cada cartão da fila
+ * terminava numa altura, e a grade ficava com o rodapé serrilhado. Reservar
+ * as duas linhas custa 20px de papel e devolve uma régua.
  */
 .loja .lj-cartao-nome {
-	font-family: var(--fonte-corpo), system-ui, sans-serif;
-	font-variation-settings: normal;
+	font-family: var(--fonte-display), ui-sans-serif, system-ui, sans-serif;
 	font-size: 0.9375rem;
-	font-weight: 600;
+	font-weight: 500;
 	line-height: 1.3;
 	letter-spacing: -0.01em;
-	/* Duas linhas no máximo: no celular, a terceira linha empurra o preço para fora. */
 	display: -webkit-box;
 	-webkit-line-clamp: 2;
 	-webkit-box-orient: vertical;
 	overflow: hidden;
+	/* 2 linhas x 1,3 de entrelinha. Em `em` para acompanhar o tamanho. */
+	min-height: 2.6em;
 }
 
 /* `margin-top: auto` alinha o preço pelo rodapé do cartão: numa grade, nome
@@ -1006,10 +1100,12 @@ html:has(.loja) {
 	padding-top: 4px;
 }
 
+/** O preço é o outro lugar onde a marca bate o pé: Kanit 700. */
 .lj-preco {
+	font-family: var(--fonte-display), ui-sans-serif, system-ui, sans-serif;
 	font-size: 1.0625rem;
 	font-weight: 700;
-	letter-spacing: -0.02em;
+	letter-spacing: -0.015em;
 	font-variant-numeric: tabular-nums;
 }
 
@@ -1025,7 +1121,7 @@ html:has(.loja) {
 	left: 8px;
 	z-index: 1;
 	padding: 4px 8px;
-	border-radius: 999px;
+	border-radius: var(--lj-r-micro);
 	background-color: var(--lj-promo);
 	color: #ffffff;
 	font-size: 0.6875rem;
@@ -1100,8 +1196,17 @@ html:has(.loja) {
 	}
 }
 
-/* 170px deixa o terceiro cartão espiando em 390px: é o convite para arrastar. */
+/**
+ * 170px deixa o terceiro cartão espiando em 390px: é o convite para arrastar.
+ *
+ * `display: grid` não é enfeite. No trilho o invólucro estica até a altura do
+ * mais alto (é um item de flex), mas o cartão dentro dele continuava com a
+ * altura do próprio conteúdo — e um cartão de nome curto ficava 20px menor
+ * que o vizinho, em TODOS os carrosséis do site. Com grid, o filho único
+ * estica junto, e o preço de todo mundo cai na mesma linha.
+ */
 .lj-item-trilho {
+	display: grid;
 	width: 170px;
 }
 
@@ -1340,9 +1445,9 @@ html:has(.loja) {
 	border-radius: 999px;
 	background-color: var(--lj-papel);
 	color: var(--lj-azul);
-	font-family: var(--fonte-display), Georgia, serif;
+	font-family: var(--fonte-display), ui-sans-serif, system-ui, sans-serif;
 	font-size: 1.125rem;
-	font-weight: 600;
+	font-weight: 500;
 	box-shadow: var(--lj-relevo), var(--lj-contorno);
 }
 
@@ -1487,7 +1592,7 @@ html:has(.loja) {
 	min-height: 48px;
 	padding-inline: 12px 16px;
 	border: 0;
-	border-radius: 999px;
+	border-radius: var(--lj-r);
 	background-color: transparent;
 	font: inherit;
 	color: inherit;
@@ -1656,7 +1761,7 @@ html:has(.loja) {
 	align-items: center;
 	gap: 12px;
 	padding: 12px 20px;
-	border-radius: 999px;
+	border-radius: var(--lj-r-mini);
 	background-color: var(--lj-tinta);
 	color: #ffffff;
 	font-size: 0.875rem;

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { MARCA } from "@imprimimos/tokens";
 import { Fechar, Lupa, Menu, Sacola } from "./arte";
+import { Marca } from "./marca";
 import { useCarrinho } from "./carrinho";
 
 const LINKS = [
@@ -76,8 +77,7 @@ export function Cabecalho() {
 			<div className="lj-faixa">
 				<div className="lj-topo-linha">
 					<Link href="/" className="lj-marca" aria-label={`${MARCA.nome} — início`}>
-						<span className="lj-fio-marca" aria-hidden="true" />
-						{MARCA.nome}
+						<Marca />
 					</Link>
 
 					{/*

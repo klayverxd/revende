@@ -2,6 +2,7 @@ import Link from "next/link";
 import { MARCA } from "@imprimimos/tokens";
 import { categorias, linkAssunto } from "@/dados/loja";
 import { Bico, Insta, Whats } from "./arte";
+import { Marca } from "./marca";
 
 /**
  * O rodapé.
@@ -16,9 +17,8 @@ export function Rodape() {
 			<div className="lj-faixa">
 				<div className="lj-rodape-grade">
 					<div>
-						<p className="lj-marca mb-1">
-							<span className="lj-fio-marca" aria-hidden="true" />
-							{MARCA.nome}
+						<p className="lj-marca mb-2 text-[1.375rem]">
+							<Marca />
 						</p>
 						<p className="lj-display mb-3 text-[1.0625rem] text-[var(--tema-capa-traco)]">
 							{MARCA.lema}

@@ -28,9 +28,15 @@ que é a ordem da impressora.
    elo entre seções, figura da época. Todo traço usa `vector-effect:
    non-scaling-stroke` — 2px em 360px e 2px em 1440px. Sem isso a linha engorda
    com a tela e a assinatura some no desktop.
-2. **FORMA** (da Orgânica). A linha nunca desenha um canto vivo: silhuetas
-   fluidas, cantos largos (12/18/24/32px), papel levemente quente (`#f4f2ef`).
-   É a mão do casal, e é o que faz uma data religiosa caber sem freio.
+2. **FORMA** (da Orgânica). A curva mora no DESENHO — silhueta da capa, fio
+   que costura as seções, contorno da peça — e no papel levemente quente
+   (`#f4f2ef`). É a mão do casal, e é o que faz uma data religiosa caber sem
+   freio. **Não mora mais no canto da caixa:** a escala era 12/18/24/32px e
+   ficou 6/8/12/14/20px (2026-11-30). Cartão de 24px e botão em cápsula leem
+   como brinquedo, e a moldura macia disputava maciez com a peça, que é o
+   assunto. Cápsula (999px) agora só para disco ou barra — o `+`, o passo
+   numerado, a bolinha de cor, o contador, o puxador da gaveta. O que carrega
+   texto usa a escala.
 3. **VOLUME** (da Playful 3D). O que a linha fecha ganha corpo. **Luz única,
    de cima e da esquerda, em toda a página:** topo claro (`--lj-brilho`),
    sombra caindo para baixo e para a direita (`--lj-relevo`), e o toque afunda
@@ -107,16 +113,46 @@ e decidir no servidor congelaria a data do build. Uma seção pode ter o seu
 
 ## Tipografia
 
-- **Fraunces** nos títulos (`h1`–`h3`, `.lj-display`), variável, com
-  `font-variation-settings: "SOFT" 40, "WONK" 1, "opsz" 48`. É a contribuição
-  da Orgânica: tem mão, e nos tamanhos grandes parece extrudada.
-- **Hanken Grotesk** no corpo e em toda a interface densa.
-- **Listagem usa grotesca, não serifa.** O nome do produto no cartão é
-  `h3`, mas leva `.loja .lj-cartao-nome` justamente para vencer `.loja h3`:
-  numa grade de 26 cartões a serifa cansa e atrapalha a varredura. A serifa é
-  da hierarquia da página, não da listagem. O mesmo vale para `.loja .lj-olho`.
-- Poucos pesos: cada peso é um arquivo a mais no 4G, e a hierarquia aqui se faz
-  por tamanho e espaço.
+**A fonte da marca é a KANIT** — é a do logotipo, e desde 2026-11-30 é a do
+site. Geométrica, levemente condensada: cabe mais nome de produto por linha no
+celular e, nos tamanhos grandes, tem precisão em vez de calor.
+
+- **Kanit** nos títulos (`h1`–`h3`, `.lj-display`), **na assinatura**, no
+  **nome do produto** e no **preço**. Peso 500 nos títulos; 700 só na
+  assinatura e no preço, que são os dois lugares onde a marca bate o pé.
+  Tracking `-0.02em` nos títulos (ela nasce solta no corpo grande) e `-0.032em`
+  no herói.
+- **Hanken Grotesk** no corpo, nos botões e em toda a interface densa.
+- **Dois pesos da display, quatro do corpo.** Cada peso é um arquivo a mais no
+  4G, e a hierarquia aqui se faz por tamanho e espaço.
+- **Caixa alta pede tracking POSITIVO** (`.lj-wordmark`, `.lj-olho`). O
+  negativo é para minúscula, onde as letras já se encaixam; em caixa alta ele
+  empasta as hastes, e a Kanit empasta antes das outras por ser condensada.
+
+**Saiu a Fraunces** (era a display até 2026-11-29): serifa variável com SOFT e
+WONK abertos, de propósito mole e torta. Com o pedido de um ar mais premium e
+menos arredondado ela virou a peça que puxava para o outro lado — e, ao lado
+da Kanit, seria uma terceira família. A amostra `/amostras/organica` continua
+com ela, porque amostra é registro e não evolui.
+
+### A assinatura e o pingo no I
+
+O logotipo tem **pingo sobre o I maiúsculo**, e nenhuma fonte entrega isso:
+não existe variante OpenType para "I com pingo". Desenhar a palavra em SVG
+custaria o texto (selecionar, achar pela busca do navegador, refluir sem a
+fonte), então o pingo é um `::after` sobre cada I — `src/componentes/loja/
+marca.tsx` com `.lj-pingo` em `loja.css`.
+
+As proporções saíram da arte da marca, não do olho: o pingo tem **34,5% da
+altura de caixa alta** e flutua a **5% dela** acima do I. A caixa alta da
+Kanit 700 mede 0,65em (conferida no canvas com `actualBoundingBoxAscent`), o
+que dá 0,22em de diâmetro e 0,69em de altura. Tudo em `em`, para a mesma
+regra servir a 18px no cabeçalho e a 22px no rodapé.
+
+O componente quebra o nome isolando só os "I" (`split(/(I)/)`): letra a letra
+em `span` separado o navegador perde o kerning. E o nome inteiro entra uma vez
+em `sr-only`, com o desenho em `aria-hidden` — alguns leitores de tela
+soletram letras em `span`.
 
 ## Estrutura do site
 
@@ -307,10 +343,11 @@ melhor assim" não é.
 4. **Botão dentro de link é HTML inválido** e no celular o toque vira loteria.
    O cartão usa link esticado (`.lj-estica::after`) com o `+` acima por
    `z-index`.
-5. **`next/font` não aceita `axes` junto de `weight` fixo.** Fraunces entra
-   como variável e os eixos vão no CSS. O build dela busca a fonte no Google:
-   uma falha de rede derruba `npm run build` com "An error occurred in
-   `next/font`" — rode de novo antes de procurar culpa no código.
+5. **`next/font` busca a fonte no Google durante o build.** Uma falha de rede
+   derruba `npm run build` com "An error occurred in `next/font`" — rode de
+   novo antes de procurar culpa no código. (E `axes` não convive com `weight`
+   fixo: vale para a Fraunces da amostra Orgânica, não para a Kanit, que entra
+   com pesos.)
 6. **Controle estilizado no JSX sai da folha.** O `<select>` de ordenação
    nasceu com classes soltas e virou a única superfície branca sem o brilho de
    topo, parecendo colada de outro site. Controle novo ganha classe `.lj-*`.

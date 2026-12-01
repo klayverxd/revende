@@ -1,4 +1,4 @@
-import { Fraunces, Hanken_Grotesk } from "next/font/google";
+import { Hanken_Grotesk, Kanit } from "next/font/google";
 import { AvisoTopo } from "@/componentes/loja/aviso-topo";
 import { Cabecalho } from "@/componentes/loja/cabecalho";
 import {
@@ -15,28 +15,31 @@ import "../loja.css";
  * A casca da loja. Fica num grupo de rota `(loja)` para não cair sobre
  * `/amostras`, que são oito identidades diferentes e não podem herdar esta.
  *
- * TIPOGRAFIA, a escolha da junção:
+ * TIPOGRAFIA — a fonte da marca manda.
  *
- *   Fraunces nos títulos — serifa variável com eixos de "soft" e "wonk". É a
- *   contribuição da Orgânica: tem mão, tem calor e, nos tamanhos grandes,
- *   parece extrudada, o que conversa com o volume da Playful 3D. Veste bem
- *   uma data religiosa, que uma display geométrica não vestiria.
+ *   KANIT nos títulos, na assinatura, no nome do produto e no preço. É a
+ *   fonte do logotipo da Imprimimos, e trazê-la para o site é o que faz a
+ *   página e a marca falarem a mesma língua. Geométrica e levemente
+ *   condensada: cabe mais nome de produto por linha no celular, e nos
+ *   tamanhos grandes tem a precisão que a serifa macia não tinha.
  *
  *   Hanken Grotesk no corpo — grotesca humanista, muito legível a 16px num
  *   celular. É a disciplina da Minimalista: some, para a peça aparecer.
  *
- * Os pesos são poucos de propósito: cada peso é um arquivo a mais para baixar
- * no 4G, e a hierarquia aqui se faz por tamanho e espaço, não por peso.
+ * SAIU A FRAUNCES. Ela era a contribuição da Orgânica na tipografia: serifa
+ * variável com os eixos SOFT e WONK abertos, de propósito mole e torta. Com
+ * o pedido de um ar mais premium e menos arredondado, ela virou a peça que
+ * puxava para o outro lado — e, ao lado da Kanit, seria uma terceira família
+ * num site que carrega no 4G. A mão do casal continua no desenho das peças e
+ * nas silhuetas das capas, que é onde ela sempre esteve de verdade.
+ *
+ * Dois pesos, não mais: 500 nos títulos (a hierarquia aqui se faz por tamanho
+ * e espaço) e 700 na assinatura e no preço, os dois lugares onde a marca
+ * precisa bater o pé. Cada peso é um arquivo a mais para baixar no 4G.
  */
-
-/**
- * Fraunces vem como fonte variável porque precisamos dos eixos SOFT e WONK —
- * e `next/font` não aceita `axes` junto de `weight` fixo. É um arquivo só,
- * com o subconjunto latino; os eixos são regulados em `loja.css`.
- */
-const display = Fraunces({
+const display = Kanit({
 	subsets: ["latin"],
-	axes: ["SOFT", "WONK", "opsz"],
+	weight: ["500", "700"],
 	variable: "--fonte-display",
 	display: "swap",
 });

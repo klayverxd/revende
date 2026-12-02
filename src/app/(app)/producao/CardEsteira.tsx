@@ -43,6 +43,24 @@ const PRIORIDADE_PONTO: Record<string, string> = {
 	URGENTE: "bg-danger",
 };
 
+/**
+ * A pressa tinge o card inteiro, não só o ponto ao lado do título.
+ *
+ * O ponto de 8px diz a mesma coisa, mas só para quem já está lendo aquele
+ * card; de longe, varrendo a coluna, ele não existe. A tinta resolve isso
+ * sem custar espaço nenhum.
+ *
+ * É tinta, não preenchimento: no tema escuro a tinta tem a MESMA luminância
+ * do papel do card, senão o texto auxiliar (que ali já está em 4,8:1) cairia
+ * abaixo do mínimo justamente nos cards que gritam mais alto. A borda, essa
+ * sim, leva a cor do estado em cheio — é 1px, não há texto por cima dela.
+ */
+const PRIORIDADE_SUPERFICIE: Record<string, string> = {
+	NORMAL: "border-hairline bg-paper hover:border-primary/50",
+	ALTA: "border-warning bg-prioridade-alta",
+	URGENTE: "border-danger bg-prioridade-urgente",
+};
+
 interface Props {
 	readonly card: Card;
 	readonly hoje: string;
@@ -86,9 +104,9 @@ export default function CardEsteira({
 			draggable
 			onDragStart={onDragStart}
 			onDragEnd={onDragEnd}
-			className={`group relative cursor-grab rounded-nested border border-hairline bg-paper shadow-card transition-colors hover:border-primary/50 active:cursor-grabbing ${
-				arrastando ? "card-arrastando" : ""
-			}`}
+			className={`group relative cursor-grab rounded-nested border shadow-card transition-colors active:cursor-grabbing ${
+				PRIORIDADE_SUPERFICIE[card.prioridade] ?? PRIORIDADE_SUPERFICIE.NORMAL
+			} ${arrastando ? "card-arrastando" : ""}`}
 		>
 			<MenuRapidoCard
 				pedidoId={card.pedido_id}

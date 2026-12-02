@@ -70,6 +70,16 @@
 	--color-success: #16a34a;
 	--color-warning: #d97706;
 
+	/* Prioridade do card da esteira — a única exceção à regra acima.
+	   Pedido do usuário: o card inteiro muda de cor, não só o pontinho.
+	   São TINTAS sobre o papel do card, não preenchimento: escolhidas com a
+	   mesma luminância do `--color-paper` do tema, para o texto auxiliar
+	   (`mid-gray`) não cair abaixo de 4,5:1 — tingir clareando é o que
+	   quebraria a legibilidade justamente nos cards que gritam mais alto.
+	   A borda, essa sim, leva a cor do estado em cheio: é 1px. */
+	--color-prioridade-alta: #fff4e0;
+	--color-prioridade-urgente: #ffeceb;
+
 	--radius-sm: 6px;
 	--radius-nested: 10px;
 	--radius-control: 18px;
@@ -125,6 +135,17 @@ html[data-tema="escuro"] {
 	--color-success: #4ade80;
 	--color-warning: #fbbf24;
 
+	/* As tintas de prioridade NÃO saem de `color-mix` com o vermelho claro
+	   acima: misturar uma cor clara num card escuro clareia o card, e o
+	   `mid-gray` sobre o papel já está em 4,8:1 — não há folga. Estes dois
+	   valores foram escolhidos na mesma luminância do `--color-paper`
+	   (0,041 e 0,047 contra 0,040), então o contraste do texto não muda.
+	   Puxam para o ameixa porque o papel do escuro é azul; vermelho sobre
+	   azul dá ameixa, e tentar corrigir isso só traria o card de volta
+	   para o cinza. */
+	--color-prioridade-alta: #463c2e;
+	--color-prioridade-urgente: #4a3340;
+
 	--shadow-card:
 		0 0 0 1px rgb(255 255 255 / 0.07), 0 2px 6px rgb(0 0 0 / 0.3),
 		0 1px 2px rgb(0 0 0 / 0.2);
@@ -152,6 +173,9 @@ html[data-tema="claro"] {
 	--color-danger: #e7000b;
 	--color-success: #16a34a;
 	--color-warning: #d97706;
+
+	--color-prioridade-alta: #fff4e0;
+	--color-prioridade-urgente: #ffeceb;
 
 	--shadow-card:
 		0 0 0 1px rgb(23 23 23 / 0.05), 0 1px 3px rgb(0 0 0 / 0.1),

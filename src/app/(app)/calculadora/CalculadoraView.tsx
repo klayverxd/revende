@@ -600,6 +600,37 @@ export default function CalculadoraView({
 	const semCadastro = equipamentos.length === 0 || materias.length === 0;
 	const temCusto = custoUnitario > 0;
 
+	/**
+	 * O que a mensagem de orçamento precisa para dizer COMO o custo foi feito.
+	 *
+	 * A quantidade vai na unidade de quem PESA (g, ml), não na de quem compra
+	 * (kg, litro): a mensagem é lida ao lado da balança, e "0,07 kg no lote"
+	 * é um número que ninguém reconhece.
+	 */
+	const materiaDoOrcamento = useMemo(() => {
+		if (!selectedMat) return null;
+		const noLote = isIndividual
+			? placasInd.reduce((acc, p) => acc + parseNum(p.peso), 0)
+			: parseNum(materiaQtd) * placas;
+		return {
+			nome: selectedMat.nome,
+			precoPorUnidade: selectedMat.preco_por_unidade,
+			unidade: selectedMat.unidade_medida,
+			quantidade: noLote,
+			sufixo: medida.sufixo,
+		};
+	}, [selectedMat, isIndividual, placasInd, materiaQtd, placas, medida.sufixo]);
+
+	const componentesDoOrcamento = useMemo(
+		() =>
+			componentes.map(c => ({
+				nome: c.nome,
+				quantidadePorPeca: parseNum(c.qtd),
+				custoUnitario: parseNum(c.valor),
+			})),
+		[componentes]
+	);
+
 	return (
 		<MotionConfig reducedMotion="user">
 			{/*
@@ -1021,6 +1052,8 @@ export default function CalculadoraView({
 										canais={config.canais}
 										markups={lucrosDaTabela}
 										markupSugerido={lucroReferencia}
+										materia={materiaDoOrcamento}
+										componentes={componentesDoOrcamento}
 										piso={piso}
 										quantidade={qtdTotal}
 										nomeSugerido={novoNome}

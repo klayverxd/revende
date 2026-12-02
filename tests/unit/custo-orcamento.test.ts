@@ -160,3 +160,100 @@ describe("mensagem de WhatsApp", () => {
 		assert.ok(!/[   ​]/.test(texto));
 	});
 });
+
+/**
+ * A mensagem é o que SOBREVIVE ao cálculo.
+ *
+ * A calculadora esquece tudo ao recarregar. Duas semanas depois, "ficou
+ * R$ 5,12" é um número sem conta atrás: ninguém sabe se era PLA a R$105/kg
+ * ou PETG a R$140/kg, nem se a argola estava dentro. Por isso o material e
+ * os componentes entram no texto — não como enfeite, como prova.
+ */
+describe("de onde veio o custo", () => {
+	const PLA = {
+		nome: "PLA Branco",
+		precoPorUnidade: 105,
+		unidade: "kg",
+		quantidade: 70,
+		sufixo: "g",
+	};
+
+	test("diz com que material o preço foi fechado, e a que preço", () => {
+		const t = mensagemWhatsApp(montarOrcamento(entrada({ materia: PLA })));
+		assert.ok(t.includes("PLA Branco"), t);
+		assert.ok(t.includes("R$ 105,00/kg"), t);
+	});
+
+	/** Lido ao lado da balança: "0,07 kg no lote" ninguém reconhece. */
+	test("a quantidade vai na unidade de quem pesa", () => {
+		const t = mensagemWhatsApp(montarOrcamento(entrada({ materia: PLA })));
+		assert.ok(t.includes("70 g no lote"), t);
+	});
+
+	test("sem material escolhido, a linha nem aparece", () => {
+		const t = mensagemWhatsApp(montarOrcamento(entrada()));
+		assert.ok(!t.includes("/kg"), t);
+		assert.ok(!t.includes("no lote"), t);
+	});
+
+	test("lista os componentes um a um, com o total por peça", () => {
+		const t = mensagemWhatsApp(
+			montarOrcamento(
+				entrada({
+					componentes: [
+						{ nome: "Argola", quantidadePorPeca: 1, custoUnitario: 0.35 },
+						{ nome: "Ímã", quantidadePorPeca: 2, custoUnitario: 0.4 },
+					],
+				})
+			)
+		);
+		assert.ok(t.includes("Argola R$ 0,35"), t);
+		assert.ok(t.includes("Ímã 2× R$ 0,40"), t);
+		// 0,35 + 2 × 0,40
+		assert.ok(t.includes("R$ 1,15 por peça"), t);
+	});
+
+	/**
+	 * Linha em branco existe na tela porque alguém clicou em "adicionar" e
+	 * ainda não preencheu. Listá-la faria a conversa discutir um item que
+	 * não custa nada.
+	 */
+	test("linha vazia não entra na mensagem", () => {
+		const t = mensagemWhatsApp(
+			montarOrcamento(
+				entrada({
+					componentes: [
+						{ nome: "Argola", quantidadePorPeca: 1, custoUnitario: 0.35 },
+						{ nome: "", quantidadePorPeca: 1, custoUnitario: 0 },
+						{ nome: "Sem quantidade", quantidadePorPeca: 0, custoUnitario: 9 },
+					],
+				})
+			)
+		);
+		assert.ok(t.includes("Argola"), t);
+		assert.ok(!t.includes("Sem quantidade"), t);
+		assert.ok(t.includes("R$ 0,35 por peça"), t);
+	});
+
+	test("sem componentes, a linha nem aparece", () => {
+		const t = mensagemWhatsApp(montarOrcamento(entrada()));
+		assert.ok(!t.includes("Componentes:"), t);
+	});
+
+	test("as duas linhas ficam coladas no custo, antes dos preços", () => {
+		const t = mensagemWhatsApp(
+			montarOrcamento(
+				entrada({
+					materia: PLA,
+					componentes: [{ nome: "Argola", quantidadePorPeca: 1, custoUnitario: 0.35 }],
+				})
+			)
+		);
+		const linhas = t.split("\n");
+		const iCusto = linhas.findIndex(l => l.includes("custo R$"));
+		const iMateria = linhas.findIndex(l => l.includes("PLA Branco"));
+		const iComp = linhas.findIndex(l => l.startsWith("Componentes:"));
+		const iPrecos = linhas.findIndex(l => l.startsWith("*Preço por peça"));
+		assert.ok(iCusto < iMateria && iMateria < iComp && iComp < iPrecos, t);
+	});
+});

@@ -27,6 +27,31 @@ export interface LinhaOrcamento {
 	readonly abaixoDoMinimo: boolean;
 }
 
+/**
+ * A matéria-prima com que o preço foi fechado.
+ *
+ * Entra na mensagem porque a mensagem é o que SOBREVIVE ao cálculo: a
+ * calculadora esquece tudo, e duas semanas depois ninguém sabe se "R$ 5,12"
+ * era PLA a R$ 105/kg ou PETG a R$ 140/kg. Sem isso, o número não dá para
+ * refazer nem para contestar.
+ */
+export interface MateriaDoOrcamento {
+	readonly nome: string;
+	readonly precoPorUnidade: number;
+	/** A unidade de compra: kg, litro, metro, unidade. */
+	readonly unidade: string;
+	/** Quanto o LOTE consome, já na unidade de quem pesa (g, ml, m, un). */
+	readonly quantidade: number;
+	readonly sufixo: string;
+}
+
+/** O que entra na peça e não sai da impressora: argola, embalagem, tag. */
+export interface ComponenteDoOrcamento {
+	readonly nome: string;
+	readonly quantidadePorPeca: number;
+	readonly custoUnitario: number;
+}
+
 export interface Orcamento {
 	readonly nome: string;
 	readonly canal: string;
@@ -35,6 +60,8 @@ export interface Orcamento {
 	readonly horasMaquina: number;
 	readonly minimo: Piso;
 	readonly linhas: readonly LinhaOrcamento[];
+	readonly materia: MateriaDoOrcamento | null;
+	readonly componentes: readonly ComponenteDoOrcamento[];
 }
 
 export interface EntradaOrcamento {
@@ -46,6 +73,10 @@ export interface EntradaOrcamento {
 	readonly quantidade: number;
 	/** O que a pessoa vai reconhecer na conversa. */
 	readonly nome: string;
+	/** Com que matéria-prima o preço foi fechado. */
+	readonly materia?: MateriaDoOrcamento | null;
+	/** Os componentes que entraram na conta. */
+	readonly componentes?: readonly ComponenteDoOrcamento[];
 }
 
 /**
@@ -86,6 +117,15 @@ export function montarOrcamento(e: EntradaOrcamento): Orcamento {
 		horasMaquina: e.custo.horasMaquina,
 		minimo: e.piso,
 		linhas,
+		materia: e.materia ?? null,
+		/*
+		 * Linha em branco na tela não é componente: ela existe porque alguém
+		 * clicou em "adicionar" e ainda não preencheu, e listá-la na mensagem
+		 * faria a conversa discutir um item que não custa nada.
+		 */
+		componentes: (e.componentes ?? []).filter(
+			c => c.quantidadePorPeca > 0 && c.custoUnitario > 0
+		),
 	};
 }
 
@@ -112,6 +152,12 @@ function pct(v: number): string {
 	return `${String(arredondado).replace(".", ",")}%`;
 }
 
+/** Número com vírgula e sem zero à toa: 70 vira "70", 70,5 continua "70,5". */
+function num(v: number): string {
+	const arredondado = Math.round(v * 100) / 100;
+	return String(arredondado).replace(".", ",");
+}
+
 function tempo(horas: number): string {
 	const total = Math.round(horas * 60);
 	const h = Math.floor(total / 60);
@@ -131,6 +177,36 @@ function tempo(horas: number): string {
  * eles que se decide até onde dá para baixar numa negociação. Não é a
  * mensagem que vai para o cliente.
  */
+/** Com que material, a que preço e quanto o lote come. */
+function linhaMateria(m: MateriaDoOrcamento): string {
+	const partes = [
+		m.nome.trim() || "Matéria-prima",
+		`${brl(m.precoPorUnidade)}/${m.unidade}`,
+	];
+	if (m.quantidade > 0) partes.push(`${num(m.quantidade)} ${m.sufixo} no lote`);
+	return partes.join(" · ");
+}
+
+/**
+ * Os componentes, um a um — não só o total.
+ *
+ * O total sozinho não responde a pergunta que se faz olhando o preço: "a
+ * argola está aí dentro?". Com os nomes, a conferência é de relance; sem
+ * eles, é abrir a calculadora de novo.
+ */
+function linhaComponentes(lista: readonly ComponenteDoOrcamento[]): string {
+	const itens = lista.map(c => {
+		const nome = c.nome.trim() || "item";
+		const vezes = c.quantidadePorPeca === 1 ? "" : `${num(c.quantidadePorPeca)}× `;
+		return `${nome} ${vezes}${brl(c.custoUnitario)}`;
+	});
+	const total = lista.reduce(
+		(soma, c) => soma + c.quantidadePorPeca * c.custoUnitario,
+		0
+	);
+	return `Componentes: ${itens.join(" · ")} — ${brl(total)} por peça`;
+}
+
 export function mensagemWhatsApp(o: Orcamento): string {
 	const cabecalho = [
 		`*${o.nome}*`,
@@ -142,6 +218,10 @@ export function mensagemWhatsApp(o: Orcamento): string {
 			.filter(Boolean)
 			.join(" · "),
 	];
+
+	// As duas linhas dizem COMO o custo foi montado, então ficam coladas nele.
+	if (o.materia) cabecalho.push(linhaMateria(o.materia));
+	if (o.componentes.length > 0) cabecalho.push(linhaComponentes(o.componentes));
 
 	const linhas = o.linhas.map(l => {
 		const marca = l.sugerido ? " ← o nosso" : l.abaixoDoMinimo ? " (abaixo do mínimo)" : "";

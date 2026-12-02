@@ -4,6 +4,10 @@ import { useMemo, useState } from "react";
 import { Copy, MessageCircle, Send } from "lucide-react";
 import { BotaoCancelar, Button, Input, Modal, Select, useToast } from "@/components/ui";
 import { mensagemWhatsApp, montarOrcamento, type ResultadoCusto } from "@/modules/custo";
+import type {
+	ComponenteDoOrcamento,
+	MateriaDoOrcamento,
+} from "@/modules/custo/orcamento";
 import type { Canal, Piso } from "@/modules/custo/preco";
 
 /**
@@ -31,6 +35,15 @@ interface Props {
 	readonly quantidade: number;
 	/** O nome já digitado em "salvar no catálogo", quando houver. */
 	readonly nomeSugerido?: string;
+	/**
+	 * Com que matéria-prima e com que componentes o preço foi fechado.
+	 *
+	 * Vão para a mensagem porque ela é o que SOBREVIVE ao cálculo: a
+	 * calculadora esquece tudo, e duas semanas depois ninguém sabe se o
+	 * "R$ 5,12" combinado era PLA ou PETG, nem se a argola estava dentro.
+	 */
+	readonly materia?: MateriaDoOrcamento | null;
+	readonly componentes?: readonly ComponenteDoOrcamento[];
 }
 
 /** `wa.me` sem número abre o WhatsApp e deixa escolher a conversa. */
@@ -44,6 +57,8 @@ export default function MensagemOrcamento({
 	piso,
 	quantidade,
 	nomeSugerido = "",
+	materia = null,
+	componentes,
 }: Props) {
 	const { showToast } = useToast();
 	const [aberto, setAberto] = useState(false);
@@ -70,9 +85,22 @@ export default function MensagemOrcamento({
 				piso,
 				quantidade,
 				nome: nome.trim() || nomeSugerido,
+				materia,
+				componentes,
 			}),
 		);
-	}, [canal, custo, markups, markupSugerido, piso, quantidade, nome, nomeSugerido]);
+	}, [
+		canal,
+		custo,
+		markups,
+		markupSugerido,
+		piso,
+		quantidade,
+		nome,
+		nomeSugerido,
+		materia,
+		componentes,
+	]);
 
 	function abrir() {
 		setNome(n => n || nomeSugerido);

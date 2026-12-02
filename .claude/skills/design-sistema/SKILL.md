@@ -83,11 +83,23 @@ que desenha a borda. **Não troque o azul por um mais claro para resolver isso**
 
 ### Estados (uso restrito)
 
-| Token | Hex | Uso |
-|---|---|---|
-| `--color-danger` | `#e7000b` | **somente** ações destrutivas e erros (excluir, cancelar acerto, validação) |
-| `--color-success` | `#16a34a` | somente em pontos e badges de status (pago, quitado, concluído) |
-| `--color-warning` | `#d97706` | somente em pontos e badges de status (pendente, atrasado, estoque baixo) |
+| Token | Claro | Escuro | Uso |
+|---|---|---|---|
+| `--color-danger` | `#e7000b` | `#ff6b6b` | **preenchimento**: ponto, borda, fundo a 10% |
+| `--color-danger-ink` | `#c70009` | `#ff8c8c` | o vermelho como **texto e ícone** |
+| `--color-warning` | `#d97706` | `#fbbf24` | **preenchimento**: ponto, borda, fundo a 10% |
+| `--color-warning-ink` | `#b45309` | `#fbbf24` | o âmbar como **texto e ícone** |
+| `--color-success` | `#16a34a` | `#4ade80` | somente em pontos e badges de status (pago, quitado, concluído) |
+
+**Vermelho e âmbar têm par, pelo mesmo motivo dos dois azuis:** um valor não
+serve para preencher e para escrever. `--color-danger` em `text-xs` dá 4,21:1
+sobre o cartão no escuro, e `--color-warning` dá 3,19:1 sobre o branco no claro
+— os dois abaixo do mínimo. Com os pares: 5,22 / 6,12 no vermelho e 7,00 / 5,02
+no âmbar. **Em `text-*` use sempre a versão `-ink`.**
+
+**Verde não tem par de propósito:** verde não vira texto, é ponto. Boa notícia
+se destaca por posição (um cartão no topo que some quando a fila zera), não por
+cor.
 
 Regras:
 - O vermelho nunca decora. Verde e laranja aparecem só como **ponto ou badge pequeno**, sempre acompanhados de texto ("Pago", "Atrasado"); nunca como fundo de áreas grandes.
@@ -211,6 +223,7 @@ Não há `tailwind.config`. A forma real, resumida — a fonte da verdade é
   --color-primary-ring: rgb(30 86 214 / 0.35);
 
   --color-danger: #e7000b; --color-success: #16a34a; --color-warning: #d97706;
+  --color-danger-ink: #c70009; --color-warning-ink: #b45309;
 
   --radius-sm: 6px; --radius-nested: 10px;
   --radius-control: 18px; --radius-card: 24px;
@@ -231,6 +244,7 @@ html[data-tema="escuro"] {
   --color-primary-soft: #2b3b63;
   --color-primary-ring: rgb(90 140 255 / 0.45);
   --color-danger: #ff6b6b; --color-success: #4ade80; --color-warning: #fbbf24;
+  --color-danger-ink: #ff8c8c; --color-warning-ink: #fbbf24;
   --shadow-card: 0 0 0 1px rgb(255 255 255 / .07), 0 2px 6px rgb(0 0 0 / .3),
                  0 1px 2px rgb(0 0 0 / .2);
 }
@@ -261,7 +275,7 @@ Ao adotar o shadcn/ui, mapeie as variáveis dele (`--primary`, `--background`, `
 - O botão diz o que acontece, e a confirmação repete o verbo: "Salvar produto" → "Produto salvo"; "Registrar acerto" → "Acerto registrado".
 - Use os nomes do negócio: mesa, carretel, conferência, acerto, romaneio, consignatário, sinal.
 - Estado vazio convida a agir: "Nenhum produto nesta loja ainda. Registre o primeiro envio."
-- Erro explica o que houve e como resolver: "O arquivo não tem dados de fatiamento. Exporte o .3mf depois de fatiar."
+- Erro explica o que houve e como resolver: "Este rolo já está marcado como acabado. Cadastre um rolo novo para registrar peso."
 
 ## Evite
 

@@ -67,8 +67,17 @@
 
 	/* Estados: vermelho só em erro e ação destrutiva; verde e laranja só em ponto ou badge */
 	--color-danger: #e7000b;
+	/* O vermelho como TEXTO, pelo mesmo motivo dos dois azuis acima:
+	   `--color-danger` é preenchimento (ponto, borda, fundo a 10%) e, posto
+	   como texto de 12px, dá 4,21:1 sobre o cartão no tema escuro — abaixo do
+	   mínimo. Este é o que vai em `text-*`. */
+	--color-danger-ink: #c70009;
 	--color-success: #16a34a;
 	--color-warning: #d97706;
+	/* O âmbar como TEXTO. `--color-warning` é ponto e badge: em 12px sobre o
+	   papel branco dá 3,19:1. Verde não ganha par porque verde não vira texto
+	   — é ponto, e só. */
+	--color-warning-ink: #b45309;
 
 	/* Prioridade do card da esteira — a única exceção à regra acima.
 	   Pedido do usuário: o card inteiro muda de cor, não só o pontinho.
@@ -132,8 +141,14 @@ html[data-tema="escuro"] {
 
 	/* Vermelho, verde e laranja do tema claro escurecem demais aqui. */
 	--color-danger: #ff6b6b;
+	/* 5,2:1 sobre o cartão e 6,3:1 sobre o canvas. O de preenchimento daria
+	   4,21:1 em texto pequeno, que é onde a lista de faltas vive. */
+	--color-danger-ink: #ff8c8c;
 	--color-success: #4ade80;
 	--color-warning: #fbbf24;
+	/* No escuro o âmbar de preenchimento já serve de texto (7,0:1 sobre o
+	   cartão). O token existe para o componente não precisar saber disso. */
+	--color-warning-ink: #fbbf24;
 
 	/* As tintas de prioridade NÃO saem de `color-mix` com o vermelho claro
 	   acima: misturar uma cor clara num card escuro clareia o card, e o
@@ -171,8 +186,10 @@ html[data-tema="claro"] {
 	--color-accent: #1a4fc4;
 
 	--color-danger: #e7000b;
+	--color-danger-ink: #c70009;
 	--color-success: #16a34a;
 	--color-warning: #d97706;
+	--color-warning-ink: #b45309;
 
 	--color-prioridade-alta: #fff4e0;
 	--color-prioridade-urgente: #ffeceb;
@@ -204,8 +221,10 @@ html[data-tema="claro"] {
 		--color-primary-soft: #ffffff;
 		--color-accent: #14308a;
 		--color-danger: #b91c1c;
+		--color-danger-ink: #991b1b;
 		--color-success: #15803d;
 		--color-warning: #b45309;
+		--color-warning-ink: #b45309;
 		--shadow-card: none;
 	}
 }

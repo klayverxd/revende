@@ -42,13 +42,6 @@ const PRIORIDADE_PONTO: Record<string, string> = {
 	URGENTE: "bg-danger",
 };
 
-const CANAL_LABEL: Record<string, string> = {
-	PRESENCIAL: "Presencial",
-	WHATSAPP: "WhatsApp",
-	INSTAGRAM: "Instagram",
-	SHOPEE: "Shopee",
-};
-
 interface Props {
 	readonly card: Card;
 	readonly hoje: string;
@@ -207,22 +200,22 @@ export default function CardEsteira({
 						)}
 					</div>
 
-					<div className="flex shrink-0 items-center gap-1.5">
+					{/*
+					 * O canal saiu daqui em 2026-12-02.
+					 *
+					 * Era um rótulo cortado em quatro letras ("Inst", "What") no canto
+					 * de todo card, e não decide nada na esteira: a coluna é o que
+					 * fazer agora, e de onde veio o pedido só importa ao cobrar e ao
+					 * entregar — que é onde o card aberto mostra, por extenso.
+					 */}
+					{responsavelNome && (
 						<span
-							className="text-[11px] text-mid-gray"
-							title={`Canal: ${CANAL_LABEL[card.canal] ?? card.canal}`}
+							title={`Responsável: ${responsavelNome}`}
+							className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-white"
 						>
-							{(CANAL_LABEL[card.canal] ?? card.canal).slice(0, 4)}
+							{responsavelNome.trim().charAt(0).toUpperCase()}
 						</span>
-						{responsavelNome && (
-							<span
-								title={`Responsável: ${responsavelNome}`}
-								className="flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-white"
-							>
-								{responsavelNome.trim().charAt(0).toUpperCase()}
-							</span>
-						)}
-					</div>
+					)}
 				</div>
 
 				<p className="mt-1.5 text-[10px] leading-none text-ink/60">

@@ -35,6 +35,30 @@ export default function EditorMarkdown({
 		setTexto(valor);
 	}, [valor]);
 
+	/**
+	 * O foco vai para o texto assim que o editor aparece.
+	 *
+	 * Ele nunca está na tela por conta própria: só existe depois de um clique
+	 * em "Adicionar uma descrição", em "Escrever um comentário" ou na aba
+	 * Escrever. Sem isto o clique abria o campo e não o ativava, e escrever
+	 * custava dois cliques — um para abrir, outro para pôr o cursor dentro.
+	 *
+	 * O cursor vai para o FIM do que já está escrito. Editar uma descrição é
+	 * quase sempre continuar, e cursor antes da primeira letra faz quem digita
+	 * empurrar o texto antigo para a frente.
+	 *
+	 * Depende de `aba` e não só da montagem porque voltar de Visualizar para
+	 * Escrever tem o mesmo problema: o foco ficaria no botão da aba.
+	 */
+	useEffect(() => {
+		if (aba !== "escrever") return;
+		const el = ref.current;
+		if (!el) return;
+		el.focus();
+		const fim = el.value.length;
+		el.setSelectionRange(fim, fim);
+	}, [aba]);
+
 	// Cresce com o conteúdo.
 	useEffect(() => {
 		const el = ref.current;

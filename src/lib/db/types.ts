@@ -1131,6 +1131,7 @@ export type Database = {
 					config_id: string;
 					limite_acabando: number;
 					limite_medio: number;
+					limite_compra: number;
 					user_id: string | null;
 					created_at: string;
 					updated_at: string;
@@ -1139,6 +1140,7 @@ export type Database = {
 					config_id?: string;
 					limite_acabando?: number;
 					limite_medio?: number;
+					limite_compra?: number;
 					user_id?: string | null;
 					created_at?: string;
 					updated_at?: string;
@@ -1147,6 +1149,7 @@ export type Database = {
 					config_id?: string;
 					limite_acabando?: number;
 					limite_medio?: number;
+					limite_compra?: number;
 					user_id?: string | null;
 					created_at?: string;
 					updated_at?: string;

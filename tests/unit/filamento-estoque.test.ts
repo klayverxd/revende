@@ -12,6 +12,7 @@ import {
 	LIMITES_PADRAO,
 	ordenarRolos,
 	proximoNumero,
+	resumoPorCor,
 	rotuloMes,
 	situacaoCompra,
 	situacaoRolo,
@@ -19,7 +20,9 @@ import {
 	textoAlertaMarca,
 	TOTAL,
 	type CompraContavel,
+	type CompraPorCor,
 	type RoloContavel,
+	type RoloPorCor,
 } from "@/modules/filamento/estoque";
 
 describe("situação do rolo", () => {
@@ -35,8 +38,9 @@ describe("situação do rolo", () => {
 	});
 
 	test("limites do usuário valem por cima do padrão", () => {
-		assert.equal(situacaoRolo(300, { acabando: 400, medio: 800 }), "ACABANDO");
-		assert.equal(situacaoRolo(900, { acabando: 400, medio: 800 }), "OK");
+		const meus = { acabando: 400, medio: 800, compra: 1500 };
+		assert.equal(situacaoRolo(300, meus), "ACABANDO");
+		assert.equal(situacaoRolo(900, meus), "OK");
 	});
 });
 
@@ -308,6 +312,135 @@ describe("amostra de cor", () => {
 	});
 });
 
+describe("resumo por cor", () => {
+	function rolo(p: Partial<RoloPorCor> = {}): RoloPorCor {
+		return {
+			tipo: "PLA",
+			tipoOrdem: 1,
+			grupo: "Vermelho",
+			grupoOrdem: 5,
+			fundo: "#c00",
+			gramas: 1000,
+			...p,
+		};
+	}
+
+	function compra(p: Partial<CompraPorCor> = {}): CompraPorCor {
+		return {
+			tipo: "PLA",
+			tipoOrdem: 1,
+			grupo: "Vermelho",
+			grupoOrdem: 5,
+			fundo: "#c00",
+			status: "COMPRADO",
+			rolos: 1,
+			gramasPorRolo: 1000,
+			previsao: null,
+			...p,
+		};
+	}
+
+	test("soma os rolos da cor — é o que o alerta por rolo não enxerga", () => {
+		// Três rolos de 400 g: nenhum está "acabando" (400 > 200), e mesmo
+		// assim o vermelho está no fim. Era exatamente o buraco.
+		const linhas = resumoPorCor(
+			[rolo({ gramas: 400 }), rolo({ gramas: 400 }), rolo({ gramas: 400 })],
+			[]
+		);
+		assert.equal(linhas.length, 1);
+		assert.equal(linhas[0]!.gramas, 1200);
+		assert.equal(linhas[0]!.rolos, 3);
+		assert.equal(linhas[0]!.situacao, "COMPRAR");
+	});
+
+	test("um rolo quase vazio ao lado de estoque de sobra não pede compra", () => {
+		// O contrário do caso acima: por rolo isso acende vermelho (150 g),
+		// e não há compra nenhuma a fazer — tem 1,65 kg de vermelho.
+		const linhas = resumoPorCor(
+			[rolo({ gramas: 150 }), rolo({ gramas: 1000 }), rolo({ gramas: 500 })],
+			[]
+		);
+		assert.equal(linhas[0]!.gramas, 1650);
+		assert.equal(linhas[0]!.situacao, "OK");
+	});
+
+	test("PLA vermelho e PETG vermelho não se somam", () => {
+		const linhas = resumoPorCor(
+			[rolo({ gramas: 1000 }), rolo({ tipo: "PETG", tipoOrdem: 3, gramas: 1000 })],
+			[]
+		);
+		assert.equal(linhas.length, 2);
+		for (const l of linhas) assert.equal(l.gramas, 1000);
+	});
+
+	test("o que já foi pedido sai de 'comprar', mas continua na lista", () => {
+		const linhas = resumoPorCor(
+			[rolo({ gramas: 300 })],
+			[compra({ rolos: 2, previsao: "2026-12-20" })]
+		);
+		assert.equal(linhas[0]!.situacao, "PEDIDO");
+		assert.equal(linhas[0]!.gramasACaminho, 2000);
+		assert.equal(linhas[0]!.rolosACaminho, 2);
+		assert.equal(linhas[0]!.total, 2300);
+	});
+
+	test("a previsão mostrada é a mais próxima — é quando a falta acaba", () => {
+		const linhas = resumoPorCor(
+			[rolo({ gramas: 100 })],
+			[
+				compra({ previsao: "2026-12-30" }),
+				compra({ previsao: "2026-12-12" }),
+				compra({ previsao: null }),
+			]
+		);
+		assert.equal(linhas[0]!.previsao, "2026-12-12");
+	});
+
+	test("compra já recebida não conta como a caminho", () => {
+		const linhas = resumoPorCor([rolo({ gramas: 100 })], [compra({ status: "RECEBIDO" })]);
+		assert.equal(linhas[0]!.gramasACaminho, 0);
+		assert.equal(linhas[0]!.situacao, "COMPRAR");
+	});
+
+	test("cor que zerou e tem compra vindo continua visível", () => {
+		const linhas = resumoPorCor([], [compra({ grupo: "Azul", grupoOrdem: 8 })]);
+		assert.equal(linhas.length, 1);
+		assert.equal(linhas[0]!.rolos, 0);
+		assert.equal(linhas[0]!.gramas, 0);
+		assert.equal(linhas[0]!.situacao, "PEDIDO");
+	});
+
+	test("ordem: falta primeiro, e dentro disso o mais magro na frente", () => {
+		const linhas = resumoPorCor(
+			[
+				rolo({ grupo: "Azul", grupoOrdem: 8, gramas: 5000 }),
+				rolo({ grupo: "Preto", grupoOrdem: 20, gramas: 900 }),
+				rolo({ grupo: "Verde", grupoOrdem: 9, gramas: 200 }),
+				rolo({ grupo: "Branco", grupoOrdem: 15, gramas: 400 }),
+			],
+			[compra({ grupo: "Branco", grupoOrdem: 15 })]
+		);
+		assert.deepEqual(
+			linhas.map(l => [l.grupo, l.situacao]),
+			[
+				["Verde", "COMPRAR"],
+				["Preto", "COMPRAR"],
+				["Branco", "PEDIDO"],
+				["Azul", "OK"],
+			]
+		);
+	});
+
+	test("exatamente no limite já é OK — o corte é 'abaixo de'", () => {
+		const linhas = resumoPorCor([rolo({ gramas: LIMITES_PADRAO.compra })], []);
+		assert.equal(linhas[0]!.situacao, "OK");
+	});
+
+	test("sem rolo e sem compra, a lista é vazia", () => {
+		assert.deepEqual(resumoPorCor([], []), []);
+	});
+});
+
 describe("as listas batem com o banco", () => {
 	/**
 	 * Status e situação vivem em dois lugares que não se falam: este módulo e
@@ -333,5 +466,9 @@ describe("as listas batem com o banco", () => {
 		assert.ok(acabando && medio);
 		assert.equal(Number(acabando[1]), LIMITES_PADRAO.acabando);
 		assert.equal(Number(medio[1]), LIMITES_PADRAO.medio);
+
+		const compra = sql.match(/limite_compra\s+INTEGER\s+NOT NULL DEFAULT (\d+)/);
+		assert.ok(compra, "não achei o DEFAULT de limite_compra");
+		assert.equal(Number(compra[1]), LIMITES_PADRAO.compra);
 	});
 });

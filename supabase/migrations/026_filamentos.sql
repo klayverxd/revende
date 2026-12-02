@@ -210,6 +210,14 @@ CREATE TABLE IF NOT EXISTS filamento_config (
   config_id        UUID        PRIMARY KEY DEFAULT uuid_generate_v4(),
   limite_acabando  INTEGER     NOT NULL DEFAULT 200 CHECK (limite_acabando > 0),
   limite_medio     INTEGER     NOT NULL DEFAULT 500 CHECK (limite_medio > 0),
+  -- O corte da COR, não o do rolo. Os dois de cima pintam um carretel; este
+  -- soma todos os carretéis daquela cor e diz se vale comprar.
+  --
+  -- São perguntas diferentes e uma não cobre a outra: três rolos de 400 g de
+  -- PLA vermelho não acendem nada (400 > limite_acabando) e mesmo assim o
+  -- vermelho está acabando; um rolo de 150 g ao lado de outro cheio acende
+  -- vermelho e não precisa de compra nenhuma.
+  limite_compra    INTEGER     NOT NULL DEFAULT 1500 CHECK (limite_compra > 0),
   user_id          UUID        REFERENCES auth.users(id) ON DELETE CASCADE,
   created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),

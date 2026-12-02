@@ -90,8 +90,11 @@ export interface Compra {
 	tom_id: string;
 	marca_id: string;
 	tipo: string;
+	tipoOrdem: number;
 	tom: string;
+	tomOrdem: number;
 	grupo: string;
+	grupoOrdem: number;
 	fundo: string;
 	marca: string;
 }
@@ -157,7 +160,7 @@ export async function carregarFilamentos(): Promise<DadosFilamentos> {
 			.order("created_at", { ascending: false }),
 		supabase
 			.from("filamento_config")
-			.select("config_id, limite_acabando, limite_medio")
+			.select("config_id, limite_acabando, limite_medio, limite_compra")
 			.maybeSingle(),
 	]);
 
@@ -277,6 +280,7 @@ export async function carregarFilamentos(): Promise<DadosFilamentos> {
 			? {
 					acabando: Number(config.data.limite_acabando),
 					medio: Number(config.data.limite_medio),
+					compra: Number(config.data.limite_compra),
 				}
 			: LIMITES_PADRAO,
 		configId: (config.data?.config_id as string | null) ?? null,

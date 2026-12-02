@@ -6,6 +6,7 @@ import { Button, Card, Combobox, Input, Modal, useToast } from "@/components/ui"
 import type { DadosFilamentos } from "@/lib/queries/filamentos";
 import {
 	fundoDaCor,
+	resumoPorCor,
 	ROTULO_SITUACAO,
 	situacaoRolo,
 	type SituacaoRolo,
@@ -38,11 +39,12 @@ export default function ConfigView({ dados }: { dados: DadosFilamentos }) {
 
 	const [acabando, setAcabando] = useState(dados.limites.acabando);
 	const [medio, setMedio] = useState(dados.limites.medio);
+	const [limiteCompra, setLimiteCompra] = useState(dados.limites.compra);
 	const [grupo, setGrupo] = useState<EntradaGrupo | null>(null);
 	const [tom, setTom] = useState<EntradaTom | null>(null);
 
 	const ativos = dados.rolos.filter(r => r.status === "ATIVO");
-	const novos = { acabando, medio };
+	const novos = { acabando, medio, compra: limiteCompra };
 	const coerente = acabando < medio && acabando > 0;
 
 	/** Quantos rolos mudariam de faixa com os limites que estão na tela. */
@@ -54,6 +56,23 @@ export default function ConfigView({ dados }: { dados: DadosFilamentos }) {
 
 	const contagem = (s: SituacaoRolo, limites = novos) =>
 		coerente ? ativos.filter(r => situacaoRolo(r.gramas, limites) === s).length : 0;
+
+	/** Quantas CORES pediriam compra com o limite que está na tela. */
+	const precisariam = resumoPorCor(
+		ativos,
+		dados.compras.map(c => ({
+			tipo: c.tipo,
+			tipoOrdem: c.tipoOrdem,
+			grupo: c.grupo,
+			grupoOrdem: c.grupoOrdem,
+			fundo: c.fundo,
+			status: c.status,
+			rolos: c.rolos,
+			gramasPorRolo: c.gramas_por_rolo,
+			previsao: c.previsao,
+		})),
+		novos,
+	).filter(l => l.situacao === "COMPRAR").length;
 
 	function rodar(acao: () => Promise<void>, ok: string) {
 		iniciar(async () => {
@@ -67,7 +86,9 @@ export default function ConfigView({ dados }: { dados: DadosFilamentos }) {
 	}
 
 	const alterado =
-		acabando !== dados.limites.acabando || medio !== dados.limites.medio;
+		acabando !== dados.limites.acabando ||
+		medio !== dados.limites.medio ||
+		limiteCompra !== dados.limites.compra;
 
 	return (
 		<div className="grid gap-6 lg:grid-cols-2">
@@ -132,12 +153,47 @@ export default function ConfigView({ dados }: { dados: DadosFilamentos }) {
 					)}
 				</div>
 
+				<div className="mt-5 border-t border-hairline pt-5">
+					<p className="text-sm font-medium text-ink">Quando comprar uma cor</p>
+					<p className="mt-1 mb-3 text-sm text-mid-gray">
+						Os dois limites acima olham <strong className="font-medium">um rolo</strong>;
+						este olha a <strong className="font-medium">cor inteira</strong>, somando todos
+						os rolos dela. Três rolos de 400 g não acendem alerta nenhum e mesmo assim a
+						cor está no fim.
+					</p>
+					<div className="grid gap-4 sm:grid-cols-2">
+						<Input
+							label="Comprar abaixo de"
+							type="number"
+							suffix="g"
+							value={limiteCompra}
+							onChange={e => setLimiteCompra(Number(e.target.value))}
+							hint="Somando os rolos daquela cor, por tipo."
+						/>
+						<div className="flex items-end">
+							<p className="text-sm text-mid-gray">
+								{precisariam === 0 ? (
+									"Nenhuma cor precisaria de compra agora."
+								) : (
+									<>
+										<strong className="font-semibold text-ink tabular-nums">
+											{precisariam}
+										</strong>{" "}
+										{precisariam === 1 ? "cor precisaria" : "cores precisariam"} de
+										compra agora.
+									</>
+								)}
+							</p>
+						</div>
+					</div>
+				</div>
+
 				<div className="mt-5 flex gap-2">
 					<Button
 						disabled={ocupado || !coerente || !alterado}
 						onClick={() =>
 							rodar(
-								() => salvarLimites(dados.configId, acabando, medio),
+								() => salvarLimites(dados.configId, acabando, medio, limiteCompra),
 								"Limites salvos",
 							)
 						}
@@ -151,6 +207,7 @@ export default function ConfigView({ dados }: { dados: DadosFilamentos }) {
 							onClick={() => {
 								setAcabando(dados.limites.acabando);
 								setMedio(dados.limites.medio);
+								setLimiteCompra(dados.limites.compra);
 							}}
 						>
 							Desfazer

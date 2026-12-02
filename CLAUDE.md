@@ -185,7 +185,7 @@ merge na `main`, senão o deploy de produção quebra.
 | IDs gerados no cliente | `crypto.randomUUID()` | contador em variável de módulo |
 | Estado de entrega, tema sazonal, slug, ordem | `@/modules/vitrine/estrutura` | repetir a lista numa tela |
 | Dados da área do site | `@/lib/queries/vitrine` | consultar `vitrine_*` na página |
-| Situação de rolo, alerta de marca, consumo | `@/modules/filamento/estoque` | recalcular na tela |
+| Situação de rolo, alerta de marca, consumo, **o que comprar por cor** | `@/modules/filamento/estoque` | recalcular na tela |
 | Saldo de uma loja, vendidos, preço vigente | `@/modules/consignado` | somar `envio_item` na tela |
 | Pix copia e cola | `@/modules/pix/brcode` | montar o EMV à mão |
 | Tela que depende de migration não aplicada | `MigrationPendente` + `carregarOuPedirMigration` | deixar cair no `error.tsx` |
@@ -351,7 +351,8 @@ filamento_rolo (numero único e nunca reaproveitado, gramas, status ATIVO/ACABAD
                 data_entrada, data_fim, ultimo_peso)
 filamento_compra (COMPRADO → ENVIADO → RECEBIDO; "a caminho" e "atrasado" são calculados)
 filamento_pesagem (cada ajuste de peso — é o que mostra o ritmo de consumo)
-filamento_config (limites de acabando e médio)
+filamento_config (limites de acabando e médio — por ROLO — e limite_compra,
+                  que é por COR: soma os rolos de um tipo + grupo, padrão 1500 g)
 
 -- Equipe
 membro_equipe (dono_id, membro_id, email_convidado)
@@ -636,9 +637,21 @@ duas colunas diferentes.
   `git log`; repetir a conferência antes de migrations grandes.
 - `DataTable` existe (`src/components/ui/DataTable.tsx`) e já é usado em várias
   telas; as mais antigas continuam com a tabela montada à mão.
-- **Filamentos: módulo escrito** (`/insumos/filamentos`), com cinco telas, 36 testes de
+- **Filamentos: módulo escrito** (`/insumos/filamentos`), com seis telas, 47 testes de
   domínio e a importação da planilha ensaiada num Postgres real. **Depende da migration
-  `026`, não aplicada**, e depois dela da importação. Nenhuma tela foi vista contra o
+  `026`, não aplicada**, e depois dela da importação.
+- **Filamentos — a aba "Comprar"** (`/insumos/filamentos/comprar`): uma linha por
+  **tipo + grupo de cor**, com a prateleira e o que vem a caminho na MESMA linha,
+  e o botão que abre a compra já com o tipo certo. Existe porque decidir uma
+  compra exigia abrir estoque e compras em duas abas e somar de cabeça. O corte
+  é `limite_compra` (1,5 kg de padrão, configurável em *Cores e limites*) e é
+  **por cor, não por rolo** — os dois alertas antigos (200 g / 500 g) olham um
+  carretel e não enxergam que três rolos de 400 g de vermelho são o fim do
+  vermelho. `resumoPorCor` em `@/modules/filamento/estoque`, puro e testado;
+  `ModalCompra` saiu de `ComprasView` para as duas telas usarem o mesmo
+  formulário. A coluna `limite_compra` entrou **na própria `026`**, que ainda
+  não subiu — quem já tiver aplicado uma 026 antiga pega a coluna pelo
+  `alinhar_filamentos.sql`. Nenhuma tela foi vista contra o
   banco de verdade — a conferência visual foi feita com dados da própria planilha numa
   página temporária. Os atalhos de peso do `ModalPeso` viraram régua de 100 em 100,
   do menor para o maior (eram 1000, 800, 600, 400, 200, 100, 50, decrescentes e com

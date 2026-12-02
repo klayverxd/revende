@@ -18,9 +18,18 @@ export interface Limites {
 	readonly acabando: number;
 	/** Até aqui, amarelo. Padrão da planilha: 500 g. */
 	readonly medio: number;
+	/**
+	 * O corte da COR, somando todos os rolos dela. Abaixo disso, vale comprar.
+	 *
+	 * Os dois de cima pintam **um carretel**; este olha a cor inteira. Não é
+	 * refinamento do mesmo número, é outra pergunta: "qual rolo está no fim"
+	 * (quem está na impressora) contra "qual cor eu preciso pedir" (quem está
+	 * na loja). Ver `resumoPorCor`.
+	 */
+	readonly compra: number;
 }
 
-export const LIMITES_PADRAO: Limites = { acabando: 200, medio: 500 };
+export const LIMITES_PADRAO: Limites = { acabando: 200, medio: 500, compra: 1500 };
 
 /* -------------------------------------------------------- situação do rolo --- */
 
@@ -255,6 +264,174 @@ export function textoAlertaMarca(ind: Indicadores): string {
 		default:
 			return `${ind.acabando} ${ind.acabando === 1 ? "rolo acabando" : "rolos acabando"}`;
 	}
+}
+
+/* -------------------------------------------------------- resumo por cor --- */
+
+export const SITUACOES_COR = ["COMPRAR", "PEDIDO", "OK"] as const;
+export type SituacaoCor = (typeof SITUACOES_COR)[number];
+
+export const ROTULO_SITUACAO_COR: Record<SituacaoCor, string> = {
+	COMPRAR: "Comprar",
+	PEDIDO: "Já pedido",
+	OK: "OK",
+};
+
+/** O que a conta por cor precisa de um rolo ATIVO. */
+export interface RoloPorCor {
+	readonly tipo: string;
+	readonly tipoOrdem: number;
+	readonly grupo: string;
+	readonly grupoOrdem: number;
+	readonly fundo: string;
+	readonly gramas: number;
+}
+
+/** O que a conta por cor precisa de uma compra. */
+export interface CompraPorCor {
+	readonly tipo: string;
+	readonly tipoOrdem: number;
+	readonly grupo: string;
+	readonly grupoOrdem: number;
+	readonly fundo: string;
+	readonly status: StatusCompra;
+	readonly rolos: number;
+	readonly gramasPorRolo: number;
+	readonly previsao: string | null;
+}
+
+export interface LinhaDeCor {
+	/** `tipo|grupo` — estável, serve de `key` e de filtro na tela. */
+	readonly chave: string;
+	readonly tipo: string;
+	readonly grupo: string;
+	readonly fundo: string;
+	/** Rolos na prateleira e a soma das gramas deles. */
+	readonly rolos: number;
+	readonly gramas: number;
+	readonly rolosACaminho: number;
+	readonly gramasACaminho: number;
+	/** A previsão mais próxima entre as compras pendentes dessa cor. */
+	readonly previsao: string | null;
+	/** Prateleira + a caminho. É o que a pessoa tem no horizonte. */
+	readonly total: number;
+	readonly situacao: SituacaoCor;
+}
+
+/** Quem decide se falta é a PRATELEIRA; quem decide se já foi resolvido é o
+ *  que vem a caminho. Por isso 1,4 kg na mão com 2 kg vindo é "já pedido", e
+ *  não "OK": hoje você está abaixo da sua própria linha, e entrega atrasa. */
+function situacaoDaCor(gramas: number, gramasACaminho: number, limite: number): SituacaoCor {
+	if (gramas >= limite) return "OK";
+	return gramasACaminho > 0 ? "PEDIDO" : "COMPRAR";
+}
+
+/**
+ * Uma linha por **tipo + grupo de cor**, com a prateleira e o que vem a
+ * caminho lado a lado — que é a tabela que não existia e obrigava a abrir
+ * estoque e compras em duas abas para decidir uma compra.
+ *
+ * Agrupa por tipo junto com a cor porque **PLA vermelho e PETG vermelho não
+ * se substituem**: somar os dois mostraria 2 kg de "vermelho" para quem está
+ * sem nenhum dos dois.
+ *
+ * Marca de propósito fica de fora do agrupamento: na hora de repor a cor,
+ * qualquer marca serve — ela é detalhe da linha, não eixo dela.
+ *
+ * Uma cor que zerou mas tem compra a caminho **continua aparecendo**. Sumir
+ * seria o pior resultado possível: é justamente a cor que você não tem.
+ */
+export function resumoPorCor(
+	ativos: readonly RoloPorCor[],
+	compras: readonly CompraPorCor[],
+	limites: Limites = LIMITES_PADRAO,
+): LinhaDeCor[] {
+	interface Acc {
+		tipo: string;
+		tipoOrdem: number;
+		grupo: string;
+		grupoOrdem: number;
+		fundo: string;
+		rolos: number;
+		gramas: number;
+		rolosACaminho: number;
+		gramasACaminho: number;
+		previsao: string | null;
+	}
+
+	const mapa = new Map<string, Acc>();
+	const pegar = (x: {
+		tipo: string;
+		tipoOrdem: number;
+		grupo: string;
+		grupoOrdem: number;
+		fundo: string;
+	}) => {
+		const chave = `${x.tipo}|${x.grupo}`;
+		let v = mapa.get(chave);
+		if (!v) {
+			v = {
+				tipo: x.tipo,
+				tipoOrdem: x.tipoOrdem,
+				grupo: x.grupo,
+				grupoOrdem: x.grupoOrdem,
+				fundo: x.fundo,
+				rolos: 0,
+				gramas: 0,
+				rolosACaminho: 0,
+				gramasACaminho: 0,
+				previsao: null,
+			};
+			mapa.set(chave, v);
+		}
+		return v;
+	};
+
+	for (const r of ativos) {
+		const a = pegar(r);
+		a.rolos += 1;
+		a.gramas += r.gramas;
+	}
+
+	for (const c of compras) {
+		if (!ehPendente(c.status)) continue;
+		const a = pegar(c);
+		a.rolosACaminho += c.rolos;
+		a.gramasACaminho += c.rolos * c.gramasPorRolo;
+		// Datas são texto `YYYY-MM-DD` e comparam como texto — ver o topo do
+		// arquivo. A que interessa é a mais próxima: é quando a falta acaba.
+		if (c.previsao && (a.previsao === null || c.previsao < a.previsao)) {
+			a.previsao = c.previsao;
+		}
+	}
+
+	const linhas: LinhaDeCor[] = [...mapa.entries()].map(([chave, a]) => ({
+		chave,
+		tipo: a.tipo,
+		grupo: a.grupo,
+		fundo: a.fundo,
+		rolos: a.rolos,
+		gramas: a.gramas,
+		rolosACaminho: a.rolosACaminho,
+		gramasACaminho: a.gramasACaminho,
+		previsao: a.previsao,
+		total: a.gramas + a.gramasACaminho,
+		situacao: situacaoDaCor(a.gramas, a.gramasACaminho, limites.compra),
+	}));
+
+	// O que falta primeiro, e dentro disso o mais magro na frente. O que está
+	// OK volta para a ordem da prateleira, que é como se procura filamento.
+	const peso: Record<SituacaoCor, number> = { COMPRAR: 0, PEDIDO: 1, OK: 2 };
+	const ordemDe = new Map(
+		[...mapa.entries()].map(([chave, a]) => [chave, a.tipoOrdem * 10000 + a.grupoOrdem]),
+	);
+	return linhas.sort((x, y) => {
+		if (peso[x.situacao] !== peso[y.situacao]) return peso[x.situacao] - peso[y.situacao];
+		if (x.situacao === "OK") {
+			return (ordemDe.get(x.chave) ?? 0) - (ordemDe.get(y.chave) ?? 0);
+		}
+		return x.gramas - y.gramas || (ordemDe.get(x.chave) ?? 0) - (ordemDe.get(y.chave) ?? 0);
+	});
 }
 
 /* ------------------------------------------------------------- consumo --- */

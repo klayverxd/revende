@@ -618,6 +618,7 @@ export async function salvarLimites(
 	configId: string | null,
 	acabando: number,
 	medio: number,
+	compra: number,
 ) {
 	const dados = validar(
 		z
@@ -625,13 +626,14 @@ export async function salvarLimites(
 				configId: zUuid.nullable(),
 				acabando: z.number().int().min(1).max(20000),
 				medio: z.number().int().min(1).max(20000),
+				compra: z.number().int().min(1).max(200000),
 			})
 			.refine(v => v.acabando < v.medio, {
 				message:
 					"O limite de “acabando” precisa ser menor que o de “médio” — senão a faixa amarela não existe.",
 				path: ["acabando"],
 			}),
-		{ configId, acabando, medio },
+		{ configId, acabando, medio, compra },
 		"Não foi possível salvar os limites",
 	);
 
@@ -639,13 +641,21 @@ export async function salvarLimites(
 	if (dados.configId) {
 		const { error } = await supabase
 			.from("filamento_config")
-			.update({ limite_acabando: dados.acabando, limite_medio: dados.medio })
+			.update({
+				limite_acabando: dados.acabando,
+				limite_medio: dados.medio,
+				limite_compra: dados.compra,
+			})
 			.eq("config_id", dados.configId);
 		if (error) throw new Error(error.message);
 	} else {
 		const { error } = await supabase
 			.from("filamento_config")
-			.insert({ limite_acabando: dados.acabando, limite_medio: dados.medio });
+			.insert({
+				limite_acabando: dados.acabando,
+				limite_medio: dados.medio,
+				limite_compra: dados.compra,
+			});
 		if (error) throw new Error(error.message);
 	}
 

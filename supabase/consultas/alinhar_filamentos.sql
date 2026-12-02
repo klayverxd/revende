@@ -30,6 +30,11 @@ ALTER TABLE filamento_tom
   ADD COLUMN IF NOT EXISTS cor_hex3 TEXT
     CHECK (cor_hex3 IS NULL OR cor_hex3 ~ '^#[0-9A-Fa-f]{6}$');
 
+-- O limite da tela "Comprar": quanto de UMA COR, somando os rolos dela, é
+-- pouco. Entrou na 026 em 2026-12-02. Sem ele a aba Comprar não carrega.
+ALTER TABLE filamento_config
+  ADD COLUMN IF NOT EXISTS limite_compra INTEGER NOT NULL DEFAULT 1500;
+
 -- ─── As cores dos filamentos que são mais de uma cor ─────────────────────
 -- Vale para todos os workspaces que já tenham estes tons cadastrados.
 

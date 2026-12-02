@@ -77,7 +77,11 @@ Identidade visual do sistema: skill `design-sistema`. **O tema escuro é o padr�
 impressão sempre no claro. Os componentes leem só tokens — trocar de tema é trocar
 valores no `globals.css`. Atenção aos **dois azuis**: `--color-primary` é
 preenchimento (texto branco por cima) e `--color-accent` é texto e ícone; confundi-los
-é o erro mais caro do tema escuro. A paleta antiga (`marca-*`, #0C447C, #185FA5)
+é o erro mais caro do tema escuro. **O vermelho e o âmbar agora têm o mesmo par**
+(2026-12-02): `--color-danger`/`--color-warning` preenchem, `--color-danger-ink`/
+`--color-warning-ink` escrevem. Em `text-*`, sempre a versão `-ink` — sem ela, texto
+de 12px dava 4,21:1 e 3,19:1, abaixo do mínimo. Verde não tem par: verde não vira
+texto. A paleta antiga (`marca-*`, #0C447C, #185FA5)
 foi removida. A Vitrine tem identidade própria (skill `design-vitrine`).
 
 ---
@@ -522,8 +526,9 @@ das migrations com detecção de drift, lint e CI. Banco conferido contra produ�
 - **Calculadora** (`/calculadora`) refeita na identidade nova — **implementação de
   referência** do layout do sistema.
 
-Faltam da Fase 1: a raiz do site abrir em `/hoje` (ainda abre em `/dashboard`) e a
-busca Ctrl+K. O fluxo do card foi percorrido na tela com a conta de teste depois da
+Falta da Fase 1 só a busca **Ctrl+K** — a raiz já abre em `/hoje`
+(`src/app/page.tsx` redireciona; o parágrafo anterior dizia o contrário e estava
+velho). O fluxo do card foi percorrido na tela com a conta de teste depois da
 `032` e da `033`: criar card pela esteira, abrir, itens do catálogo, responsável,
 voltar — e **enviar uma imagem de verdade para o bucket**, que subiu, voltou com URL
 assinada, virou capa e aparece no card da esteira. Foi nessa passagem que apareceu o
@@ -538,9 +543,14 @@ duas colunas diferentes.
   repositório no GitHub (`klayverxd/revende`), a pasta local e o projeto na Vercel —
   renomear na Vercel exige atualizar as URLs no Supabase Auth e no Google OAuth.
   O comentário da migration `001` ainda diz "Revendê": é imutável, já foi aplicada.
-- **"Imprimimos" × "Imprimimos 3D":** a marca é *Imprimimos 3D*, mas a interface mostra
-  *Imprimimos* em 10 pontos, incluindo o extrato que o consignatário vê. Falta decidir
-  o nome de exibição e aplicar de uma vez.
+- **Nome de exibição: "Imprimimos 3D"** — decidido pelo usuário em 2026-12-02 e
+  aplicado. O apelido "Imprimimos" saiu dos dez pontos em que aparecia: login,
+  cadastro, título das páginas, manifesto do PWA, barra lateral e o extrato que o
+  consignatário abre pelo link. A fonte é `MARCA.nomeCurto` em
+  `@imprimimos/tokens`, e `APP_NOME` passou a lê-la em vez de repetir o texto.
+  **Atenção:** se a migration `027` estiver aplicada, quem manda é
+  `marca_config.nome_curto` no banco, e o valor de lá vence o do código —
+  conferir em *Configurações → Marca*.
 - **Calculadora: motor único feito, e a configuração saiu do código.**
   `src/modules/custo/` (`calcular.ts` + `preco.ts`) com 66 testes; calculadora e venda
   direta usam o mesmo código. Resolvidos: IDs de placa duplicados, a conversão de
@@ -575,7 +585,9 @@ duas colunas diferentes.
   desejado. Saiu
   também o card **"Consignado: o preço que a loja oferece"** (o sentido
   preço → lucro); `lucroNoConsignado` continua em `@/modules/custo/preco`, com
-  testes, para quando a tela voltar. **Falta:** importação de `.3mf`/`.gcode`.
+  testes, para quando a tela voltar. A **importação de `.3mf`/`.gcode` saiu do
+  escopo** (usuário, 2026-12-02): o fatiador já mostra tempo e peso na tela, e um
+  parser por slicer custaria manutenção para sempre.
 - **Produto novo nasce precificado.** O cadastro tinha dois campos de preço em
   branco logo abaixo de um custo recém-calculado, e a conta que preenche os
   dois é sempre a mesma. Agora `precosDeCatalogo` (em `@/modules/custo/preco`,
@@ -696,16 +708,39 @@ duas colunas diferentes.
   comunhão e casamento são OCASIÃO. Não há nível de subcategoria: o tipo da
   peça vive no nome do produto. Ver `docs/importar-produtos.md` e
   `docs/design-decisoes.md`.
-- A chave `service_role` precisa ser trocada (foi exposta fora do projeto).
+- **Aviso de produto incompleto — feito.** `@/modules/vitrine/completude` (puro,
+  17 testes) diz o que falta em cada produto em três níveis: `IMPEDE` (sem preço,
+  foto ou categoria — some do site ou aparece quebrado), `PREJUDICA` (sem
+  descrição, ocasião, medidas ou prazo — aparece e vende menos) e `INTERNO` (sem
+  custo — o site não liga, a margem sim). Aparece na linha dos dois lugares onde
+  se cai depois de cadastrar: `/produtos` (com o filtro "A completar") e
+  `/vitrine/produtos` (com os chips por situação e a coluna Situação).
+  A regra morava **dentro** de `ProdutosVitrineView`, via quatro campos e tinha
+  um defeito de fundo: o filtro "a completar" só olhava produto `vitrine_visivel`,
+  e a carga em lote produz o contrário — dezenas de produtos **fora** do site
+  esperando foto. Justamente os que precisavam de atenção eram os únicos que
+  nunca apareciam. Por isso existe o estado **"Pronto para ligar"** (completo e
+  desligado), que é o que mais some: não tem nada de errado para chamar atenção.
+  Em `/produtos` a leitura dos campos do site é uma consulta à parte que **falha
+  em silêncio**: sem a `025`, o catálogo abre igual, só sem as marcações.
+- A chave `service_role` precisa ser trocada (foi exposta fora do projeto). Só
+  `createAdminClient()` a lê, e só a rota pública `/r/[token]` a usa — trocar no
+  Supabase (*Project Settings → API*), atualizar a variável na Vercel e
+  republicar. Nada mais no código depende dela.
 
 ---
 
 ## Escopo
 
 **Agora no escopo** (antes eram "fora de escopo"): papéis e permissões; controle de
-filamento por rolo numerado (gramas aproximadas, alertas, compras a caminho, acabados); cadastro leve de cliente;
-importação opcional de .3mf/.gcode na calculadora; Pix copia e cola (BR Code, sem
-intermediador).
+filamento por rolo numerado (gramas aproximadas, alertas, compras a caminho, acabados);
+cadastro leve de cliente; Pix copia e cola (BR Code, sem intermediador).
 
 **Continua fora de escopo:** notificações por WhatsApp via API (só links `wa.me`
 com mensagem pronta); SuperFrete e Instagram (outro projeto); e-mail para lojistas.
+
+**Saiu do escopo em 2026-12-02, por decisão do usuário:** importação de
+`.3mf`/`.gcode` na calculadora. Não implemente e não sugira — o fatiador já
+mostra tempo e peso na tela, digitar dois números custa menos que achar o
+arquivo e escolher a placa, e seria um parser por slicer (Bambu, Anycubic,
+Orca) para manter funcionando a cada atualização deles.

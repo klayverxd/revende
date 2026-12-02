@@ -263,11 +263,12 @@ Complemento, para reduzir trabalho manual (opcional):
 **Novidades:**
 - **Pré-configurada:** impressora, material, unidades, energia, falha e mão de obra padrão. O uso normal é alterar só peso, tempo e unidades.
 - **Vários materiais por placa ou peça**, e configuração por impressora.
-- **Leitura de arquivo (opcional):**
-  - **.3mf fatiado** (Bambu Studio, Anycubic Slicer, OrcaSlicer): lista as placas encontradas com miniatura, tempo e peso, e o usuário **escolhe a placa** (ex.: só a placa 2 de 4). Traz também as gramas por filamento.
-  - **.gcode:** lê tempo e peso do cabeçalho.
-  - A leitura é feita **no navegador** (descompactar o 3mf e ler os metadados de cada placa), sem enviar o arquivo a servidor nenhum.
-  - Projetos não fatiados não têm tempo e peso. Testar com arquivos de cada slicer usado.
+- ~~**Leitura de arquivo (.3mf / .gcode)**~~ — **fora de escopo desde 2026-12-02**,
+  por decisão do usuário. Ficava bonito no papel e resolvia pouco: o fatiador já
+  mostra tempo e peso na tela, e digitar dois números é mais rápido do que achar o
+  arquivo, abri-lo e escolher a placa. Em troca vinha um formato por slicer
+  (Bambu, Anycubic, Orca), cada um com o seu jeito de guardar os metadados, para
+  manter funcionando a cada atualização deles. Tempo e peso continuam digitados.
 - **Uma única tabela de markup** com os canais em colunas (direto, Shopee, ML, consignado), no lugar das três tabelas repetidas de hoje.
 - **Três referências de preço:** preço mínimo (piso), preço sugerido (markup padrão) e preço final escolhido.
 - **Markup padrão:** varejo 300% (faixa usual 250–400%), atacado 175% (faixa 150–200%), ajustável por categoria e por produto.
@@ -551,7 +552,7 @@ Dados sensíveis (custos, margens, financeiro) em tabelas ou views com RLS só p
 
 ## 9. Fases de implementação
 
-1. **Base + calculadora:** ambiente de testes e testes automatizados, requisitos transversais (5.0), perfis e RLS, configurações (5.1), catálogo com SKU e status (5.2), materiais, impressoras, insumos, canais, nova calculadora (5.6) com leitura de .3mf/.gcode e visualizador 3D (5.11).
+1. **Base + calculadora:** ambiente de testes e testes automatizados, requisitos transversais (5.0), perfis e RLS, configurações (5.1), catálogo com SKU e status (5.2), materiais, impressoras, insumos, canais, nova calculadora (5.6) e visualizador 3D (5.11).
 2. **Consignado completo (5.8):** incluindo romaneio, relatórios, etiquetas e conferência inicial.
 3. **Produção (5.5):** ideias, orçamentos, pedidos, kanban, calendário, capacidade e mensagens prontas. Substitui o Trello.
 4. **Geradores e ferramentas utilitárias (5.10).**

@@ -158,9 +158,10 @@ no WhatsApp, que é onde um 2 vira 3 sem ninguém descobrir.
 
 - Calculadora **pré-configurada** (impressora, material, energia, falhas, mão de obra);
   o uso normal é alterar peso, tempo e unidades.
-- **Importação opcional** de `.3mf` fatiado (listar placas com miniatura, tempo e
-  gramas por filamento; o usuário escolhe a placa) e de `.gcode` (cabeçalho). Leitura
-  no navegador, sem enviar o arquivo ao servidor.
+- **Importação de `.3mf`/`.gcode`: fora de escopo** (decisão do usuário,
+  2026-12-02). Não implemente, não sugira. O fatiador já mostra tempo e peso na
+  tela; digitar dois números custa menos que achar o arquivo e escolher a placa,
+  e manter um parser por slicer custaria para sempre.
 - Ler números com `parseNum`/`parseTempo`; arredondar com `arredondar(v, 2)` apenas
   na apresentação e no snapshot, nunca no meio do cálculo.
 - O snapshot salvo em `calculo_custo` guarda entradas e resultados para reproduzir

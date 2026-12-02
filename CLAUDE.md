@@ -233,35 +233,33 @@ rodar, confira pela consulta se foram criados.
 
 ### Estado da produção
 
-**Este parágrafo já esteve errado — confira antes de confiar nele.** Ele dizia que
-a `025` subiu em 2026-11-29, e em 2026-12-02 o usuário teve de aplicá-la: ela não
-estava lá. A mesma dúvida vale para a `026` e a `028`, que as Pendências dão como
-não aplicadas. **Rode `supabase/consultas/conferir_migrations_aplicadas.sql`
-antes de qualquer migration nova**; o histórico do Supabase não serve, e este
-arquivo também não, quando as duas seções discordam.
+**Conferido em 2026-12-02 pela consulta, não por memória:** da `018` à `035`,
+**tudo aplicado**, com um único buraco — `filamento_config.limite_compra`, que
+entrou na `026` depois de ela já ter rodado. Conserta com
+`supabase/consultas/alinhar_filamentos.sql`, que é idempotente e seguro de rodar
+sempre.
 
-Conferido: a `024` em 2026-11-02; a `032`, a `033` e a `034` em 2026-12-01; a
-**`025` em 2026-12-02**, aplicada pelo usuário.
+**Este parágrafo já esteve errado duas vezes**, nos dois sentidos: deu a `025`
+como aplicada quando não estava, e deu a `028` e a `035` como pendentes quando já
+estavam. **Rode `supabase/consultas/conferir_migrations_aplicadas.sql` antes de
+qualquer migration nova.** O histórico do Supabase não serve, e este arquivo
+também não.
+
+Como a `035` está aplicada, o histórico do card **escreve de verdade** — os três
+gatilhos existem. Se a linha do tempo aparecer vazia, o problema não é migration:
+os gatilhos engolem erro de propósito, e as consultas de
+`docs/migrations-pendentes.md` são o jeito de ver o que houve.
+
+**`supabase/consultas/importar_filamentos.sql` não precisa rodar:** o usuário
+informou em 2026-12-02 que os filamentos já estão cadastrados. O script é
+protegido de qualquer forma (encontrando rolo no workspace, pula), mas não há
+motivo para abri-lo.
 
 A `033` tirou o UNIQUE global de `numero_pedido` — e não era cosmética: sem ela a
 **segunda conta do sistema não criava pedido nenhum**
 (`duplicate key ... pedido_numero_pedido_key`), porque o número é gerado por
 workspace sob RLS mas a unicidade do banco era global, exatamente o que a `019` já
-tinha previsto por escrito. Conferido na tela em 2026-11-29: a conta de teste cria
-card, e o bloco de anexos (`032`) aparece normal, sem o aviso de migration faltando.
-
-A **`034`** (`pedido_item.calculo_id`, anulável, liga o item do pedido ao
-cálculo que gerou o custo) subiu em 2026-12-01.
-
-**Pendente: a `035`** (`pedido_atividade` + três gatilhos — o histórico do
-card). Nada quebra sem ela: o card lê o histórico numa consulta à parte que
-falha em silêncio, e o bloco "Atividade" mostra só os comentários — conferido
-na tela nesse estado. Depois de aplicar, confira pelas consultas de
-`docs/migrations-pendentes.md`: os gatilhos engolem qualquer erro de propósito,
-então um problema aparece como "o histórico fica vazio", e mais nada.
-
-Falta também `supabase/consultas/importar_filamentos.sql`, que traz os 109 rolos da
-planilha e roda **uma vez só** — confira em `/insumos/filamentos` antes.
+tinha previsto por escrito.
 
 **Uma migration por vez, no SQL Editor.** O usuário aplica conforme vai subindo o
 código, e **não existe mais um arquivo que junta as pendentes**: ele fazia sentido com
@@ -271,9 +269,6 @@ procedimento e as consultas de conferência de cada uma.
 
 A ordem é sempre **migration primeiro, deploy depois**: a Vercel publica a `main` a
 cada push, e código que chega antes da migration quebra a tela que depende dela.
-
-A ordem é sempre **migration primeiro, deploy depois**. A Vercel publica a `main` a cada
-push; se o código chegar antes da migration, as telas que dependem dela quebram.
 
 ### Integração Supabase ↔ GitHub — cuidado
 
@@ -328,7 +323,7 @@ pedido_checklist (+ pedido_checklist_item), etiqueta (+ pedido_etiqueta),
 pedido_comentario, pedido_anexo
 -- pedido.observacao está DEPRECIADO: a 023 copiou o conteúdo para descricao_md
 
--- Histórico do card (migration 035 — ainda não aplicada)
+-- Histórico do card (migration 035 — aplicada; conferido em 2026-12-02)
 pedido_atividade (pedido_id, acao, campo, de, para, alvo, criado_por, created_at)
 -- escrita por GATILHO em pedido, pedido_item e pedido_anexo — nenhuma action
 -- chama nada. Sem updated_at e sem deleted_at; no RLS só SELECT e INSERT.
@@ -337,14 +332,14 @@ pedido_atividade (pedido_id, acao, campo, de, para, alvo, criado_por, created_at
 config_equipamento, config_materia_prima, config_energia (preco_kwh, pct_falhas),
 config_custo_extra, calculo_custo (snapshot)
 
--- Preço e canais (migration 028 — ainda não aplicada)
+-- Preço e canais (migration 028 — aplicada; conferido em 2026-12-02)
 config_canal (+ config_canal_faixa: comissão por faixa de preço, como a Shopee)
 config_preco (markup varejo/atacado/mínimo), config_faixa_atacado (qtd → markup)
 config_mao_de_obra, config_insumo, config_embalagem
 config_equipamento.padrao, config_materia_prima.padrao (o que a calculadora abre)
 calculo_custo.custo_mao_de_obra / custo_insumos / custo_embalagem / custo_modelagem
 
--- Site de vendas (migration 025 — APLICADA em 2026-12-02)
+-- Site de vendas (migration 025 — aplicada em 2026-12-02)
 vitrine_categoria (o que a peça é: uma por produto, vira menu)
 vitrine_tag (+ modelo_tag) — tipo OCASIAO ou TEMA, várias por produto, viram filtro
 vitrine_secao (+ vitrine_secao_item) — capa da home com produtos escolhidos à mão
@@ -354,7 +349,8 @@ modelo.vitrine_visivel, disponibilidade, categoria_id, slug, descricao_site,
 -- views públicas (anon): catalogo_publico, secoes_publicas,
 --                        categorias_publicas, tags_publicas
 
--- Filamentos (migration 026 — ainda não aplicada)
+-- Filamentos (migration 026 — aplicada, menos `filamento_config.limite_compra`:
+--             rode supabase/consultas/alinhar_filamentos.sql)
 filamento_tipo, filamento_grupo_cor, filamento_tom, filamento_marca
 filamento_rolo (numero único e nunca reaproveitado, gramas, status ATIVO/ACABADO,
                 data_entrada, data_fim, ultimo_peso)
@@ -644,8 +640,9 @@ duas colunas diferentes.
   testado. `tests/integration/atividade.test.ts` prova no Postgres que o
   gatilho escreve, que a ordem não entra e que **o card salva mesmo com a
   tabela fora do ar** — o `EXCEPTION WHEN OTHERS` é o que garante isso.
-  **Falta:** aplicar a `035` e ver a linha do tempo contra o banco real (a
-  conferência visual foi feita com dados injetados à mão).
+  A `035` **está aplicada** (conferido em 2026-12-02: a tabela e os três
+  gatilhos). **Falta:** ver a linha do tempo contra o banco real — a conferência
+  visual foi feita com dados injetados à mão.
 - De passagem: `buscarCardCompleto` não resolvia o nome do **dono** do
   workspace (só `membro_equipe`), então tudo o que a própria pessoa fazia saía
   sem autor — inclusive os comentários dela, desde sempre.
@@ -654,9 +651,11 @@ duas colunas diferentes.
   `git log`; repetir a conferência antes de migrations grandes.
 - `DataTable` existe (`src/components/ui/DataTable.tsx`) e já é usado em várias
   telas; as mais antigas continuam com a tabela montada à mão.
-- **Filamentos: módulo escrito** (`/insumos/filamentos`), com seis telas, 47 testes de
-  domínio e a importação da planilha ensaiada num Postgres real. **Depende da migration
-  `026`, não aplicada**, e depois dela da importação.
+- **Filamentos: no ar.** Seis telas (`/insumos/filamentos`), 47 testes de domínio.
+  A migration `026` **está aplicada** e os rolos **já estão cadastrados** (usuário,
+  2026-12-02) — `importar_filamentos.sql` não precisa rodar. Falta só a coluna
+  `limite_compra`, que entrou na `026` depois de ela ter rodado: sem ela a aba
+  **Comprar** não carrega. Conserta com `supabase/consultas/alinhar_filamentos.sql`.
 - **Filamentos — a aba "Comprar"** (`/insumos/filamentos/comprar`): uma linha por
   **tipo + grupo de cor**, com a prateleira e o que vem a caminho na MESMA linha,
   e o botão que abre a compra já com o tipo certo. Existe porque decidir uma
@@ -666,9 +665,10 @@ duas colunas diferentes.
   carretel e não enxergam que três rolos de 400 g de vermelho são o fim do
   vermelho. `resumoPorCor` em `@/modules/filamento/estoque`, puro e testado;
   `ModalCompra` saiu de `ComprasView` para as duas telas usarem o mesmo
-  formulário. A coluna `limite_compra` entrou **na própria `026`**, que ainda
-  não subiu — quem já tiver aplicado uma 026 antiga pega a coluna pelo
-  `alinhar_filamentos.sql`. Nenhuma tela foi vista contra o
+  formulário. A coluna `limite_compra` entrou **na própria `026`** depois
+  de ela já ter rodado em produção — por isso a conferência de 2026-12-02 deu as
+  oito tabelas presentes e a coluna ausente. É o `alinhar_filamentos.sql` que a
+  traz. Nenhuma tela foi vista contra o
   banco de verdade — a conferência visual foi feita com dados da própria planilha numa
   página temporária. Os atalhos de peso do `ModalPeso` viraram régua de 100 em 100,
   do menor para o maior (eram 1000, 800, 600, 400, 200, 100, 50, decrescentes e com

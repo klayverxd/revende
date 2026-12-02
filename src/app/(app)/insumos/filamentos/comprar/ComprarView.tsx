@@ -6,6 +6,7 @@ import {
 	Badge,
 	Button,
 	Card,
+	Chip,
 	DataTable,
 	Stat,
 	useToast,
@@ -376,28 +377,5 @@ export default function ComprarView({ dados }: { dados: DadosFilamentos }) {
 				/>
 			)}
 		</>
-	);
-}
-
-function Chip({
-	ativo,
-	aoClicar,
-	children,
-}: {
-	readonly ativo: boolean;
-	readonly aoClicar: () => void;
-	readonly children: React.ReactNode;
-}) {
-	return (
-		<button
-			type="button"
-			onClick={aoClicar}
-			aria-pressed={ativo}
-			className={`cursor-pointer rounded-control px-2.5 py-1 text-xs transition-colors ${
-				ativo ? "bg-primary-soft text-ink" : "text-mid-gray hover:text-ink"
-			}`}
-		>
-			{children}
-		</button>
 	);
 }

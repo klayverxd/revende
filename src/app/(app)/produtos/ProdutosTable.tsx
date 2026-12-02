@@ -8,6 +8,7 @@ import {
 	BulkActionBar,
 	Button,
 	Card,
+	Chip,
 	EmptyState,
 	Input,
 	Modal,
@@ -15,6 +16,7 @@ import {
 	useToast,
 } from "@/components/ui";
 import { fmtBRL, fmtQtd, parseNum } from "@/lib/format";
+import { type Falta } from "@/modules/vitrine/completude";
 import ProdutoModal, {
 	type MarkupsDoProduto,
 	type ProdutoParaEditar,
@@ -40,6 +42,13 @@ function parseMonetary(raw: string): number | null {
 }
 
 const CHECKBOX = "size-4 cursor-pointer rounded-sm accent-primary";
+
+/** A cor da falta e a da sua gravidade. A mesma regra da tela do site. */
+const TOM_FALTA: Record<Falta["gravidade"], string> = {
+	IMPEDE: "text-danger-ink",
+	PREJUDICA: "text-warning-ink",
+	INTERNO: "text-mid-gray",
+};
 
 interface InlinePriceProps {
 	readonly value: number | null;
@@ -207,6 +216,13 @@ export interface ProdutoRow {
 	preco_atacado: number | null;
 	qtd_atacado: number | null;
 	estoque_disponivel: number;
+	/**
+	 * O que falta neste produto, por `@/modules/vitrine/completude`.
+	 *
+	 * Vem vazio quando a migration 025 nao esta aplicada: a leitura dos campos
+	 * do site falha de proposito em silencio, para o catalogo continuar de pe.
+	 */
+	faltas: Falta[];
 }
 
 type StatusEstoque = "OK" | "ATENÇÃO" | "REPOR" | "SEM ESTOQUE";
@@ -235,6 +251,7 @@ interface ProdutosTableProps {
 export default function ProdutosTable({ produtos, markups }: ProdutosTableProps) {
 	const { showToast } = useToast();
 	const [search, setSearch] = useState("");
+	const [soIncompletos, setSoIncompletos] = useState(false);
 	const [page, setPage] = useState(1);
 	const [selected, setSelected] = useState<Set<string>>(new Set());
 	const [modalOpen, setModalOpen] = useState(false);
@@ -266,14 +283,21 @@ export default function ProdutosTable({ produtos, markups }: ProdutosTableProps)
 		};
 	}
 
+	const incompletos = useMemo(
+		() => produtos.filter(p => p.faltas.length > 0).length,
+		[produtos]
+	);
+
 	const filtered = useMemo(
 		() =>
-			produtos.filter(
-				p =>
+			produtos.filter(p => {
+				if (soIncompletos && p.faltas.length === 0) return false;
+				return (
 					p.nome.toLowerCase().includes(search.toLowerCase()) ||
 					p.codigo.toLowerCase().includes(search.toLowerCase())
-			),
-		[produtos, search]
+				);
+			}),
+		[produtos, search, soIncompletos]
 	);
 
 	const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
@@ -370,6 +394,22 @@ export default function ProdutosTable({ produtos, markups }: ProdutosTableProps)
 					}}
 					className="min-w-0 flex-1 sm:max-w-sm"
 				/>
+				{/*
+				 * Só aparece quando há o que completar, e some sozinho quando a
+				 * fila zera: filtro ligado em "(0)" é um beco sem saída.
+				 */}
+				{incompletos > 0 && (
+					<Chip
+						tom="atencao"
+						ativo={soIncompletos}
+						aoClicar={() => {
+							setSoIncompletos(!soIncompletos);
+							setPage(1);
+						}}
+					>
+						A completar ({incompletos})
+					</Chip>
+				)}
 				<Button onClick={openCreate}>
 					<Plus aria-hidden />
 					Novo produto
@@ -480,6 +520,24 @@ export default function ProdutosTable({ produtos, markups }: ProdutosTableProps)
 												<span className="block font-mono text-xs text-mid-gray sm:hidden">
 													{p.codigo}
 												</span>
+												{p.faltas.length > 0 && (
+													<span className="mt-0.5 block text-xs font-normal normal-case">
+														{p.faltas.map((f, i) => (
+															<span
+																key={f.campo}
+																title={f.porque}
+																className={TOM_FALTA[f.gravidade]}
+															>
+																{f.rotulo}
+																{i < p.faltas.length - 1 && (
+																	<span className="text-hairline" aria-hidden="true">
+																		{" · "}
+																	</span>
+																)}
+															</span>
+														))}
+													</span>
+												)}
 											</td>
 											<td className="px-2 py-2 text-right align-middle">
 												<InlinePrice value={p.custo_producao} onSave={makeSaveFn(p, "custo")} />

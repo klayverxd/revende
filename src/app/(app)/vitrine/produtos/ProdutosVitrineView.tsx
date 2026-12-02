@@ -5,10 +5,10 @@ import { CircleAlert, Pencil } from "lucide-react";
 import {
 	Button,
 	Card,
+	Chip,
 	DataTable,
 	Input,
 	Modal,
-	SegmentedControl,
 	Select,
 	useToast,
 	type ColunaTabela,
@@ -20,6 +20,15 @@ import {
 	ROTULO_TIPO_TAG,
 	type Disponibilidade,
 } from "@/modules/vitrine/estrutura";
+import {
+	faltasDoProduto,
+	pesoDaUrgencia,
+	ROTULO_URGENCIA,
+	URGENCIAS,
+	urgenciaDoProduto,
+	type Falta,
+	type Urgencia,
+} from "@/modules/vitrine/completude";
 import {
 	alternarVisivel,
 	definirCategoria,
@@ -43,7 +52,8 @@ import {
  * abre num painel, porque é cadastro e pede atenção.
  */
 
-type Visao = "todos" | "no-site" | "fora" | "pendentes";
+/** Onde o produto está. Combina com o filtro de urgência, que é independente. */
+type Onde = "todos" | "no-site" | "fora";
 
 interface Props {
 	produtos: ProdutoVitrine[];
@@ -51,21 +61,36 @@ interface Props {
 	tags: TagVitrine[];
 }
 
-/** O que falta para o produto aparecer bem no site. Vazio = pronto. */
-function pendenciasDe(p: ProdutoVitrine): string[] {
-	const faltas: string[] = [];
-	if (p.preco === null && p.precoPromo === null)
-		faltas.push("sem preço — não aparece no site");
-	if (!p.categoria_id) faltas.push("sem categoria");
-	if (!p.descricao_site) faltas.push("sem descrição");
-	if (!p.prazo_producao) faltas.push("sem prazo");
-	return faltas;
-}
+/**
+ * A cor da falta é a da sua gravidade, e as três cores dizem coisas
+ * diferentes: vermelho é "não vai ao ar", âmbar é "vai, mas vende menos",
+ * cinza é "o site não liga, você liga".
+ */
+const TOM_FALTA: Record<Falta["gravidade"], string> = {
+	IMPEDE: "text-danger-ink",
+	PREJUDICA: "text-warning-ink",
+	INTERNO: "text-mid-gray",
+};
+
+/**
+ * Verde fica de fora: pela skill de design, verde e laranja só valem como
+ * ponto ou badge, e "pronto para ligar" é boa notícia — não precisa de cor de
+ * alerta. Quem destaca esse caso é o cartão verde no topo, que some sozinho
+ * quando a fila zera.
+ */
+const TOM_URGENCIA: Record<Urgencia, "perigo" | "atencao" | "marca"> = {
+	NO_AR_QUEBRADO: "perigo",
+	QUASE_LA: "marca",
+	A_COMPLETAR: "atencao",
+	SO_INTERNO: "marca",
+	PRONTO: "marca",
+};
 
 export default function ProdutosVitrineView({ produtos, categorias, tags }: Props) {
 	const { showToast } = useToast();
 	const [pendente, iniciar] = useTransition();
-	const [visao, setVisao] = useState<Visao>("todos");
+	const [onde, setOnde] = useState<Onde>("todos");
+	const [urgencia, setUrgencia] = useState<Urgencia | null>(null);
 	const [busca, setBusca] = useState("");
 	const [editando, setEditando] = useState<ProdutoVitrine | null>(null);
 
@@ -74,16 +99,34 @@ export default function ProdutosVitrineView({ produtos, categorias, tags }: Prop
 		[categorias],
 	);
 
+	/**
+	 * A urgência de cada produto, calculada uma vez.
+	 *
+	 * Fica num Map porque a tela a consulta três vezes por linha (filtro,
+	 * ordem e selo) e `urgenciaDoProduto` percorre todas as faltas a cada
+	 * chamada.
+	 */
+	const urgenciaPorId = useMemo(
+		() => new Map(produtos.map(p => [p.modelo_id, urgenciaDoProduto(p)] as const)),
+		[produtos],
+	);
+
+	const contagem = useMemo(() => {
+		const c = Object.fromEntries(URGENCIAS.map(u => [u, 0])) as Record<Urgencia, number>;
+		for (const u of urgenciaPorId.values()) c[u]++;
+		return c;
+	}, [urgenciaPorId]);
+
 	const lista = useMemo(() => {
 		const termo = busca.trim().toLowerCase();
 		return produtos.filter(p => {
 			if (termo && !p.nome.toLowerCase().includes(termo)) return false;
-			if (visao === "no-site") return p.vitrine_visivel;
-			if (visao === "fora") return !p.vitrine_visivel;
-			if (visao === "pendentes") return p.vitrine_visivel && pendenciasDe(p).length > 0;
+			if (onde === "no-site" && !p.vitrine_visivel) return false;
+			if (onde === "fora" && p.vitrine_visivel) return false;
+			if (urgencia !== null && urgenciaPorId.get(p.modelo_id) !== urgencia) return false;
 			return true;
 		});
-	}, [produtos, visao, busca]);
+	}, [produtos, onde, urgencia, busca, urgenciaPorId]);
 
 	function rodar(acao: () => Promise<void>, ok: string) {
 		iniciar(async () => {
@@ -125,7 +168,9 @@ export default function ProdutosVitrineView({ produtos, categorias, tags }: Prop
 			cabecalho: "Produto",
 			ordenarPor: p => p.nome,
 			celula: p => {
-				const faltas = p.vitrine_visivel ? pendenciasDe(p) : [];
+				// Agora vale também para produto FORA do site: é ele que a carga em
+				// lote produz, e saber o que falta é o que decide quando ligá-lo.
+				const faltas = faltasDoProduto(p);
 				return (
 					<div className="min-w-0">
 						<p className="truncate font-medium text-ink">{p.nome}</p>
@@ -135,12 +180,44 @@ export default function ProdutosVitrineView({ produtos, categorias, tags }: Prop
 							{ROTULO_DISPONIBILIDADE[p.disponibilidade]}
 						</p>
 						{faltas.length > 0 && (
-							<p className="mt-0.5 flex items-center gap-1 text-xs text-warning">
-								<CircleAlert className="size-3.5 shrink-0" />
-								{faltas.join(" · ")}
+							<p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
+								<CircleAlert
+									className={`size-3.5 shrink-0 ${TOM_FALTA[faltas[0].gravidade]}`}
+								/>
+								{faltas.map((f, i) => (
+									<span key={f.campo} className={TOM_FALTA[f.gravidade]} title={f.porque}>
+										{f.rotulo}
+										{i < faltas.length - 1 && (
+											<span className="text-hairline" aria-hidden="true">
+												{" ·"}
+											</span>
+										)}
+									</span>
+								))}
 							</p>
 						)}
 					</div>
+				);
+			},
+		},
+		{
+			/*
+			 * A coluna existe para o caso que a lista de faltas NÃO consegue
+			 * mostrar: o produto completo e desligado não tem falta nenhuma para
+			 * exibir, e mesmo assim é o que mais vale mexer — está a um clique
+			 * de aparecer para o cliente.
+			 */
+			id: "situacao",
+			cabecalho: "Situação",
+			soDesktop: true,
+			ordenarPor: p => pesoDaUrgencia(urgenciaPorId.get(p.modelo_id) ?? "PRONTO"),
+			celula: p => {
+				const u = urgenciaPorId.get(p.modelo_id) ?? "PRONTO";
+				if (u === "PRONTO") return <span className="text-xs text-mid-gray">—</span>;
+				return (
+					<Chip ativo tom={TOM_URGENCIA[u]} aoClicar={() => setUrgencia(u)}>
+						{ROTULO_URGENCIA[u]}
+					</Chip>
 				);
 			},
 		},
@@ -212,32 +289,74 @@ export default function ProdutosVitrineView({ produtos, categorias, tags }: Prop
 	];
 
 	const noSite = produtos.filter(p => p.vitrine_visivel).length;
-	const comPendencia = produtos.filter(
-		p => p.vitrine_visivel && pendenciasDe(p).length > 0,
-	).length;
 
 	return (
 		<>
+			{/*
+			 * O atalho que paga a tela: produto completo e desligado não tem nada
+			 * de errado para chamar atenção, some no meio da lista e fica lá. Só
+			 * aparece quando existe, e some sozinho quando a fila zera.
+			 */}
+			{contagem.QUASE_LA > 0 && urgencia !== "QUASE_LA" && (
+				<Card className="mb-4 border-success/40 bg-success/5">
+					<div className="flex flex-wrap items-center justify-between gap-3">
+						<p className="text-sm text-ink">
+							<strong className="font-semibold">
+								{contagem.QUASE_LA}{" "}
+								{contagem.QUASE_LA === 1 ? "produto está" : "produtos estão"}
+							</strong>{" "}
+							com tudo o que o site precisa e ainda fora dele.
+						</p>
+						<Button size="sm" onClick={() => setUrgencia("QUASE_LA")}>
+							Ver quais
+						</Button>
+					</div>
+				</Card>
+			)}
+
 			<Card>
-				<div className="flex flex-wrap items-center justify-between gap-3">
-					<SegmentedControl
-						label="O que mostrar"
-						value={visao}
-						onChange={setVisao}
-						options={[
-							{ value: "todos", label: `Todos (${produtos.length})` },
-							{ value: "no-site", label: `No site (${noSite})` },
-							{ value: "fora", label: `Fora (${produtos.length - noSite})` },
-							{ value: "pendentes", label: `A completar (${comPendencia})` },
-						]}
-					/>
-					<Input
-						value={busca}
-						onChange={e => setBusca(e.target.value)}
-						placeholder="Buscar produto"
-						aria-label="Buscar produto"
-						className="w-full sm:w-64"
-					/>
+				<div className="flex flex-col gap-3">
+					<div className="flex flex-wrap items-center justify-between gap-3">
+						{/* Onde está: três opções, cabem num controle segmentado. */}
+						<div className="flex flex-wrap items-center gap-1">
+							<Chip ativo={onde === "todos"} aoClicar={() => setOnde("todos")}>
+								Todos ({produtos.length})
+							</Chip>
+							<Chip ativo={onde === "no-site"} aoClicar={() => setOnde("no-site")}>
+								No site ({noSite})
+							</Chip>
+							<Chip ativo={onde === "fora"} aoClicar={() => setOnde("fora")}>
+								Fora ({produtos.length - noSite})
+							</Chip>
+						</div>
+						<Input
+							value={busca}
+							onChange={e => setBusca(e.target.value)}
+							placeholder="Buscar produto"
+							aria-label="Buscar produto"
+							className="w-full sm:w-64"
+						/>
+					</div>
+
+					{/*
+					 * O que falta: seis estados não cabem num SegmentedControl, que
+					 * trunca a 375px ("Produ…"). Chip embrulha e mantém o rótulo.
+					 */}
+					<div className="flex flex-wrap items-center gap-1">
+						<Chip ativo={urgencia === null} aoClicar={() => setUrgencia(null)}>
+							O que falta: tudo
+						</Chip>
+						{URGENCIAS.filter(u => contagem[u] > 0).map(u => (
+							<Chip
+								key={u}
+								tom={TOM_URGENCIA[u]}
+								ativo={urgencia === u}
+								aoClicar={() => setUrgencia(urgencia === u ? null : u)}
+							>
+								{ROTULO_URGENCIA[u]} ({contagem[u]})
+							</Chip>
+						))}
+					</div>
 				</div>
 
 				<div className="mt-4">

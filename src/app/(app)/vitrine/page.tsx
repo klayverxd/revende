@@ -36,29 +36,44 @@ export default async function PaginaVitrine() {
 
 	const [secoes, categorias, tags, produtos, resumo, config] = carga.dados;
 
+	const c = resumo.completude;
+
 	/**
-	 * O que impede o site de ficar bom, dito antes de o usuário descobrir
-	 * sozinho. Produto visível sem preço nem aparece na view pública — e nada
-	 * na lista de produtos denuncia isso.
+	 * O estado do catálogo em três frases, antes que alguém descubra sozinho.
+	 *
+	 * Os contadores vêm de `@/modules/vitrine/completude`, que olha o catálogo
+	 * inteiro — e não só o que já está visível, como esta lista fazia. A
+	 * diferença aparece justamente depois de uma carga em lote, quando quase
+	 * tudo está fora do site esperando foto: a versão antiga mostrava zero
+	 * pendência e dava a impressão de que não havia nada a fazer.
 	 */
 	const pendencias = [
-		resumo.semPreco > 0 && {
-			texto: `${resumo.semPreco} ${resumo.semPreco === 1 ? "produto visível está" : "produtos visíveis estão"} sem preço e não ${resumo.semPreco === 1 ? "aparece" : "aparecem"} no site.`,
+		c.noArQuebrado > 0 && {
+			texto: `${c.noArQuebrado} ${c.noArQuebrado === 1 ? "produto está no site" : "produtos estão no site"} sem preço, foto ou categoria — o cliente vê isso agora.`,
+			href: "/vitrine/produtos",
+			tom: "bg-danger",
+		},
+		c.quaseLa > 0 && {
+			texto: `${c.quaseLa} ${c.quaseLa === 1 ? "produto está pronto" : "produtos estão prontos"} e ainda fora do site: é um clique.`,
+			href: "/vitrine/produtos",
+			tom: "bg-success",
+		},
+		c.aCompletar > 0 && {
+			texto: `${c.aCompletar} ${c.aCompletar === 1 ? "produto ainda precisa" : "produtos ainda precisam"} de foto, preço ou categoria.`,
+			href: "/vitrine/produtos",
+			tom: "bg-warning",
+		},
+		c.soInterno > 0 && {
+			texto: `${c.soInterno} sem custo cadastrado: o site não liga, mas a margem sim.`,
 			href: "/produtos",
-		},
-		resumo.semCategoria > 0 && {
-			texto: `${resumo.semCategoria} sem categoria: ${resumo.semCategoria === 1 ? "não aparece" : "não aparecem"} nos atalhos da home.`,
-			href: "/vitrine/produtos",
-		},
-		resumo.semDescricao > 0 && {
-			texto: `${resumo.semDescricao} sem descrição para o cliente.`,
-			href: "/vitrine/produtos",
+			tom: "bg-mid-gray",
 		},
 		!config.publicado && {
 			texto: "A loja está despublicada: nada aparece no site, mesmo com produtos marcados.",
 			href: "/vitrine/config",
+			tom: "bg-danger",
 		},
-	].filter((p): p is { texto: string; href: string } => Boolean(p));
+	].filter((p): p is { texto: string; href: string; tom: string } => Boolean(p));
 
 	return (
 		<>
@@ -97,7 +112,7 @@ export default async function PaginaVitrine() {
 							<li key={p.texto} className="flex items-start gap-2 text-sm">
 								<span
 									aria-hidden
-									className="mt-1.5 size-1.5 shrink-0 rounded-full bg-warning"
+									className={`mt-1.5 size-1.5 shrink-0 rounded-full ${p.tom}`}
 								/>
 								<span className="text-ink">
 									{p.texto}{" "}

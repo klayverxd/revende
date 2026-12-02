@@ -2,13 +2,32 @@ import { createClient } from "@/lib/supabase/server";
 import { PageHeading } from "@/components/ui";
 import { buscarEstoque } from "@/app/(app)/estoque/actions";
 import { carregarMarkups } from "@/lib/queries/calculadora";
+import { listarProdutosVitrine } from "@/lib/queries/vitrine";
+import { faltasDoProduto, type Falta } from "@/modules/vitrine/completude";
 import ProdutosTable, { type ProdutoRow } from "./ProdutosTable";
+
+/**
+ * O que falta em cada produto, por modelo_id.
+ *
+ * Numa consulta à parte e **falhando em silêncio** de propósito: os campos do
+ * site vêm da migration 025, e um catálogo inteiro que não abre porque o aviso
+ * de "falta foto" não carregou seria um estrago muito maior que o aviso.
+ * Sem ela, o catálogo aparece igual, só sem as marcações.
+ */
+async function faltasPorProduto(): Promise<Map<string, Falta[]>> {
+	try {
+		const produtos = await listarProdutosVitrine();
+		return new Map(produtos.map(p => [p.modelo_id, faltasDoProduto(p)]));
+	} catch {
+		return new Map();
+	}
+}
 
 export default async function ProdutosPage() {
 	const supabase = await createClient();
 
 	// Fetch modelos ativos com preços e estoque
-	const [{ data: modelos }, { data: precos }, estoque, markups] = await Promise.all([
+	const [{ data: modelos }, { data: precos }, estoque, markups, faltas] = await Promise.all([
 		supabase
 			.from("modelo")
 			.select("modelo_id, codigo, nome, custo_producao, estoque_minimo, ativo")
@@ -21,6 +40,7 @@ export default async function ProdutosPage() {
 			.is("deleted_at", null),
 		buscarEstoque(),
 		carregarMarkups(),
+		faltasPorProduto(),
 	]);
 
 	// Calcula estoque disponível por modelo
@@ -51,6 +71,9 @@ export default async function ProdutosPage() {
 		preco_atacado: atacadoMap[m.modelo_id]?.preco ?? null,
 		qtd_atacado: atacadoMap[m.modelo_id]?.qtd ?? null,
 		estoque_disponivel: estoqueMap[m.modelo_id] ?? 0,
+		// Produto inativo não está na consulta do site; fica sem marcação, e
+		// está certo: ele não vai a lugar nenhum.
+		faltas: faltas.get(m.modelo_id) ?? [],
 	}));
 
 	return (

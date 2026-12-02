@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { exigirSemErro } from "./erro";
 import type { Disponibilidade, TemaSazonal, TipoTag } from "@/modules/vitrine/estrutura";
+import { resumoDeCompletude, type ResumoCompletude } from "@/modules/vitrine/completude";
 
 /**
  * Leituras da área de montagem do site.
@@ -51,6 +52,12 @@ export interface ProdutoVitrine {
 	preco: number | null;
 	/** Preço promocional, quando existe. É ele que o site mostra. */
 	precoPromo: number | null;
+	/**
+	 * `modelo.custo_producao`. Não vai para o site — vem junto porque é o que
+	 * diz se o preço tem margem, e `@/modules/vitrine/completude` avisa quando
+	 * falta. Produto que entrou por carga em lote costuma vir sem.
+	 */
+	custo: number | null;
 }
 
 export interface SecaoVitrine {
@@ -158,7 +165,7 @@ export async function listarProdutosVitrine(): Promise<ProdutoVitrine[]> {
 		supabase
 			.from("modelo")
 			.select(
-				"modelo_id, codigo, nome, foto_url, vitrine_visivel, disponibilidade, categoria_id, slug, descricao_site, prazo_producao, medidas, personalizavel, destaque, atacado",
+				"modelo_id, codigo, nome, foto_url, vitrine_visivel, disponibilidade, categoria_id, slug, descricao_site, prazo_producao, medidas, personalizavel, destaque, atacado, custo_producao",
 			)
 			.is("deleted_at", null)
 			.eq("ativo", true)
@@ -217,6 +224,7 @@ export async function listarProdutosVitrine(): Promise<ProdutoVitrine[]> {
 		tags: tagsPorModelo.get(m.modelo_id as string) ?? [],
 		preco: precoBase.get(m.modelo_id as string) ?? null,
 		precoPromo: precoPromo.get(m.modelo_id as string) ?? null,
+		custo: m.custo_producao === null || m.custo_producao === undefined ? null : Number(m.custo_producao),
 	}));
 }
 
@@ -310,6 +318,15 @@ export interface ResumoVitrine {
 	semDescricao: number;
 	secoesAtivas: number;
 	publicado: boolean;
+	/**
+	 * O catálogo inteiro pela régua de `@/modules/vitrine/completude`.
+	 *
+	 * Os três contadores acima olham só o que já está **visível**, e isso
+	 * responde "o site está quebrado?". Este responde a outra pergunta, que é
+	 * a de quem acabou de subir produtos em lote: "o que falta para eles
+	 * entrarem?" — e aí o que interessa é justamente o que ainda está fora.
+	 */
+	completude: ResumoCompletude;
 }
 
 /**
@@ -335,5 +352,6 @@ export async function resumoVitrine(): Promise<ResumoVitrine> {
 		semDescricao: visiveis.filter(p => !p.descricao_site).length,
 		secoesAtivas: secoes.filter(s => s.ativo).length,
 		publicado: config.publicado,
+		completude: resumoDeCompletude(produtos),
 	};
 }

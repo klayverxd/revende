@@ -12,6 +12,7 @@ export { default as BulkActionBar } from "./BulkActionBar";
 export { default as Button } from "./Button";
 export { buttonClasses, type ButtonSize, type ButtonVariant } from "./button-classes";
 export { default as Card } from "./Card";
+export { default as Chip } from "./Chip";
 export { default as Combobox, type ComboboxOption } from "./Combobox";
 export { default as DataTable, type ColunaTabela } from "./DataTable";
 export { default as EditorMarkdown } from "./EditorMarkdown";

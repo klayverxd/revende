@@ -489,6 +489,15 @@ das migrations com detecção de drift, lint e CI. Banco conferido contra produ�
 - **Card estilo Trello** (`/producao/[id]`): Markdown, checklists, etiquetas, comentários,
   **itens e anexos editados no próprio card** — `/pedidos/[id]` virou redirecionamento e o
   formulão de 865 linhas saiu do caminho;
+- **Decisões de relance na própria esteira** (2026-12-02): o card da coluna tem um
+  menu **⋯** no canto (`MenuRapidoCard`) com entrega (data + Hoje/Amanhã/Em 7 dias,
+  "entrega cumprida" e "sem prazo"), prioridade, responsável e arquivar — tudo pela
+  `atualizarCard`/`arquivarCard` que já existiam, sem action nova. E o cabeçalho da
+  coluna tem o botão de **ordenar pela entrega mais próxima**
+  (`ordenarColunaPorPrazo` + `ordenarPorPrazo`, puro e testado): card sem prazo vai
+  para o fim, empate preserva a ordem manual, e a gravação é da `ordem_esteira` —
+  é reorganização de verdade, não modo de exibição, porque dois modos de ordem
+  brigariam com o arrasto a cada card movido;
 - **Tela "Hoje"** (`/hoje`): entregas do dia, pedidos em risco, alertas;
 - **Calculadora** (`/calculadora`) refeita na identidade nova — **implementação de
   referência** do layout do sistema.

@@ -90,6 +90,21 @@ export function diasEntre(de: string, ate: string = hojeISO()): number {
 	return Math.round((b - a) / 86_400_000);
 }
 
+/**
+ * Soma dias a uma data `YYYY-MM-DD` e devolve no mesmo formato.
+ *
+ * É o inverso de `diasEntre`, e existe pelo mesmo motivo: a conta tem de ser
+ * em data pura. `new Date("2026-12-02")` nasce à meia-noite UTC, e somar
+ * dias com o relógio local atravessa o horário de verão — um "+7 dias"
+ * caindo no dia 8 em vez do 9 é o tipo de erro que ninguém percebe até o
+ * cliente cobrar.
+ */
+export function somarDias(data: string, dias: number): string {
+	const base = Date.parse(`${data.slice(0, 10)}T00:00:00Z`);
+	if (Number.isNaN(base)) return data;
+	return new Date(base + dias * 86_400_000).toISOString().slice(0, 10);
+}
+
 // ─── Parsing de entrada do usuário ────────────────────────────────────────
 
 /**

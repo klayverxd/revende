@@ -18,6 +18,7 @@ import {
 	PRIORIDADE,
 	STATUS_PAGAMENTO,
 	colunaPorId,
+	ordenarPorPrazo,
 	statusAoMover,
 	type PedidoStatus,
 } from "@/modules/pedido/status";
@@ -101,6 +102,59 @@ export async function moverCard(
 	if (error) throw new Error(error.message);
 	revalidarEsteira(pedidoId);
 	return { status: novoStatus };
+}
+
+// ─── Ordenar a coluna pela entrega ────────────────────────────────────────
+
+/**
+ * Põe a coluna na ordem em que o trabalho vence: entrega mais próxima no topo.
+ *
+ * A leitura e a ordenação acontecem AQUI, não no cliente. A action é um
+ * endpoint HTTP, e aceitar uma lista de ids já ordenada seria aceitar
+ * qualquer ordem que alguém mandasse — inclusive de cards de outra coluna.
+ * O cliente manda só o nome da coluna.
+ *
+ * Grava a posição como índice inteiro (0, 1, 2…), e não com o ponto médio do
+ * arrasto: aqui a coluna inteira está sendo reescrita de uma vez, então
+ * renumerar é o mais simples e deixa espaço de sobra para o próximo arrasto.
+ */
+export async function ordenarColunaPorPrazo(colunaId: string) {
+	validar(
+		z.object({ colunaId: z.string().min(1).max(50) }),
+		{ colunaId },
+		"Coluna inválida"
+	);
+
+	const coluna = colunaPorId(colunaId);
+	if (!coluna) throw new Error("Coluna inexistente na esteira");
+
+	const supabase = await createClient();
+	const { data, error } = await supabase
+		.from("pedido")
+		.select("pedido_id, data_prazo, ordem_esteira")
+		.in("status", coluna.statuses)
+		.is("deleted_at", null)
+		.order("ordem_esteira", { ascending: true, nullsFirst: false })
+		.order("created_at", { ascending: true });
+
+	if (error) throw new Error(error.message);
+
+	const ordenados = ordenarPorPrazo(
+		(data ?? []).map(p => ({
+			pedido_id: p.pedido_id as string,
+			data_prazo: (p.data_prazo as string | null)?.slice(0, 10) ?? null,
+			ordem_esteira: p.ordem_esteira as number | null,
+		}))
+	);
+
+	await Promise.all(
+		ordenados.map((id, i) =>
+			supabase.from("pedido").update({ ordem_esteira: i }).eq("pedido_id", id)
+		)
+	);
+
+	revalidarEsteira();
+	return { cards: ordenados.length };
 }
 
 // ─── Captura rápida ───────────────────────────────────────────────────────

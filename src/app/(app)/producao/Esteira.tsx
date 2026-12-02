@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useOptimistic, useRef, useState, useTransition } from "react";
-import { PanelLeftClose } from "lucide-react";
+import { ArrowDownNarrowWide, PanelLeftClose } from "lucide-react";
 import { useToast } from "@/components/ui";
 import { fmtBRL } from "@/lib/format";
 import {
@@ -14,7 +14,7 @@ import {
 } from "@/modules/pedido/status";
 import { somarFinanceiro } from "@/modules/pedido/financeiro";
 import type { CardEsteira as Card } from "@/lib/queries/esteira";
-import { moverCard } from "./actions";
+import { moverCard, ordenarColunaPorPrazo } from "./actions";
 import CardEsteira from "./CardEsteira";
 import CapturaRapida from "./CapturaRapida";
 import { useRolagemLateral } from "./useRolagemLateral";
@@ -44,6 +44,29 @@ type Movimento = {
 export default function Esteira({ cards, hoje, nomesPorUsuario }: Props) {
 	const { showToast } = useToast();
 	const [, startTransition] = useTransition();
+	const [pendente, iniciarOrdenacao] = useTransition();
+
+	/**
+	 * Põe a coluna na ordem em que o trabalho vence.
+	 *
+	 * É uma reorganização de verdade, não um modo de exibição: grava a
+	 * `ordem_esteira` e continua valendo depois. Dois modos de ordem — um
+	 * manual e um por data — brigariam a cada arrasto, e o arrasto é a
+	 * interação principal do quadro.
+	 */
+	function ordenarPorEntrega(coluna: ColunaEsteira) {
+		iniciarOrdenacao(async () => {
+			try {
+				await ordenarColunaPorPrazo(coluna.id);
+				showToast(`${coluna.titulo} na ordem da entrega`, "success");
+			} catch (e) {
+				showToast(
+					e instanceof Error ? e.message : "Não foi possível ordenar",
+					"error"
+				);
+			}
+		});
+	}
 
 	const [cardsOtimistas, aplicarMovimento] = useOptimistic(
 		cards,
@@ -215,15 +238,33 @@ export default function Esteira({ cards, hoje, nomesPorUsuario }: Props) {
 									{lista.length}
 								</span>
 							</div>
-							<button
-								type="button"
-								onClick={() => alternarRecolhida(coluna.id)}
-								title="Recolher coluna"
-								aria-label={`Recolher ${coluna.titulo}`}
-								className="-mr-1 inline-flex size-7 cursor-pointer items-center justify-center rounded-nested text-ink/60 transition-colors hover:bg-paper hover:text-ink"
-							>
-								<PanelLeftClose aria-hidden className="size-4" />
-							</button>
+							<div className="flex shrink-0 items-center">
+								{/*
+								 * Só aparece com dois cards ou mais: ordenar uma fila de um
+								 * não faz nada, e o botão só ocuparia o canto.
+								 */}
+								{lista.length > 1 && (
+									<button
+										type="button"
+										disabled={pendente}
+										onClick={() => ordenarPorEntrega(coluna)}
+										title="Ordenar pela entrega mais próxima"
+										aria-label={`Ordenar ${coluna.titulo} pela entrega mais próxima`}
+										className="inline-flex size-7 cursor-pointer items-center justify-center rounded-nested text-ink/60 transition-colors hover:bg-paper hover:text-ink disabled:opacity-50"
+									>
+										<ArrowDownNarrowWide aria-hidden className="size-4" />
+									</button>
+								)}
+								<button
+									type="button"
+									onClick={() => alternarRecolhida(coluna.id)}
+									title="Recolher coluna"
+									aria-label={`Recolher ${coluna.titulo}`}
+									className="-mr-1 inline-flex size-7 cursor-pointer items-center justify-center rounded-nested text-ink/60 transition-colors hover:bg-paper hover:text-ink"
+								>
+									<PanelLeftClose aria-hidden className="size-4" />
+								</button>
+							</div>
 						</header>
 
 						{total.receita > 0 && (
@@ -278,6 +319,7 @@ export default function Esteira({ cards, hoje, nomesPorUsuario }: Props) {
 												? nomesPorUsuario[card.responsavel_id]
 												: null
 										}
+										nomesPorUsuario={nomesPorUsuario}
 										arrastando={arrastando === card.pedido_id}
 										onDragStart={() => {
 											arrastandoRef.current = card.pedido_id;

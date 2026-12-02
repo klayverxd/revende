@@ -16,6 +16,7 @@ import {
 	type SituacaoPrazo,
 } from "@/modules/pedido/status";
 import type { CardEsteira as Card } from "@/lib/queries/esteira";
+import MenuRapidoCard from "./MenuRapidoCard";
 
 /**
  * A frente do card, na ordem de leitura:
@@ -47,6 +48,8 @@ interface Props {
 	readonly hoje: string;
 	/** Nome do responsável, quando houver — resolvido pela página. */
 	readonly responsavelNome?: string | null;
+	/** `id → nome` da equipe, para o menu rápido trocar o responsável. */
+	readonly nomesPorUsuario: Record<string, string>;
 	readonly arrastando?: boolean;
 	readonly onDragStart: (e: React.DragEvent) => void;
 	readonly onDragEnd: () => void;
@@ -56,6 +59,7 @@ export default function CardEsteira({
 	card,
 	hoje,
 	responsavelNome,
+	nomesPorUsuario,
 	arrastando,
 	onDragStart,
 	onDragEnd,
@@ -82,10 +86,19 @@ export default function CardEsteira({
 			draggable
 			onDragStart={onDragStart}
 			onDragEnd={onDragEnd}
-			className={`group cursor-grab rounded-nested border border-hairline bg-paper shadow-card transition-colors hover:border-primary/50 active:cursor-grabbing ${
+			className={`group relative cursor-grab rounded-nested border border-hairline bg-paper shadow-card transition-colors hover:border-primary/50 active:cursor-grabbing ${
 				arrastando ? "card-arrastando" : ""
 			}`}
 		>
+			<MenuRapidoCard
+				pedidoId={card.pedido_id}
+				titulo={titulo}
+				dataPrazo={card.data_prazo}
+				prazoConcluido={card.prazo_concluido}
+				prioridade={card.prioridade}
+				responsavelId={card.responsavel_id}
+				nomesPorUsuario={nomesPorUsuario}
+			/>
 			<Link href={`/producao/${card.pedido_id}`} className="block p-2.5">
 				{card.capa_url && (
 					// eslint-disable-next-line @next/next/no-img-element

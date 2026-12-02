@@ -334,3 +334,40 @@ export function ordemEntre(
 	if (posterior == null) return anterior + 1;
 	return (anterior + posterior) / 2;
 }
+
+/** O mínimo que a ordenação por prazo precisa saber de um card. */
+export interface CardComPrazo {
+	readonly pedido_id: string;
+	readonly data_prazo: string | null;
+	readonly ordem_esteira: number | null;
+}
+
+/**
+ * A coluna reordenada pela entrega: a mais próxima no topo.
+ *
+ * A esteira é o que fazer AGORA, e a ordem manual se desencontra do prazo
+ * assim que um card entra com data para amanhã no fim da fila. O botão da
+ * coluna põe a fila de volta na ordem em que o trabalho vence.
+ *
+ * Card sem prazo vai para o fim, nunca para o topo: o que não tem data não
+ * pode passar na frente do que vence amanhã. Entre dois sem data, a ordem
+ * manual é mantida — ela é a única informação que sobrou sobre eles.
+ *
+ * Devolve os `pedido_id` na ordem nova. É isso, e não as linhas, porque
+ * quem grava é a action, e a `ordem_esteira` vira o índice.
+ */
+export function ordenarPorPrazo(cards: readonly CardComPrazo[]): string[] {
+	return [...cards]
+		.map((c, i) => ({ c, i }))
+		.sort((a, b) => {
+			const pa = a.c.data_prazo;
+			const pb = b.c.data_prazo;
+			if (pa && pb && pa !== pb) return pa < pb ? -1 : 1;
+			if (pa && !pb) return -1;
+			if (!pa && pb) return 1;
+			// Empate (mesma data, ou os dois sem data): a ordem de entrada
+			// decide, e ela já vem ordenada por `ordem_esteira`.
+			return a.i - b.i;
+		})
+		.map(x => x.c.pedido_id);
+}

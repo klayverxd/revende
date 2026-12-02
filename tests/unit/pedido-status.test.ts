@@ -13,6 +13,7 @@ import {
 	colunaDoStatus,
 	colunaPorId,
 	ehPrePedido,
+	ordenarPorPrazo,
 	ordemEntre,
 	pedidoEstaAtivo,
 	situacaoPrazo,
@@ -233,5 +234,62 @@ describe("STATUS_LABEL", () => {
 	test("cobre exatamente os status existentes, sem sobra", () => {
 		const chaves = Object.keys(STATUS_LABEL) as PedidoStatus[];
 		assert.equal(chaves.length, PEDIDO_STATUS.length);
+	});
+});
+
+/**
+ * A esteira é o que fazer AGORA, e a ordem manual se desencontra do prazo
+ * assim que um card entra com data para amanhã no fim da fila.
+ */
+describe("ordenar a coluna pela entrega", () => {
+	const card = (id: string, data_prazo: string | null, ordem: number) => ({
+		pedido_id: id,
+		data_prazo,
+		ordem_esteira: ordem,
+	});
+
+	test("a entrega mais próxima vai para o topo", () => {
+		const r = ordenarPorPrazo([
+			card("c", "2026-12-20", 0),
+			card("a", "2026-12-03", 1),
+			card("b", "2026-12-10", 2),
+		]);
+		assert.deepEqual(r, ["a", "b", "c"]);
+	});
+
+	/** O que não tem data não pode passar na frente do que vence amanhã. */
+	test("card sem prazo vai para o fim", () => {
+		const r = ordenarPorPrazo([
+			card("sem", null, 0),
+			card("com", "2026-12-03", 1),
+		]);
+		assert.deepEqual(r, ["com", "sem"]);
+	});
+
+	test("entre dois sem data, a ordem manual é mantida", () => {
+		const r = ordenarPorPrazo([
+			card("primeiro", null, 0),
+			card("segundo", null, 1),
+			card("terceiro", null, 2),
+		]);
+		assert.deepEqual(r, ["primeiro", "segundo", "terceiro"]);
+	});
+
+	test("empate de data também preserva a ordem manual", () => {
+		const r = ordenarPorPrazo([
+			card("x", "2026-12-05", 0),
+			card("y", "2026-12-05", 1),
+		]);
+		assert.deepEqual(r, ["x", "y"]);
+	});
+
+	test("não altera a lista recebida", () => {
+		const lista = [card("b", "2026-12-20", 0), card("a", "2026-12-01", 1)];
+		ordenarPorPrazo(lista);
+		assert.deepEqual(lista.map(c => c.pedido_id), ["b", "a"]);
+	});
+
+	test("coluna vazia não quebra", () => {
+		assert.deepEqual(ordenarPorPrazo([]), []);
 	});
 });

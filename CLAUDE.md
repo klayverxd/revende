@@ -609,10 +609,28 @@ duas colunas diferentes.
 - **Consignado — falta marcar `quem_recebe` nas 3 lojas reais.** As migrations `029`
   e `030` foram aplicadas em 2026-11-29 e a conversão bateu (`saldos_divergentes: 0`,
   127 movimentos). O campo está em *Revendedores → (loja) → Cadastro*, card "Como esta
-  loja funciona". O padrão é `EMPRESA` ("você recebe"); onde o cliente paga ao lojista,
-  o acerto mostra o lado errado até alguém trocar. Também não conferido em tela com os
-  dados reais: o fluxo foi validado ponta a ponta numa conta de teste, em workspace
-  vazio.
+  loja funciona". O padrão é `EMPRESA`, e **duas das três lojas estão ao contrário
+  hoje** — o usuário descreveu o fluxo em 2026-12-02:
+
+  | Loja | Quem fica com o dinheiro | Valor |
+  |---|---|---|
+  | Academia | o dono (o Pix do mostruário é dele); na conferência ele passa 70% | `LOJA` |
+  | Loja de personalizados | igual à academia | `LOJA` |
+  | Barbearia | o Pix é do usuário, e o dinheiro dos funcionários chega até ele; na conferência ele paga os 30% | `EMPRESA` |
+
+  Marcado ao contrário, o acerto mostra o mesmo par de números com o sinal
+  trocado: em R$ 120 vendidos a 30%, "você paga R$ 36" no lugar de "a loja te
+  paga R$ 84". Também não conferido em tela com os dados reais: o fluxo foi
+  validado ponta a ponta numa conta de teste, em workspace vazio.
+
+  **O card foi reescrito em 2026-12-02**, porque o usuário leu o campo e não
+  entendeu o que ele pedia. O rótulo "Quem recebe do cliente final" era
+  `aria-label` do `SegmentedControl` — ou seja, **nunca apareceu na tela**: só
+  dois botões e uma frase abstrata embaixo. Agora a pergunta está visível ("O
+  cliente paga a quem?", "A mim" / "Ao lojista"), a explicação usa as palavras
+  dele (o Pix do mostruário, o dinheiro que fica com quem) e o exemplo em
+  dinheiro sai do `montarAcerto` de verdade, com a comissão da própria loja —
+  em R$ 100, o mesmo valor que o card da comissão logo acima já usa.
 - **Custo de item que não está no catálogo: as duas portas.** Um pedido pode
   ter item livre (`pedido_item.tipo = 'CORINGA'`) — "20 chaveiros de bola de
   esporte" — e o financeiro sempre contou isso: nenhuma consulta de receita ou

@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
+import { type ModeloAcerto } from "@/modules/acerto/calcular";
 import { REGRA_PADRAO, type QuemRecebe, type RegraSemContagem } from "@/modules/consignado";
 import CadastroRevendedorForm from "./CadastroRevendedorForm";
 import RegrasDaLoja, { type RegrasAtuais } from "./RegrasDaLoja";
@@ -23,7 +24,9 @@ async function carregarRegras(
 		const [loja, ultima] = await Promise.all([
 			supabase
 				.from("revendedor")
-				.select("quem_recebe, frequencia_visita_dias, proxima_visita, regra_preco_sem_contagem")
+				.select(
+					"quem_recebe, frequencia_visita_dias, proxima_visita, regra_preco_sem_contagem, modelo_acerto, comissao_fixa, comissao_pct, valor_minimo_padrao",
+				)
 				.eq("revendedor_id", id)
 				.maybeSingle(),
 			supabase
@@ -41,6 +44,12 @@ async function carregarRegras(
 		return {
 			revendedorId: id,
 			quemRecebe: ((loja.data.quem_recebe as string | null) ?? "EMPRESA") as QuemRecebe,
+			comissao: {
+				modeloAcerto: (loja.data.modelo_acerto as ModeloAcerto | null) ?? "COMISSAO",
+				comissaoFixa: (loja.data.comissao_fixa as number | null) ?? 0,
+				comissaoPct: (loja.data.comissao_pct as number | null) ?? 0,
+				valorMinimoUnit: (loja.data.valor_minimo_padrao as number | null) ?? null,
+			},
 			frequenciaDias: (loja.data.frequencia_visita_dias as number | null) ?? null,
 			proximaVisita: (loja.data.proxima_visita as string | null) ?? null,
 			regraPrecoSemContagem: ((loja.data.regra_preco_sem_contagem as string | null) ??

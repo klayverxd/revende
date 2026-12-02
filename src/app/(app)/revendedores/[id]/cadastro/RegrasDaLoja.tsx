@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import { Button, Card, Input, Select, SegmentedControl, useToast } from "@/components/ui";
-import { parseNum } from "@/lib/format";
+import { LABEL } from "@/components/ui/field-classes";
+import { fmtBRL, parseNum } from "@/lib/format";
 import {
+	montarAcerto,
 	proximaVisitaSugerida,
 	REGRAS_SEM_CONTAGEM,
-	ROTULO_QUEM_RECEBE,
 	ROTULO_REGRA,
+	type ConfigAcerto,
 	type QuemRecebe,
 	type RegraSemContagem,
 } from "@/modules/consignado";
@@ -29,6 +31,8 @@ import { salvarRegrasDaLoja } from "../../actions";
 export interface RegrasAtuais {
 	readonly revendedorId: string;
 	readonly quemRecebe: QuemRecebe;
+	/** A comissão da loja, só para o exemplo em dinheiro sair com o número dela. */
+	readonly comissao: ConfigAcerto;
 	readonly frequenciaDias: number | null;
 	readonly proximaVisita: string | null;
 	readonly regraPrecoSemContagem: RegraSemContagem;
@@ -37,9 +41,22 @@ export interface RegrasAtuais {
 }
 
 const MODOS: { value: QuemRecebe; label: string }[] = [
-	{ value: "EMPRESA", label: "Você recebe" },
-	{ value: "LOJA", label: "O lojista recebe" },
+	{ value: "EMPRESA", label: "A mim" },
+	{ value: "LOJA", label: "Ao lojista" },
 ];
+
+/**
+ * Uma venda de R$ 100, só para o card mostrar o sentido em dinheiro.
+ *
+ * São R$ 100 porque o card de cima, o da comissão, já explica a divisão com
+ * esse mesmo valor ("em uma venda de R$ 100,00, o revendedor recebe..."). Dois
+ * exemplos com valores diferentes na mesma tela fariam o leitor procurar a
+ * relação entre eles, que não existe.
+ *
+ * Passa pelo `montarAcerto` de verdade em vez de uma conta à parte: assim o
+ * exemplo nunca diverge do número que o acerto vai mostrar depois.
+ */
+const EXEMPLO = [{ modeloId: "exemplo", qtdVendida: 10, precoUnitario: 10 }] as const;
 
 export default function RegrasDaLoja({ atuais }: { readonly atuais: RegrasAtuais }) {
 	const { showToast } = useToast();
@@ -52,6 +69,8 @@ export default function RegrasDaLoja({ atuais }: { readonly atuais: RegrasAtuais
 	const [salvando, setSalvando] = useState(false);
 
 	const dias = Math.round(parseNum(frequencia));
+	const exemplo = montarAcerto([...EXEMPLO], atuais.comissao, quemRecebe);
+	const porPeca = atuais.comissao.modeloAcerto === "VALOR_MINIMO";
 	const sugestao =
 		dias > 0 ? proximaVisitaSugerida(atuais.ultimaVisita, dias) : null;
 
@@ -75,24 +94,37 @@ export default function RegrasDaLoja({ atuais }: { readonly atuais: RegrasAtuais
 	return (
 		<Card title="Como esta loja funciona" className="flex max-w-lg flex-col gap-5">
 			<div>
+				<span className={`${LABEL} mb-1.5 block`}>O cliente paga a quem?</span>
 				<SegmentedControl
-					label="Quem recebe do cliente final"
+					label="O cliente paga a quem"
 					value={quemRecebe}
 					onChange={setQuemRecebe}
 					options={MODOS}
+					className="w-full max-w-xs"
 				/>
 				<p className="mt-2 text-sm text-mid-gray">
-					{ROTULO_QUEM_RECEBE[quemRecebe]}.{" "}
-					{quemRecebe === "EMPRESA" ? (
+					{quemRecebe === "EMPRESA"
+						? "O Pix do mostruário é seu, ou o lojista te repassa o que recebeu. O dinheiro das vendas fica com você."
+						: "O Pix do mostruário é do lojista. O dinheiro das vendas fica com ele até a conferência."}
+				</p>
+				<p className="mt-1.5 text-sm text-mid-gray">
+					{porPeca ? (
 						<>
-							No acerto você vê o que <strong className="font-medium text-ink">deve</strong>{" "}
-							à loja: a comissão dela.
+							Como aqui você cobra um valor fixo por peça vendida, o acerto é sempre a seu
+							favor: este campo não muda o número, só registra de onde vem o dinheiro.
+						</>
+					) : exemplo.vocePaga ? (
+						<>
+							Por isso, na conferência{" "}
+							<strong className="font-medium text-ink">você paga</strong> a comissão à loja
+							— em {fmtBRL(exemplo.valorBruto)} vendidos, {fmtBRL(exemplo.valorDoAcerto)}.
 						</>
 					) : (
 						<>
-							No acerto você vê o que a loja{" "}
-							<strong className="font-medium text-ink">deve a você</strong>: o preço menos
-							a comissão.
+							Por isso, na conferência{" "}
+							<strong className="font-medium text-ink">a loja te paga</strong> o preço menos
+							a comissão — em {fmtBRL(exemplo.valorBruto)} vendidos,{" "}
+							{fmtBRL(exemplo.valorDoAcerto)}.
 						</>
 					)}
 				</p>

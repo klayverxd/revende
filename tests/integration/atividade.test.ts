@@ -60,7 +60,7 @@ async function historico(pedidoId: string): Promise<Atividade[]> {
 	const r = await db.query<Record<string, unknown>>(
 		`SELECT atividade_id, acao, campo, de, para, alvo, criado_por, created_at
 		   FROM pedido_atividade WHERE pedido_id = $1
-		  ORDER BY created_at, atividade_id`,
+		  ORDER BY created_at, ctid`,
 		[pedidoId]
 	);
 	return r.rows.map(a => ({

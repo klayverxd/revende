@@ -192,6 +192,8 @@ merge na `main`, senão o deploy de produção quebra.
 | Piso, atacado, canal, arredondamento | `@/modules/custo/preco` | tabela de taxa no componente |
 | Orçamento em texto para WhatsApp | `@/modules/custo/orcamento` | montar a mensagem no componente |
 | Canais e markups configurados | `@/lib/queries/calculadora` | ler `config_canal` na página |
+| Frase do histórico do card | `@/modules/pedido/atividade` | montar o texto no componente |
+| Rótulo de prioridade e de pagamento | `@/modules/pedido/status` | copiar o mapa na tela |
 
 ---
 
@@ -240,7 +242,14 @@ tinha previsto por escrito. Conferido na tela em 2026-11-29: a conta de teste cr
 card, e o bloco de anexos (`032`) aparece normal, sem o aviso de migration faltando.
 
 A **`034`** (`pedido_item.calculo_id`, anulável, liga o item do pedido ao
-cálculo que gerou o custo) subiu em 2026-12-01. **Nenhuma migration pendente.**
+cálculo que gerou o custo) subiu em 2026-12-01.
+
+**Pendente: a `035`** (`pedido_atividade` + três gatilhos — o histórico do
+card). Nada quebra sem ela: o card lê o histórico numa consulta à parte que
+falha em silêncio, e o bloco "Atividade" mostra só os comentários — conferido
+na tela nesse estado. Depois de aplicar, confira pelas consultas de
+`docs/migrations-pendentes.md`: os gatilhos engolem qualquer erro de propósito,
+então um problema aparece como "o histórico fica vazio", e mais nada.
 
 Falta também `supabase/consultas/importar_filamentos.sql`, que traz os 109 rolos da
 planilha e roda **uma vez só** — confira em `/insumos/filamentos` antes.
@@ -309,6 +318,11 @@ pedido.titulo, descricao_md, responsavel_id, capa_url, prazo_concluido, ordem_es
 pedido_checklist (+ pedido_checklist_item), etiqueta (+ pedido_etiqueta),
 pedido_comentario, pedido_anexo
 -- pedido.observacao está DEPRECIADO: a 023 copiou o conteúdo para descricao_md
+
+-- Histórico do card (migration 035 — ainda não aplicada)
+pedido_atividade (pedido_id, acao, campo, de, para, alvo, criado_por, created_at)
+-- escrita por GATILHO em pedido, pedido_item e pedido_anexo — nenhuma action
+-- chama nada. Sem updated_at e sem deleted_at; no RLS só SELECT e INSERT.
 
 -- Calculadora
 config_equipamento, config_materia_prima, config_energia (preco_kwh, pct_falhas),
@@ -599,6 +613,24 @@ duas colunas diferentes.
   aponta para ele (migration `034`). **Decisão:** promover item livre a
   produto do catálogo foi recusado — catálogo poluído estraga busca, esteira e
   preço, e não dá para despoluir depois.
+- **Histórico do card: escrito por gatilho, não por action.** O bloco
+  "Comentários" virou **"Atividade"** — comentário e fato na mesma lista, do
+  mais recente para o mais antigo, com filtro "só comentários" quando há os
+  dois. A migration `035` cria `pedido_atividade` e três gatilhos (`pedido`,
+  `pedido_item`, `pedido_anexo`): são quinze lugares que escrevem no pedido
+  hoje e haverá mais, e registro que depende de alguém lembrar de chamá-lo é
+  registro com buraco — que é pior que não ter, porque parece completo. Ficam
+  de fora de propósito a `ordem_esteira` (ordenar uma coluna escreveria doze
+  linhas que não dizem nada), o texto da descrição e dos comentários, e marcar
+  item de checklist. A frase é montada em `@/modules/pedido/atividade`, puro e
+  testado. `tests/integration/atividade.test.ts` prova no Postgres que o
+  gatilho escreve, que a ordem não entra e que **o card salva mesmo com a
+  tabela fora do ar** — o `EXCEPTION WHEN OTHERS` é o que garante isso.
+  **Falta:** aplicar a `035` e ver a linha do tempo contra o banco real (a
+  conferência visual foi feita com dados injetados à mão).
+- De passagem: `buscarCardCompleto` não resolvia o nome do **dono** do
+  workspace (só `membro_equipe`), então tudo o que a própria pessoa fazia saía
+  sem autor — inclusive os comentários dela, desde sempre.
 - **Wire do `Database` nos clients Supabase** (incremental, módulo a módulo).
 - **Conferência com produção:** ver o commit de reconciliação das migrations no
   `git log`; repetir a conferência antes de migrations grandes.

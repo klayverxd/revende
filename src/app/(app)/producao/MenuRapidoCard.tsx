@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { CalendarDays, Check, Ellipsis, Trash2, X } from "lucide-react";
 import { useToast } from "@/components/ui";
 import { fmtData, hojeISO, somarDias } from "@/lib/format";
-import { PRIORIDADE } from "@/modules/pedido/status";
+import { PRIORIDADE, PRIORIDADE_LABEL } from "@/modules/pedido/status";
 import { arquivarCard, atualizarCard } from "./actions";
 
 /**
@@ -24,12 +24,6 @@ import { arquivarCard, atualizarCard } from "./actions";
  * arrasta um card —, e um painel preso a um botão que anda sai de lugar no
  * meio do gesto.
  */
-
-const ROTULO_PRIORIDADE: Record<string, string> = {
-	NORMAL: "Normal",
-	ALTA: "Alta",
-	URGENTE: "Urgente",
-};
 
 const COR_PRIORIDADE: Record<string, string> = {
 	NORMAL: "bg-mid-gray",
@@ -218,7 +212,7 @@ export default function MenuRapidoCard({
 											disabled={pendente}
 											onClick={() => {
 												setAberto(false);
-												salvar({ prioridade: p }, `Prioridade ${ROTULO_PRIORIDADE[p]}`);
+												salvar({ prioridade: p }, `Prioridade ${PRIORIDADE_LABEL[p]}`);
 											}}
 											className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-nested border px-2 py-1.5 text-xs transition-colors disabled:opacity-50 ${
 												prioridade === p
@@ -230,7 +224,7 @@ export default function MenuRapidoCard({
 												aria-hidden
 												className={`size-2 rounded-full ${COR_PRIORIDADE[p]}`}
 											/>
-											{ROTULO_PRIORIDADE[p]}
+											{PRIORIDADE_LABEL[p]}
 										</button>
 									))}
 								</div>

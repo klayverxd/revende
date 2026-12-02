@@ -155,6 +155,25 @@ export const STATUS_LABEL: Record<PedidoStatus, string> = {
 	CANCELADO: "Cancelado",
 };
 
+/**
+ * Os mesmos rótulos para pressa e pagamento.
+ *
+ * Estavam copiados em três e em duas telas respectivamente — e agora o
+ * histórico do card precisava deles também, para dizer "mudou a pressa de
+ * Normal para Urgente" sem reinventar a tabela pela quarta vez.
+ */
+export const PRIORIDADE_LABEL: Record<Prioridade, string> = {
+	NORMAL: "Normal",
+	ALTA: "Alta",
+	URGENTE: "Urgente",
+};
+
+export const PAGAMENTO_LABEL: Record<StatusPagamento, string> = {
+	PENDENTE: "Não pago",
+	SINAL_RECEBIDO: "Sinal recebido",
+	PAGO: "Pago",
+};
+
 /** Variante do componente `Badge`. */
 export type StatusVariante =
 	| "neutral"

@@ -5,7 +5,7 @@
  * Regenerar:  npm run db:types
  * Verificar:  npm run db:types:check   (usado no CI)
  *
- * 36 migrations · 55 tabelas · 7 enums
+ * 37 migrations · 56 tabelas · 7 enums
  */
 
 export type Json =
@@ -1969,6 +1969,53 @@ export type Database = {
 				Relationships: [
 					{
 						foreignKeyName: "pedido_anexo_pedido_id_fkey";
+						columns: ["pedido_id"];
+						isOneToOne: false;
+						referencedRelation: "pedido";
+						referencedColumns: ["pedido_id"];
+					},
+				];
+			};
+			pedido_atividade: {
+				Row: {
+					atividade_id: string;
+					pedido_id: string;
+					acao: string;
+					campo: string | null;
+					de: string | null;
+					para: string | null;
+					alvo: string | null;
+					user_id: string | null;
+					criado_por: string | null;
+					created_at: string;
+				};
+				Insert: {
+					atividade_id?: string;
+					pedido_id: string;
+					acao: string;
+					campo?: string | null;
+					de?: string | null;
+					para?: string | null;
+					alvo?: string | null;
+					user_id?: string | null;
+					criado_por?: string | null;
+					created_at?: string;
+				};
+				Update: {
+					atividade_id?: string;
+					pedido_id?: string;
+					acao?: string;
+					campo?: string | null;
+					de?: string | null;
+					para?: string | null;
+					alvo?: string | null;
+					user_id?: string | null;
+					criado_por?: string | null;
+					created_at?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "pedido_atividade_pedido_id_fkey";
 						columns: ["pedido_id"];
 						isOneToOne: false;
 						referencedRelation: "pedido";

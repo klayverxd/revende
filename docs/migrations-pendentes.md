@@ -1,30 +1,46 @@
 # Migrations: como aplicar
 
-## Nenhuma pendente
+## Pendente: a 035
 
-A **034** foi aplicada em 2026-12-01.
+`035_pedido_atividade.sql` cria a tabela `pedido_atividade` e **três
+gatilhos** — em `pedido`, `pedido_item` e `pedido_anexo` — que gravam
+sozinhos quem fez o quê no card.
 
-`034_pedido_item_calculo.sql` acrescentou **uma coluna anulável**
-(`pedido_item.calculo_id`), que liga o item do pedido ao cálculo que gerou o
-custo dele. Existe por causa do item livre: "20 chaveiros de bola de esporte"
-é uma venda de verdade, que precisa entrar no financeiro, e um produto que não
-vale cadastrar — e até agora o custo dele era um número digitado, sem nenhuma
-explicação guardada.
+**Nada quebra sem ela.** O card lê o histórico numa consulta à parte que
+falha em silêncio: sem a migration, o bloco "Atividade" mostra só os
+comentários, como antes. Foi conferido na tela nesse estado.
 
-**Nada quebrava sem ela**, e isso era de propósito: o rastro é lido numa
-consulta à parte que falha em silêncio, e as três ações que gravam o custo
-tentam com a coluna e, se ela não existir, gravam sem. Com ela, o item passa a
-responder "por que R$1,73?".
+Dois pontos para conferir depois de rodar, porque os dois falham calados:
+
+1. Os gatilhos são **AFTER**, e a função que escreve engole qualquer erro
+   (`EXCEPTION WHEN OTHERS`). É de propósito — histórico nunca pode derrubar
+   o salvamento de um card — mas significa que, se algo estiver errado, o
+   sintoma é "o histórico fica vazio", e mais nada.
+2. A tabela tem política de SELECT e de INSERT, e **nenhuma de UPDATE ou
+   DELETE**: um histórico editável não serve para resolver discussão.
 
 Conferir (o histórico do Supabase não serve):
 
 ```sql
-SELECT EXISTS (
-  SELECT 1 FROM information_schema.columns
-  WHERE table_schema = 'public'
-    AND table_name = 'pedido_item'
-    AND column_name = 'calculo_id'
-) AS coluna_criada;
+SELECT
+  (SELECT COUNT(*) FROM information_schema.tables
+    WHERE table_schema = 'public' AND table_name = 'pedido_atividade') AS tabela,
+  (SELECT COUNT(*) FROM pg_trigger
+    WHERE tgname IN ('trg_pedido_atividade',
+                     'trg_pedido_item_atividade',
+                     'trg_pedido_anexo_atividade')) AS gatilhos,
+  (SELECT string_agg(cmd, ', ' ORDER BY cmd) FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'pedido_atividade') AS politicas;
+```
+
+Esperado: `tabela = 1`, `gatilhos = 3`, `politicas = INSERT, SELECT`.
+
+E, para ver o gatilho funcionando de verdade, mexa em qualquer card pela
+esteira (mude a coluna, marque um prazo) e rode:
+
+```sql
+SELECT acao, campo, de, para, alvo, created_at
+  FROM pedido_atividade ORDER BY created_at DESC LIMIT 10;
 ```
 
 ## Já aplicadas até a 034

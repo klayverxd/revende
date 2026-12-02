@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Archive, ArrowLeft, Pencil, Plus, Repeat } from "lucide-react";
@@ -22,6 +22,8 @@ import {
 	STATUS_PAGAMENTO,
 	COLUNAS_ESTEIRA,
 	PRIORIDADE,
+	PRIORIDADE_LABEL,
+	PAGAMENTO_LABEL,
 	STATUS_LABEL,
 	STATUS_VARIANTE,
 	colunaDoStatus,
@@ -35,7 +37,7 @@ import type { EtiquetaCard } from "@/lib/queries/esteira";
 import { arquivarCard, atualizarCard, repetirPedido } from "../actions";
 import { alternarEtiqueta, criarEtiqueta } from "../cardActions";
 import Checklists from "./Checklists";
-import Comentarios from "./Comentarios";
+import Atividade from "./Atividade";
 
 const PRAZO_TEXTO: Record<SituacaoPrazo, string> = {
 	ATRASADO: "Atrasado",
@@ -62,23 +64,11 @@ const CANAL_LABEL: Record<string, string> = {
 	SHOPEE: "Shopee",
 };
 
-const PAGAMENTO_LABEL: Record<string, string> = {
-	PENDENTE: "Não pago",
-	SINAL_RECEBIDO: "Sinal recebido",
-	PAGO: "Pago",
-};
-
 const FORMA_LABEL: Record<string, string> = {
 	PIX: "Pix",
 	DINHEIRO: "Dinheiro",
 	CARTAO: "Cartão",
 	OUTRO: "Outro",
-};
-
-const PRIORIDADE_LABEL: Record<string, string> = {
-	NORMAL: "Normal",
-	ALTA: "Alta",
-	URGENTE: "Urgente",
 };
 
 
@@ -127,6 +117,12 @@ export default function CardDetalhe({
 	}
 
 	const etiquetasAplicadas = new Set(card.etiquetas.map(e => e.etiqueta_id));
+
+	/** `id → nome` da equipe: o histórico guarda o UUID do responsável. */
+	const nomesPorId = useMemo(
+		() => Object.fromEntries(membros.map(m => [m.id, m.nome])),
+		[membros]
+	);
 
 	return (
 		<div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
@@ -354,13 +350,20 @@ export default function CardDetalhe({
 
 					<Checklists pedidoId={card.pedido_id} checklists={card.checklists} />
 
-					<Comentarios
+					<Atividade
 						pedidoId={card.pedido_id}
 						comentarios={card.comentarios}
+						atividades={card.atividades}
+						nomes={nomesPorId}
 					/>
 
-					{/* Atividade */}
-					<Card title="Atividade">
+					{/*
+					 * As datas que o próprio pedido guarda, e que a linha do tempo
+					 * não cobre: elas são preenchidas pela passagem de status, não
+					 * por alguém. "Entregue em 9/12" responde na hora o que o
+					 * histórico só responde depois de procurar.
+					 */}
+					<Card title="Datas">
 						<ul className="flex flex-col gap-1 text-xs text-mid-gray">
 							<li>
 								Criado em {fmtDataHora(card.created_at)}

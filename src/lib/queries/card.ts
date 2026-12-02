@@ -4,6 +4,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { ehMigrationFaltando, exigirSemErro } from "@/lib/queries/erro";
 import { lerRastroDoPedido, type RastroCalculo } from "@/lib/queries/calculo";
+import { lerAtividadesDoPedido } from "@/lib/queries/atividade";
+import type { Atividade } from "@/modules/pedido/atividade";
 import {
 	calcularFinanceiroPedido,
 	type FinanceiroPedido,
@@ -106,6 +108,11 @@ export interface CardCompleto {
 	etiquetas: EtiquetaCard[];
 	checklists: Checklist[];
 	comentarios: Comentario[];
+	/**
+	 * O histórico do card. Vem vazio enquanto a migration `035` não estiver
+	 * aplicada — e aí o bloco de Atividade mostra só os comentários.
+	 */
+	atividades: Atividade[];
 	anexos: Anexo[];
 	/**
 	 * Preenchido quando `pedido_anexo` ainda não tem as colunas da `032`. O
@@ -160,6 +167,7 @@ export async function buscarCardCompleto(
 		{ data: comentarios, error: erroComentarios },
 		{ data: anexos, error: erroAnexos },
 		{ data: membros },
+		{ data: auth },
 	] = await Promise.all([
 		supabase
 			.from("pedido_checklist")
@@ -182,6 +190,7 @@ export async function buscarCardCompleto(
 			.is("deleted_at", null)
 			.order("created_at"),
 		supabase.from("membro_equipe").select("membro_id, email_convidado"),
+		supabase.auth.getUser(),
 	]);
 
 	exigirSemErro(erroChecklists, "Não foi possível carregar as checklists");
@@ -204,7 +213,17 @@ export async function buscarCardCompleto(
 	// `membros` fica sem checagem de propósito: sem ele o card só perde o nome
 	// do autor, e isso não deve derrubar a página.
 
+	/**
+	 * `membro_equipe` só lista QUEM FOI CONVIDADO: o dono do workspace nunca
+	 * está lá. Sem esta primeira linha, tudo o que a própria pessoa faz
+	 * aparece sem nome — e numa dupla que trabalha sozinha isso é quase tudo.
+	 * Era o que já acontecia com os comentários dela.
+	 */
 	const nomePorId = new Map<string, string>();
+	if (auth?.user) {
+		const email = auth.user.email ?? "";
+		nomePorId.set(auth.user.id, email.split("@")[0] || "eu");
+	}
 	for (const m of membros ?? []) {
 		const id = m.membro_id as string | null;
 		if (!id) continue;
@@ -219,7 +238,10 @@ export async function buscarCardCompleto(
 	 * sistema. Sem a migration, o item fica sem a explicação e o resto fica
 	 * de pé. É a mesma saída da capa na esteira.
 	 */
-	const rastroPorItem = await lerRastroDoPedido(supabase, pedidoId);
+	const [rastroPorItem, atividades] = await Promise.all([
+		lerRastroDoPedido(supabase, pedidoId),
+		lerAtividadesDoPedido(supabase, pedidoId, nomePorId),
+	]);
 
 	const itens: ItemCard[] = lista<{
 		item_id: string;
@@ -318,6 +340,7 @@ export async function buscarCardCompleto(
 				: null,
 			created_at: c.created_at as string,
 		})),
+		atividades,
 		anexos: anexosPendentes ? [] : await assinarAnexos(supabase, anexos ?? []),
 		anexosPendentes,
 		financeiro: calcularFinanceiroPedido(p, itens),

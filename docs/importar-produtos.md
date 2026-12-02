@@ -22,7 +22,6 @@ preço: 45
 custo: 12
 categoria: Decoração
 ocasiões: Natal
-temas:
 medidas: 18 cm de altura
 obs: sai em 3 dias, vai montada
 
@@ -31,17 +30,24 @@ obs: sai em 3 dias, vai montada
 nome: Chaveiro bola de futebol
 preço: 12
 custo: 3
-categoria: Chaveiros
+categoria: Brindes
 temas: Times
 atacado: 9 a partir de 10
 
 ---
 
-nome: Caneca personalizada com nome
-preço: 38
-categoria: Utilidades e organização
-ocasiões: Dia das Mães, Dia dos Professores, Aniversário
-obs: personalizável, escolhe a cor
+nome: Tubete para lembrancinha
+preço: 6
+categoria: Festa e lembrancinhas
+ocasiões: Batizado, Primeira comunhão, Casamento
+obs: sai com o nome impresso
+
+---
+
+nome: Suporte de controle do PS5
+preço: 55
+categoria: Geek
+temas: Games
 ```
 
 ### Os campos
@@ -64,34 +70,43 @@ obs: personalizável, escolhe a cor
 Use **exatamente** estes nomes — se escrever um que não existe, eu pergunto
 antes de inserir em vez de criar um parecido.
 
-**Categorias** (uma por produto):
+**Categorias** — uma por produto. São os **nichos**, e viram o menu do site:
+
+| Categoria | O que entra |
+|---|---|
+| `Decoração` | vasos, bandejas, potes, porta-incenso, kits |
+| `Geek` | suporte de controle, suporte de fone, miniaturas, articulados, porta-lápis, decorativos |
+| `Pet` | comedouros, plaquinhas, porta-petiscos |
+| `Confeitaria` | cortadores, carimbos, marcadores, ejetores |
+| `Festa e lembrancinhas` | lembrancinhas, tubetes, porta-aliança |
+| `Religioso` | pias, imagens |
+| `Brindes` | chaveiros, porta-celular, porta-latas |
+
+**O tipo da peça vai no NOME, não num campo.** `Vaso canelado`, `Bandeja
+redonda`, `Suporte de controle do PS5`. A busca procura no nome, então o tipo
+fica encontrável sem virar estrutura — e quando um nicho crescer a ponto de
+precisar de submenu, a informação já está lá.
+
+**Quando o produto cabe em dois nichos, vale o nicho de quem compra.**
+Chaveiro do Mario é `Geek`; chaveiro com o logo de uma empresa é `Brindes`.
+O outro nicho você põe em `temas`, e ele continua aparecendo no filtro.
+
+**Ocasiões** (quantas quiser) — **quando** se compra:
 
 ```
-Chaveiros
-Lembrancinhas
-Letreiros
-Decoração
-Luminárias
-Brinquedos
-Miniaturas e colecionáveis
-Utilidades e organização
-Carimbos e cortadores
-```
-
-**Ocasiões** (quantas quiser):
-
-```
-Natal              Páscoa             Dia das Mães
+Natal              Páscoa              Dia das Mães
 Dia dos Pais       Dia dos Professores Dia das Crianças
-Batizado           Primeira comunhão  Aniversário
-Casamento
+Batizado           Primeira comunhão   Casamento
+Aniversário
 ```
 
-**Temas** (quantos quiser):
+Batizado, primeira comunhão e casamento são **ocasião, não categoria**. É o
+que faz o mesmo tubete servir para os três sem ser cadastrado três vezes.
+
+**Temas** (quantos quiser) — sobre o que a peça fala:
 
 ```
-Infantil    Geek    Games    Anime
-Times       Fé      Religioso    Para negócios
+Infantil    Games    Anime    Times    Para negócios
 ```
 
 Precisando de uma categoria, ocasião ou tema que não está aí, escreva mesmo
@@ -130,6 +145,22 @@ em que subir a foto.
 4. Você completa no seu ritmo e liga o produto no site quando ele estiver
    pronto.
 
-> **Depende da migration `025`**, que ainda não foi aplicada: é ela que cria
-> categorias, ocasiões e temas. Preço e nome entram sem ela; a classificação,
-> não. O mais simples é aplicar a `025` antes da carga e fazer tudo de uma vez.
+> A migration `025`, que cria categorias, ocasiões e temas, **foi aplicada em
+> 2026-12-02**. Não falta nada do banco para esta carga.
+
+---
+
+## Por que não existe um nível de subcategoria
+
+A lista de nichos tem dois níveis na cabeça (`decoração → vasos, bandejas`),
+e o banco guarda só um. É de propósito, por enquanto.
+
+Com algumas dezenas de produtos, o nicho sozinho já organiza o menu, e o tipo
+da peça está no nome — `Vaso canelado` é encontrado por quem busca "vaso". Um
+submenu começa a valer quando um nicho passa de uns quinze produtos e a pessoa
+precisa estreitar dentro dele.
+
+A coluna que faria isso (`vitrine_categoria.pai_id`) é anulável e aditiva:
+**adiar custa uma migration de quatro linhas no dia em que fizer falta, e
+decidir errado agora custa reorganizar o catálogo inteiro.** Por isso o
+template coleta o tipo dentro do nome — a informação não se perde.

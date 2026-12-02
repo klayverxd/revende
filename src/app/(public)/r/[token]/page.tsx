@@ -218,7 +218,7 @@ export default async function RevendedorExtrato({ params }: Props) {
 			<header className="bg-primary px-4 pt-6 pb-5">
 				<div className="mx-auto max-w-lg">
 					<p className="text-xs font-semibold tracking-widest text-white/75 uppercase">
-						Imprimimos
+						Imprimimos 3D
 					</p>
 					<h1 className="mt-1 text-xl leading-tight font-semibold text-white">
 						{revendedor.nome as string}

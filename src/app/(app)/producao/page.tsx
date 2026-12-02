@@ -7,7 +7,7 @@ import { PageHeading } from "@/components/ui";
 import { buttonClasses } from "@/components/ui/button-classes";
 import Esteira from "./Esteira";
 
-export const metadata = { title: "Produção · Imprimimos" };
+export const metadata = { title: "Produção · Imprimimos 3D" };
 
 /**
  * A esteira de produção — o kanban que substitui o Trello.

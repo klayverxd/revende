@@ -1,6 +1,6 @@
 {
-	"name": "Imprimimos",
-	"short_name": "Imprimimos",
+	"name": "Imprimimos 3D",
+	"short_name": "Imprimimos 3D",
 	"description": "Gestão de impressão 3D — produção, catálogo, consignado e financeiro",
 	"start_url": "/hoje",
 	"display": "standalone",

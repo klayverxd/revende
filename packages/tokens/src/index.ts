@@ -13,8 +13,17 @@
 export const MARCA = {
 	/** Nome completo do negócio. Use em documentos, e-mail e no site de vendas. */
 	nome: "Imprimimos 3D",
-	/** Nome curto, usado na interface do sistema e no manifesto do PWA. */
-	nomeCurto: "Imprimimos",
+	/**
+	 * O nome na interface do sistema e no manifesto do PWA.
+	 *
+	 * **Decidido em 2026-12-02: é "Imprimimos 3D", igual ao nome completo.**
+	 * A marca é *Imprimimos 3D* e a interface mostrava *Imprimimos* em dez
+	 * pontos, inclusive no extrato que o consignatário abre pelo link — então
+	 * o cliente via um nome e o site via outro. O campo continua existindo
+	 * porque é por ele que `marca_config` sobrescreve sem deploy; o que saiu
+	 * foi a ideia de que havia um apelido.
+	 */
+	nomeCurto: "Imprimimos 3D",
 	/**
 	 * O lema. Aparece no site, no rodapé dos documentos e no login.
 	 *

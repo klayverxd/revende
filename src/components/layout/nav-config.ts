@@ -25,7 +25,17 @@ import {
 	type LucideIcon,
 } from "lucide-react";
 
-export const APP_NOME = "Imprimimos";
+import { MARCA } from "@imprimimos/tokens";
+
+/**
+ * O nome enquanto a barra lateral não recebeu o que veio do banco.
+ *
+ * Vem de `@imprimimos/tokens` em vez de ser escrito aqui: o valor estava em
+ * dois lugares e os dois discordavam. Quem manda de verdade é
+ * `marca_config.nome_curto` (migration 027), que a `Sidebar` recebe por
+ * propriedade — este é o fallback.
+ */
+export const APP_NOME = MARCA.nomeCurto;
 
 export type NavItem = {
 	href: string;

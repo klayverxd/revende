@@ -6,13 +6,13 @@ import "./globals.css";
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
 
 export const metadata: Metadata = {
-	title: "Imprimimos",
+	title: "Imprimimos 3D",
 	description: "Gestão de impressão 3D — produção, catálogo, consignado e financeiro",
 	manifest: "/manifest.json",
 	appleWebApp: {
 		capable: true,
 		statusBarStyle: "default",
-		title: "Imprimimos",
+		title: "Imprimimos 3D",
 	},
 };
 

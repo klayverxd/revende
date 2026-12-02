@@ -19,7 +19,7 @@ import type { CardEsteira } from "@/lib/queries/esteira";
 import { Badge, Card, EmptyState, PageHeading, Stat } from "@/components/ui";
 import { buttonClasses } from "@/components/ui/button-classes";
 
-export const metadata = { title: "Hoje · Imprimimos" };
+export const metadata = { title: "Hoje · Imprimimos 3D" };
 
 /**
  * "Hoje" — o que fazer agora.

@@ -229,10 +229,15 @@ rodar, confira pela consulta se foram criados.
 
 ### Estado da produção
 
-**Aplicadas até a `034`** — a `024` foi conferida em 2026-11-02 com
-`supabase/consultas/conferir_migrations_aplicadas.sql`; da `025` à `031` e depois a
-`032` e a `033` subiram em 2026-11-29. Use as consultas de conferência para saber o
-que está aplicado: o histórico do Supabase não serve.
+**Este parágrafo já esteve errado — confira antes de confiar nele.** Ele dizia que
+a `025` subiu em 2026-11-29, e em 2026-12-02 o usuário teve de aplicá-la: ela não
+estava lá. A mesma dúvida vale para a `026` e a `028`, que as Pendências dão como
+não aplicadas. **Rode `supabase/consultas/conferir_migrations_aplicadas.sql`
+antes de qualquer migration nova**; o histórico do Supabase não serve, e este
+arquivo também não, quando as duas seções discordam.
+
+Conferido: a `024` em 2026-11-02; a `032`, a `033` e a `034` em 2026-12-01; a
+**`025` em 2026-12-02**, aplicada pelo usuário.
 
 A `033` tirou o UNIQUE global de `numero_pedido` — e não era cosmética: sem ela a
 **segunda conta do sistema não criava pedido nenhum**
@@ -335,7 +340,7 @@ config_mao_de_obra, config_insumo, config_embalagem
 config_equipamento.padrao, config_materia_prima.padrao (o que a calculadora abre)
 calculo_custo.custo_mao_de_obra / custo_insumos / custo_embalagem / custo_modelagem
 
--- Site de vendas (migration 025 — ainda não aplicada em produção)
+-- Site de vendas (migration 025 — APLICADA em 2026-12-02)
 vitrine_categoria (o que a peça é: uma por produto, vira menu)
 vitrine_tag (+ modelo_tag) — tipo OCASIAO ou TEMA, várias por produto, viram filtro
 vitrine_secao (+ vitrine_secao_item) — capa da home com produtos escolhidos à mão
@@ -682,9 +687,15 @@ duas colunas diferentes.
   contato — **lendo `produtos.json`, ainda não o banco**. Falta: ligar na view
   `catalogo_publico`, fotos reais, número de WhatsApp real.
 - **Área do site no sistema (`/vitrine`)**: seções da home, produtos no site,
-  categorias e tags, config da loja. **Depende da migration `025`, não aplicada** —
-  as telas quebram com mensagem clara até ela rodar. Nenhuma delas foi vista
-  rodando: não há sessão de teste nesta máquina.
+  categorias e tags, config da loja. A migration `025` **foi aplicada em
+  2026-12-02**. Nenhuma das telas foi vista rodando contra o banco real ainda.
+
+  **A taxonomia foi redefinida em 2026-12-02, a partir da lista de nichos do
+  usuário:** categoria = NICHO (Decoração, Geek, Pet, Confeitaria, Festa e
+  lembrancinhas, Religioso, Brindes), não forma do objeto. Batizado, primeira
+  comunhão e casamento são OCASIÃO. Não há nível de subcategoria: o tipo da
+  peça vive no nome do produto. Ver `docs/importar-produtos.md` e
+  `docs/design-decisoes.md`.
 - A chave `service_role` precisa ser trocada (foi exposta fora do projeto).
 
 ---

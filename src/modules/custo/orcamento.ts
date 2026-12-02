@@ -40,7 +40,17 @@ export interface MateriaDoOrcamento {
 	readonly precoPorUnidade: number;
 	/** A unidade de compra: kg, litro, metro, unidade. */
 	readonly unidade: string;
-	/** Quanto o LOTE consome, já na unidade de quem pesa (g, ml, m, un). */
+}
+
+/**
+ * Quanto o lote pesa, já na unidade de quem pesa (g, ml, m, un).
+ *
+ * Fica FORA da matéria-prima de propósito: o peso é o que o fatiador disse
+ * desta impressão, e aparece mesmo quando ninguém escolheu material. Junto
+ * com a quantidade e o tempo, é o que permite refazer a conta — e o que
+ * responde "cabe no rolo que sobrou?" sem reabrir a calculadora.
+ */
+export interface PesoDoOrcamento {
 	readonly quantidade: number;
 	readonly sufixo: string;
 }
@@ -60,6 +70,7 @@ export interface Orcamento {
 	readonly horasMaquina: number;
 	readonly minimo: Piso;
 	readonly linhas: readonly LinhaOrcamento[];
+	readonly peso: PesoDoOrcamento | null;
 	readonly materia: MateriaDoOrcamento | null;
 	readonly componentes: readonly ComponenteDoOrcamento[];
 }
@@ -73,6 +84,8 @@ export interface EntradaOrcamento {
 	readonly quantidade: number;
 	/** O que a pessoa vai reconhecer na conversa. */
 	readonly nome: string;
+	/** Quanto o lote pesa, do jeito que a tela mostra. */
+	readonly peso?: PesoDoOrcamento | null;
 	/** Com que matéria-prima o preço foi fechado. */
 	readonly materia?: MateriaDoOrcamento | null;
 	/** Os componentes que entraram na conta. */
@@ -117,6 +130,8 @@ export function montarOrcamento(e: EntradaOrcamento): Orcamento {
 		horasMaquina: e.custo.horasMaquina,
 		minimo: e.piso,
 		linhas,
+		// Peso zerado é placa ainda não preenchida, não uma peça que não pesa.
+		peso: e.peso && e.peso.quantidade > 0 ? e.peso : null,
 		materia: e.materia ?? null,
 		/*
 		 * Linha em branco na tela não é componente: ela existe porque alguém
@@ -177,14 +192,10 @@ function tempo(horas: number): string {
  * eles que se decide até onde dá para baixar numa negociação. Não é a
  * mensagem que vai para o cliente.
  */
-/** Com que material, a que preço e quanto o lote come. */
+/** Com que material e a que preço. O quanto fica no cabeçalho, com o peso. */
 function linhaMateria(m: MateriaDoOrcamento): string {
-	const partes = [
-		m.nome.trim() || "Matéria-prima",
-		`${brl(m.precoPorUnidade)}/${m.unidade}`,
-	];
-	if (m.quantidade > 0) partes.push(`${num(m.quantidade)} ${m.sufixo} no lote`);
-	return partes.join(" · ");
+	const nome = m.nome.trim() || "Matéria-prima";
+	return `${nome} · ${brl(m.precoPorUnidade)}/${m.unidade}`;
 }
 
 /**
@@ -208,10 +219,22 @@ function linhaComponentes(lista: readonly ComponenteDoOrcamento[]): string {
 }
 
 export function mensagemWhatsApp(o: Orcamento): string {
+	/*
+	 * Quantidade, peso e tempo — a impressão em três números, antes do
+	 * dinheiro. São eles que respondem o que vem logo depois do preço:
+	 * "cabe no rolo que sobrou?" e "quando a impressora fica livre?".
+	 *
+	 * O "no lote" só entra quando há lote: com uma peça só não há o que
+	 * confundir, e com onze há — "70 g" sozinho ao lado de "11 peças" se
+	 * lê como 70 g CADA, que é dez vezes o rolo.
+	 */
 	const cabecalho = [
 		`*${o.nome}*`,
 		[
 			o.quantidade > 1 ? `${o.quantidade} peças` : "1 peça",
+			o.peso
+				? `${num(o.peso.quantidade)} ${o.peso.sufixo}${o.quantidade > 1 ? " no lote" : ""}`
+				: null,
 			o.horasMaquina > 0 ? `${tempo(o.horasMaquina)} de impressora` : null,
 			`custo ${brl(o.custoUnit)} cada`,
 		]

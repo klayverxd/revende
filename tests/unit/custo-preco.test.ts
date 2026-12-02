@@ -8,6 +8,8 @@ import {
 	markupParaQuantidade,
 	normalizarFaixas,
 	piso,
+	precosDeCatalogo,
+	QTD_MINIMA_ATACADO_PADRAO,
 	ordenarFaixasCanal,
 	precoNoCanal,
 	rotuloTaxa,
@@ -327,5 +329,54 @@ describe("canal com faixas por preço", () => {
 			{ ateValor: 79.99, comissaoFrac: 0.2, taxaFixa: 4 },
 		]);
 		assert.deepEqual(r.map(f => f.ateValor), [79.99, null]);
+	});
+});
+
+/**
+ * O produto novo nasce precificado.
+ *
+ * O cadastro tinha dois campos de preço em branco logo abaixo de um custo
+ * recém-calculado, e a conta que preenche os dois é sempre a mesma. Feita de
+ * cabeça, toda vez, com chance de errar — e preço errado no catálogo não dá
+ * erro em lugar nenhum, só sai barato.
+ */
+describe("preços de catálogo", () => {
+	test("markup não é margem: 300% é custo × 4", () => {
+		const p = precosDeCatalogo(2, 300, 200)!;
+		assert.equal(p.varejo, 8);
+		assert.equal(p.atacado, 6);
+	});
+
+	test("o preço sai em centavos fechados", () => {
+		const p = precosDeCatalogo(0.86, 300, 200)!;
+		assert.equal(p.varejo, 3.44);
+		assert.equal(p.atacado, 2.58);
+	});
+
+	test("o atacado já vem com a quantidade mínima", () => {
+		assert.equal(precosDeCatalogo(1, 300, 200)!.qtdMinimaAtacado, QTD_MINIMA_ATACADO_PADRAO);
+		assert.equal(QTD_MINIMA_ATACADO_PADRAO, 10);
+	});
+
+	/**
+	 * Preço sugerido sem custo atrás é chute. E chute preenchido pelo sistema
+	 * é pior do que campo vazio, porque parece conta.
+	 */
+	test("sem custo não sugere nada", () => {
+		assert.equal(precosDeCatalogo(0, 300, 200), null);
+		assert.equal(precosDeCatalogo(-1, 300, 200), null);
+		assert.equal(precosDeCatalogo(Number.NaN, 300, 200), null);
+	});
+
+	test("markup negativo não vira desconto", () => {
+		const p = precosDeCatalogo(5, -50, -50)!;
+		assert.equal(p.varejo, 5);
+		assert.equal(p.atacado, 5);
+	});
+
+	/** O atacado precisa caber abaixo do varejo, senão a faixa não faz sentido. */
+	test("o atacado fica abaixo do varejo com os markups de fábrica", () => {
+		const p = precosDeCatalogo(3.5, 300, 200)!;
+		assert.ok(p.atacado < p.varejo, `${p.atacado} / ${p.varejo}`);
 	});
 });

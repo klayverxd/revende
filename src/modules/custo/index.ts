@@ -19,6 +19,14 @@ export {
 } from "./calcular";
 
 export {
+	precosDeCatalogo,
+	MARKUP_ATACADO_PADRAO,
+	MARKUP_VAREJO_PADRAO,
+	QTD_MINIMA_ATACADO_PADRAO,
+	type PrecosDeCatalogo,
+} from "./preco";
+
+export {
 	mensagemWhatsApp,
 	montarOrcamento,
 	type EntradaOrcamento,

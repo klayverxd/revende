@@ -15,7 +15,10 @@ import {
 	useToast,
 } from "@/components/ui";
 import { fmtBRL, fmtQtd, parseNum } from "@/lib/format";
-import ProdutoModal, { type ProdutoParaEditar } from "./ProdutoModal";
+import ProdutoModal, {
+	type MarkupsDoProduto,
+	type ProdutoParaEditar,
+} from "./ProdutoModal";
 import {
 	deletarProdutos,
 	ativarProdutos,
@@ -225,9 +228,11 @@ const PAGE_SIZE = 20;
 
 interface ProdutosTableProps {
 	readonly produtos: ProdutoRow[];
+	/** Os markups da configuração, com que o produto novo nasce precificado. */
+	readonly markups?: MarkupsDoProduto;
 }
 
-export default function ProdutosTable({ produtos }: ProdutosTableProps) {
+export default function ProdutosTable({ produtos, markups }: ProdutosTableProps) {
 	const { showToast } = useToast();
 	const [search, setSearch] = useState("");
 	const [page, setPage] = useState(1);
@@ -570,6 +575,7 @@ export default function ProdutosTable({ produtos }: ProdutosTableProps) {
 				open={modalOpen}
 				onClose={() => setModalOpen(false)}
 				produto={editando}
+				markups={markups}
 			/>
 
 			{/* Confirm Delete Modal */}

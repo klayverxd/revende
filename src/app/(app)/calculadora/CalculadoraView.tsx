@@ -151,8 +151,13 @@ interface PersistedState {
  * A escada vai até 300% porque é até ali que se decide preço: acima disso
  * a linha existia só para ser rolada por cima. Lucro maior continua cabendo
  * — é só digitar no campo de lucro desejado, que entra na tabela.
+ *
+ * E começa em 100%, não em 50%: com o markup mínimo em 80% (o padrão), a
+ * linha de 50% nascia marcada "abaixo do mínimo" em todo cálculo. Um degrau
+ * que existe só para ser proibido não é opção, é ruído — e numa mensagem de
+ * WhatsApp é a primeira linha que o cliente lê.
  */
-const LUCROS_PADRAO = [50, 100, 150, 200, 250, 300];
+const LUCROS_PADRAO = [100, 150, 200, 250, 300];
 
 /** A tabela de preço mostra por peça ou o lote inteiro. */
 export type VisaoPreco = "peca" | "lote";
@@ -504,6 +509,15 @@ export default function CalculadoraView({
 
 	const piso = calcularPiso(custo, config.preco.markupMinimoPct);
 
+	/** Com que markups o produto novo nasce precificado, ao salvar no catálogo. */
+	const markupsDoProduto = useMemo(
+		() => ({
+			varejoPct: config.preco.markupVarejoPct,
+			atacadoPct: config.preco.markupAtacadoPct,
+		}),
+		[config.preco.markupVarejoPct, config.preco.markupAtacadoPct]
+	);
+
 	/**
 	 * Lucro por hora de impressora ocupada — o número que decide a fila.
 	 *
@@ -601,25 +615,32 @@ export default function CalculadoraView({
 	const temCusto = custoUnitario > 0;
 
 	/**
-	 * O que a mensagem de orçamento precisa para dizer COMO o custo foi feito.
+	 * O peso do lote para a mensagem de orçamento.
 	 *
-	 * A quantidade vai na unidade de quem PESA (g, ml), não na de quem compra
-	 * (kg, litro): a mensagem é lida ao lado da balança, e "0,07 kg no lote"
-	 * é um número que ninguém reconhece.
+	 * Vai na unidade de quem PESA (g, ml), não na de quem compra (kg, litro):
+	 * a mensagem é lida ao lado da balança, e "0,07 kg" é um número que
+	 * ninguém reconhece. E vai separado do material porque é o fatiador que
+	 * o diz — existe mesmo sem material escolhido.
 	 */
-	const materiaDoOrcamento = useMemo(() => {
-		if (!selectedMat) return null;
+	const pesoDoOrcamento = useMemo(() => {
 		const noLote = isIndividual
 			? placasInd.reduce((acc, p) => acc + parseNum(p.peso), 0)
 			: parseNum(materiaQtd) * placas;
-		return {
-			nome: selectedMat.nome,
-			precoPorUnidade: selectedMat.preco_por_unidade,
-			unidade: selectedMat.unidade_medida,
-			quantidade: noLote,
-			sufixo: medida.sufixo,
-		};
-	}, [selectedMat, isIndividual, placasInd, materiaQtd, placas, medida.sufixo]);
+		return { quantidade: noLote, sufixo: medida.sufixo };
+	}, [isIndividual, placasInd, materiaQtd, placas, medida.sufixo]);
+
+	/** Com que matéria-prima o preço foi fechado. */
+	const materiaDoOrcamento = useMemo(
+		() =>
+			selectedMat
+				? {
+						nome: selectedMat.nome,
+						precoPorUnidade: selectedMat.preco_por_unidade,
+						unidade: selectedMat.unidade_medida,
+					}
+				: null,
+		[selectedMat]
+	);
 
 	const componentesDoOrcamento = useMemo(
 		() =>
@@ -1052,6 +1073,7 @@ export default function CalculadoraView({
 										canais={config.canais}
 										markups={lucrosDaTabela}
 										markupSugerido={lucroReferencia}
+										peso={pesoDoOrcamento}
 										materia={materiaDoOrcamento}
 										componentes={componentesDoOrcamento}
 										piso={piso}
@@ -1220,6 +1242,7 @@ export default function CalculadoraView({
 				onClose={() => setModalCriarAberto(false)}
 				onCreated={handleProdutoCriado}
 				initialValues={modalInitialValues}
+				markups={markupsDoProduto}
 			/>
 		</MotionConfig>
 	);

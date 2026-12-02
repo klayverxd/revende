@@ -1,13 +1,14 @@
 import { createClient } from "@/lib/supabase/server";
 import { PageHeading } from "@/components/ui";
 import { buscarEstoque } from "@/app/(app)/estoque/actions";
+import { carregarMarkups } from "@/lib/queries/calculadora";
 import ProdutosTable, { type ProdutoRow } from "./ProdutosTable";
 
 export default async function ProdutosPage() {
 	const supabase = await createClient();
 
 	// Fetch modelos ativos com preços e estoque
-	const [{ data: modelos }, { data: precos }, estoque] = await Promise.all([
+	const [{ data: modelos }, { data: precos }, estoque, markups] = await Promise.all([
 		supabase
 			.from("modelo")
 			.select("modelo_id, codigo, nome, custo_producao, estoque_minimo, ativo")
@@ -19,6 +20,7 @@ export default async function ProdutosPage() {
 			.eq("ativo", true)
 			.is("deleted_at", null),
 		buscarEstoque(),
+		carregarMarkups(),
 	]);
 
 	// Calcula estoque disponível por modelo
@@ -57,7 +59,7 @@ export default async function ProdutosPage() {
 				titulo="Produtos"
 				descricao="O catálogo com custo, preço de venda e estoque de cada peça."
 			/>
-			<ProdutosTable produtos={rows} />
+			<ProdutosTable produtos={rows} markups={markups} />
 		</div>
 	);
 }

@@ -66,7 +66,7 @@ async function carregar() {
 	return {
 		markups: {
 			markup_varejo_pct: Number(preco.data?.markup_varejo_pct ?? 300),
-			markup_atacado_pct: Number(preco.data?.markup_atacado_pct ?? 175),
+			markup_atacado_pct: Number(preco.data?.markup_atacado_pct ?? 200),
 			markup_minimo_pct: Number(preco.data?.markup_minimo_pct ?? 80),
 		},
 		canais: (canais.data ?? []) as unknown as CanalRow[],

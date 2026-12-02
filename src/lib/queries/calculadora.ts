@@ -1,5 +1,11 @@
 import { createClient } from "@/lib/supabase/server";
-import { normalizarFaixas, type Canal, type FaixaAtacado } from "@/modules/custo/preco";
+import {
+	normalizarFaixas,
+	MARKUP_ATACADO_PADRAO,
+	MARKUP_VAREJO_PADRAO,
+	type Canal,
+	type FaixaAtacado,
+} from "@/modules/custo/preco";
 
 /**
  * A configuração de preço da calculadora: canais, markups, piso, atacado,
@@ -59,7 +65,12 @@ export interface ConfigCalculadora {
  * O padrão de fábrica — o que estava escrito no código antes da 028.
  *
  * A tabela da Shopee veio de `FAIXAS_SHOPEE`, em `@/modules/preco/canais`; o
- * markup de 300% e o de atacado de 175% vieram da skill `regras-calculadora`.
+ * markup de varejo de 300% veio da skill `regras-calculadora`.
+ *
+ * O de atacado era 175% e passou a 200% em 2026-12-02, por decisão do
+ * usuário: é com esses dois que o produto novo nasce precificado, e 175%
+ * era um número que nunca tinha sido usado para nada — a escada de markup
+ * da tabela nunca o leu.
  */
 export const CONFIG_PADRAO: ConfigCalculadora = {
 	canais: [
@@ -77,7 +88,11 @@ export const CONFIG_PADRAO: ConfigCalculadora = {
 		},
 		{ id: "consignado", slug: "consignado", nome: "Consignado", comissaoFrac: 0.3, taxaFixa: 0 },
 	],
-	preco: { markupVarejoPct: 300, markupAtacadoPct: 175, markupMinimoPct: 80 },
+	preco: {
+		markupVarejoPct: MARKUP_VAREJO_PADRAO,
+		markupAtacadoPct: MARKUP_ATACADO_PADRAO,
+		markupMinimoPct: 80,
+	},
 	faixasAtacado: [],
 	maoDeObra: [],
 	insumos: [],
@@ -161,8 +176,8 @@ export async function carregarConfigCalculadora(): Promise<ConfigCalculadora> {
 		return {
 			canais: listaCanais,
 			preco: {
-				markupVarejoPct: Number(preco.data?.markup_varejo_pct ?? 300),
-				markupAtacadoPct: Number(preco.data?.markup_atacado_pct ?? 175),
+				markupVarejoPct: Number(preco.data?.markup_varejo_pct ?? MARKUP_VAREJO_PADRAO),
+				markupAtacadoPct: Number(preco.data?.markup_atacado_pct ?? MARKUP_ATACADO_PADRAO),
 				markupMinimoPct: Number(preco.data?.markup_minimo_pct ?? 80),
 			},
 			faixasAtacado: normalizarFaixas(
@@ -230,5 +245,39 @@ export async function carregarPadroes(): Promise<{
 		};
 	} catch {
 		return { equipamentoId: null, materiaId: null };
+	}
+}
+
+/**
+ * Só os markups, para quem precisa sugerir preço sem abrir a calculadora.
+ *
+ * A tela de produtos não quer canais, mão de obra nem insumos — quer saber
+ * por quanto vender. Uma consulta a `config_preco` em vez das sete de
+ * `carregarConfigCalculadora`, e a mesma fonte: os markups moram na
+ * configuração, nunca numa constante de componente.
+ *
+ * Falha em silêncio para o padrão de fábrica: produto novo com preço
+ * sugerido errado é um campo para corrigir; tela de produtos que não abre é
+ * o catálogo inteiro fora do ar.
+ */
+export async function carregarMarkups(): Promise<{
+	varejoPct: number;
+	atacadoPct: number;
+}> {
+	try {
+		const supabase = await createClient();
+		const { data } = await supabase
+			.from("config_preco")
+			.select("markup_varejo_pct, markup_atacado_pct")
+			.maybeSingle();
+		return {
+			varejoPct: Number(data?.markup_varejo_pct ?? CONFIG_PADRAO.preco.markupVarejoPct),
+			atacadoPct: Number(data?.markup_atacado_pct ?? CONFIG_PADRAO.preco.markupAtacadoPct),
+		};
+	} catch {
+		return {
+			varejoPct: CONFIG_PADRAO.preco.markupVarejoPct,
+			atacadoPct: CONFIG_PADRAO.preco.markupAtacadoPct,
+		};
 	}
 }

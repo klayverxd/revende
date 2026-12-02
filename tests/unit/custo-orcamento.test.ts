@@ -170,13 +170,8 @@ describe("mensagem de WhatsApp", () => {
  * os componentes entram no texto — não como enfeite, como prova.
  */
 describe("de onde veio o custo", () => {
-	const PLA = {
-		nome: "PLA Branco",
-		precoPorUnidade: 105,
-		unidade: "kg",
-		quantidade: 70,
-		sufixo: "g",
-	};
+	const PLA = { nome: "PLA Branco", precoPorUnidade: 105, unidade: "kg" };
+	const PESO = { quantidade: 70, sufixo: "g" };
 
 	test("diz com que material o preço foi fechado, e a que preço", () => {
 		const t = mensagemWhatsApp(montarOrcamento(entrada({ materia: PLA })));
@@ -184,16 +179,56 @@ describe("de onde veio o custo", () => {
 		assert.ok(t.includes("R$ 105,00/kg"), t);
 	});
 
-	/** Lido ao lado da balança: "0,07 kg no lote" ninguém reconhece. */
-	test("a quantidade vai na unidade de quem pesa", () => {
-		const t = mensagemWhatsApp(montarOrcamento(entrada({ materia: PLA })));
-		assert.ok(t.includes("70 g no lote"), t);
-	});
-
 	test("sem material escolhido, a linha nem aparece", () => {
 		const t = mensagemWhatsApp(montarOrcamento(entrada()));
 		assert.ok(!t.includes("/kg"), t);
-		assert.ok(!t.includes("no lote"), t);
+	});
+
+	/** Lido ao lado da balança: "0,07 kg" ninguém reconhece. */
+	test("o peso vai na unidade de quem pesa", () => {
+		const t = mensagemWhatsApp(montarOrcamento(entrada({ peso: PESO })));
+		assert.ok(t.includes("70 g"), t);
+		assert.ok(!t.includes("0,07 kg"), t);
+	});
+
+	/**
+	 * "11 peças · 70 g" sem o "no lote" se lê como 70 g CADA — dez vezes o
+	 * rolo. Com uma peça só não há o que confundir, e o rótulo vira ruído.
+	 */
+	test("o peso diz que é do lote quando há lote", () => {
+		const varias = mensagemWhatsApp(montarOrcamento(entrada({ peso: PESO })));
+		assert.ok(varias.includes("70 g no lote"), varias);
+
+		const uma = mensagemWhatsApp(
+			montarOrcamento(entrada({ peso: PESO, quantidade: 1 }))
+		);
+		assert.ok(uma.includes("70 g"), uma);
+		assert.ok(!uma.includes("no lote"), uma);
+	});
+
+	/** Placa ainda não preenchida não é uma peça que não pesa. */
+	test("peso zerado não vira linha", () => {
+		const t = mensagemWhatsApp(
+			montarOrcamento(entrada({ peso: { quantidade: 0, sufixo: "g" } }))
+		);
+		assert.ok(!t.includes("0 g"), t);
+	});
+
+	/**
+	 * Quantidade, peso e tempo são a impressão em três números, e vêm antes
+	 * do dinheiro: respondem o que se pergunta logo depois do preço — cabe
+	 * no rolo que sobrou, e quando a impressora fica livre.
+	 */
+	test("quantidade, peso e tempo vêm juntos, antes do custo", () => {
+		const t = mensagemWhatsApp(montarOrcamento(entrada({ peso: PESO })));
+		const linha = t.split("\n").find(l => l.includes("peças"))!;
+		const iQtd = linha.indexOf("10 peças");
+		const iPeso = linha.indexOf("70 g");
+		const iTempo = linha.indexOf("de impressora");
+		const iCusto = linha.indexOf("custo R$");
+		assert.ok(iQtd >= 0 && iQtd < iPeso, linha);
+		assert.ok(iPeso < iTempo, linha);
+		assert.ok(iTempo < iCusto, linha);
 	});
 
 	test("lista os componentes um a um, com o total por peça", () => {

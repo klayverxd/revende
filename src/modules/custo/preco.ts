@@ -77,6 +77,60 @@ export function markupParaQuantidade(
 	return escolhido;
 }
 
+/**
+ * A partir de quantas peças um pedido vira atacado, quando ninguém disse.
+ *
+ * É o degrau que o produto novo já nasce com cadastrado. Dez é onde a conta
+ * muda de assunto: até lá é o cliente que quer "umas peças", dali em diante é
+ * revenda — e revenda que precisa pedir o preço é revenda que não fecha.
+ */
+export const QTD_MINIMA_ATACADO_PADRAO = 10;
+
+/**
+ * Os markups de fábrica, para quando a configuração ainda não existe.
+ *
+ * Moram aqui, e não em `@/lib/queries/calculadora`, porque o modal de
+ * produto é componente de cliente: importar a query traria o cliente
+ * Supabase de servidor junto, para o navegador. A query lê estes dois.
+ */
+export const MARKUP_VAREJO_PADRAO = 300;
+export const MARKUP_ATACADO_PADRAO = 200;
+
+/** Os três campos de preço com que um produto novo nasce. */
+export interface PrecosDeCatalogo {
+	readonly varejo: number;
+	readonly atacado: number;
+	readonly qtdMinimaAtacado: number;
+}
+
+/**
+ * Os preços de catálogo que um custo já determina.
+ *
+ * Existe porque cadastrar produto tinha dois campos de preço em branco logo
+ * abaixo de um custo recém-calculado — e a conta que preenche os dois é
+ * sempre a mesma, feita de cabeça, toda vez, com chance de errar. Os markups
+ * vêm da configuração (Calculadora → Configurar preços), não daqui: preço de
+ * catálogo e preço da tabela têm de subir juntos quando a conta de luz sobe.
+ *
+ * Devolve `null` sem custo: preço de catálogo sem custo atrás é chute, e
+ * chute preenchido pelo sistema é pior do que campo vazio, porque parece
+ * conta.
+ */
+export function precosDeCatalogo(
+	custoUnitario: number,
+	markupVarejoPct: number,
+	markupAtacadoPct: number,
+): PrecosDeCatalogo | null {
+	if (!Number.isFinite(custoUnitario) || custoUnitario <= 0) return null;
+	const comMarkup = (pct: number) =>
+		Math.round(custoUnitario * (1 + Math.max(0, pct) / 100) * 100) / 100;
+	return {
+		varejo: comMarkup(markupVarejoPct),
+		atacado: comMarkup(markupAtacadoPct),
+		qtdMinimaAtacado: QTD_MINIMA_ATACADO_PADRAO,
+	};
+}
+
 /** Ordena e remove faixas repetidas — a tela deixa cadastrar fora de ordem. */
 export function normalizarFaixas(faixas: readonly FaixaAtacado[]): FaixaAtacado[] {
 	const porQtd = new Map<number, FaixaAtacado>();

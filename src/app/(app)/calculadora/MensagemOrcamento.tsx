@@ -7,6 +7,7 @@ import { mensagemWhatsApp, montarOrcamento, type ResultadoCusto } from "@/module
 import type {
 	ComponenteDoOrcamento,
 	MateriaDoOrcamento,
+	PesoDoOrcamento,
 } from "@/modules/custo/orcamento";
 import type { Canal, Piso } from "@/modules/custo/preco";
 
@@ -42,6 +43,7 @@ interface Props {
 	 * calculadora esquece tudo, e duas semanas depois ninguém sabe se o
 	 * "R$ 5,12" combinado era PLA ou PETG, nem se a argola estava dentro.
 	 */
+	readonly peso?: PesoDoOrcamento | null;
 	readonly materia?: MateriaDoOrcamento | null;
 	readonly componentes?: readonly ComponenteDoOrcamento[];
 }
@@ -57,6 +59,7 @@ export default function MensagemOrcamento({
 	piso,
 	quantidade,
 	nomeSugerido = "",
+	peso = null,
 	materia = null,
 	componentes,
 }: Props) {
@@ -85,6 +88,7 @@ export default function MensagemOrcamento({
 				piso,
 				quantidade,
 				nome: nome.trim() || nomeSugerido,
+				peso,
 				materia,
 				componentes,
 			}),
@@ -98,6 +102,7 @@ export default function MensagemOrcamento({
 		quantidade,
 		nome,
 		nomeSugerido,
+		peso,
 		materia,
 		componentes,
 	]);

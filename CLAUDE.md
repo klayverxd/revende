@@ -532,14 +532,31 @@ duas colunas diferentes.
   (`@/modules/custo/orcamento` + `MensagemOrcamento`): um canal só, texto pronto
   para copiar, com o preço arredondado em centavos antes de multiplicar pelo
   lote — multiplicar a fração cheia dava quatro centavos a mais do que a conta
-  de cabeça de quem lê.
-  **A escada de markup da tabela agora vai de 50% a 300%**, e a linha do atacado
+  de cabeça de quem lê. A mensagem carrega **como o custo foi feito**:
+  quantidade, peso e tempo numa linha só (o peso na unidade de quem pesa, com
+  "no lote" quando há lote), a matéria-prima com o preço por unidade e os
+  componentes um a um. É o que sobrevive ao cálculo — a calculadora esquece
+  tudo, e duas semanas depois "R$ 5,12" é um número sem conta atrás.
+  **A escada de markup da tabela vai de 100% a 300%**, e a linha do atacado
   (175%) saiu dela: o atacado é preço por faixa de quantidade, que a própria
   tabela mostra embaixo, não mais um degrau quebrado no meio de uma escada
-  redonda. Lucro maior continua cabendo pelo campo de lucro desejado. Saiu
+  redonda. O degrau de 50% saiu em 2026-12-02: com o markup mínimo em 80%, ele
+  nascia marcado "abaixo do mínimo" em todo cálculo, e degrau que só existe
+  para ser proibido é ruído. Lucro maior continua cabendo pelo campo de lucro
+  desejado. Saiu
   também o card **"Consignado: o preço que a loja oferece"** (o sentido
   preço → lucro); `lucroNoConsignado` continua em `@/modules/custo/preco`, com
   testes, para quando a tela voltar. **Falta:** importação de `.3mf`/`.gcode`.
+- **Produto novo nasce precificado.** O cadastro tinha dois campos de preço em
+  branco logo abaixo de um custo recém-calculado, e a conta que preenche os
+  dois é sempre a mesma. Agora `precosDeCatalogo` (em `@/modules/custo/preco`,
+  com testes) traz varejo e atacado dos markups da configuração e a quantidade
+  mínima de atacado de `QTD_MINIMA_ATACADO_PADRAO` (10). Vale nos dois caminhos:
+  vindo da calculadora o custo já chega pronto, e na tela de produtos os preços
+  seguem o custo enquanto ninguém os tocar — ao primeiro toque o sistema para de
+  sugerir. **O markup de atacado de fábrica passou de 175% para 200%** (decisão
+  do usuário, 2026-12-02); se a conta já tiver `config_preco` gravado, o valor
+  de lá é que vale — conferir em *Calculadora → Configurar preços*.
 - **Consignado: remodelado para saldo por loja.** O livro de movimentações
   (`loja_movimento`) substitui o modelo centrado no envio: saldo = `SUM(delta)`, e
   enviar, repor, retirar, conferir e registrar perda são independentes. Feito:
@@ -582,7 +599,10 @@ duas colunas diferentes.
   domínio e a importação da planilha ensaiada num Postgres real. **Depende da migration
   `026`, não aplicada**, e depois dela da importação. Nenhuma tela foi vista contra o
   banco de verdade — a conferência visual foi feita com dados da própria planilha numa
-  página temporária.
+  página temporária. Os atalhos de peso do `ModalPeso` viraram régua de 100 em 100,
+  do menor para o maior (eram 1000, 800, 600, 400, 200, 100, 50, decrescentes e com
+  degraus irregulares); **também não visto em tela**: a conta de teste não tem tipo
+  nem marca cadastrados, então "Novo rolo" fica desabilitado e o modal não abre.
 - **Vitrine: topo e movimento refeitos.** Fita escura com avisos que se
   revezam, cabeçalho em duas linhas no desktop (marca + busca + carrinho em
   cima, navegação embaixo), régua de promessas correndo abaixo do herói, e

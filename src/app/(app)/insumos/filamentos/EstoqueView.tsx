@@ -548,6 +548,21 @@ function ModalNovoRolo({
 	);
 }
 
+/**
+ * Os atalhos de peso: do menor para o maior, de 100 em 100.
+ *
+ * Eram 1000, 800, 600, 400, 200, 100 e 50 — decrescentes e com degraus
+ * irregulares. Fila de números que desce se lê como engano, e degrau que
+ * muda de tamanho no meio obriga a ler cada rótulo. De 100 em 100 e subindo,
+ * a fila vira régua: a POSIÇÃO do botão já diz quanto é, e achar 600 g é
+ * mirar, não ler.
+ *
+ * Para em 1000 g porque é o rolo cheio (`fracaoDoRolo`); 50 g saiu do grupo
+ * por não caber no degrau, e é o único valor que volta a ser digitado — o
+ * campo está logo acima, com o foco.
+ */
+const PESOS_ATALHO = Array.from({ length: 10 }, (_, i) => (i + 1) * 100);
+
 function ModalPeso({
 	rolo,
 	pesoCarretel,
@@ -603,7 +618,7 @@ function ModalPeso({
 				/>
 
 				<div className="flex flex-wrap gap-1.5">
-					{[1000, 800, 600, 400, 200, 100, 50].map(v => (
+					{PESOS_ATALHO.map(v => (
 						<button
 							key={v}
 							type="button"

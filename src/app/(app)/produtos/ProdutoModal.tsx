@@ -1,12 +1,17 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Modal, Button, Input, useToast } from "@/components/ui";
 import { LABEL } from "@/components/ui/field-classes";
 import { parseNum } from "@/lib/format";
+import {
+	precosDeCatalogo,
+	MARKUP_ATACADO_PADRAO,
+	MARKUP_VAREJO_PADRAO,
+} from "@/modules/custo";
 import { criarProduto, atualizarProduto } from "./actions";
 
 /** O `Input` do sistema em forma de textarea — sem a altura fixa do campo. */
@@ -51,12 +56,24 @@ export interface ProdutoInitialValues {
 	custo_producao?: string;
 }
 
+/** Os markups da configuração, que decidem com que preço o produto nasce. */
+export interface MarkupsDoProduto {
+	readonly varejoPct: number;
+	readonly atacadoPct: number;
+}
+
 interface ProdutoModalProps {
 	readonly open: boolean;
 	readonly onClose: () => void;
 	readonly produto?: ProdutoParaEditar | null;
 	readonly onCreated?: (modeloId: string) => void;
 	readonly initialValues?: ProdutoInitialValues;
+	readonly markups?: MarkupsDoProduto;
+}
+
+/** Como o campo de dinheiro guarda o número: vírgula, dois dígitos. */
+function emCampo(v: number): string {
+	return v.toFixed(2).replace(".", ",");
 }
 
 export default function ProdutoModal({
@@ -65,14 +82,30 @@ export default function ProdutoModal({
 	produto,
 	onCreated,
 	initialValues,
+	markups,
 }: ProdutoModalProps) {
 	const { showToast } = useToast();
 	const isEdit = Boolean(produto);
+	const varejoPct = markups?.varejoPct ?? MARKUP_VAREJO_PADRAO;
+	const atacadoPct = markups?.atacadoPct ?? MARKUP_ATACADO_PADRAO;
+
+	/**
+	 * Enquanto ninguém mexeu nos preços, eles seguem o custo.
+	 *
+	 * Produto novo nascia com dois campos de preço em branco logo abaixo de
+	 * um custo recém-calculado, e a conta que preenche os dois é sempre a
+	 * mesma — feita de cabeça, toda vez. Ao primeiro toque num dos campos o
+	 * sistema para de sugerir: dali em diante o preço é de quem vende, e
+	 * nada que o usuário digitou pode ser sobrescrito por uma conta.
+	 */
+	const [precoTocado, setPrecoTocado] = useState(false);
 
 	const {
 		register,
 		handleSubmit,
 		reset,
+		setValue,
+		watch,
 		formState: { errors, isSubmitting },
 	} = useForm<FormValues>({
 		resolver: zodResolver(schema),
@@ -80,6 +113,12 @@ export default function ProdutoModal({
 
 	useEffect(() => {
 		if (open) {
+			setPrecoTocado(false);
+			const sugerido = precosDeCatalogo(
+				parseNum(initialValues?.custo_producao ?? ""),
+				varejoPct,
+				atacadoPct
+			);
 			reset(
 				produto
 					? {
@@ -98,13 +137,47 @@ export default function ProdutoModal({
 							descricao: "",
 							custo_producao: initialValues?.custo_producao ?? "",
 							estoque_minimo: "0",
-							preco_unitario: "",
-							preco_atacado: "",
-							qtd_minima_atacado: "",
+							preco_unitario: sugerido ? emCampo(sugerido.varejo) : "",
+							preco_atacado: sugerido ? emCampo(sugerido.atacado) : "",
+							qtd_minima_atacado: sugerido
+								? String(sugerido.qtdMinimaAtacado)
+								: "",
 						}
 			);
 		}
-	}, [open, produto, reset, initialValues]);
+	}, [open, produto, reset, initialValues, varejoPct, atacadoPct]);
+
+	/**
+	 * O custo digitado à mão também precifica.
+	 *
+	 * Vindo da calculadora o custo já chega pronto, mas quem cadastra o
+	 * produto direto da tela de produtos digita o custo ali — e esperar que
+	 * ele feche a conta de cabeça é exatamente o que este modal deixou de
+	 * pedir.
+	 */
+	const custoDigitado = watch("custo_producao");
+	useEffect(() => {
+		if (!open || isEdit || precoTocado) return;
+		const p = precosDeCatalogo(parseNum(custoDigitado ?? ""), varejoPct, atacadoPct);
+		if (!p) return;
+		setValue("preco_unitario", emCampo(p.varejo));
+		setValue("preco_atacado", emCampo(p.atacado));
+		setValue("qtd_minima_atacado", String(p.qtdMinimaAtacado));
+	}, [open, isEdit, precoTocado, custoDigitado, varejoPct, atacadoPct, setValue]);
+
+	/** Registra um campo de preço e, no primeiro toque, cala a sugestão. */
+	function registrarPreco(
+		campo: "preco_unitario" | "preco_atacado" | "qtd_minima_atacado"
+	) {
+		const r = register(campo);
+		return {
+			...r,
+			onChange: (e: ChangeEvent<HTMLInputElement>) => {
+				setPrecoTocado(true);
+				return r.onChange(e);
+			},
+		};
+	}
 
 	const onSubmit = handleSubmit(async values => {
 		try {
@@ -216,7 +289,7 @@ export default function ProdutoModal({
 						inputMode="decimal"
 						required
 						error={errors.preco_unitario?.message}
-						{...register("preco_unitario")}
+						{...registrarPreco("preco_unitario")}
 					/>
 					<div className="flex items-end gap-3">
 						<Input
@@ -226,7 +299,7 @@ export default function ProdutoModal({
 							inputMode="decimal"
 							error={errors.preco_atacado?.message}
 							className="min-w-0 flex-1"
-							{...register("preco_atacado")}
+							{...registrarPreco("preco_atacado")}
 						/>
 						<Input
 							label="A partir de (un.)"
@@ -236,7 +309,7 @@ export default function ProdutoModal({
 							tooltip="Quantidade mínima para o preço de atacado ser aplicado"
 							error={errors.qtd_minima_atacado?.message}
 							className="w-28 shrink-0"
-							{...register("qtd_minima_atacado")}
+							{...registrarPreco("qtd_minima_atacado")}
 						/>
 					</div>
 				</fieldset>

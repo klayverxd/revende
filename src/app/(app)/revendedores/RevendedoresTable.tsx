@@ -29,8 +29,14 @@ export interface RevendedorRow {
 	nome: string;
 	modelo_acerto: "COMISSAO" | "VALOR_MINIMO";
 	ativo: boolean;
-	total_enviado: number;
-	total_vendido: number;
+	/**
+	 * Os quatro números do livro. `null` quando a migration 029 ainda não
+	 * rodou: a linha aparece com "—" em vez de mentir um zero.
+	 */
+	na_loja: number | null;
+	total_enviado: number | null;
+	total_vendido: number | null;
+	giro: number | null;
 	comissao_pendente: number;
 	// para edição
 	telefone?: string | null;
@@ -41,9 +47,10 @@ export interface RevendedorRow {
 	valor_minimo_padrao?: number | null;
 }
 
-function giro(enviado: number, vendido: number) {
-	if (enviado === 0) return 0;
-	return Math.round((vendido / enviado) * 100);
+/** Número do livro numa célula: "—" enquanto não há livro. */
+function Numero({ valor }: { readonly valor: number | null }) {
+	if (valor === null) return <span className="text-mid-gray">—</span>;
+	return <span className="text-ink/75 tabular-nums">{valor}</span>;
 }
 
 function variantGiro(g: number) {
@@ -215,30 +222,39 @@ export default function RevendedoresTable({ revendedores }: Props) {
 			),
 		},
 		{
+			id: "na-loja",
+			cabecalho: "Na loja",
+			alinhamento: "direita",
+			ordenarPor: r => r.na_loja ?? -1,
+			celula: r => <Numero valor={r.na_loja} />,
+		},
+		{
 			id: "enviado",
-			cabecalho: "Enviado",
+			cabecalho: "Entregue",
 			alinhamento: "direita",
 			soDesktop: true,
-			ordenarPor: r => r.total_enviado,
-			celula: r => <span className="text-ink/75">{r.total_enviado}</span>,
+			ordenarPor: r => r.total_enviado ?? -1,
+			celula: r => <Numero valor={r.total_enviado} />,
 		},
 		{
 			id: "vendido",
 			cabecalho: "Vendido",
 			alinhamento: "direita",
 			soDesktop: true,
-			ordenarPor: r => r.total_vendido,
-			celula: r => <span className="text-ink/75">{r.total_vendido}</span>,
+			ordenarPor: r => r.total_vendido ?? -1,
+			celula: r => <Numero valor={r.total_vendido} />,
 		},
 		{
 			id: "giro",
 			cabecalho: "Giro",
 			alinhamento: "direita",
-			ordenarPor: r => giro(r.total_enviado, r.total_vendido),
-			celula: r => {
-				const g = giro(r.total_enviado, r.total_vendido);
-				return <Badge variant={variantGiro(g)}>{g}%</Badge>;
-			},
+			ordenarPor: r => r.giro ?? -1,
+			celula: r =>
+				r.giro === null ? (
+					<span className="text-mid-gray">—</span>
+				) : (
+					<Badge variant={variantGiro(r.giro)}>{r.giro}%</Badge>
+				),
 		},
 		{
 			id: "pendente",

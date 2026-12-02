@@ -3,7 +3,12 @@ import { Badge } from "@/components/ui";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fmtBRL, fmtData, fmtDataHora, fmtQtd } from "@/lib/format";
 import { validarToken } from "@/lib/tokens";
-import { saldoPorModelo, type Movimento, type TipoMovimento } from "@/modules/consignado";
+import {
+	ROTULO_MOVIMENTO,
+	saldoPorModelo,
+	type Movimento,
+	type TipoMovimento,
+} from "@/modules/consignado";
 
 /**
  * Superfície de papel sem padding próprio: as listas desta tela desenham o
@@ -61,11 +66,20 @@ export default async function RevendedorExtrato({ params }: Props) {
 	 */
 	let saldoDoLivro: { nome: string; codigo: string | null; saldo: number; preco: number | null }[] =
 		[];
+	let historicoDoLivro: {
+		chave: string;
+		data: string;
+		tipo: TipoMovimento;
+		delta: number;
+		nome: string;
+	}[] = [];
 	let temLivro = false;
 	try {
 		const { data: movs, error: erroMovs } = await supabase
 			.from("loja_movimento")
-			.select("modelo_id, tipo, delta, data, preco_unitario, modelo:modelo_id(nome, codigo)")
+			.select(
+				"movimento_id, modelo_id, tipo, delta, data, preco_unitario, modelo:modelo_id(nome, codigo)",
+			)
 			.eq("revendedor_id", revendedor_id)
 			.is("deleted_at", null);
 
@@ -98,6 +112,24 @@ export default async function RevendedorExtrato({ params }: Props) {
 				}))
 				.filter(l => l.saldo > 0)
 				.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+
+			/**
+			 * O histórico que o lojista vê: as 15 últimas linhas do livro.
+			 *
+			 * Substitui a lista de envios, que depois da conversão da migration
+			 * 030 só sabia contar o passado — e, pior, mostrava "aguardando
+			 * conferência" para envios já conferidos pelo modelo novo.
+			 */
+			historicoDoLivro = movs
+				.map(m => ({
+					chave: m.movimento_id as string,
+					data: m.data as string,
+					tipo: m.tipo as TipoMovimento,
+					delta: Number(m.delta ?? 0),
+					nome: nomes.get(m.modelo_id as string)?.nome ?? "Produto",
+				}))
+				.sort((a, b) => b.data.localeCompare(a.data))
+				.slice(0, 15);
 		}
 	} catch {
 		// Sem a 029 não há livro, e o extrato antigo basta.
@@ -271,7 +303,13 @@ export default async function RevendedorExtrato({ params }: Props) {
 					</section>
 				)}
 
-				{/* ── Em consignação ── */}
+				{/*
+				  * "Produtos em mãos" é a versão por envio, e só aparece quando
+				  * não há livro: com os dois na tela o lojista via dois números
+				  * diferentes para a mesma prateleira, e o de baixo estava
+				  * parado desde a conversão da migration 030.
+				  */}
+				{!temLivro && (
 				<section className="flex flex-col gap-3">
 					<h2 className="text-sm font-semibold tracking-wide text-ink/70 uppercase">
 						Produtos em mãos
@@ -330,6 +368,7 @@ export default async function RevendedorExtrato({ params }: Props) {
 						</>
 					)}
 				</section>
+				)}
 
 				{/* ── Acertos pendentes ── */}
 				<section className="flex flex-col gap-3">
@@ -384,8 +423,34 @@ export default async function RevendedorExtrato({ params }: Props) {
 					)}
 				</section>
 
-				{/* ── Histórico de envios ── */}
-				{historicoEnvios.length > 0 && (
+				{temLivro && historicoDoLivro.length > 0 && (
+					<section className="flex flex-col gap-3">
+						<h2 className="text-sm font-semibold tracking-wide text-ink/70 uppercase">
+							Histórico recente
+						</h2>
+						<ul className={`${PAPEL} divide-y divide-hairline`}>
+							{historicoDoLivro.map(m => (
+								<li
+									key={m.chave}
+									className="flex items-center justify-between gap-3 px-4 py-3"
+								>
+									<div className="min-w-0">
+										<p className="truncate text-sm font-medium text-ink">
+											{ROTULO_MOVIMENTO[m.tipo]} · {m.nome}
+										</p>
+										<p className="text-xs text-mid-gray">{fmtData(m.data)}</p>
+									</div>
+									<span className="shrink-0 text-sm font-semibold text-ink tabular-nums">
+										{m.delta > 0 ? `+${m.delta}` : m.delta}
+									</span>
+								</li>
+							))}
+						</ul>
+					</section>
+				)}
+
+				{/* ── Histórico de envios (sem livro) ── */}
+				{!temLivro && historicoEnvios.length > 0 && (
 					<section className="flex flex-col gap-3">
 						<h2 className="text-sm font-semibold tracking-wide text-ink/70 uppercase">
 							Histórico recente

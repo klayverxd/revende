@@ -4,84 +4,64 @@ import { carregarLojasPorVisita } from "@/lib/queries/consignado";
 import AgendaDeVisitas from "./AgendaDeVisitas";
 import RevendedoresTable, { type RevendedorRow } from "./RevendedoresTable";
 
+/**
+ * A lista de lojas.
+ *
+ * Os números de cada linha vêm do **livro** (`loja_movimento`), não mais de
+ * `envio_item`. A soma antiga congelou: a migration 030 converteu os envios
+ * em movimentações e, de lá para cá, nenhum envio novo foi lançado — então
+ * "enviado" e "vendido" mostravam o retrato da data da conversão com cara de
+ * número de hoje.
+ *
+ * Sem a migration 029 a tela continua abrindo: a agenda some e as colunas do
+ * livro ficam em "—", em vez de a lista inteira cair.
+ */
 export default async function RevendedoresPage() {
 	const supabase = await createClient();
 
-	const [{ data: revs }, { data: enviosRaw }, { data: acertosRaw }, agenda] =
-		await Promise.all([
-			supabase
-				.from("revendedor")
-				.select(
-					"revendedor_id, nome, modelo_acerto, ativo, telefone, email, endereco, comissao_fixa, comissao_pct, valor_minimo_padrao"
-				)
-				.is("deleted_at", null)
-				.order("nome"),
-			supabase
-				.from("envio")
-				.select("revendedor_id, status, envio_item(qtd_enviada, qtd_vendida)")
-				.is("deleted_at", null),
-			supabase
-				.from("acerto")
-				.select("revendedor_id, valor_a_receber, valor_liquido, modelo_acerto")
-				.eq("status", "PENDENTE")
-				.is("deleted_at", null),
-			// Sem a migration 029 a agenda simplesmente não aparece: ela é um
-			// extra no topo da lista, e não pode derrubar a tela de lojas.
-			carregarOuPedirMigration(carregarLojasPorVisita),
-		]);
+	const [{ data: revs }, { data: acertosRaw }, agenda] = await Promise.all([
+		supabase
+			.from("revendedor")
+			.select(
+				"revendedor_id, nome, modelo_acerto, ativo, telefone, email, endereco, comissao_fixa, comissao_pct, valor_minimo_padrao"
+			)
+			.is("deleted_at", null)
+			.order("nome"),
+		supabase
+			.from("acerto")
+			.select("revendedor_id, valor_a_receber, valor_liquido, modelo_acerto")
+			.eq("status", "PENDENTE")
+			.is("deleted_at", null),
+		carregarOuPedirMigration(carregarLojasPorVisita),
+	]);
 
-	// Aggregate stats per revendedor
-	type Stats = { enviado: number; vendido: number; pendente: number };
-	const statsMap = new Map<string, Stats>();
-	for (const r of revs ?? []) {
-		statsMap.set(r.revendedor_id as string, {
-			enviado: 0,
-			vendido: 0,
-			pendente: 0,
-		});
-	}
-
-	for (const envio of enviosRaw ?? []) {
-		const revId = envio.revendedor_id as string;
-		const stats = statsMap.get(revId);
-		if (!stats) continue;
-		const items = envio.envio_item as Array<{
-			qtd_enviada: number;
-			qtd_vendida: number | null;
-		}>;
-		for (const item of items ?? []) {
-			stats.enviado += item.qtd_enviada ?? 0;
-			if (["CONFERIDO", "ENCERRADO"].includes(envio.status as string)) {
-				stats.vendido += item.qtd_vendida ?? 0;
-			}
-		}
-	}
-
+	const pendentePorLoja = new Map<string, number>();
 	for (const acerto of acertosRaw ?? []) {
 		const revId = acerto.revendedor_id as string;
-		const stats = statsMap.get(revId);
-		if (!stats) continue;
 		const val =
 			acerto.modelo_acerto === "COMISSAO"
 				? ((acerto.valor_liquido as number) ?? 0)
 				: ((acerto.valor_a_receber as number) ?? 0);
-		stats.pendente += val;
+		pendentePorLoja.set(revId, (pendentePorLoja.get(revId) ?? 0) + val);
 	}
 
+	const resumoPorLoja = new Map(
+		(agenda.pronto ? agenda.dados : []).map(l => [l.revendedorId, l.resumo])
+	);
+
 	const revendedores: RevendedorRow[] = (revs ?? []).map(r => {
-		const stats = statsMap.get(r.revendedor_id as string) ?? {
-			enviado: 0,
-			vendido: 0,
-			pendente: 0,
-		};
+		const id = r.revendedor_id as string;
+		const resumo = resumoPorLoja.get(id) ?? null;
 		return {
-			revendedor_id: r.revendedor_id as string,
+			revendedor_id: id,
 			nome: r.nome as string,
 			modelo_acerto: r.modelo_acerto as "COMISSAO" | "VALOR_MINIMO",
 			ativo: r.ativo as boolean,
-			total_enviado: stats.enviado,
-			total_vendido: stats.vendido,
-			comissao_pendente: stats.pendente,
+			na_loja: resumo?.saldo ?? null,
+			total_enviado: resumo?.entregue ?? null,
+			total_vendido: resumo?.vendido ?? null,
+			giro: resumo?.giro ?? null,
+			comissao_pendente: pendentePorLoja.get(id) ?? 0,
 			telefone: r.telefone as string | null,
 			email: r.email as string | null,
 			endereco: r.endereco as string | null,

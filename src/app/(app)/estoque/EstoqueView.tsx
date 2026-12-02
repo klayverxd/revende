@@ -1,7 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
 import { Plus, X } from "lucide-react";
 import {
 	Combobox,
@@ -11,14 +10,13 @@ import {
 	DataTable,
 	EmptyState,
 	Input,
-	Modal,
 	SegmentedControl,
-	useToast,
 	type ColunaTabela,
 } from "@/components/ui";
 import { fmtData, fmtQtd } from "@/lib/format";
 import ProducaoModal from "./ProducaoModal";
-import { registrarBaixaConsignacao, type EstoqueCalculadoRow } from "./actions";
+import AvisoModeloAntigo from "@/components/consignado/AvisoModeloAntigo";
+import { type EstoqueCalculadoRow } from "./actions";
 
 export interface ModeloOption {
 	modelo_id: string;
@@ -105,18 +103,12 @@ export default function EstoqueView({
 	producoes,
 	consignacao,
 }: Props) {
-	const router = useRouter();
-	const [, startTransition] = useTransition();
-	const { showToast } = useToast();
 	const [aba, setAba] = useState<Aba>("global");
 	const [openModal, setOpenModal] = useState(false);
 	const [revendedorId, setRevendedorId] = useState(
 		revendedores[0]?.revendedor_id ?? ""
 	);
 	const [drawerModeloId, setDrawerModeloId] = useState<string | null>(null);
-	const [baixaItem, setBaixaItem] = useState<MovimentoConsignacao | null>(null);
-	const [qtdBaixa, setQtdBaixa] = useState("1");
-	const [salvandoBaixa, setSalvandoBaixa] = useState(false);
 	const [filtro, setFiltro] = useState("");
 
 	const revendedorOptions = useMemo(
@@ -354,68 +346,9 @@ export default function EstoqueView({
 				ordenarPor: r => r.data_envio,
 				celula: r => <span className="tabular-nums">{fmtData(r.data_envio)}</span>,
 			},
-			{
-				id: "acoes",
-				cabecalho: <span className="sr-only">Ações</span>,
-				alinhamento: "direita",
-				celula: r => {
-					const consignado = r.qtd_enviada - (r.qtd_vendida ?? 0) - (r.qtd_devolvida ?? 0);
-					if (consignado > 0 && r.status_envio !== "ABERTO") {
-						return (
-							<Button
-								variant="outline"
-								size="sm"
-								onClick={() => {
-									setBaixaItem(r);
-									setQtdBaixa("1");
-								}}
-							>
-								Registrar baixa
-							</Button>
-						);
-					}
-					return <span className="text-xs text-ink/60">—</span>;
-				},
-			},
 		],
 		[]
 	);
-
-	async function confirmarBaixa() {
-		if (!baixaItem) return;
-		const vendida = baixaItem.qtd_vendida ?? 0;
-		const devolvida = baixaItem.qtd_devolvida ?? 0;
-		const max = baixaItem.qtd_enviada - vendida - devolvida;
-		const qtd = Math.max(0, Math.floor(Number(qtdBaixa)));
-
-		if (qtd <= 0) {
-			showToast("Informe uma quantidade válida", "error");
-			return;
-		}
-		if (qtd > max) {
-			showToast("Quantidade maior que o saldo em consignação", "error");
-			return;
-		}
-
-		setSalvandoBaixa(true);
-		try {
-			await registrarBaixaConsignacao(baixaItem.envio_item_id, qtd);
-			showToast("Baixa registrada com sucesso", "success");
-			setBaixaItem(null);
-			startTransition(() => router.refresh());
-		} catch (err) {
-			showToast(
-				err instanceof Error ? err.message : "Erro ao registrar baixa",
-				"error"
-			);
-		} finally {
-			setSalvandoBaixa(false);
-		}
-	}
-
-	const saldoBaixa = baixaItem
-		? baixaItem.qtd_enviada - (baixaItem.qtd_vendida ?? 0) - (baixaItem.qtd_devolvida ?? 0)
-		: 0;
 
 	return (
 		<>
@@ -483,6 +416,11 @@ export default function EstoqueView({
 						onChange={setRevendedorId}
 						className="sm:max-w-sm"
 					/>
+					<AvisoModeloAntigo>
+						Os envios que esta loja recebeu antes do livro de movimentações. O que
+						está hoje na prateleira dela, e o que entra e sai, fica na página da
+						loja.
+					</AvisoModeloAntigo>
 					<Card>
 						<DataTable
 							titulo="Consignação por ponto de venda"
@@ -491,8 +429,8 @@ export default function EstoqueView({
 							chave={r => r.envio_item_id}
 							vazio={
 								<EmptyState
-									titulo="Nada em consignação nesta loja"
-									descricao="Registre um envio para esta loja e as quantidades aparecem aqui."
+									titulo="Nenhum envio antigo para esta loja"
+									descricao="O saldo atual dela fica na página da loja, na aba Saldo."
 								/>
 							}
 						/>
@@ -505,53 +443,6 @@ export default function EstoqueView({
 				onClose={() => setOpenModal(false)}
 				modelos={modelos}
 			/>
-
-			<Modal
-				open={Boolean(baixaItem)}
-				onClose={() => setBaixaItem(null)}
-				title="Baixa individual de consignação"
-				footer={
-					<>
-						<Button
-							variant="outline"
-							onClick={() => setBaixaItem(null)}
-							disabled={salvandoBaixa}
-						>
-							Cancelar
-						</Button>
-						<Button onClick={confirmarBaixa} loading={salvandoBaixa}>
-							Confirmar baixa
-						</Button>
-					</>
-				}
-			>
-				{baixaItem && (
-					<div className="flex flex-col gap-3">
-						<dl className="flex flex-col gap-1 text-sm">
-							<div className="flex gap-2">
-								<dt className="text-mid-gray">Produto:</dt>
-								<dd className="font-medium text-ink">{baixaItem.modelo_nome}</dd>
-							</div>
-							<div className="flex gap-2">
-								<dt className="text-mid-gray">Revendedor:</dt>
-								<dd className="font-medium text-ink">{baixaItem.revendedor_nome}</dd>
-							</div>
-							<div className="flex gap-2">
-								<dt className="text-mid-gray">Saldo em consignação:</dt>
-								<dd className="font-medium text-ink tabular-nums">{fmtQtd(saldoBaixa)} un.</dd>
-							</div>
-						</dl>
-						<Input
-							label="Quantidade para baixa"
-							type="number"
-							min={1}
-							max={Math.max(0, saldoBaixa)}
-							value={qtdBaixa}
-							onChange={e => setQtdBaixa(e.target.value)}
-						/>
-					</div>
-				)}
-			</Modal>
 
 			{drawerModeloId && (
 				<div className="fixed inset-0 z-40">

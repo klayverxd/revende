@@ -3,11 +3,13 @@ import { exigirSemErro } from "./erro";
 import {
 	ordenarPorVisita,
 	precoVigente,
+	resumoDaLoja,
 	resumoPorTipo,
 	saldoPorModelo,
 	situacaoDaVisita,
 	valorParado,
 	type Movimento,
+	type ResumoDaLoja,
 	type ResumoPorTipo,
 	type SituacaoVisita,
 	type TipoMovimento,
@@ -58,6 +60,14 @@ export interface EstadoDaLoja {
 	readonly saldos: readonly LinhaDeSaldo[];
 	readonly parado: ValorParado;
 	readonly resumo: ResumoPorTipo;
+	/**
+	 * Entregue, vendido e giro desta loja, sobre o livro INTEIRO.
+	 *
+	 * Fica aqui e não na tela porque `linhaDoTempo` vem cortada nos 60
+	 * últimos movimentos: somar a linha do tempo daria o total dos últimos
+	 * 60, com cara de total de sempre.
+	 */
+	readonly totais: ResumoDaLoja;
 	readonly linhaDoTempo: readonly LinhaDoTempo[];
 	readonly ultimaConferencia: { readonly conferenciaId: string; readonly data: string } | null;
 	readonly proximaVisita: string | null;
@@ -276,6 +286,7 @@ export async function carregarEstadoDaLoja(revendedorId: string): Promise<Estado
 		saldos: linhas,
 		parado: valorParado(saldos, precoPorModelo, custoPorModelo),
 		resumo: resumoPorTipo(movimentos),
+		totais: resumoDaLoja(movimentos),
 		linhaDoTempo: (movimentosRes.data ?? []).slice(0, 60).map(m => ({
 			movimentoId: m.movimento_id as string,
 			tipo: m.tipo as TipoMovimento,
@@ -384,6 +395,14 @@ export interface LojaNaLista {
 	readonly proximaVisita: string | null;
 	readonly situacao: SituacaoVisita;
 	readonly diasDeAtraso: number;
+	/**
+	 * Na loja, entregue, vendido e giro — do livro.
+	 *
+	 * Vem junto porque os movimentos de todas as lojas já estão carregados
+	 * aqui. A tabela de lojas somava `envio_item` numa consulta própria, e
+	 * depois da conversão da migration 030 aqueles números pararam no tempo.
+	 */
+	readonly resumo: ResumoDaLoja;
 }
 
 /**
@@ -461,6 +480,7 @@ export async function carregarLojasPorVisita(): Promise<LojaNaLista[]> {
 			proximaVisita: a.proximaVisita,
 			situacao: a.situacao,
 			diasDeAtraso: a.diasDeAtraso,
+			resumo: resumoDaLoja(porLoja.get(a.revendedorId) ?? []),
 		};
 	});
 }

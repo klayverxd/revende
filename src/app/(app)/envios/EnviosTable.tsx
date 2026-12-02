@@ -81,26 +81,17 @@ const COLUNAS: ColunaTabela<EnvioRow>[] = [
 		cabecalho: <span className="sr-only">Ações</span>,
 		alinhamento: "direita",
 		larguraClasse: "w-12",
-		celula: e => {
-			const situacao = getSituacao(e);
-			return (
-				<RowActionsMenu
-					label={`Envio ${e.envio_id.slice(0, 8)}`}
-					actions={[
-						{ label: "Ver detalhes", href: `/envios/${e.envio_id}` },
-						...(e.total_restante > 0
-							? [{ label: "Conferir", href: `/conferencias/revendedor/${e.revendedor_id}` }]
-							: []),
-						...(situacao === "com_itens"
-							? []
-							: [
-									{ label: "Registrar devolução", href: `/envios/${e.envio_id}/devolucao` },
-									{ label: "Ver acerto", href: `/financeiro` },
-								]),
-					]}
-				/>
-			);
-		},
+		// Só leitura: as ações daqui (conferir, devolver) viraram movimentos
+		// do livro e vivem na loja.
+		celula: e => (
+			<RowActionsMenu
+				label={`Envio ${e.envio_id.slice(0, 8)}`}
+				actions={[
+					{ label: "Ver detalhes", href: `/envios/${e.envio_id}` },
+					{ label: "Ir para a loja", href: `/revendedores/${e.revendedor_id}/saldo` },
+				]}
+			/>
+		),
 	},
 ];
 
@@ -160,7 +151,7 @@ export default function EnviosTable({ envios }: Props) {
 					colunas={COLUNAS}
 					linhas={filtered}
 					chave={e => e.envio_id}
-					vazio="Nenhum envio encontrado. Registre o primeiro envio para uma loja."
+					vazio="Nenhum envio antigo por aqui. Enviar hoje é um movimento do livro, na página da loja."
 				/>
 			</Card>
 		</div>

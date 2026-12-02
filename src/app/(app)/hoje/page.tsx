@@ -50,7 +50,7 @@ export default async function HojePage() {
 				<EmptyState
 					icone={<CircleCheck aria-hidden />}
 					titulo="Nada pendente"
-					descricao="Nenhum atraso, nenhuma conferência vencida, estoque em ordem. Bom momento para adiantar uma ideia."
+					descricao="Nenhum atraso, nenhuma visita vencida, estoque em ordem. Bom momento para adiantar uma ideia."
 				/>
 			) : (
 				<Card>
@@ -116,39 +116,34 @@ export default async function HojePage() {
 				cards={painel.aEntregar}
 			/>
 
-			{painel.enviosVencidos.length > 0 && (
+			{painel.visitasAtrasadas.length > 0 && (
 				<Card
 					title={
 						<TituloSecao icone={<ClipboardCheck aria-hidden className="size-4" />}>
-							Conferências vencidas
+							Visitas atrasadas
 						</TituloSecao>
 					}
-					description="Consignação aberta há mais de três semanas — vale conferir com o revendedor."
+					description="A data marcada passou. O link abre a contagem da loja."
 					action={
-						<Badge variant="warning">
-							{painel.enviosVencidos.length}
-						</Badge>
+						<Badge variant="warning">{painel.visitasAtrasadas.length}</Badge>
 					}
 				>
 					<ul className="-mx-4 flex flex-col divide-y divide-hairline sm:-mx-5">
-						{painel.enviosVencidos.map(e => (
-							<li key={e.envio_id}>
+						{painel.visitasAtrasadas.map(v => (
+							<li key={v.revendedorId}>
 								<Link
-									href={`/conferencias/revendedor/${e.revendedor_id}`}
+									href={`/revendedores/${v.revendedorId}/conferir`}
 									className="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-surface-alt sm:px-5"
 								>
 									<div className="min-w-0">
-										<p className="truncate text-sm font-medium text-ink">
-											{e.revendedor_nome}
-										</p>
+										<p className="truncate text-sm font-medium text-ink">{v.nome}</p>
 										<p className="text-xs text-mid-gray">
-											{e.unidades}{" "}
-											{e.unidades === 1 ? "unidade" : "unidades"} desde{" "}
-											{fmtData(e.data_envio)}
+											{v.pecas} {v.pecas === 1 ? "peça" : "peças"} na loja · marcada
+											para {fmtData(v.proximaVisita)}
 										</p>
 									</div>
 									<Badge variant="warning" className="shrink-0 tabular-nums">
-										{e.dias} dias
+										{v.diasDeAtraso} {v.diasDeAtraso === 1 ? "dia" : "dias"}
 									</Badge>
 								</Link>
 							</li>

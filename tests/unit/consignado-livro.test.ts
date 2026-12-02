@@ -16,6 +16,7 @@ import {
 	precoVigente,
 	proximaVigencia,
 	proximaVisitaSugerida,
+	resumoDaLoja,
 	resumoPorTipo,
 	saldoDoModelo,
 	saldoPorModelo,
@@ -529,5 +530,59 @@ describe("conferência inicial", () => {
 			data: "2026-01-01",
 		}));
 		assert.equal(saldoDoModelo(movs, "gato"), 6);
+	});
+});
+
+describe("resumo da loja (a lista de lojas)", () => {
+	const mov = (tipo: Movimento["tipo"], delta: number): Movimento => ({
+		modeloId: "chaveiro",
+		tipo,
+		delta,
+		data: "2026-01-01",
+	});
+
+	test("entregue soma saldo inicial, envio e reposição", () => {
+		const r = resumoDaLoja([
+			mov("SALDO_INICIAL", 10),
+			mov("ENVIO", 20),
+			mov("REPOSICAO", 5),
+		]);
+		assert.equal(r.entregue, 35);
+		assert.equal(r.saldo, 35);
+		assert.equal(r.vendido, 0);
+	});
+
+	test("vendido é só a VENDA, e o giro sai dela sobre o entregue", () => {
+		const r = resumoDaLoja([mov("ENVIO", 40), mov("VENDA", -10)]);
+		assert.equal(r.vendido, 10);
+		assert.equal(r.entregue, 40);
+		assert.equal(r.saldo, 30);
+		assert.equal(r.giro, 25);
+	});
+
+	test("retirada e perda saem do saldo sem virar venda", () => {
+		const r = resumoDaLoja([
+			mov("ENVIO", 20),
+			mov("RETIRADA", -4),
+			mov("PERDA", -1),
+		]);
+		assert.equal(r.saldo, 15);
+		assert.equal(r.vendido, 0);
+		assert.equal(r.entregue, 20);
+	});
+
+	test("ajuste muda o saldo mas não conta como entrega nem como venda", () => {
+		const r = resumoDaLoja([mov("ENVIO", 20), mov("AJUSTE", -3), mov("AJUSTE", 1)]);
+		assert.equal(r.saldo, 18);
+		assert.equal(r.entregue, 20);
+		assert.equal(r.vendido, 0);
+	});
+
+	test("loja sem movimento nenhum não divide por zero", () => {
+		assert.deepEqual(resumoDaLoja([]), { saldo: 0, entregue: 0, vendido: 0, giro: 0 });
+	});
+
+	test("o giro arredonda para inteiro", () => {
+		assert.equal(resumoDaLoja([mov("ENVIO", 3), mov("VENDA", -1)]).giro, 33);
 	});
 });

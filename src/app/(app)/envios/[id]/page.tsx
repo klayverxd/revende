@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Badge, Card, PageHeading, Stat } from "@/components/ui";
 import { buttonClasses } from "@/components/ui/button-classes";
 import { fmtBRL, fmtData } from "@/lib/format";
-import EditarEnvioButton from "./EditarEnvioButton";
+import AvisoModeloAntigo from "@/components/consignado/AvisoModeloAntigo";
 import ItensEnvioTable from "./ItensEnvioTable";
 
 interface Props {
@@ -39,18 +39,6 @@ export default async function EnvioDetalhePage({ params }: Readonly<Props>) {
 
 	if (envioError || !envio) notFound();
 
-	const { data: revendedoresRaw } = await supabase
-		.from("revendedor")
-		.select("revendedor_id, nome")
-		.is("deleted_at", null)
-		.eq("ativo", true)
-		.order("nome");
-
-	const revendedores = (revendedoresRaw ?? []).map(r => ({
-		revendedor_id: r.revendedor_id as string,
-		nome: r.nome as string,
-	}));
-
 	const { data: itensRaw } = await supabase
 		.from("envio_item")
 		.select(
@@ -72,8 +60,6 @@ export default async function EnvioDetalhePage({ params }: Readonly<Props>) {
 		nome: string;
 		telefone: string | null;
 	} | null;
-
-	const revendedorId = envio.revendedor_id as string;
 
 	const itens = (itensRaw ?? []).map(i => {
 		const modelo = i.modelo as unknown as {
@@ -116,6 +102,8 @@ export default async function EnvioDetalhePage({ params }: Readonly<Props>) {
 					</Link>
 				}
 			/>
+
+			<AvisoModeloAntigo />
 
 			{/* Resumo do envio */}
 			<Card>
@@ -258,40 +246,6 @@ export default async function EnvioDetalhePage({ params }: Readonly<Props>) {
 				</Card>
 			)}
 
-			{/* Ações */}
-			<div className="flex flex-wrap gap-2">
-				{totalConsignado > 0 && (
-					<Link
-						href={`/conferencias/revendedor/${revendedorId}`}
-						className={buttonClasses()}
-					>
-						Conferir envio
-					</Link>
-				)}
-				{totalConsignado > 0 && (
-					<EditarEnvioButton
-						envioId={id}
-						dataAtual={envio.data_envio as string}
-						observacaoAtual={(envio.observacao as string | null) ?? ""}
-						revendedorAtualId={revendedorId}
-						revendedores={revendedores}
-					/>
-				)}
-				{/*
-				  * Devolver exige ter o que devolver. A condição estava
-				  * invertida (`=== 0`): o botão aparecia justamente quando a
-				  * loja já tinha entregado tudo, e sumia enquanto havia peça
-				  * na prateleira — o único momento em que ele serve.
-				  */}
-				{totalConsignado > 0 && (
-					<Link
-						href={`/envios/${id}/devolucao`}
-						className={buttonClasses({ variant: "outline" })}
-					>
-						Registrar devolução
-					</Link>
-				)}
-			</div>
 		</div>
 	);
 }

@@ -603,9 +603,37 @@ duas colunas diferentes.
   (`/revendedores/[id]/saldo`), tela de contagem (`/conferir`), relatório/acerto com
   Pix copia e cola, fotos da visita, agenda de visitas, service worker e o saldo no
   portal do lojista. Os três bugs antigos foram corrigidos — o do `modo_valor` estava
-  no cliente, não no servidor. **Falta:** desativar `envio`/`envio_item` depois que os
-  saldos forem conferidos no banco real; comissão em níveis (geral → loja → produto);
+  no cliente, não no servidor. **Falta:** comissão em níveis (geral → loja → produto);
   romaneio com aceite. Ver `regras-consignado`.
+- **Consignado: as portas do modelo antigo foram fechadas (2026-12-02).** Nenhuma
+  tela escreve mais em `envio`/`envio_item` e os números que tinham congelado na
+  conversão da `030` passaram a sair do livro. **Nada foi apagado do banco:** as
+  tabelas continuam de pé e continuam sendo lidas como histórico, com o aviso de
+  `src/components/consignado/AvisoModeloAntigo`.
+  - Saíram: `/envios/novo` (virou redirecionamento para a aba Saldo da loja),
+    `envios/actions.ts` inteiro (`criarEnvio`, `registrarDevolucao`,
+    `trocarRevendedor`, `editarEnvio`), a devolução por envio, o formulário de
+    conferência por envio (`/conferencias/revendedor/[id]`, que agora redireciona
+    para `/revendedores/[id]/conferir`), as quatro ações de escrita de
+    `conferencias/actions.ts` e `registrarBaixaConsignacao` do estoque.
+  - Viraram livro: a lista de lojas (coluna nova **Na loja**; "Enviado" virou
+    "Entregue"), a visão geral da loja, a seção de consignado da tela **Hoje** e os
+    alertas do painel (eram "envio aberto há mais de 7 dias", que depois da
+    conversão valia para sempre — agora são **visitas atrasadas**), a linha do
+    tempo do painel e o histórico do portal do lojista.
+  - O menu perdeu "Envios" e "Conferências" virou **"Acertos"** — `acerto` é a
+    mesma tabela nos dois modelos; o que mudou é que agora ela nasce de uma
+    conferência. `registrarRecebimento` passou a aceitar acerto **sem**
+    `envio_id`, que é o caso normal agora: antes ele caía num
+    `.eq("envio_id", null)`.
+  - A aritmética mora em `resumoDaLoja` (`@/modules/consignado`, com testes) e
+    chega às telas por `LojaNaLista.resumo` e `EstadoDaLoja.totais` —
+    `totais` existe porque `linhaDoTempo` vem cortada em 60, e somar a linha do
+    tempo daria o total dos últimos 60 com cara de total de sempre.
+  - **Ainda escreve no modelo antigo:** `desfazerConferencia` e
+    `limparConferenciasRevendedor`, em *Configurações*. São ferramentas de
+    manutenção, e o que "desfazer conferência" significa no modelo novo é uma
+    decisão de produto que ainda não foi tomada.
 - **Consignado — falta marcar `quem_recebe` nas 3 lojas reais.** As migrations `029`
   e `030` foram aplicadas em 2026-11-29 e a conversão bateu (`saldos_divergentes: 0`,
   127 movimentos). O campo está em *Revendedores → (loja) → Cadastro*, card "Como esta

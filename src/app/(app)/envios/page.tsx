@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import EnviosTable, { type EnvioRow } from "./EnviosTable";
 import { PageHeading } from "@/components/ui";
 import { buttonClasses } from "@/components/ui/button-classes";
+import AvisoModeloAntigo from "@/components/consignado/AvisoModeloAntigo";
 
 interface SearchParams {
 	revendedor?: string;
@@ -62,23 +62,18 @@ export default async function EnviosPage({
 				titulo="Envios"
 				descricao={
 					revendedorId
-						? "Envios filtrados por revendedor."
-						: "Controle de envios para revendedores e acompanhamento de status."
+						? "Envios antigos desta loja, antes do livro de movimentações."
+						: "Os envios do modelo antigo, preservados como registro."
 				}
 				acao={
-					<div className="flex items-center gap-2">
-						{revendedorId && (
-							<Link href="/envios" className={buttonClasses({ variant: "outline" })}>
-								Ver todos
-							</Link>
-						)}
-						<Link href="/envios/novo" className={buttonClasses()}>
-							<Plus aria-hidden />
-							Novo envio
+					revendedorId ? (
+						<Link href="/envios" className={buttonClasses({ variant: "outline" })}>
+							Ver todos
 						</Link>
-					</div>
+					) : undefined
 				}
 			/>
+			<AvisoModeloAntigo />
 			<EnviosTable envios={envios} />
 		</div>
 	);

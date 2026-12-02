@@ -2,27 +2,33 @@
  * A tela "Hoje" — o que fazer agora.
  *
  * Puramente derivada: nenhuma tabela nova. Junta o que hoje exige abrir 5
- * telas diferentes (esteira, envios, conferências, estoque) numa lista só,
- * ordenada por urgência.
+ * telas diferentes (esteira, lojas, estoque) numa lista só, ordenada por
+ * urgência.
+ *
+ * A seção do consignado era "conferências vencidas", montada de `envio` em
+ * aberto. Depois da conversão da migration 030 aqueles envios continuam
+ * abertos para sempre — a seção listava as mesmas lojas todo dia, para uma
+ * conferência que já tinha sido feita. Agora é a agenda de visitas, que é o
+ * que o modelo novo acompanha.
  */
 import { hojeISO } from "@/lib/format";
-import { createClient } from "@/lib/supabase/server";
-import { exigirSemErro } from "@/lib/queries/erro";
 import { buscarCardsEsteira, type CardEsteira } from "@/lib/queries/esteira";
 import { buscarEstoqueCalculado } from "@/lib/queries/estoque";
+import { carregarLojasPorVisita } from "@/lib/queries/consignado";
 import {
 	STATUS_A_ENTREGAR,
 	situacaoPrazo,
 } from "@/modules/pedido/status";
 import type { EstoqueCalculadoRow } from "@/modules/estoque/calcular";
 
-export interface EnvioVencido {
-	envio_id: string;
-	revendedor_id: string;
-	revendedor_nome: string;
-	data_envio: string;
-	dias: number;
-	unidades: number;
+export interface VisitaAtrasada {
+	revendedorId: string;
+	nome: string;
+	/** A data que passou. */
+	proximaVisita: string;
+	diasDeAtraso: number;
+	/** Peças paradas na prateleira dela. */
+	pecas: number;
 }
 
 export interface PainelHoje {
@@ -32,43 +38,43 @@ export interface PainelHoje {
 	aImprimir: CardEsteira[];
 	acabamento: CardEsteira[];
 	aEntregar: CardEsteira[];
-	enviosVencidos: EnvioVencido[];
+	visitasAtrasadas: VisitaAtrasada[];
 	estoqueCritico: EstoqueCalculadoRow[];
 	/** Verdadeiro quando não há nada pendente em nenhuma seção. */
 	tudoEmDia: boolean;
 }
 
-/** Dias entre duas datas `YYYY-MM-DD`, sem construir Date local. */
-function diasCorridos(de: string, ate: string): number {
-	const a = Date.parse(`${de.slice(0, 10)}T00:00:00Z`);
-	const b = Date.parse(`${ate.slice(0, 10)}T00:00:00Z`);
-	if (Number.isNaN(a) || Number.isNaN(b)) return 0;
-	return Math.round((b - a) / 86_400_000);
+/**
+ * As lojas com visita vencida.
+ *
+ * Engole o erro de propósito: sem a migration 029 não há agenda, e a tela
+ * "Hoje" não pode cair por causa de uma seção que é um extra.
+ */
+async function visitasVencidas(): Promise<VisitaAtrasada[]> {
+	try {
+		const lojas = await carregarLojasPorVisita();
+		return lojas
+			.filter(l => l.ativo && l.situacao === "ATRASADA" && l.proximaVisita)
+			.map(l => ({
+				revendedorId: l.revendedorId,
+				nome: l.nome,
+				proximaVisita: l.proximaVisita as string,
+				diasDeAtraso: l.diasDeAtraso,
+				pecas: l.pecas,
+			}));
+	} catch {
+		return [];
+	}
 }
 
-export async function buscarPainelHoje(
-	{ diasEnvioAberto = 21 }: { diasEnvioAberto?: number } = {}
-): Promise<PainelHoje> {
+export async function buscarPainelHoje(): Promise<PainelHoje> {
 	const hoje = hojeISO();
-	const supabase = await createClient();
 
-	const [cards, estoque, { data: enviosAbertos, error: erroEnvios }] =
-		await Promise.all([
+	const [cards, estoque, visitasAtrasadas] = await Promise.all([
 		buscarCardsEsteira({ limiteFinalizados: 0 }),
 		buscarEstoqueCalculado(),
-		supabase
-			.from("envio")
-			.select(
-				`envio_id, data_envio, revendedor_id,
-				 revendedor:revendedor_id(nome),
-				 itens:envio_item(qtd_enviada, qtd_vendida, qtd_devolvida)`
-			)
-			.eq("status", "ABERTO")
-			.is("deleted_at", null)
-			.order("data_envio", { ascending: true }),
+		visitasVencidas(),
 	]);
-
-	exigirSemErro(erroEnvios, "Não foi possível carregar os envios em aberto");
 
 	const ativos = cards.filter(
 		c => c.status !== "ENTREGUE" && c.status !== "CANCELADO"
@@ -117,40 +123,6 @@ export async function buscarPainelHoje(
 		.filter(c => STATUS_A_ENTREGAR.includes(c.status))
 		.sort(ordenarPorPrazo);
 
-	const enviosVencidos: EnvioVencido[] = [];
-	for (const e of enviosAbertos ?? []) {
-		const dias = diasCorridos(e.data_envio as string, hoje);
-		if (dias < diasEnvioAberto) continue;
-
-		const itens = (e.itens ?? []) as Array<{
-			qtd_enviada: number | null;
-			qtd_vendida: number | null;
-			qtd_devolvida: number | null;
-		}>;
-		const unidades = itens.reduce(
-			(soma, i) =>
-				soma +
-				Math.max(
-					0,
-					(i.qtd_enviada ?? 0) - (i.qtd_vendida ?? 0) - (i.qtd_devolvida ?? 0)
-				),
-			0
-		);
-		if (unidades === 0) continue;
-
-		const rev = e.revendedor as unknown as { nome: string } | null;
-		enviosVencidos.push({
-			envio_id: e.envio_id as string,
-			revendedor_id: e.revendedor_id as string,
-			revendedor_nome:
-				(Array.isArray(rev) ? rev[0]?.nome : rev?.nome) ?? "Revendedor",
-			data_envio: e.data_envio as string,
-			dias,
-			unidades,
-		});
-	}
-	enviosVencidos.sort((a, b) => b.dias - a.dias);
-
 	const estoqueCritico = estoque
 		.filter(e => e.status === "SEM_ESTOQUE" || e.status === "REPOR")
 		.sort((a, b) => a.disponivel - b.disponivel)
@@ -163,7 +135,7 @@ export async function buscarPainelHoje(
 		aImprimir,
 		acabamento,
 		aEntregar,
-		enviosVencidos,
+		visitasAtrasadas,
 		estoqueCritico,
 		tudoEmDia:
 			atrasados.length === 0 &&
@@ -171,7 +143,7 @@ export async function buscarPainelHoje(
 			aImprimir.length === 0 &&
 			acabamento.length === 0 &&
 			aEntregar.length === 0 &&
-			enviosVencidos.length === 0 &&
+			visitasAtrasadas.length === 0 &&
 			estoqueCritico.length === 0,
 	};
 }

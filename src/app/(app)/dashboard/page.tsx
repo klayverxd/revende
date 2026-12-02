@@ -1,13 +1,32 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { buscarEstoqueCalculado } from "@/lib/queries/estoque";
+import { carregarLojasPorVisita, type LojaNaLista } from "@/lib/queries/consignado";
 import { Badge, Card, PageHeading, Stat } from "@/components/ui";
 import { fmtBRL, fmtData, fmtQtd } from "@/lib/format";
+import { ROTULO_MOVIMENTO, type TipoMovimento } from "@/modules/consignado";
 import BarChart8Months, { type MonthBar } from "./BarChart8Months";
 import PeriodoSelector from "./PeriodoSelector";
 import TopRevendedoresTable from "./TopRevendedoresTable";
 
 const PERIODOS = [7, 30, 90] as const;
+
+/**
+ * As lojas com visita vencida, para o card de alertas.
+ *
+ * O alerta era "envio aberto há mais de 7 dias" — e depois da conversão da
+ * migration 030 todo envio antigo ficou aberto para sempre, então ele
+ * repetia as mesmas lojas indefinidamente. Erro engolido: sem a 029 não há
+ * agenda, e o painel inteiro não pode cair por causa de um alerta.
+ */
+async function lojasAtrasadas(): Promise<LojaNaLista[]> {
+	try {
+		const lojas = await carregarLojasPorVisita();
+		return lojas.filter(l => l.ativo && l.situacao === "ATRASADA");
+	} catch {
+		return [];
+	}
+}
 
 function toDayStart(days: number) {
 	const d = new Date();
@@ -43,14 +62,14 @@ export default async function DashboardPage({
 		{ data: acertosPendentes },
 		{ data: acertosRecebidosPeriodo },
 		{ data: revendedores },
-		{ data: enviosAbertos },
+		visitasAtrasadas,
 		estoque,
 		{ data: vendasDiretas8m },
 		{ data: acertos8m },
 		{ data: producoesTimeline },
 		{ data: vendasTimeline },
 		{ data: acertosTimeline },
-		{ data: enviosTimeline },
+		{ data: movimentosTimeline },
 	] = await Promise.all([
 		supabase
 			.from("venda_direta")
@@ -83,11 +102,7 @@ export default async function DashboardPage({
 			.from("revendedor")
 			.select("revendedor_id, nome")
 			.is("deleted_at", null),
-		supabase
-			.from("envio")
-			.select("envio_id, data_envio, revendedor:revendedor_id(nome)")
-			.eq("status", "ABERTO")
-			.is("deleted_at", null),
+		lojasAtrasadas(),
 		buscarEstoqueCalculado(),
 		supabase
 			.from("venda_direta")
@@ -130,9 +145,10 @@ export default async function DashboardPage({
 			.order("data_recebimento", { ascending: false })
 			.limit(10),
 		supabase
-			.from("envio")
-			.select("data_envio, revendedor:revendedor_id(nome)")
-			.order("data_envio", { ascending: false })
+			.from("loja_movimento")
+			.select("data, tipo, delta, revendedor:revendedor_id(nome)")
+			.is("deleted_at", null)
+			.order("data", { ascending: false })
 			.limit(10),
 	]);
 
@@ -172,15 +188,7 @@ export default async function DashboardPage({
 			disponivel: e.disponivel,
 		}));
 
-	const hoje = new Date();
 	const totalEmConsignacao = estoque.reduce((acc, e) => acc + e.em_consignacao, 0);
-	const enviosAntigos = (enviosAbertos ?? []).filter(e => {
-		const d = new Date(e.data_envio as string);
-		const dias = Math.floor(
-			(hoje.getTime() - d.getTime()) / (1000 * 60 * 60 * 24)
-		);
-		return dias > 7;
-	});
 
 	const revMap = new Map<string, string>();
 	for (const r of revendedores ?? [])
@@ -253,10 +261,15 @@ export default async function DashboardPage({
 				new Date().toISOString().slice(0, 10),
 			texto: `Acerto recebido: ${fmtBRL((a.valor_repassado as number | null) ?? 0)}`,
 		})),
-		...(enviosTimeline ?? []).map(e => ({
-			data: e.data_envio as string,
-			texto: "Envio criado",
-		})),
+		...(movimentosTimeline ?? []).map(m => {
+			const loja =
+				(m.revendedor as unknown as { nome: string } | null)?.nome ?? "Loja";
+			const qtd = Math.abs(Number(m.delta ?? 0));
+			return {
+				data: m.data as string,
+				texto: `${ROTULO_MOVIMENTO[m.tipo as TipoMovimento]} · ${loja}: ${qtd} un.`,
+			};
+		}),
 	]
 		.sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime())
 		.slice(0, 10);
@@ -309,22 +322,18 @@ export default async function DashboardPage({
 								Estoque baixo: {a.nome} ({a.disponivel}/{a.minimo})
 							</Link>
 						))}
-						{enviosAntigos.map(e => {
-							const r =
-								(e.revendedor as unknown as { nome: string } | null)?.nome ??
-								"Revendedor";
-							return (
-								<Link
-									key={e.envio_id as string}
-									href={`/envios/${e.envio_id as string}`}
-									className="flex items-center gap-2 rounded-nested bg-canvas px-3 py-2 text-sm text-ink transition-colors hover:bg-primary-soft"
-								>
-									<span aria-hidden className="size-1.5 shrink-0 rounded-full bg-warning" />
-									Envio aberto há mais de 7 dias: {r}
-								</Link>
-							);
-						})}
-						{alertasEstoque.length === 0 && enviosAntigos.length === 0 && (
+						{visitasAtrasadas.map(v => (
+							<Link
+								key={v.revendedorId}
+								href={`/revendedores/${v.revendedorId}/conferir`}
+								className="flex items-center gap-2 rounded-nested bg-canvas px-3 py-2 text-sm text-ink transition-colors hover:bg-primary-soft"
+							>
+								<span aria-hidden className="size-1.5 shrink-0 rounded-full bg-warning" />
+								Visita atrasada há {v.diasDeAtraso}{" "}
+								{v.diasDeAtraso === 1 ? "dia" : "dias"}: {v.nome}
+							</Link>
+						))}
+						{alertasEstoque.length === 0 && visitasAtrasadas.length === 0 && (
 							<p className="flex items-center gap-2 rounded-nested bg-canvas px-3 py-2 text-sm text-ink">
 								<span aria-hidden className="size-1.5 shrink-0 rounded-full bg-success" />
 								Sem alertas críticos no momento.
@@ -345,7 +354,7 @@ export default async function DashboardPage({
 				<Card title="Últimos 10 eventos">
 					{timeline.length === 0 ? (
 						<p className="rounded-nested bg-canvas px-4 py-8 text-center text-sm text-ink/75">
-							Nada lançado ainda. Produções, vendas, envios e acertos aparecem aqui.
+							Nada lançado ainda. Produções, vendas, movimentações das lojas e acertos aparecem aqui.
 						</p>
 					) : (
 						<ul className="flex flex-col gap-2">

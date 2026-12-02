@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Check, ChevronRight } from "lucide-react";
 import { Badge, Card, EmptyState, Stat } from "@/components/ui";
 import { fmtBRL, fmtData } from "@/lib/format";
+import AvisoModeloAntigo from "@/components/consignado/AvisoModeloAntigo";
 import {
 	TabelaAcertos,
 	TabelaConsignacao,
@@ -224,6 +225,11 @@ export default async function RevendedorHistoricoPage({ params }: Props) {
 
 	return (
 		<div className="flex flex-col gap-6">
+			<AvisoModeloAntigo>
+				Esta aba conta os envios do modelo antigo: o que foi entregue, o que
+				girou e os acertos de cada um. O saldo de hoje e a linha do tempo do
+				livro ficam na aba Saldo.
+			</AvisoModeloAntigo>
 
 			{/* ── Visão geral ── */}
 			<Card title="Visão geral">
@@ -258,7 +264,7 @@ export default async function RevendedorHistoricoPage({ params }: Props) {
 				{envios.length === 0 ? (
 					<EmptyState
 						titulo="Nenhum envio registrado"
-						descricao="Registre o primeiro envio para esta loja."
+						descricao="Esta loja não recebeu envios antes do livro de movimentações."
 					/>
 				) : (
 					<div className="-mx-4 overflow-x-auto overscroll-x-contain sm:-mx-5">

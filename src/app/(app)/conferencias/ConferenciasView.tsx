@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, ClipboardCheck, Copy, TriangleAlert, Wallet } from "lucide-react";
+import { ChevronRight, Copy, Wallet } from "lucide-react";
 import {
 	Badge,
 	Button,
@@ -19,17 +19,6 @@ import { fmtBRL, fmtData } from "@/lib/format";
 import { registrarRecebimento } from "../financeiro/actions";
 import { buscarDetalheConferencia } from "./actions";
 
-export interface RevendedorConferencia {
-	revendedor_id: string;
-	revendedor_nome: string;
-	modelo_acerto: "COMISSAO" | "VALOR_MINIMO";
-	num_envios: number;
-	total_itens: number;
-	total_restante: number;
-	dias_mais_antigo: number;
-	envios: Array<{ envio_id: string; data_envio: string; num_itens: number }>;
-}
-
 export interface AcertoPendenteCard {
 	revendedor_id: string;
 	revendedor_nome: string;
@@ -38,7 +27,10 @@ export interface AcertoPendenteCard {
 	mais_antigo: string;
 	acertos: Array<{
 		acerto_id: string;
-		envio_id: string;
+		/** Nulo no modelo novo: o acerto nasce de uma conferência, não de um envio. */
+		envio_id: string | null;
+		/** O caminho do relatório no modelo novo. */
+		conferencia_id: string | null;
 		valor_calculado: number;
 		valor_a_receber: number | null;
 		valor_liquido: number | null;
@@ -57,8 +49,26 @@ export interface AcertoHistoricoRow {
 	observacao: string | null;
 }
 
+function LinkDoAcerto({
+	card,
+	acerto,
+	indice,
+}: {
+	readonly card: AcertoPendenteCard;
+	readonly acerto: AcertoDoCard;
+	readonly indice: number;
+}) {
+	const destino = destinoDoAcerto(card, acerto);
+	const rotulo = `Acerto ${indice + 1}`;
+	if (!destino) return <span className="text-ink/70">{rotulo}</span>;
+	return (
+		<Link href={destino} className="text-accent hover:underline">
+			{rotulo}
+		</Link>
+	);
+}
+
 interface Props {
-	readonly revendedoresComEnvios: RevendedorConferencia[];
 	readonly pendentes: AcertoPendenteCard[];
 	readonly historico: AcertoHistoricoRow[];
 }
@@ -195,15 +205,36 @@ const COLUNAS_HISTORICO: ColunaTabela<AcertoHistoricoRow>[] = [
 	},
 ];
 
-type Tab = "CONFERIR" | "PENDENTES" | "HISTORICO";
+type Tab = "PENDENTES" | "HISTORICO";
 
-export default function ConferenciasView({
-	revendedoresComEnvios,
-	pendentes,
-	historico,
-}: Props) {
+type AcertoDoCard = AcertoPendenteCard["acertos"][number];
+
+/**
+ * Para onde o acerto aponta: o relatório da conferência no modelo novo, o
+ * envio no antigo. Sem nenhum dos dois, o acerto não tem página.
+ */
+function destinoDoAcerto(card: AcertoPendenteCard, a: AcertoDoCard): string | null {
+	if (a.conferencia_id) {
+		return `/revendedores/${card.revendedor_id}/conferencias/${a.conferencia_id}`;
+	}
+	return a.envio_id ? `/envios/${a.envio_id}` : null;
+}
+
+/**
+ * Os acertos do consignado: o que está pendente e o que já foi recebido.
+ *
+ * A aba "Conferir" saiu em 2026-12-02. Ela listava envios em aberto do
+ * modelo antigo e, depois da conversão da migration 030, mostrava lojas
+ * "para conferir" cujas peças já tinham virado movimentação — levando a um
+ * formulário que lançaria a mesma venda duas vezes. Conferir é da loja agora
+ * (`/revendedores/[id]/conferir`).
+ *
+ * Os acertos continuam aqui porque a tabela `acerto` é a mesma nos dois
+ * modelos: o que o modelo novo mudou foi de onde o acerto nasce.
+ */
+export default function ConferenciasView({ pendentes, historico }: Props) {
 	const { showToast } = useToast();
-	const [tab, setTab] = useState<Tab>("CONFERIR");
+	const [tab, setTab] = useState<Tab>("PENDENTES");
 	const [receberOpen, setReceberOpen] = useState(false);
 	const [selectedCard, setSelectedCard] = useState<AcertoPendenteCard | null>(null);
 	const [valorRecebido, setValorRecebido] = useState("0");
@@ -216,15 +247,12 @@ export default function ConferenciasView({
 		[selectedCard]
 	);
 
-	const revsComEnviosSet = useMemo(
-		() => new Set(revendedoresComEnvios.map(r => r.revendedor_id)),
-		[revendedoresComEnvios]
-	);
-
 	async function copiarRelatorio(card: AcertoPendenteCard) {
 		setCopiandoId(card.revendedor_id);
 		try {
-			const envioIds = card.acertos.map(a => a.envio_id);
+			const envioIds = card.acertos
+				.map(a => a.envio_id)
+				.filter((id): id is string => Boolean(id));
 			const detalhes = await buscarDetalheConferencia(envioIds);
 			await navigator.clipboard.writeText(buildRelatorio(card, detalhes));
 			showToast("Relatório copiado!", "success");
@@ -273,12 +301,6 @@ export default function ConferenciasView({
 
 	const abas: { value: Tab; label: string }[] = [
 		{
-			value: "CONFERIR",
-			label: revendedoresComEnvios.length > 0
-				? `Conferir (${revendedoresComEnvios.length})`
-				: "Conferir",
-		},
-		{
 			value: "PENDENTES",
 			label: pendentes.length > 0
 				? `Pendentes (${pendentes.length})`
@@ -290,60 +312,12 @@ export default function ConferenciasView({
 	return (
 		<>
 			<SegmentedControl
-				label="Seção das conferências"
+				label="Seção dos acertos"
 				options={abas}
 				value={tab}
 				onChange={setTab}
 				className="w-full sm:w-auto"
 			/>
-
-			{tab === "CONFERIR" && (
-				<div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-					{revendedoresComEnvios.length === 0 && (
-						<EmptyState
-							className="md:col-span-2"
-							icone={<ClipboardCheck />}
-							titulo="Nenhum envio em aberto"
-							descricao="Quando houver peça em consignação numa loja, a conferência aparece aqui."
-						/>
-					)}
-					{revendedoresComEnvios.map(r => (
-						<Link
-							key={r.revendedor_id}
-							href={`/conferencias/revendedor/${r.revendedor_id}`}
-							className="flex flex-col gap-2 rounded-card border border-hairline bg-paper p-4 shadow-card transition-colors hover:bg-surface-alt sm:p-5"
-						>
-							<div className="flex items-start justify-between gap-2">
-								<div className="min-w-0">
-									<p className="truncate text-sm font-semibold text-ink">
-										{r.revendedor_nome}
-									</p>
-									<p className="mt-0.5 text-xs text-mid-gray">
-										{r.num_envios === 1 ? "1 envio" : `${r.num_envios} envios`}
-										{" · "}
-										<span className="font-medium text-ink">{r.total_restante} un. para conferir</span>
-									</p>
-								</div>
-								<Badge variant={r.dias_mais_antigo > 30 ? "danger" : "warning"}>
-									{r.dias_mais_antigo} dias
-								</Badge>
-							</div>
-							<div className="flex flex-wrap items-center justify-between gap-2">
-								<div className="flex flex-wrap gap-1">
-									{r.envios.map(e => (
-										<Badge key={e.envio_id} variant="info">
-											{fmtData(e.data_envio)}
-										</Badge>
-									))}
-								</div>
-								<Badge variant={r.modelo_acerto === "VALOR_MINIMO" ? "success" : "neutral"}>
-									{r.modelo_acerto === "VALOR_MINIMO" ? "Valor mínimo" : "Comissão"}
-								</Badge>
-							</div>
-						</Link>
-					))}
-				</div>
-			)}
 
 			{tab === "PENDENTES" && (
 				<div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -387,9 +361,7 @@ export default function ConferenciasView({
 												return (
 													<div key={a.acerto_id} className="flex items-start justify-between gap-2 px-3 py-2">
 														<dt className="shrink-0">
-															<Link href={`/envios/${a.envio_id}`} className="text-accent hover:underline">
-																Envio {i + 1}
-															</Link>
+															<LinkDoAcerto card={card} acerto={a} indice={i} />
 														</dt>
 														<dd className="flex flex-col items-end gap-0.5 text-right tabular-nums">
 															<span className="text-ink/75">{fmtBRL(brutoAcerto)}</span>
@@ -417,9 +389,7 @@ export default function ConferenciasView({
 											{card.acertos.length > 1 && card.acertos.map((a, i) => (
 												<div key={a.acerto_id} className="flex items-center justify-between gap-2 px-3 py-2">
 													<dt className="shrink-0">
-														<Link href={`/envios/${a.envio_id}`} className="text-accent hover:underline">
-															Envio {i + 1}
-														</Link>
+														<LinkDoAcerto card={card} acerto={a} indice={i} />
 													</dt>
 													<dd className="font-medium text-ink tabular-nums">{fmtBRL(a.valor_calculado)}</dd>
 												</div>
@@ -433,37 +403,34 @@ export default function ConferenciasView({
 								</dl>
 
 								{/* Link único quando só um acerto */}
-								{card.acertos.length === 1 && card.acertos[0].envio_id && (
+								{card.acertos.length === 1 && destinoDoAcerto(card, card.acertos[0]) && (
 									<Link
-										href={`/envios/${card.acertos[0].envio_id}`}
+										href={destinoDoAcerto(card, card.acertos[0])!}
 										className="inline-flex w-fit items-center gap-1 text-xs text-accent hover:underline"
 									>
-										Ver envio
+										Ver conferência
 										<ChevronRight aria-hidden className="size-3.5" />
 									</Link>
 								)}
 
-								{revsComEnviosSet.has(card.revendedor_id) && (
-									<Link
-										href={`/conferencias/revendedor/${card.revendedor_id}`}
-										className="flex items-center gap-2 rounded-nested bg-canvas px-3 py-2 text-xs text-ink transition-colors hover:bg-surface-alt"
-									>
-										<TriangleAlert aria-hidden className="size-4 shrink-0 text-warning" />
-										<span className="font-medium">Há itens em aberto para conferir</span>
-										<ChevronRight aria-hidden className="ml-auto size-4 shrink-0 text-mid-gray" />
-									</Link>
-								)}
-
 								<div className="flex flex-wrap gap-2">
-									<Button
-										size="sm"
-										variant="outline"
-										loading={copiandoId === card.revendedor_id}
-										onClick={() => copiarRelatorio(card)}
-									>
-										<Copy aria-hidden />
-										Copiar relatório
-									</Button>
+									{/*
+									  * O relatório copiável lê `envio_item`, então só existe
+									  * para os acertos do modelo antigo. O acerto que nasce de
+									  * uma conferência tem relatório próprio, com Pix e fotos,
+									  * na página da loja — e é para lá que o link acima leva.
+									  */}
+									{card.acertos.every(a => a.envio_id) && (
+										<Button
+											size="sm"
+											variant="outline"
+											loading={copiandoId === card.revendedor_id}
+											onClick={() => copiarRelatorio(card)}
+										>
+											<Copy aria-hidden />
+											Copiar relatório
+										</Button>
+									)}
 									<Button size="sm" onClick={() => abrirRecebimento(card)}>
 										Registrar recebimento
 									</Button>

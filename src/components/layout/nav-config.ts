@@ -20,7 +20,6 @@ import {
 	Sun,
 	MonitorSmartphone,
 	Layers,
-	Truck,
 	Wallet,
 	type LucideIcon,
 } from "lucide-react";
@@ -101,19 +100,18 @@ export const navGroups: NavGroup[] = [
 			{
 				href: "/revendedores",
 				label: "Revendedores",
-				descricao: "Lojas parceiras",
+				descricao: "Lojas parceiras, saldo e conferência",
 				icon: Store,
 			},
-			{
-				href: "/envios",
-				label: "Envios",
-				descricao: "Mercadoria em consignação",
-				icon: Truck,
-			},
+			/*
+			 * "Envios" saiu do menu em 2026-12-02. A rota continua de pé como
+			 * histórico, e a página da loja leva até ela — mas no menu ela
+			 * convidava a lançar num modelo que não move mais o saldo.
+			 */
 			{
 				href: "/conferencias",
-				label: "Conferências",
-				descricao: "Acertos a fechar",
+				label: "Acertos",
+				descricao: "O que cada loja tem a acertar",
 				icon: ClipboardCheck,
 			},
 		],
@@ -155,7 +153,7 @@ export const bottomNavItems: NavItem[] = [
 	{ href: "/hoje", label: "Hoje", icon: Sun },
 	{ href: "/producao", label: "Produção", icon: Columns3 },
 	{ href: "/produtos", label: "Produtos", icon: Package },
-	{ href: "/conferencias", label: "Conferir", icon: ClipboardCheck },
+	{ href: "/revendedores", label: "Lojas", icon: Store },
 	{ href: "/financeiro", label: "Financeiro", icon: Wallet },
 ];
 

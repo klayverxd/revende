@@ -308,33 +308,45 @@ export async function registrarRecebimento(
 
 	if (updateAcertoError) throw new Error(updateAcertoError.message);
 
-	const { data: envioItens, error: itensError } = await supabase
-		.from("envio_item")
-		.select("qtd_enviada, qtd_vendida, qtd_devolvida")
-		.eq("envio_id", acerto.envio_id as string)
-		.is("deleted_at", null);
+	/**
+	 * O acerto do modelo novo não tem envio, e é o caso comum agora.
+	 *
+	 * Ele nasce de uma conferência da loja (`conferencia_id`), e as peças
+	 * já saíram do saldo pelo livro — não há status de envio para fechar.
+	 * Sem este `if`, o código seguia para `.eq("envio_id", null)` e o
+	 * recebimento quebrava ou atualizava zero linhas em silêncio.
+	 */
+	const envioId = acerto.envio_id as string | null;
+	if (envioId) {
+		const { data: envioItens, error: itensError } = await supabase
+			.from("envio_item")
+			.select("qtd_enviada, qtd_vendida, qtd_devolvida")
+			.eq("envio_id", envioId)
+			.is("deleted_at", null);
 
-	if (itensError) throw new Error(itensError.message);
+		if (itensError) throw new Error(itensError.message);
 
-	const proximoStatus = statusAposRecebimento(
-		(envioItens ?? []).map(i => ({
-			qtd_enviada: i.qtd_enviada as number | null,
-			qtd_vendida: i.qtd_vendida as number | null,
-			qtd_devolvida: i.qtd_devolvida as number | null,
-		}))
-	);
+		const proximoStatus = statusAposRecebimento(
+			(envioItens ?? []).map(i => ({
+				qtd_enviada: i.qtd_enviada as number | null,
+				qtd_vendida: i.qtd_vendida as number | null,
+				qtd_devolvida: i.qtd_devolvida as number | null,
+			}))
+		);
 
-	const { error: updateEnvioError } = await supabase
-		.from("envio")
-		.update({ status: proximoStatus })
-		.eq("envio_id", acerto.envio_id as string);
+		const { error: updateEnvioError } = await supabase
+			.from("envio")
+			.update({ status: proximoStatus })
+			.eq("envio_id", envioId);
 
-	if (updateEnvioError) throw new Error(updateEnvioError.message);
+		if (updateEnvioError) throw new Error(updateEnvioError.message);
+	}
 
 	revalidatePath("/financeiro");
 	revalidatePath("/financeiro/fluxo");
 	revalidatePath("/conferencias");
 	revalidatePath("/envios");
+	revalidatePath("/revendedores");
 	revalidatePath("/estoque");
 	revalidatePath("/dashboard");
 }

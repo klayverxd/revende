@@ -173,3 +173,46 @@ export function valorParado(
 	}
 	return { aCusto, aVenda, pecas };
 }
+
+export interface ResumoDaLoja {
+	/** O que está na prateleira hoje. */
+	readonly saldo: number;
+	/** Tudo o que já foi entregue: saldo inicial, envios e reposições. */
+	readonly entregue: number;
+	readonly vendido: number;
+	/** Vendido ÷ entregue, em pontos percentuais inteiros. */
+	readonly giro: number;
+}
+
+const ENTREGA = new Set<TipoMovimento>(["SALDO_INICIAL", "ENVIO", "REPOSICAO"]);
+
+/**
+ * Os três números que a lista de lojas mostra, direto do livro.
+ *
+ * Existe porque a lista somava `envio_item` — e, depois da conversão da
+ * migration 030, os envios pararam de receber lançamento. "Enviado" e
+ * "vendido" congelaram na data da conversão e ficaram lá, com cara de
+ * número atual.
+ *
+ * O ajuste fica de fora dos dois totais de propósito: ele corrige uma
+ * contagem errada, não entrega nem vende nada. Mas entra no saldo, porque
+ * saldo é a soma do livro inteiro, sem exceção.
+ */
+export function resumoDaLoja(movimentos: readonly Movimento[]): ResumoDaLoja {
+	let saldo = 0;
+	let entregue = 0;
+	let vendido = 0;
+
+	for (const m of movimentos) {
+		saldo += m.delta;
+		if (ENTREGA.has(m.tipo)) entregue += Math.abs(m.delta);
+		else if (m.tipo === "VENDA") vendido += Math.abs(m.delta);
+	}
+
+	return {
+		saldo,
+		entregue,
+		vendido,
+		giro: entregue > 0 ? Math.round((vendido / entregue) * 100) : 0,
+	};
+}

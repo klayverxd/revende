@@ -161,6 +161,14 @@ export default function Esteira({ cards, hoje, nomesPorUsuario }: Props) {
 		 * ele parava no meio de um card. No desktop ele atrapalharia a
 		 * rolagem automática enquanto se arrasta um card entre colunas.
 		 *
+		 * No desktop o trilho tem ALTURA: vai da barra superior ao rodapé da
+		 * janela (10,5rem é o que fica acima e abaixo dele — 48px de barra,
+		 * 24px de respiro, o cabeçalho da página e o respiro de baixo). Sem
+		 * isso a coluna tinha a altura do seu conteúdo: uma coluna com dois
+		 * cards virava um retalho curto no alto de uma tela vazia, e a área de
+		 * soltar o card era só aquele pedaço. Quem rola por dentro agora é a
+		 * lista de cards, que ganha o que sobra da coluna.
+		 *
 		 * `onDragOver` e `onPointerDown` são as três formas de andar de lado —
 		 * borda que puxa com o card no ar, puxar o vazio e botão do meio. Ver
 		 * `useRolagemLateral`.
@@ -169,7 +177,7 @@ export default function Esteira({ cards, hoje, nomesPorUsuario }: Props) {
 			ref={trilhoRef}
 			onDragOver={aoArrastarSobre}
 			onPointerDown={aoApontar}
-			className={`flex gap-3 snap-x snap-proximity scroll-pl-4 overflow-x-auto overscroll-x-contain rolagem-fina pb-4 -mx-4 px-4 md:mx-0 md:px-0 md:snap-none md:scroll-pl-0 ${
+			className={`flex gap-3 snap-x snap-proximity scroll-pl-4 overflow-x-auto overscroll-x-contain rolagem-fina pb-4 -mx-4 px-4 md:mx-0 md:px-0 md:h-[calc(100dvh-10.5rem)] md:snap-none md:scroll-pl-0 ${
 				agarrando ? "cursor-grabbing select-none" : ""
 			}`}
 		>
@@ -288,7 +296,7 @@ export default function Esteira({ cards, hoje, nomesPorUsuario }: Props) {
 						 * `vh` porque no celular a barra do navegador entra e sai, e
 						 * `100vh` conta a tela com ela escondida.
 						 */}
-						<div className="rolagem-fina flex min-h-16 flex-1 flex-col gap-2 px-3 pb-3 md:max-h-[calc(100dvh-19rem)] md:overflow-y-auto md:overscroll-contain">
+						<div className="rolagem-fina flex min-h-16 flex-1 flex-col gap-2 px-3 pb-3 md:min-h-0 md:overflow-y-auto md:overscroll-contain">
 							{lista.length === 0 && (
 								<p className="py-6 text-center text-xs text-ink/60">
 									{alvo ? "Solte aqui" : "Vazio"}

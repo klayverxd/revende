@@ -24,6 +24,12 @@ import {
  * por peça é igual em todos — só a etiqueta muda. É por isso que "Você ganha"
  * aparece uma vez só.
  *
+ * **A ordem das colunas é a da leitura:** o preço de cada canal primeiro —
+ * começando pela venda direta, que é o preço de todo dia — e "Você ganha" no
+ * fim, como o resultado da linha. Com o ganho logo depois do lucro, os dois
+ * primeiros números da linha diziam a mesma coisa duas vezes e empurravam
+ * para a direita justamente o preço que se vai dizer ao cliente.
+ *
  * **O lote é o preço da peça, em centavos, vezes a quantidade.** Multiplicar
  * a fração cheia dava um total quatro centavos acima da conta que qualquer
  * um faz de cabeça a partir do preço mostrado — e a de cabeça é a certa:
@@ -96,20 +102,14 @@ export default function TabelaPrecos({
 							<th scope="col" className="py-2 pr-2 pl-4 text-left font-medium sm:pl-5">
 								Lucro
 							</th>
-							<th scope="col" className="px-2 py-2 text-right font-medium">
-								Você ganha
-							</th>
-							{canais.map((c, i) => (
-								<th
-									key={c.id}
-									scope="col"
-									className={`px-2 py-2 text-right font-medium ${
-										i === canais.length - 1 ? "pr-4 sm:pr-5" : ""
-									}`}
-								>
+							{canais.map(c => (
+								<th key={c.id} scope="col" className="px-2 py-2 text-right font-medium">
 									{c.nome}
 								</th>
 							))}
+							<th scope="col" className="px-2 py-2 pr-4 text-right font-medium sm:pr-5">
+								Você ganha
+							</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -139,22 +139,22 @@ export default function TabelaPrecos({
 										</span>
 										{destacada && <span className="sr-only"> (lucro desejado)</span>}
 									</th>
-									<td className="px-2 py-2 text-right align-middle whitespace-nowrap text-ink/75">
+									{linha.canais.map(c => (
+										<td
+											key={c.id}
+											className={`px-2 py-2 text-right align-middle whitespace-nowrap text-ink ${
+												destacada ? "font-semibold" : "font-medium"
+											}`}
+										>
+											{fmtBRL(arredondar(c.preco, 2) * fator)}
+										</td>
+									))}
+									<td className="px-2 py-2 pr-4 text-right align-middle whitespace-nowrap text-ink/75 sm:pr-5">
 										{fmtBRL(arredondar(linha.ganho, 2) * fator)}
 										<span className="ml-1.5 text-xs text-ink/55">
 											{fmtPct(linha.margem)}
 										</span>
 									</td>
-									{linha.canais.map((c, i) => (
-										<td
-											key={c.id}
-											className={`px-2 py-2 text-right align-middle whitespace-nowrap text-ink ${
-												i === linha.canais.length - 1 ? "pr-4 sm:pr-5" : ""
-											} ${destacada ? "font-semibold" : "font-medium"}`}
-										>
-											{fmtBRL(arredondar(c.preco, 2) * fator)}
-										</td>
-									))}
 								</tr>
 							);
 						})}

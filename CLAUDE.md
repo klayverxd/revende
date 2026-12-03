@@ -703,6 +703,12 @@ duas colunas diferentes.
   2026-12-02) — `importar_filamentos.sql` não precisa rodar. Falta só a coluna
   `limite_compra`, que entrou na `026` depois de ela ter rodado: sem ela a aba
   **Comprar** não carrega. Conserta com `supabase/consultas/alinhar_filamentos.sql`.
+  **A tela de estoque conta só os rolos `ATIVO`** — acabado vai para a aba
+  Histórico, e rolo excluído some da conta (é `deleted_at`, a linha fica).
+  Quando o número na tela não bater com o que foi cadastrado, a resposta sai
+  de `supabase/consultas/historico_filamentos.sql`, que só lê: total por
+  situação, levas por hora de cadastro, excluídos com data e quem entrou pela
+  tela (tem pesagem) ou por script (não tem).
 - **Filamentos — a aba "Comprar"** (`/insumos/filamentos/comprar`): uma linha por
   **tipo + grupo de cor**, com a prateleira e o que vem a caminho na MESMA linha,
   e o botão que abre a compra já com o tipo certo. Existe porque decidir uma

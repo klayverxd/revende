@@ -59,6 +59,7 @@ As regras completas estão em `.claude/skills/design-sistema/SKILL.md` (sistema)
 | 2026-12-02 | **Verde não ganhou par de texto.** O chip "pronto para ligar" é neutro, e quem destaca o caso é um cartão no topo que some sozinho quando a fila zera. | A skill já diz que verde e laranja só valem como ponto ou badge. "Pronto para ligar" é boa notícia e não precisa de cor de alerta — precisa de posição. O cartão no topo dá posição; a cor daria só mais um verde para o olho descontar. |
 | 2026-12-02 | **`Chip` saiu de `ComprarView` para `src/components/ui/`**, com 32px de altura mínima (eram 24px). | Segundo uso em duas semanas. A altura subiu porque 24px é alvo pequeno demais no celular, e o chip agora é filtro de duas telas. |
 | 2026-12-02 | **Filtro em chips no lugar do `SegmentedControl`** quando passa de quatro opções. | `SegmentedControl` é `inline-flex` com `flex-1` e `truncate`: a 375px, cinco opções viram "Produ…" e o controle deixa de dizer o que filtra. O chip embrulha em vez de truncar. |
+| 2026-12-03 | **Clicar no anexo do card abre a imagem em tamanho grande** (`VisualizadorImagem`), com setas entre as imagens, Esc para fechar e "abrir em outra aba" para quem quer salvar. PDF não entra no visualizador: abre direto noutra aba. | A miniatura é 4:3 e corta a foto no meio — e a referência que o cliente mandou ("quero assim") é justamente o que precisa ser olhado antes de imprimir. Ver a imagem inteira exigia abrir a URL assinada noutra aba, que devolve uma página só com a foto: sem nome, sem a de antes nem a de depois, e sem o card. Mostrar a primeira página de um PDF dentro de um modal não é ver o arquivo. |
 
 ## Ajustes concretos feitos na implementação
 
@@ -67,6 +68,7 @@ Valem para todas as telas; a skill continua sendo a referência no resto.
 
 | Data | Decisão | Motivo |
 |---|---|---|
+| 2026-12-03 | **O visualizador de imagem é escuro nos dois temas**, com controles em branco fixo (`bg-white/10`, `text-white`) em vez de tokens. | É a única peça do sistema em que o assunto é a foto, e não a interface. No tema claro, um véu claro por trás da imagem brilha mais que ela; no escuro, `--color-ink` é quase branco e um controle de `text-ink` sumiria sobre o preto. Token que muda com o tema não serve numa superfície que não muda. |
 | 2026-11-28 | **Foco de botão com contorno azul sólido** de 2px afastado 2px, em vez do anel translúcido `--color-primary-ring`. Os campos de texto mantêm o anel da skill. | O anel a 35% de opacidade fica em 1,8:1 sobre o branco — abaixo dos 3:1 que um indicador de foco precisa. No campo de texto o fundo muda e o cursor aparece, então ali o anel basta. |
 | 2026-11-28 | **Texto secundário sobre `canvas` usa `ink` a 60–65%**, não `mid-gray`. Sobre branco, `mid-gray` continua valendo. | `#737373` sobre `#f5f5f5` dá 4,35:1, abaixo do mínimo de 4,5:1. Sobre branco dá 4,74:1 e passa. |
 | 2026-11-28 | **Campos com 16px no celular** e 14px a partir de 640px. | Abaixo de 16px o Safari do iPhone dá zoom na página ao focar o campo. |

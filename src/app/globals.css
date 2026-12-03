@@ -416,6 +416,19 @@ output,
 	}
 }
 
+/* Visualizador de imagem: a foto cresce um tiquinho ao abrir, para o olho
+   saber de onde ela veio. */
+@keyframes zoomIn {
+	from {
+		opacity: 0;
+		transform: scale(0.97);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+
 /* Conteúdo renderizado de Markdown (descrição e comentários do card).
    O react-markdown não traz estilo próprio, e o reset do Tailwind zera
    headings e listas — sem isto o texto sai todo achatado.

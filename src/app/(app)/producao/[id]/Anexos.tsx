@@ -3,7 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Database, FileText, ImagePlus, Star, Upload, X } from "lucide-react";
-import { Button, Card, EmptyState, useToast } from "@/components/ui";
+import {
+	Button,
+	Card,
+	EmptyState,
+	VisualizadorImagem,
+	useToast,
+} from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
 import { definirCapa, removerAnexo, salvarAnexo } from "../anexoActions";
 
@@ -105,6 +111,8 @@ export default function Anexos({ pedidoId, anexos, pendente }: Props) {
 	const { showToast } = useToast();
 	const inputRef = useRef<HTMLInputElement>(null);
 	const [enviando, setEnviando] = useState(false);
+	/** Qual imagem está aberta em tamanho grande. `null` = nenhuma. */
+	const [vendo, setVendo] = useState<number | null>(null);
 
 	async function enviar(entrada: FileList | readonly File[], rotulo = "Anexo") {
 		const arquivos = Array.from(entrada);
@@ -231,6 +239,18 @@ export default function Anexos({ pedidoId, anexos, pendente }: Props) {
 		);
 	}
 
+	/**
+	 * As imagens, na ordem da grade — é por esta lista que as setas do
+	 * visualizador andam. PDF fica de fora: ele abre direto noutra aba, porque
+	 * mostrar a primeira página dentro de um modal não é ver o arquivo.
+	 */
+	const galeria = anexos.flatMap(a =>
+		a.url && a.tipo?.startsWith("image/")
+			? [{ id: a.anexoId, url: a.url, nome: a.nome }]
+			: [],
+	);
+	const ondeNaGaleria = new Map(galeria.map((img, i) => [img.id, i]));
+
 	return (
 		<div
 			className="relative"
@@ -300,59 +320,88 @@ export default function Anexos({ pedidoId, anexos, pendente }: Props) {
 				/>
 			) : (
 				<ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-					{anexos.map(a => (
-						<li
-							key={a.anexoId}
-							className="group relative overflow-hidden rounded-nested border border-hairline bg-canvas"
-						>
-							{a.url && a.tipo?.startsWith("image/") ? (
-								<Image
-									src={a.url}
-									alt={a.nome}
-									width={400}
-									height={300}
-									unoptimized
-									className="aspect-[4/3] w-full object-cover"
-								/>
-							) : (
-								<span className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-1 px-2 text-center">
-									<FileText className="size-6 text-mid-gray" aria-hidden />
-									<span className="line-clamp-2 text-xs text-ink/75">{a.nome}</span>
-								</span>
-							)}
-
-							{a.ehCapa && (
-								<span className="absolute top-2 left-2 rounded-control bg-primary px-1.5 py-0.5 text-[0.625rem] font-semibold text-white">
-									capa
-								</span>
-							)}
-
-							<span className="absolute top-2 right-2 flex gap-1">
-								{a.tipo?.startsWith("image/") && !a.ehCapa && (
+					{anexos.map(a => {
+						const naGaleria = ondeNaGaleria.get(a.anexoId);
+						return (
+							<li
+								key={a.anexoId}
+								className="group relative overflow-hidden rounded-nested border border-hairline bg-canvas"
+							>
+								{a.url && naGaleria !== undefined ? (
 									<button
 										type="button"
-										aria-label={`Usar ${a.nome} como capa`}
-										title="Usar como capa"
-										onClick={() => acao(() => definirCapa(a.anexoId, pedidoId), "Capa trocada")}
+										onClick={() => setVendo(naGaleria)}
+										title="Ver em tamanho grande"
+										aria-label={`Ver ${a.nome} em tamanho grande`}
+										className="block w-full cursor-zoom-in outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+									>
+										<Image
+											src={a.url}
+											alt={a.nome}
+											width={400}
+											height={300}
+											unoptimized
+											className="aspect-[4/3] w-full object-cover transition-transform duration-200 motion-safe:group-hover:scale-[1.03]"
+										/>
+									</button>
+								) : a.url ? (
+									<a
+										href={a.url}
+										target="_blank"
+										rel="noreferrer"
+										className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-1 px-2 text-center outline-none transition-colors hover:bg-surface-alt focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+									>
+										<FileText className="size-6 text-mid-gray" aria-hidden />
+										<span className="line-clamp-2 text-xs text-ink/75">{a.nome}</span>
+										<span className="text-[0.625rem] font-medium text-accent">Abrir</span>
+									</a>
+								) : (
+									<span className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-1 px-2 text-center">
+										<FileText className="size-6 text-mid-gray" aria-hidden />
+										<span className="line-clamp-2 text-xs text-ink/75">{a.nome}</span>
+									</span>
+								)}
+
+								{a.ehCapa && (
+									<span className="pointer-events-none absolute top-2 left-2 z-10 rounded-control bg-primary px-1.5 py-0.5 text-[0.625rem] font-semibold text-white">
+										capa
+									</span>
+								)}
+
+								<span className="absolute top-2 right-2 z-10 flex gap-1">
+									{a.tipo?.startsWith("image/") && !a.ehCapa && (
+										<button
+											type="button"
+											aria-label={`Usar ${a.nome} como capa`}
+											title="Usar como capa"
+											onClick={() => acao(() => definirCapa(a.anexoId, pedidoId), "Capa trocada")}
+											className="grid size-7 cursor-pointer place-items-center rounded-control bg-paper/90 text-ink shadow-card transition-colors hover:bg-paper"
+										>
+											<Star className="size-3.5" aria-hidden />
+										</button>
+									)}
+									<button
+										type="button"
+										aria-label={`Remover ${a.nome}`}
+										onClick={() => acao(() => removerAnexo(a.anexoId, pedidoId), "Anexo removido")}
 										className="grid size-7 cursor-pointer place-items-center rounded-control bg-paper/90 text-ink shadow-card transition-colors hover:bg-paper"
 									>
-										<Star className="size-3.5" aria-hidden />
+										<X className="size-3.5" aria-hidden />
 									</button>
-								)}
-								<button
-									type="button"
-									aria-label={`Remover ${a.nome}`}
-									onClick={() => acao(() => removerAnexo(a.anexoId, pedidoId), "Anexo removido")}
-									className="grid size-7 cursor-pointer place-items-center rounded-control bg-paper/90 text-ink shadow-card transition-colors hover:bg-paper"
-								>
-									<X className="size-3.5" aria-hidden />
-								</button>
-							</span>
-						</li>
-					))}
+								</span>
+							</li>
+						);
+					})}
 				</ul>
 			)}
 		</Card>
+
+			<VisualizadorImagem
+				imagens={galeria}
+				indice={vendo}
+				onFechar={() => setVendo(null)}
+				onIr={setVendo}
+			/>
 		</div>
 	);
 }

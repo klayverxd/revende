@@ -32,3 +32,4 @@ export { default as Select, type SelectOption } from "./Select";
 export { default as Stat } from "./Stat";
 export { default as TabsNav, type AbaNav } from "./TabsNav";
 export { ToastProvider, useToast } from "./Toast";
+export { default as VisualizadorImagem, type ImagemVisualizavel } from "./VisualizadorImagem";

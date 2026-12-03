@@ -197,6 +197,7 @@ merge na `main`, senão o deploy de produção quebra.
 | Orçamento em texto para WhatsApp | `@/modules/custo/orcamento` | montar a mensagem no componente |
 | Canais e markups configurados | `@/lib/queries/calculadora` | ler `config_canal` na página |
 | Frase do histórico do card | `@/modules/pedido/atividade` | montar o texto no componente |
+| Ver uma imagem em tamanho grande | `VisualizadorImagem` (`@/components/ui`) | mandar o usuário abrir a URL assinada numa aba |
 | Rótulo de prioridade e de pagamento | `@/modules/pedido/status` | copiar o mapa na tela |
 
 ---

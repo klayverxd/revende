@@ -314,7 +314,16 @@ export default function ProdutosVitrineView({ produtos, categorias, tags }: Prop
 				</Card>
 			)}
 
-			<Card>
+			{/*
+			 * O cartão desce até o fim da página mesmo com uma linha só.
+			 *
+			 * Sem isso, filtrar era ver a tela inteira pular: a lista cai de
+			 * trinta linhas para uma, o cartão encolhe junto e os chips de filtro
+			 * sobem meia tela — justamente enquanto a pessoa ainda está lendo
+			 * quantos sobraram. No celular fica como está: ali a página é uma
+			 * coluna e esticar o cartão só criaria rolagem vazia.
+			 */}
+			<Card className="flex flex-col sm:min-h-[calc(100dvh-16rem)]">
 				<div className="flex flex-col gap-3">
 					<div className="flex flex-wrap items-center justify-between gap-3">
 						{/* Onde está: três opções, cabem num controle segmentado. */}
@@ -359,7 +368,7 @@ export default function ProdutosVitrineView({ produtos, categorias, tags }: Prop
 					</div>
 				</div>
 
-				<div className="mt-4">
+				<div className="mt-4 flex-1">
 					<DataTable
 						titulo="Produtos no site de vendas"
 						colunas={colunas}

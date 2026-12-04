@@ -2090,6 +2090,19 @@ html:has(.loja) {
  * a animação anda exatamente -50%: no fim de um ciclo a segunda cópia está
  * onde a primeira começou, e a emenda não se vê. Mudar o conteúdo de uma das
  * cópias quebra isso.
+ *
+ * E CADA CÓPIA PRECISA SER MAIS LARGA QUE A JANELA (`min-width: 100vw`).
+ * Sem isso a régua tinha um buraco: as cinco frases davam ~1450px, a trilha
+ * inteira ~2900px, e andar -50% deixava o olho em 1450px — num monitor de
+ * 1920px sobravam quase 500px de bancada vazia no fim de cada volta, e aí o
+ * texto reaparecia de um salto. Não era a emenda: era trilha curta demais
+ * para cobrir a janela. Com a cópia valendo no mínimo uma janela, a conta
+ * fecha em qualquer tela, e continua fechando quando as frases mudarem.
+ *
+ * O `space-around` é o que mantém o ritmo quando sobra espaço: ele dá a cada
+ * frase F/2n de cada lado, então o vão da emenda (F/2n + 40 + F/2n) é
+ * exatamente o vão de dentro (F/n + 40). A régua não tem um buraco maior no
+ * ponto onde uma cópia encontra a outra.
  */
 .lj-promessas {
 	position: relative;
@@ -2141,6 +2154,8 @@ html:has(.loja) {
 .lj-promessas-trilha {
 	display: flex;
 	align-items: center;
+	justify-content: space-around;
+	min-width: 100vw;
 	gap: 40px;
 	padding-inline-end: 40px;
 	margin: 0;
@@ -2185,6 +2200,9 @@ html:has(.loja) {
 		width: 100%;
 	}
 	.lj-promessas-trilha {
+		/* Embrulhando, 100vw viraria rolagem lateral — a largura da janela
+		   conta a barra de rolagem, e a lista aqui não corre mais. */
+		min-width: 0;
 		flex-wrap: wrap;
 		gap: 12px 24px;
 	}

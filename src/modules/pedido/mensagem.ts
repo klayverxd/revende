@@ -41,7 +41,12 @@ export interface LinhaDaMensagem {
 }
 
 export interface MensagemPedido {
-	readonly titulo: string;
+	/**
+	 * O nome do pedido, quando ele tem um. `null` quando o que havia era só
+	 * o nome do cliente — que já abre a mensagem na saudação — ou quando não
+	 * há nome nenhum nem número.
+	 */
+	readonly titulo: string | null;
 	readonly cliente: string | null;
 	readonly linhas: readonly LinhaDaMensagem[];
 	readonly subtotal: number;
@@ -99,20 +104,21 @@ export function montarMensagemPedido(e: EntradaMensagemPedido): MensagemPedido {
 	const sinal = pago ? 0 : arredondar(Math.min(Math.max(0, n(e.sinal)), total), 2);
 
 	const cliente = e.cliente?.trim() || null;
-	const titulo =
-		e.titulo?.trim() ||
-		cliente ||
-		(e.numeroPedido?.trim() ? `Pedido ${e.numeroPedido.trim()}` : "Pedido");
+	const nome = e.titulo?.trim() || null;
+	const numero = e.numeroPedido?.trim() || null;
+
+	/*
+	 * O nome do cliente abre a mensagem ("Oi, Ana!"), então ele não pode
+	 * voltar como título três linhas abaixo: era o mesmo nome duas vezes na
+	 * primeira tela da conversa. Sobra o nome do pedido; sem ele, o número;
+	 * sem os dois, nenhuma linha de título — a mensagem começa pelos itens,
+	 * que é o que a pessoa quer ver.
+	 */
+	const titulo = nome && nome !== cliente ? nome : nome ? null : numero ? `Pedido ${numero}` : null;
 
 	return {
 		titulo,
-		/*
-		 * A comparação é com o título RESOLVIDO, não com o que veio na
-		 * entrada. Sem título, o nome do cliente vira o título — e aí ele
-		 * aparecia duas vezes, uma embaixo da outra, na primeira linha da
-		 * conversa.
-		 */
-		cliente: cliente && cliente !== titulo ? cliente : null,
+		cliente,
 		linhas,
 		subtotal,
 		desconto,
@@ -128,23 +134,29 @@ export function montarMensagemPedido(e: EntradaMensagemPedido): MensagemPedido {
 /* ----------------------------------------------------------- formatação --- */
 
 /**
- * Cada item em duas linhas, e não numa.
+ * Cada item numerado, em até três linhas.
  *
- * `• 2× Topo de bolo Homem-Aranha — R$ 35,00 cada = R$ 70,00` cabe aqui e não
+ * `2× Topo de bolo Homem-Aranha — R$ 35,00 cada = R$ 70,00` cabe aqui e não
  * cabe no celular: quebra no meio do nome e o preço vai parar embaixo da
- * palavra errada. Em duas linhas, o nome fica inteiro na primeira e a conta
- * inteira na segunda, do jeito que se lê um recibo.
+ * palavra errada. Separado, o nome fica inteiro na primeira linha e a conta
+ * inteira na última, do jeito que se lê um recibo.
  *
- * Com uma unidade, o `1 × R$ 35,00 = R$ 35,00` sai — é o mesmo número três
- * vezes.
+ * Numerado, e não com marcador, porque é assim que o cliente responde: "o 2
+ * pode ser azul?". Com uma unidade, o `1 × R$ 35,00 = R$ 35,00` sai — é o
+ * mesmo número três vezes.
+ *
+ * A observação vai SEM `_itálico_` de propósito: ela é texto digitado à mão
+ * ("nome Lara_2", "12_cm"), e um sublinhado solto no meio faz o WhatsApp
+ * comer metade da frase para formatar o resto.
  */
-function linhaDoItem(l: LinhaDaMensagem): string {
-	const partes = [`• ${l.descricao}`];
-	if (l.observacao) partes.push(`  ${l.observacao}`);
+function linhaDoItem(l: LinhaDaMensagem, i: number): string {
+	const partes = [`${i + 1}. ${l.descricao}`];
+	if (l.observacao) partes.push(`   ${l.observacao}`);
 
-	if (l.total == null) partes.push(`  ${l.quantidade > 1 ? `${l.quantidade} un · ` : ""}a combinar`);
-	else if (l.quantidade === 1) partes.push(`  ${brl(l.total)}`);
-	else partes.push(`  ${l.quantidade} × ${brl(l.precoUnit ?? 0)} = ${brl(l.total)}`);
+	if (l.total == null)
+		partes.push(`   ${l.quantidade > 1 ? `${l.quantidade} un · ` : ""}a combinar`);
+	else if (l.quantidade === 1) partes.push(`   ${brl(l.total)}`);
+	else partes.push(`   ${l.quantidade} × ${brl(l.precoUnit ?? 0)} = ${brl(l.total)}`);
 
 	return partes.join("\n");
 }
@@ -152,43 +164,70 @@ function linhaDoItem(l: LinhaDaMensagem): string {
 /**
  * O texto pronto para colar no WhatsApp.
  *
+ * **É uma mensagem para uma pessoa, não um documento.** Abre cumprimentando
+ * pelo nome, separa em blocos curtos com um emoji de título cada — itens,
+ * valores, entrega — e fecha abrindo a porta para a próxima pergunta. Antes
+ * começava direto no nome do pedido em negrito e terminava no último número,
+ * que lê como extrato de banco: quem ia encaminhar escrevia o "oi" e o
+ * "qualquer coisa me chama" à mão, toda vez.
+ *
+ * **O emoji é o separador.** Numa conversa não existe linha horizontal nem
+ * tamanho de fonte, e uma fileira de travessões quebra em duas no celular.
+ * Um 📦 no começo da linha, em negrito, é o que faz o olho achar a seção de
+ * longe — inclusive semanas depois, rolando a conversa para conferir.
+ *
  * `*asterisco*` é negrito lá dentro; nada de markdown além disso, porque o
  * resto aparece literal. Sem tabela e sem alinhamento por espaço: a fonte do
  * WhatsApp é proporcional e qualquer coluna montada com espaços entorta.
  *
- * Um negrito só no bloco do dinheiro — o número que a pessoa precisa achar
- * passando o olho. Negrito em toda linha de total não destaca nada.
+ * Negrito só no dinheiro que decide — o total e o que falta. Negrito em toda
+ * linha de valor não destaca nada.
  */
 export function textoDoPedido(m: MensagemPedido): string {
 	const blocos: string[] = [];
 
-	blocos.push([`*${m.titulo}*`, m.cliente].filter(Boolean).join("\n"));
+	blocos.push(
+		[m.cliente ? `Oi, ${m.cliente}! 😊` : "Oi! 😊", "Segue o resumo do seu pedido:"].join("\n")
+	);
 
-	if (m.linhas.length > 0) blocos.push(m.linhas.map(linhaDoItem).join("\n"));
+	if (m.titulo) blocos.push(`🧾 *${m.titulo}*`);
 
-	const dinheiro: string[] = [];
+	/*
+	 * Uma linha em branco ENTRE os itens. Coladas, as três linhas de um item
+	 * e as do seguinte viram um parágrafo só, e some onde um acaba e o outro
+	 * começa — que é justamente o que a pessoa está conferindo.
+	 */
+	if (m.linhas.length > 0) {
+		blocos.push(`📦 *Itens*\n\n${m.linhas.map(linhaDoItem).join("\n\n")}`);
+	}
+
+	const dinheiro = ["💰 *Valores*", ""];
 	// Sem desconto, "Subtotal" e "Total" seriam o mesmo valor duas vezes.
 	if (m.desconto > 0) {
 		dinheiro.push(`Subtotal: ${brl(m.subtotal)}`);
 		dinheiro.push(`Desconto: -${brl(m.desconto)}`);
 	}
-	dinheiro.push(`*Total: ${brl(m.total)}*${m.pago ? " — já pago" : ""}`);
+	dinheiro.push(`*Total: ${brl(m.total)}*${m.pago ? " — já pago ✅" : ""}`);
 	blocos.push(dinheiro.join("\n"));
 
 	if (m.sinal > 0) {
-		blocos.push([`Sinal já pago: ${brl(m.sinal)}`, `*Falta: ${brl(m.falta)}*`].join("\n"));
+		blocos.push(
+			[`✅ Sinal já pago: ${brl(m.sinal)}`, `🔸 *Falta: ${brl(m.falta)}*`].join("\n")
+		);
 	}
 
 	const rodape: string[] = [];
-	if (m.dataPrazo) rodape.push(`Entrega prevista: ${fmtData(m.dataPrazo)}`);
+	if (m.dataPrazo) rodape.push(`🚚 *Entrega prevista:* ${fmtData(m.dataPrazo)}`);
 	if (m.semPreco > 0) {
 		rodape.push(
 			m.semPreco === 1
-				? "O item marcado como \"a combinar\" ainda não entrou no total."
-				: "Os itens marcados como \"a combinar\" ainda não entraram no total."
+				? 'ℹ️ O item marcado como "a combinar" ainda não entrou no total.'
+				: 'ℹ️ Os itens marcados como "a combinar" ainda não entraram no total.'
 		);
 	}
 	if (rodape.length > 0) blocos.push(rodape.join("\n"));
+
+	blocos.push("Qualquer dúvida, é só chamar! 💙");
 
 	return blocos.join("\n\n");
 }

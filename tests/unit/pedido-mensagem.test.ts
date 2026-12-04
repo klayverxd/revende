@@ -39,7 +39,7 @@ describe("as linhas do pedido", () => {
 
 	test("com uma unidade só, o preço aparece uma vez", () => {
 		const t = texto({ itens: [{ descricao: "Luminária", quantidade: 1, precoUnit: 120 }] });
-		assert.match(t, /• Luminária\n {2}R\$ 120,00/);
+		assert.match(t, /1\. Luminária\n {3}R\$ 120,00/);
 		assert.doesNotMatch(t, /1 ×/);
 	});
 
@@ -54,7 +54,7 @@ describe("as linhas do pedido", () => {
 				},
 			],
 		});
-		assert.match(t, /• Caneca\n {2}vermelha, nome "Lara"/);
+		assert.match(t, /1\. Caneca\n {3}vermelha, nome "Lara"/);
 	});
 
 	test("descrição em branco não vira linha sem nome", () => {
@@ -122,7 +122,7 @@ describe("item ainda sem preço", () => {
 
 	test("aparece como a combinar, e não some da lista", () => {
 		const t = texto({ itens: semPreco });
-		assert.match(t, /• Peça nova\n {2}3 un · a combinar/);
+		assert.match(t, /2\. Peça nova\n {3}3 un · a combinar/);
 	});
 
 	test("não entra no total, e a mensagem avisa", () => {
@@ -159,23 +159,36 @@ describe("o que já foi pago", () => {
 });
 
 describe("o cabeçalho", () => {
-	test("título em negrito, cliente na linha de baixo", () => {
-		assert.match(texto(), /^\*Festa da Lara\*\nAna Paula\n/);
+	test("abre cumprimentando pelo nome, e o pedido vem em seguida", () => {
+		assert.match(
+			texto(),
+			/^Oi, Ana Paula! 😊\nSegue o resumo do seu pedido:\n\n🧾 \*Festa da Lara\*/
+		);
 	});
 
-	test("sem título, o nome do cliente vira o título — e não se repete", () => {
+	/**
+	 * O nome já abriu a mensagem. Repeti-lo como título punha o mesmo
+	 * nome duas vezes na primeira tela da conversa.
+	 */
+	test("sem título, o nome do cliente não volta como título", () => {
 		const t = texto({ titulo: null });
-		assert.match(t, /^\*Ana Paula\*\n\n/);
+		assert.match(t, /^Oi, Ana Paula! 😊/);
+		// Uma vez só na mensagem inteira: na saudação.
+		assert.equal(t.split("Ana Paula").length - 1, 1);
+		// E sobra o número, que é a referência que o cliente pode citar.
+		assert.match(t, /🧾 \*Pedido PED-2026-0012\*/);
 	});
 
 	test("sem título e sem cliente, sobra o número do pedido", () => {
-		assert.match(texto({ titulo: null, cliente: null }), /^\*Pedido PED-2026-0012\*/);
+		const t = texto({ titulo: null, cliente: null });
+		assert.match(t, /^Oi! 😊/);
+		assert.match(t, /🧾 \*Pedido PED-2026-0012\*/);
 	});
 });
 
 describe("o rodapé", () => {
 	test("a entrega prevista sai em dd/mm/aaaa", () => {
-		assert.match(texto({ dataPrazo: "2026-12-12" }), /Entrega prevista: 12\/12\/2026/);
+		assert.match(texto({ dataPrazo: "2026-12-12" }), /\*Entrega prevista:\* 12\/12\/2026/);
 	});
 
 	test("sem prazo, não inventa linha", () => {
@@ -213,5 +226,26 @@ describe("o número para o wa.me", () => {
 		assert.equal(numeroWhatsApp("123"), "");
 		assert.equal(numeroWhatsApp(null), "");
 		assert.equal(numeroWhatsApp("não tem"), "");
+	});
+});
+
+/**
+ * O pedido que chega por WhatsApp é uma conversa, e a resposta precisa
+ * parecer uma. Antes a mensagem começava num nome em negrito e terminava no
+ * último número: quem ia encaminhar escrevia o "oi" e o "qualquer coisa me
+ * chama" à mão, toda vez.
+ */
+describe("a mensagem é uma conversa, não um extrato", () => {
+	test("as seções têm título", () => {
+		assert.match(texto(), /📦 \*Itens\*/);
+		assert.match(texto(), /💰 \*Valores\*/);
+	});
+
+	test("o título do pedido não se repete quando é o nome do cliente", () => {
+		assert.doesNotMatch(texto({ titulo: "Ana Paula" }), /🧾/);
+	});
+
+	test("fecha abrindo a porta para a próxima pergunta", () => {
+		assert.match(texto(), /Qualquer dúvida, é só chamar! 💙$/);
 	});
 });

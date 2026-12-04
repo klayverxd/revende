@@ -519,6 +519,13 @@ das migrations com detecção de drift, lint e CI. Banco conferido contra produ�
   para o fim, empate preserva a ordem manual, e a gravação é da `ordem_esteira` —
   é reorganização de verdade, não modo de exibição, porque dois modos de ordem
   brigariam com o arrasto a cada card movido;
+- **Anotar card virou janela, e o "+" subiu para o cabeçalho da coluna**
+  (2026-12-04): `CapturaRapida` deixou de ser um campo no fim da lista e é um
+  modal com o título já em foco e a **data de entrega** ao lado. O cabeçalho é a
+  parte da coluna que não rola — no fim da lista, anotar numa coluna cheia exigia
+  rolar até embaixo —, e o prazo chega na mesma frase em que o cliente faz o
+  pedido. Coluna vazia virou o segundo botão, no lugar da palavra "Vazio".
+  Nenhuma action nova: `criarCardRapido` já aceitava `dataPrazo`;
 - **Tela "Hoje"** (`/hoje`): entregas do dia, pedidos em risco, alertas;
 - **Calculadora** (`/calculadora`) refeita na identidade nova — **implementação de
   referência** do layout do sistema.

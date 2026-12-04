@@ -59,6 +59,49 @@
 	--lj-azul-claro: var(--color-marca-claro);
 	--lj-promo: #b42318; /* 6,2:1 sobre papel */
 
+	/*
+	 * A PALETA, em três papéis (escolha do usuário, 2026-12-04).
+	 *
+	 *   PRIMÁRIA   o azul da marca. `--lj-azul` é a AÇÃO sobre papel claro;
+	 *              `--lj-azul-noite` é a SUPERFÍCIE CHEIA — cabeçalho,
+	 *              rodapé, capa de seção. São tons diferentes do mesmo matiz
+	 *              de propósito: pintar um bloco com o azul-ação apagaria o
+	 *              sinal de "clique aqui", porque o botão sumiria no fundo.
+	 *
+	 *   SECUNDÁRIA o ouro. É o acento quente, e vive em POUCA quantidade:
+	 *              selo, contador, o traço de um desenho dentro do azul. Em
+	 *              texto ele nunca aparece sozinho sobre papel — 1,9:1 — por
+	 *              isso o par `--lj-ouro` (preenche) e `--lj-ouro-tinta`
+	 *              (escreve por cima dele), como o sistema faz com o âmbar.
+	 *
+	 *   TERCIÁRIA  a areia. Superfície calma para alternar blocos sem
+	 *              recorrer a mais uma caixa branca; é a bancada um passo
+	 *              mais quente e mais escura.
+	 *
+	 * O ouro sobre o azul profundo dá 4,9:1 — serve para traço e para texto
+	 * a partir de 14px. Sobre papel, só como preenchimento.
+	 */
+	--lj-azul-noite: #143a8f;
+	--lj-ouro: #f5a524;
+	--lj-ouro-tinta: #412402;
+	--lj-areia: #efe7da;
+
+	/* ------------------------------------------------------- cabeçalho */
+	/*
+	 * O topo é uma superfície cheia, e não mais papel translúcido. Ele é a
+	 * primeira coisa que a pessoa vê vindo do Instagram, e em bege com fio
+	 * cinza não dizia nada sobre a marca; cheio de azul, a identidade chega
+	 * antes do primeiro produto.
+	 *
+	 * `--lj-topo-suave` é o mesmo azul claro de `--tema-capa-traco`: o que
+	 * desenha dentro de uma superfície azul tem um tom só no site inteiro.
+	 */
+	--lj-topo-fundo: var(--lj-azul-noite);
+	--lj-topo-tinta: #ffffff;
+	--lj-topo-suave: #9dbcff;
+	--lj-topo-fio: rgb(255 255 255 / 0.14);
+	--lj-topo-realce: rgb(255 255 255 / 0.12);
+
 	/* ------------------------------------------------------------ espaço */
 	/*
 	 * TODO espaçamento desta folha é múltiplo de 4: 4, 8, 12, 16, 20, 24,
@@ -439,9 +482,19 @@ html:has(.loja) {
 	position: sticky;
 	top: 0;
 	z-index: 30;
-	background-color: color-mix(in srgb, var(--lj-bancada) 88%, transparent);
-	backdrop-filter: blur(10px);
-	border-bottom: 1px solid var(--lj-linha);
+	/*
+	 * Opaco, não mais translúcido com desfoque. Com `backdrop-filter` sobre
+	 * azul profundo, o produto passando por baixo tingia o cabeçalho a cada
+	 * rolagem — e desfocar uma área fixa é repintura a cada quadro, que é o
+	 * primeiro lugar onde um celular no 4G engasga.
+	 */
+	background-color: var(--lj-topo-fundo);
+	color: var(--lj-topo-tinta);
+	border-bottom: 1px solid var(--lj-topo-fio);
+}
+
+.lj-topo .lj-marca {
+	color: var(--lj-topo-tinta);
 }
 
 .lj-topo-linha {
@@ -574,7 +627,7 @@ html:has(.loja) {
 		justify-content: center;
 		gap: 4px;
 		min-height: var(--lj-topo-nav-altura);
-		border-top: 1px solid var(--lj-linha-fraca);
+		border-top: 1px solid var(--lj-topo-realce);
 	}
 	/*
 	 * Centralizada, não encostada à direita: colada no carrinho ela deixava
@@ -599,19 +652,19 @@ html:has(.loja) {
 	border-radius: var(--lj-r-mini);
 	font-size: 0.9375rem;
 	font-weight: 500;
-	color: var(--lj-suave);
+	color: var(--lj-topo-suave);
 	transition: color 140ms linear, background-color 140ms linear;
 }
 
 .lj-menu-item[aria-current="page"] {
-	color: var(--lj-tinta);
+	color: var(--lj-topo-tinta);
 	font-weight: 600;
 }
 
 @media (hover: hover) {
 	.lj-menu-item:hover {
-		color: var(--lj-tinta);
-		background-color: var(--lj-palco);
+		color: var(--lj-topo-tinta);
+		background-color: var(--lj-topo-realce);
 	}
 }
 
@@ -626,7 +679,7 @@ html:has(.loja) {
 	border: 0;
 	border-radius: 999px;
 	background-color: transparent;
-	color: var(--lj-tinta);
+	color: var(--lj-topo-tinta);
 	cursor: pointer;
 	touch-action: manipulation;
 	transition: background-color 140ms linear, transform 140ms var(--lj-mola);
@@ -634,12 +687,12 @@ html:has(.loja) {
 
 .lj-icone-botao:active {
 	transform: scale(0.9);
-	background-color: var(--lj-palco);
+	background-color: var(--lj-topo-realce);
 }
 
 @media (hover: hover) {
 	.lj-icone-botao:hover {
-		background-color: var(--lj-palco);
+		background-color: var(--lj-topo-realce);
 	}
 }
 
@@ -664,6 +717,21 @@ html:has(.loja) {
 .lj-busca:focus-within {
 	border-color: var(--lj-azul);
 	box-shadow: var(--lj-brilho), 0 0 0 3px var(--color-marca-anel);
+}
+
+/*
+ * Dentro do cabeçalho azul, o anel de foco não pode ser azul: ele desaparece
+ * no próprio fundo, e o campo em foco fica indistinguível do campo parado —
+ * que é justamente o que um anel de foco existe para evitar. Branco sobre o
+ * azul profundo é o contraste que sobra.
+ */
+.lj-topo .lj-busca {
+	border-color: transparent;
+}
+
+.lj-topo .lj-busca:focus-within {
+	border-color: var(--lj-topo-tinta);
+	box-shadow: var(--lj-brilho), 0 0 0 3px rgb(255 255 255 / 0.4);
 }
 
 .lj-busca input {
@@ -1621,8 +1689,14 @@ html:has(.loja) {
 	height: 20px;
 	padding-inline: 4px;
 	border-radius: 999px;
-	background-color: var(--lj-azul);
-	color: #ffffff;
+	/*
+	 * Ouro, e não o azul da marca: o contador vive sobre o cabeçalho azul, e
+	 * azul sobre azul não conta nada. É o primeiro lugar da secundária —
+	 * pequeno, quente, e no canto que a pessoa procura quando quer saber o
+	 * que já colocou no carrinho.
+	 */
+	background-color: var(--lj-ouro);
+	color: var(--lj-ouro-tinta);
 	font-size: 0.6875rem;
 	font-weight: 700;
 	line-height: 1;

@@ -25,7 +25,14 @@ function pedacos(texto: string): string[] {
 }
 
 export function Marca() {
-	const nome = MARCA.nomeCurto.toUpperCase();
+	/*
+	 * O "3D" sai do nome porque ele é desenhado à parte, com estilo próprio.
+	 * Em 2026-12-02 `nomeCurto` passou de "Imprimimos" para "Imprimimos 3D" —
+	 * e desde então a assinatura escrevia "IMPRIMIMOS 3D 3D", porque o nome
+	 * já trazia o que o `span` acrescenta. Tirar aqui, e não fixar a palavra,
+	 * é o que mantém a troca de nome por `marca_config` funcionando.
+	 */
+	const nome = MARCA.nomeCurto.toUpperCase().replace(/\s*3D$/, "");
 
 	return (
 		<>

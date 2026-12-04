@@ -145,7 +145,7 @@ export function Cabecalho() {
 								<li key={l.href}>
 									<Link
 										href={l.href}
-										className="flex min-h-[48px] items-center border-t border-[var(--lj-linha)] font-medium"
+										className="flex min-h-[48px] items-center border-t border-[var(--lj-topo-realce)] font-medium"
 									>
 										{l.texto}
 									</Link>

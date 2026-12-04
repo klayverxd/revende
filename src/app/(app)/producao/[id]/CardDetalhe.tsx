@@ -37,6 +37,7 @@ import type { EtiquetaCard } from "@/lib/queries/esteira";
 import { arquivarCard, atualizarCard, repetirPedido } from "../actions";
 import { alternarEtiqueta, criarEtiqueta } from "../cardActions";
 import Checklists from "./Checklists";
+import MensagemDoPedido from "./MensagemDoPedido";
 import Atividade from "./Atividade";
 
 const PRAZO_TEXTO: Record<SituacaoPrazo, string> = {
@@ -587,6 +588,12 @@ export default function CardDetalhe({
 						</div>
 
 						<div className="flex flex-col gap-1.5 border-t border-hairline pt-4">
+							{/*
+							  * Fica junto do cliente, e não no cabeçalho dos itens: é uma
+							  * coisa que se faz COM o cliente, e o telefone que abre a
+							  * conversa está logo acima.
+							  */}
+							<MensagemDoPedido card={card} />
 							<Button
 								variant="secondary"
 								size="sm"

@@ -1,6 +1,7 @@
 import { arredondar } from "@/lib/format";
 import { precoPorPeca, type ResultadoCusto } from "./calcular";
 import { abaixoDoPiso, precoNoCanal, type Canal, type Piso } from "./preco";
+import { brl, num, pct, tempo } from "@/modules/texto/whatsapp";
 
 /**
  * O orçamento em texto, para mandar por WhatsApp.
@@ -145,41 +146,6 @@ export function montarOrcamento(e: EntradaOrcamento): Orcamento {
 }
 
 /* ----------------------------------------------------------- formatação --- */
-
-/**
- * Dinheiro e números são formatados AQUI, não em `@/lib/format`.
- *
- * Parece duplicação e não é: `fmtBRL` existe para a tela, e um dia pode ganhar
- * um espaço fino, um cifrão alinhado ou qualquer coisa que faça sentido em
- * HTML. Esta string vai para dentro do WhatsApp, onde caractere invisível
- * vira quadradinho no celular de alguém. São dois destinos diferentes, e
- * amarrar um ao outro faria a mensagem quebrar por um ajuste de layout.
- */
-function brl(v: number): string {
-	const n = Math.abs(v).toFixed(2).replace(".", ",");
-	const [inteiro, centavos] = n.split(",");
-	const comPonto = inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-	return `${v < 0 ? "-" : ""}R$ ${comPonto},${centavos}`;
-}
-
-function pct(v: number): string {
-	const arredondado = Math.round(v * 10) / 10;
-	return `${String(arredondado).replace(".", ",")}%`;
-}
-
-/** Número com vírgula e sem zero à toa: 70 vira "70", 70,5 continua "70,5". */
-function num(v: number): string {
-	const arredondado = Math.round(v * 100) / 100;
-	return String(arredondado).replace(".", ",");
-}
-
-function tempo(horas: number): string {
-	const total = Math.round(horas * 60);
-	const h = Math.floor(total / 60);
-	const m = total % 60;
-	if (h === 0) return `${m}min`;
-	return m === 0 ? `${h}h` : `${h}h${String(m).padStart(2, "0")}`;
-}
 
 /**
  * O texto pronto para colar no WhatsApp.

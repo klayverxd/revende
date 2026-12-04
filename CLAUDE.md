@@ -106,6 +106,8 @@ src/
     estoque/         calcular.ts — disponibilidade canônica
     pedido/          status.ts — estados e colunas da esteira
                      financeiro.ts — receita, custo e lucro do pedido
+                     mensagem.ts — os valores do pedido em texto, PARA O CLIENTE
+    texto/           whatsapp.ts — formatar dinheiro e tempo para o WhatsApp
     preco/           canais.ts — preço na Shopee e no consignado a partir do líquido
     custo/           calcular.ts — motor ÚNICO de custo, usado por todas as telas
                      preco.ts — piso, arredondamento por canal, atacado, consignado
@@ -194,7 +196,9 @@ merge na `main`, senão o deploy de produção quebra.
 | Pix copia e cola | `@/modules/pix/brcode` | montar o EMV à mão |
 | Tela que depende de migration não aplicada | `MigrationPendente` + `carregarOuPedirMigration` | deixar cair no `error.tsx` |
 | Piso, atacado, canal, arredondamento | `@/modules/custo/preco` | tabela de taxa no componente |
-| Orçamento em texto para WhatsApp | `@/modules/custo/orcamento` | montar a mensagem no componente |
+| Orçamento em texto para WhatsApp (entre os donos) | `@/modules/custo/orcamento` | montar a mensagem no componente |
+| Valores do pedido em texto **para o cliente** | `@/modules/pedido/mensagem` | mandar o orçamento, que leva custo e ganho |
+| Dinheiro e tempo dentro de texto de WhatsApp | `@/modules/texto/whatsapp` | `fmtBRL`, que é para a tela |
 | Canais e markups configurados | `@/lib/queries/calculadora` | ler `config_canal` na página |
 | Frase do histórico do card | `@/modules/pedido/atividade` | montar o texto no componente |
 | Ver uma imagem em tamanho grande | `VisualizadorImagem` (`@/components/ui`) | mandar o usuário abrir a URL assinada numa aba |
@@ -526,6 +530,14 @@ das migrations com detecção de drift, lint e CI. Banco conferido contra produ�
   rolar até embaixo —, e o prazo chega na mesma frase em que o cliente faz o
   pedido. Coluna vazia virou o segundo botão, no lugar da palavra "Vazio".
   Nenhuma action nova: `criarCardRapido` já aceitava `dataPrazo`;
+- **Os valores do pedido prontos para mandar ao cliente** (2026-12-04): o
+  botão **"Mandar os valores"**, na barra lateral do card, abre a mensagem com
+  cada item, quantos, quanto cada um, quanto dá a linha e o total — mais
+  desconto, sinal, o que falta e a entrega prevista. O texto é **editável**
+  antes de mandar, e o link do WhatsApp já abre a conversa do cliente quando
+  há telefone (`numeroWhatsApp` põe o 55 e recusa número curto, para não
+  mandar a conversa para um estranho). `@/modules/pedido/mensagem`, puro, 25
+  testes — **não recebe custo**, então não há o que vazar;
 - **Tela "Hoje"** (`/hoje`): entregas do dia, pedidos em risco, alertas;
 - **Calculadora** (`/calculadora`) refeita na identidade nova — **implementação de
   referência** do layout do sistema.

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Calculator, Pencil, Plus, Trash2 } from "lucide-react";
 import {
@@ -78,7 +79,10 @@ export default function ItensDoCard({ pedidoId, itens, modelos, financeiro }: Pr
 	const [aberto, setAberto] = useState(false);
 	const [editando, setEditando] = useState<string | null>(null);
 	const [r, setR] = useState<Rascunho>(VAZIO);
-	const [salvando, setSalvando] = useState(false);
+	/* Qual dos dois botões está girando — os dois salvam, e um spinner em
+	   ambos não diz para onde a pessoa vai quando acabar. */
+	const [salvando, setSalvando] = useState<null | "salvar" | "calculadora">(null);
+	const router = useRouter();
 
 	function abrirNovo() {
 		setEditando(null);
@@ -116,8 +120,16 @@ export default function ItensDoCard({ pedidoId, itens, modelos, financeiro }: Pr
 		}));
 	}
 
-	async function salvar() {
-		setSalvando(true);
+	/**
+	 * Salva o item e, quando pedido, segue para a calculadora com ele.
+	 *
+	 * A ida precisa passar por aqui, e não por um link solto: a calculadora
+	 * volta o custo para um `item_id`, e o item só existe depois de salvo. O
+	 * que a pessoa digitou no formulário — a descrição, a quantidade, o preço
+	 * que ela já combinou — iria embora num link que abre outra página.
+	 */
+	async function salvar(destino?: "calculadora") {
+		setSalvando(destino === "calculadora" ? "calculadora" : "salvar");
 		try {
 			const payload = {
 				pedidoId,
@@ -129,14 +141,16 @@ export default function ItensDoCard({ pedidoId, itens, modelos, financeiro }: Pr
 				custoUnit: r.custo.trim() ? parseNum(r.custo) : null,
 				observacao: r.observacao.trim() || undefined,
 			};
+			let id = editando;
 			if (editando) await atualizarItem(editando, payload);
-			else await adicionarItem(payload);
+			else id = await adicionarItem(payload);
 			showToast(editando ? "Item salvo" : "Item adicionado", "success");
 			setAberto(false);
+			if (destino === "calculadora" && id) router.push(`/calculadora?item=${id}`);
 		} catch (err) {
 			showToast(err instanceof Error ? err.message : "Não foi possível salvar", "error");
 		} finally {
-			setSalvando(false);
+			setSalvando(null);
 		}
 	}
 
@@ -276,7 +290,28 @@ export default function ItensDoCard({ pedidoId, itens, modelos, financeiro }: Pr
 				footer={
 					<>
 						<BotaoCancelar onClick={() => setAberto(false)} />
-						<Button loading={salvando} onClick={salvar}>
+						{/*
+						  * Só no item livre, pela mesma razão do ícone na linha: num
+						  * item do catálogo o custo é o do produto, e calcular aqui
+						  * criaria um custo só deste pedido para a mesma peça — a
+						  * margem do catálogo passaria a mentir sem ninguém ver.
+						  */}
+						{r.tipo === "CORINGA" && (
+							<Button
+								variant="outline"
+								loading={salvando === "calculadora"}
+								disabled={salvando === "salvar"}
+								onClick={() => salvar("calculadora")}
+							>
+								<Calculator aria-hidden />
+								Calcular o custo
+							</Button>
+						)}
+						<Button
+							loading={salvando === "salvar"}
+							disabled={salvando === "calculadora"}
+							onClick={() => salvar()}
+						>
 							{editando ? "Salvar" : "Adicionar"}
 						</Button>
 					</>
@@ -333,7 +368,7 @@ export default function ItensDoCard({ pedidoId, itens, modelos, financeiro }: Pr
 							type="number"
 							step="0.01"
 							suffix="R$"
-							hint={r.tipo === "PRODUTO" ? "Do catálogo" : "Ou use a calculadora"}
+							hint={r.tipo === "PRODUTO" ? "Do catálogo" : "Ou calcule abaixo"}
 							value={r.custo}
 							onChange={e => setR(prev => ({ ...prev, custo: e.target.value }))}
 						/>

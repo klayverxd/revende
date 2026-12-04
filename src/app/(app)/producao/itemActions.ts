@@ -64,6 +64,13 @@ function revalidar(pedidoId: string) {
  * Quando vem do catálogo e o custo não foi informado, puxa o custo de
  * produção do próprio produto: é o número que a calculadora gravou, e
  * digitá-lo de novo à mão é onde o lucro do pedido começa a mentir.
+ *
+ * **Devolve o `item_id` que nasceu.** É o que permite sair do formulário
+ * direto para a calculadora: ela precisa de um item para voltar com o custo
+ * (`/calculadora?item=`), e enquanto o item não existe não há para onde ir.
+ * Sem isso, calcular o custo de um item novo exigia salvar, achar a linha na
+ * lista e clicar num ícone de 14px — três passos para continuar a mesma
+ * frase que a pessoa estava escrevendo.
  */
 export async function adicionarItem(input: ItemInput) {
 	const d = validar(schemaItem, input, "Não foi possível adicionar o item");
@@ -79,19 +86,24 @@ export async function adicionarItem(input: ItemInput) {
 		custo = (data?.custo_producao as number | null) ?? null;
 	}
 
-	const { error } = await supabase.from("pedido_item").insert({
-		pedido_id: d.pedidoId,
-		tipo: d.tipo,
-		modelo_id: d.tipo === "PRODUTO" ? d.modeloId : null,
-		descricao_custom: d.tipo === "CORINGA" ? (d.descricaoCustom ?? null) : null,
-		quantidade: d.quantidade,
-		preco_venda_unit: d.precoVendaUnit,
-		custo_unit: custo,
-		observacao: d.observacao ?? null,
-	});
+	const { data, error } = await supabase
+		.from("pedido_item")
+		.insert({
+			pedido_id: d.pedidoId,
+			tipo: d.tipo,
+			modelo_id: d.tipo === "PRODUTO" ? d.modeloId : null,
+			descricao_custom: d.tipo === "CORINGA" ? (d.descricaoCustom ?? null) : null,
+			quantidade: d.quantidade,
+			preco_venda_unit: d.precoVendaUnit,
+			custo_unit: custo,
+			observacao: d.observacao ?? null,
+		})
+		.select("item_id")
+		.single();
 	if (error) throw new Error(error.message);
 
 	revalidar(d.pedidoId);
+	return data.item_id as string;
 }
 
 export async function atualizarItem(itemId: string, input: ItemInput) {

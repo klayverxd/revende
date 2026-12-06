@@ -1,9 +1,46 @@
 import type { NextConfig } from "next";
 
+/**
+ * Cabeçalhos de segurança da VITRINE.
+ *
+ * Quase os mesmos do sistema, com duas diferenças que vêm de ela ser pública:
+ *
+ *   Referrer-Policy é `strict-origin-when-cross-origin`, e não `no-referrer`.
+ *   Aqui não existe token na URL, e cortar o referenciador inteiro apagaria
+ *   a informação de que uma visita veio do Instagram ou do WhatsApp — que é
+ *   justamente o que vale a pena saber de onde vem a venda. Esta política
+ *   manda só a origem para fora do site, nunca o caminho.
+ *
+ *   Não existe `X-Robots-Tag` geral: a loja PRECISA ser indexada. O único
+ *   bloqueio é `/amostras`, as oito direções visuais congeladas — oito
+ *   páginas com o mesmo catálogo fictício e preço inventado, competindo com
+ *   a loja de verdade. O `robots.ts` pede para não rastrear; o cabeçalho
+ *   garante que, chegando por um link, também não indexa.
+ */
+const SEGURANCA = [
+	{ key: "X-Frame-Options", value: "DENY" },
+	{ key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+	{ key: "X-Content-Type-Options", value: "nosniff" },
+	{ key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+	{
+		key: "Permissions-Policy",
+		value: "camera=(), microphone=(), geolocation=()",
+	},
+];
+
 const nextConfig: NextConfig = {
 	// A Vitrine não fala com o Supabase por enquanto: as amostras usam dados
 	// fictícios locais. Quando a loja for real, ela lê só uma view pública.
 	transpilePackages: ["@imprimimos/tokens"],
+	async headers() {
+		return [
+			{ source: "/:path*", headers: SEGURANCA },
+			{
+				source: "/amostras/:path*",
+				headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+			},
+		];
+	},
 };
 
 export default nextConfig;

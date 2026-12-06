@@ -1,11 +1,24 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import ServiceWorker from "@/components/ServiceWorker";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
 
 export const metadata: Metadata = {
+	metadataBase: SITE_URL,
+	/*
+	 * O sistema inteiro fora da busca.
+	 *
+	 * Quase tudo está atrás de login, mas a tela de login, o cadastro e
+	 * — principalmente — o extrato público do consignatário em `/r/<token>`
+	 * respondem sem sessão. O `X-Robots-Tag` do `next.config` diz o mesmo em
+	 * cabeçalho, para valer também onde não há HTML; os dois juntos porque
+	 * um `noindex` que depende de uma única camada é um `noindex` que uma
+	 * refatoração apaga sem ninguém notar.
+	 */
+	robots: { index: false, follow: false },
 	title: "Imprimimos 3D",
 	description: "Gestão de impressão 3D — produção, catálogo, consignado e financeiro",
 	manifest: "/manifest.json",

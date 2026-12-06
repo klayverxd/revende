@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -15,6 +16,23 @@ import {
  * próprio espaçamento por linha, e o `Card` do sistema traz padding fixo.
  */
 const PAPEL = "overflow-hidden rounded-card border border-hairline bg-paper shadow-card";
+
+/**
+ * Fora do índice, dito aqui também.
+ *
+ * O layout raiz já marca o sistema inteiro como `noindex`, e o `next.config`
+ * repete em cabeçalho. Esta página ganha a sua própria declaração porque é a
+ * única do sistema que responde SEM SESSÃO carregando dado financeiro de uma
+ * loja: o endereço é a credencial. Basta o link do lojista cair num grupo
+ * público, num encurtador ou numa extensão que reporta a URL visitada para
+ * um robô chegar aqui.
+ *
+ * `nocache` pede que o buscador não guarde uma cópia — num extrato, a cópia
+ * em cache sobrevive à revogação do token.
+ */
+export const metadata: Metadata = {
+	robots: { index: false, follow: false, nocache: true },
+};
 
 interface Props {
 	readonly params: Promise<{ token: string }>;

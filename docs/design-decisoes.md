@@ -78,3 +78,49 @@ Valem para todas as telas; a skill continua sendo a referência no resto.
 | 2026-11-28 | **Uma tabela "Preço por canal"** (linha = lucro, coluna = canal) no lugar de três tabelas repetidas, com o ganho por peça mostrado uma vez só. | É a regra da skill `regras-calculadora` ("uma única tabela de markup com os canais em colunas"). O ganho é igual em todos os canais por construção — a taxa e a comissão são somadas ao preço — e há teste que prova a invariante. |
 | 2026-11-28 | Componentes novos em **`src/components/oficina/`**, convivendo com `src/components/ui/`. Serão unificados em `src/components/ui/` na refatoração do sistema. | Permite migrar tela a tela sem quebrar as 30+ telas que ainda usam a paleta antiga. |
 | 2026-12-02 | **O card da coluna inteiro se tinge pela prioridade**: `bg-prioridade-alta` com borda `warning`, `bg-prioridade-urgente` com borda `danger`. A skill `design-sistema` diz o contrário — laranja e vermelho só em ponto ou badge pequeno, "nunca como fundo de áreas grandes". **Divergência pedida pelo usuário**, para revisão. | O ponto de 8px só fala com quem já está lendo aquele card; varrendo a coluna de longe, ele não existe. A tinta é tinta, não preenchimento: no escuro ela tem a MESMA luminância do `paper` (#463c2e e #4a3340 contra #2e3850), porque o `mid-gray` sobre o papel já está em 4,8:1 e não há folga — clarear o fundo derrubaria o texto auxiliar justamente nos cards que gritam mais alto. A cor cheia fica na borda, que tem 1px e não carrega texto. O ponto continua lá, com o `title`: a cor sozinha nunca carrega a informação. |
+
+## Vitrine: a paleta virou azul-meia-noite, e o fundo deixou de ser liso (2026-12-06)
+
+**Decisão do usuário**, a partir de seis referências que ele mandou (Cardume,
+Kvarto, Padel Fuel, Ravlo, Fotaro, Repalo) e de três combinações comparadas:
+`#002941` + branco vela `#f4efe6` + coral `#ff5c35`, com a página clara e o
+navy em faixas — não o site escuro inteiro.
+
+Por que branco vela e não fog/stone: cinza frio ao lado do navy lê como
+produto de tecnologia (é o que Kvarto e Ravlo são), e aqui se vende presente.
+Peça impressa é plástico colorido: fundo quente favorece o PLA branco e bege,
+fundo cinza-frio deixa os dois encardidos.
+
+Por que coral e não vermelho lagosta: o lagosta é o único acento que aceita
+texto branco, e é justamente por isso que ele lê como erro — além de colidir
+com o vermelho de promoção que já existia.
+
+**A regra que saiu disso: o coral preenche, o navy escreve.** Coral não
+alcança 4,5:1 com branco (2,9:1) nem 3:1 como traço sobre a bancada (2,6:1).
+Mesmo par que o sistema já tinha com o âmbar, e o erro aqui é mais fácil de
+cometer porque coral sobre creme *parece* legível num monitor bom.
+
+Consequências que não eram óbvias:
+
+- **O selo de promoção virou navy** (era `#b42318`). Com o coral na ação, o
+  cartão teria duas coisas quentes brigando, nos dois cantos.
+- **O bloco branco dentro de uma faixa navy virou vidro translúcido.** Não é
+  preferência: as regras de cor da faixa pintam todo texto de creme, e um
+  cartão branco lá dentro ficaria com texto creme sobre branco. Cada metade
+  está certa sozinha, que é como esse defeito passa pela revisão.
+- **A pele neutra da loja é redefinida com a classe repetida**
+  (`.loja.loja[data-tema="neutro"]`). O `globals.css` é compartilhado com as
+  oito amostras congeladas de `/amostras`; repetir a classe ganha
+  especificidade sem depender da ordem em que o Next junta as folhas. Faltou
+  a variante descendente na primeira tentativa, e as capas de seção neutras
+  continuaram no azul antigo.
+- **O padrão é do site, não da seção.** A grade de pontos mora no `.loja`:
+  antes disso cada bloco pedia a sua textura, e as páginas internas ficavam
+  sem nenhuma.
+- **O herói perdeu o quadrado** (recusado pelo usuário) e ganhou o palco em
+  arco com notas em volta. No arco o semicírculo exige os dois raios do
+  `border-radius`, porque `999px` sozinho faz o navegador encolher o canto de
+  baixo junto.
+- **Em dezembro o site está verde**, e isso é o esperado: a época continua
+  sendo pele (`--tema-capa`), e o rodapé e as capas a vestem. `?tema=neutro`
+  mostra a cara do ano todo.

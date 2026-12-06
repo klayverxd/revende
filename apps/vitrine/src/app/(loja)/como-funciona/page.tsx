@@ -75,7 +75,7 @@ export default function ComoFunciona() {
 					<div className="grid gap-4 sm:grid-cols-3">
 						{ETAPAS_DA_PECA.map(e => (
 							<div key={e.titulo} className="lj-bloco">
-								<span className="text-[var(--lj-azul)]">
+								<span className="text-[var(--lj-navy)]">
 									<Bico tamanho={22} />
 								</span>
 								<h3 className="lj-h3 mt-3">{e.titulo}</h3>

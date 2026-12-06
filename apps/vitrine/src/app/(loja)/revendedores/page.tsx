@@ -96,7 +96,7 @@ export default function Revendedores() {
 								<ul className="mt-4 flex flex-col gap-2.5">
 									{m.itens.map(i => (
 										<li key={i} className="flex gap-2.5 text-[0.9375rem] leading-snug">
-											<span className="mt-0.5 flex-none text-[var(--lj-azul)]">
+											<span className="mt-0.5 flex-none text-[var(--lj-navy)]">
 												<Certo tamanho={18} />
 											</span>
 											{i}

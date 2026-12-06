@@ -83,19 +83,50 @@ avaliada **primeiro em 390px** (com teste em 360px); o desktop é adaptação.
 
 ## Cor
 
+**A paleta mudou em 2026-12-06**, por escolha do usuário a partir de seis
+referências (Cardume, Kvarto, Padel Fuel, Ravlo, Fotaro, Repalo), em três
+papéis:
+
+| | Token | Papel |
+|---|---|---|
+| Primária | `--lj-navy` `#002941` | Superfície cheia **e** tinta. É o que faz a página parecer da marca sem precisar pintá-la. |
+| Secundária | `--lj-bancada` `#f4efe6` | Branco vela. Papel quente: cinza frio ao lado do navy puxa para "produto de tecnologia", e peça impressa é plástico colorido, que sobre cinza frio fica encardido. |
+| Terciária | `--lj-acao` `#ff5c35` | Coral, em ~10% da área. Complemento do navy: grita com pouquíssima área. |
+
+O azul antigo (`#1E56D6`) e o par azul-noite/ouro de 2026-12-04 **saíram**. A
+`globals.css` ainda define `--color-marca` com o azul antigo porque as oito
+amostras de `/amostras` dependem dele e estão congeladas — por isso a pele
+neutra da loja é redefinida em `loja.css` com a classe repetida
+(`.loja.loja[data-tema="neutro"]`), para ganhar especificidade sem depender da
+ordem em que o Next junta as duas folhas.
+
+
 | Papel | Token | Regra |
 |---|---|---|
-| Ação | `--lj-azul` (`#1E56D6`) | Botão, foco, contador, `+` do cartão, link de ênfase — sempre **sobre papel claro**. |
+| Ação | `--lj-acao` (`#ff5c35`, coral) | Botão, contador, `+` do cartão, selo. **Só preenchimento.** A tinta por cima é `--lj-acao-tinta`. |
+| Tinta e ênfase | `--lj-navy` / `--lj-tinta` (`#002941`) | Todo texto, todo ícone, todo traço sobre papel claro — inclusive link e foco. |
 | Superfície cheia | `--tema-capa` + `--tema-capa-tinta` + `--tema-capa-traco` | Capa de seção, rodapé, bloco de revendedores. No ano todo é o azul da marca; na época, a cor da época. |
 | Época sobre papel | `--tema-destaque` | Elo do fio, sublinhado de link, selo. **Não serve dentro da capa** — ali a cor da época é o fundo, e o destaque some nele; use `--tema-capa-traco`. |
 | Fio de borda | `--lj-linha` (borda de uma coisa), `--lj-linha-fraca` (separador DENTRO de um bloco: as duas linhas do cabeçalho, a régua de promessas) | Nasceram dois `color-mix` soltos com porcentagens diferentes antes de o token existir. |
 | Papel/bancada | `--lj-papel`, `--lj-bancada` | Branco no cartão, quente na bancada. Branco puro no fundo fica de laboratório. |
 | Promoção | `--lj-promo` (`#b42318`) | Selo de desconto e preço riscado. |
 
-**A cor cheia e o azul-ação são tons diferentes do mesmo matiz, de propósito.**
-Um bloco pintado com `--lj-azul` apagaria o sinal de "clique aqui": o botão
-sumiria dentro do próprio fundo. Por isso a superfície é o azul profundo
-(`--tema-capa`) e o botão dentro dela vira claro.
+**A REGRA QUE NÃO PODE SER QUEBRADA: o coral preenche, o navy escreve.**
+
+O coral não alcança 4,5:1 com branco por cima (2,9:1) nem 3:1 como traço sobre
+a bancada (2,6:1). Ele vive em botão, disco, contador e selo, com
+`--lj-acao-tinta` (`#2b0a00`) por cima. Onde a cor precisa **escrever** ou
+**desenhar** sobre papel claro, é `--lj-navy`. É o mesmo par que o sistema
+aprendeu com o âmbar (`--color-warning` / `--color-warning-ink`), e pela mesma
+conta — só que aqui o erro é mais fácil de cometer, porque coral sobre creme
+*parece* legível num monitor bom.
+
+Ênfase não é trocar a cor do texto: é o navy com **sublinhado coral**, ou um
+ponto coral ao lado. É o que Ravlo e Fotaro fazem.
+
+**O selo de promoção é navy** (era `#b42318`). Com o coral na ação, o cartão
+teria duas coisas quentes brigando — o "−20%" num canto e o "+" no outro.
+Uma cor alta por tela; desconto é informação, não ação.
 
 **Cartão de produto NUNCA ganha fundo colorido.** A peça é o assunto, e cor
 atrás dela briga com a cor do filamento.
@@ -249,6 +280,58 @@ não é o lugar de ser original.
 **Cor tem nome e hex, os dois.** A bolinha é desenhada com o hex, mas o
 cliente escolhe "Azul" e a mensagem precisa dizer "Azul" — chegou a sair
 "cor #1E56D6" num teste, que é o que ninguém consegue ler.
+
+## Fundo, padrão e formas flutuantes
+
+O site não pode ser liso. São três camadas que nunca se cruzam:
+
+1. **Padrão.** Grade de pontos de 16px (`radial-gradient`) no `.loja`, ou seja
+   no site inteiro — não por seção. Dentro do navy ela inverte
+   (`.lj-pontos` claro). Sobre superfície navy a textura é `.camadas`, as
+   linhas de impressão: o padrão da própria marca, não geometria genérica.
+   Nenhuma imagem, zero byte de rede. **Nunca** `background-attachment: fixed`:
+   no iOS promove a página a uma camada de composição e a rolagem engasga.
+2. **Formas flutuantes.** `<Formas arranjo="…" />`
+   (`src/componentes/loja/formas.tsx`), com quatro arranjos nomeados —
+   `heroi`, `navy`, `calma`, `rodape` — e quatro figuras e só quatro: **anel,
+   disco, cruz e arco**. Arranjo novo entra no mesmo arquivo, ao lado dos
+   outros, onde a comparação é inevitável. Nada de estrela, onda ou triângulo:
+   a disciplina é o que separa marca de banco de clip-art.
+3. **Conteúdo**, sempre por cima e sempre legível.
+
+**O pai de `<Formas>` precisa de `position: relative` e `overflow: clip`.** As
+peças são posicionadas para fora da margem de propósito — é o que faz o fundo
+parecer maior que a tela — e sem o corte isso vira rolagem horizontal.
+`.lj-navy` e `.lj-rodape` já trazem os dois. A peça com `data-longe` some
+abaixo de 768px: a densidade das referências foi desenhada para 1440px, e a
+mesma quantidade em 390px vira sujeira atrás do texto.
+
+O movimento delas é `animation-timeline: view()` dentro de `@supports`, só
+`transform`: roda fora da thread principal e não existe onde o navegador não
+tem. Zero JavaScript.
+
+### O arco é a forma-assinatura
+
+Meia cápsula: reta embaixo, redonda em cima. Está em duas das referências, e
+tem aqui um motivo que elas não têm — é a silhueta de uma peça saindo da mesa
+de impressão: base plana, porque é onde ela gruda, e topo curvo, porque é até
+onde o bico chegou. A forma conta o processo.
+
+No `.lj-arco-palco` o semicírculo é exato, e isso exige os **dois** raios:
+`50%` na horizontal e `40%` na vertical só coincidem porque a caixa é `4/5`.
+Mexeu no `aspect-ratio`, mexa na segunda metade do `border-radius` junto —
+senão o topo vira ovo. Com `999px` simples não dá: o navegador reduz todos os
+raios pelo mesmo fator quando a soma não cabe, e o canto de baixo encolhe
+junto.
+
+### Cantos
+
+`--lj-r-micro` 6 · `--lj-r-mini` 10 · `--lj-r` 12 · `--lj-r-medio` 14 ·
+`--lj-r-grande` 28 · `--lj-r-pilula` 999.
+
+A cápsula vale para **disco ou barra** — e o botão principal é uma barra: nas
+seis referências a chamada é cápsula em todas, sem exceção. Num bloco de
+cantos de 14px, a cápsula é a única forma que não lê como retângulo pintado.
 
 ## Microinterações
 

@@ -17,12 +17,26 @@ import { Bico } from "./arte";
  * ponteiro em cima também para: ninguém consegue ler algo que foge.
  */
 
+/*
+ * As cinco promessas, reescritas em 2026-12-06.
+ *
+ * As antigas ("feito à mão por nós dois", "você escolhe a cor", "preço
+ * fechado no site") foram recusadas pelo usuário, e o defeito delas é o
+ * mesmo: diziam adjetivo onde cabia fato. "Feito à mão" é o que qualquer
+ * loja escreve; "impresso depois do seu pedido" é uma informação que muda a
+ * expectativa de quem lê, e que nenhum concorrente de prateleira pode
+ * copiar.
+ *
+ * Todas saem de texto que já existe no site (as dúvidas e os quatro passos),
+ * e não de promessa nova: régua que corre é o lugar mais fácil de inventar
+ * garantia que a operação não cumpre.
+ */
 const PROMESSAS = [
-	"Feito à mão por nós dois",
-	"Você escolhe a cor",
-	"Preço fechado no site",
-	"Enviamos para todo o Brasil",
-	"Peça do seu jeito, com o seu nome",
+	"Impresso depois do seu pedido",
+	"Você escolhe o nome, a cor e o tamanho",
+	"Aqui nada esgota: volta a ser impresso",
+	"Enviamos para todo o Brasil, com rastreio",
+	"O preço da peça está no site",
 ];
 
 function Trilha({ copia }: { readonly copia: number }) {

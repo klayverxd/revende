@@ -71,7 +71,7 @@ export default function Contato() {
 										<span className="lj-h3 block">{a.titulo}</span>
 										<span className="lj-corpo mt-1 block text-[0.9375rem]">{a.texto}</span>
 									</span>
-									<span className="mt-1 flex-none text-[var(--lj-azul)]">
+									<span className="mt-1 flex-none text-[var(--lj-navy)]">
 										<Whats tamanho={22} />
 									</span>
 								</span>

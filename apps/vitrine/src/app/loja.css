@@ -36,71 +36,90 @@
 
 .loja {
 	/* ---------------------------------------------------------- superfície */
-	/* Papel levemente quente: branco puro contra o azul fica de laboratório. */
-	--lj-bancada: #f4f2ef;
+	/*
+	 * A PALETA, em três papéis (escolha do usuário, 2026-12-06).
+	 *
+	 *   PRIMÁRIA    azul-meia-noite #002941. É ao mesmo tempo a SUPERFÍCIE
+	 *               CHEIA — cabeçalho, capa de seção, rodapé — e a TINTA do
+	 *               site inteiro. O texto ser navy em vez de preto é o que faz
+	 *               a página parecer da marca sem precisar pintá-la.
+	 *
+	 *   SECUNDÁRIA  branco vela #f4efe6. Papel quente. Cinza frio ao lado do
+	 *               navy puxa para "produto de tecnologia", e aqui se vende
+	 *               presente — e peça impressa é plástico colorido, que sobre
+	 *               fundo quente aparece e sobre cinza frio fica encardido.
+	 *
+	 *   TERCIÁRIA   coral #ff5c35, em 10% da área. É o complemento do navy,
+	 *               lado oposto do círculo: grita com pouquíssima área.
+	 *
+	 * A REGRA QUE NÃO PODE SER QUEBRADA: **o coral PREENCHE, o navy ESCREVE.**
+	 * Coral não alcança 4,5:1 com branco por cima (2,9:1) nem 3:1 como traço
+	 * sobre a bancada (2,6:1). Ele vive em botão, disco, contador e selo, com
+	 * `--lj-acao-tinta` por cima. Onde a cor precisa ESCREVER ou DESENHAR sobre
+	 * papel claro, é `--lj-navy`. É o mesmo par que o sistema aprendeu com o
+	 * âmbar (`--color-warning` / `--color-warning-ink`), e pela mesma conta.
+	 */
+	--lj-bancada: #f4efe6;
 	--lj-papel: #ffffff;
-	--lj-palco: #edeae5;
-	--lj-tinta: #15171c;
-	--lj-suave: #585d69; /* 6,9:1 sobre a bancada */
-	--lj-linha: #e3dfd8;
-	--lj-linha-forte: #cfc9c0;
+	--lj-palco: #ece4d7;
+	--lj-areia: #e6dcc9;
+	--lj-tinta: #002941;
+	--lj-suave: #4d6577; /* 5,9:1 sobre a bancada */
+	--lj-linha: #e4dbcb;
+	--lj-linha-forte: #cfc3ae;
 	/*
 	 * O fio de DENTRO: separa partes de um mesmo bloco (as duas linhas do
 	 * cabeçalho, as duas bordas da régua de promessas), enquanto `--lj-linha`
-	 * desenha a borda de uma coisa inteira. Nasceu de dois `color-mix` soltos
-	 * com porcentagens diferentes, que é como duas tonalidades de cinza
-	 * entram numa folha sem ninguém decidir.
+	 * desenha a borda de uma coisa inteira.
 	 */
-	--lj-linha-fraca: #ebe7e0;
+	--lj-linha-fraca: #ece5d9;
 
 	/* ---------------------------------------------------------------- cor */
-	--lj-azul: var(--color-marca);
-	--lj-azul-escuro: var(--color-marca-escuro);
-	--lj-azul-claro: var(--color-marca-claro);
-	--lj-promo: #b42318; /* 6,2:1 sobre papel */
+	--lj-navy: #002941;
+	--lj-navy-tinta: #f4efe6;
+	--lj-navy-suave: #86aac4; /* 6,2:1 sobre o navy — traço e texto auxiliar */
+	--lj-navy-fio: rgb(244 239 230 / 0.16);
+	--lj-navy-realce: rgb(244 239 230 / 0.12);
+
+	--lj-acao: #ff5c35;
+	--lj-acao-forte: #e8431c;
+	--lj-acao-tinta: #2b0a00; /* 7,8:1 sobre o coral */
+	--lj-acao-fraca: #ffe6dd;
 
 	/*
-	 * A PALETA, em três papéis (escolha do usuário, 2026-12-04).
+	 * O selo de promoção virou NAVY (era #b42318).
 	 *
-	 *   PRIMÁRIA   o azul da marca. `--lj-azul` é a AÇÃO sobre papel claro;
-	 *              `--lj-azul-noite` é a SUPERFÍCIE CHEIA — cabeçalho,
-	 *              rodapé, capa de seção. São tons diferentes do mesmo matiz
-	 *              de propósito: pintar um bloco com o azul-ação apagaria o
-	 *              sinal de "clique aqui", porque o botão sumiria no fundo.
-	 *
-	 *   SECUNDÁRIA o ouro. É o acento quente, e vive em POUCA quantidade:
-	 *              selo, contador, o traço de um desenho dentro do azul. Em
-	 *              texto ele nunca aparece sozinho sobre papel — 1,9:1 — por
-	 *              isso o par `--lj-ouro` (preenche) e `--lj-ouro-tinta`
-	 *              (escreve por cima dele), como o sistema faz com o âmbar.
-	 *
-	 *   TERCIÁRIA  a areia. Superfície calma para alternar blocos sem
-	 *              recorrer a mais uma caixa branca; é a bancada um passo
-	 *              mais quente e mais escura.
-	 *
-	 * O ouro sobre o azul profundo dá 4,9:1 — serve para traço e para texto
-	 * a partir de 14px. Sobre papel, só como preenchimento.
+	 * Com o coral na ação, o cartão passaria a ter duas coisas quentes
+	 * brigando: o "−20%" no canto de cima e o "+" no canto de baixo. Uma cor
+	 * alta por tela — e o desconto é informação, não ação.
 	 */
-	--lj-azul-noite: #143a8f;
-	--lj-ouro: #f5a524;
-	--lj-ouro-tinta: #412402;
-	--lj-areia: #efe7da;
+	--lj-promo: #002941;
 
-	/* ------------------------------------------------------- cabeçalho */
+	/* ------------------------------------------------------------- padrão */
 	/*
-	 * O topo é uma superfície cheia, e não mais papel translúcido. Ele é a
-	 * primeira coisa que a pessoa vê vindo do Instagram, e em bege com fio
-	 * cinza não dizia nada sobre a marca; cheio de azul, a identidade chega
-	 * antes do primeiro produto.
+	 * A textura que tira o site do liso, em duas camadas que nunca se cruzam:
 	 *
-	 * `--lj-topo-suave` é o mesmo azul claro de `--tema-capa-traco`: o que
-	 * desenha dentro de uma superfície azul tem um tom só no site inteiro.
+	 *   PONTOS, sobre papel claro. Grade de 16px desenhada em
+	 *   `radial-gradient` — custo zero de rede, nenhuma imagem, e repete
+	 *   nativamente em qualquer tamanho de tela.
+	 *
+	 *   CAMADAS, sobre o navy. São as linhas de camada da impressão 3D, que
+	 *   já existem em `.camadas`. É o padrão da PRÓPRIA marca: o fundo conta
+	 *   como a peça é feita, em vez de ser enfeite geométrico genérico.
+	 *
+	 * Os dois têm opacidade baixa de propósito: padrão que se lê de longe
+	 * compete com a foto do produto, que é o assunto.
 	 */
-	--lj-topo-fundo: var(--lj-azul-noite);
-	--lj-topo-tinta: #ffffff;
-	--lj-topo-suave: #9dbcff;
-	--lj-topo-fio: rgb(255 255 255 / 0.14);
-	--lj-topo-realce: rgb(255 255 255 / 0.12);
+	--lj-ponto: rgb(0 41 65 / 0.07);
+	--lj-ponto-navy: rgb(244 239 230 / 0.09);
+	--lj-ponto-passo: 16px;
+
+	/* ------------------------------------------------------------ cabeçalho */
+	--lj-topo-fundo: var(--lj-navy);
+	--lj-topo-tinta: var(--lj-navy-tinta);
+	--lj-topo-suave: var(--lj-navy-suave);
+	--lj-topo-fio: var(--lj-navy-fio);
+	--lj-topo-realce: var(--lj-navy-realce);
 
 	/* ------------------------------------------------------------ espaço */
 	/*
@@ -137,10 +156,11 @@
 	 * campo, selo, aviso) usa a escala abaixo.
 	 */
 	--lj-r-micro: 6px;
-	--lj-r-mini: 8px;
+	--lj-r-mini: 10px;
+	--lj-r-pilula: 999px;
 	--lj-r: 12px;
 	--lj-r-medio: 14px;
-	--lj-r-grande: 20px;
+	--lj-r-grande: 28px;
 
 	/* ------------------------------------------------------------ volume */
 	/* Uma luz só, de cima e da esquerda. Toda sombra desta folha vem daqui. */
@@ -177,13 +197,24 @@
 	 * centro continua `--lj-bancada`, e só as beiradas descem. `fixed` para
 	 * a luz não rolar junto e virar listra.
 	 */
-	background-image: radial-gradient(
-		120% 80% at 18% -10%,
-		#fbfaf8 0%,
-		var(--lj-bancada) 46%,
-		#efece6 100%
-	);
-	background-attachment: fixed;
+	/*
+	 * DUAS CAMADAS, nesta ordem: a grade de pontos por cima, o claro por baixo.
+	 *
+	 * O padrao e do SITE, nao de uma secao: antes de existir aqui, cada bloco
+	 * que quisesse textura precisava pedir a sua, e a home acabava com tres
+	 * fundos diferentes e as paginas internas com nenhum. No `.loja` ele chega
+	 * em tudo de graca, inclusive no catalogo e na ficha de produto.
+	 *
+	 * O claro continua sendo luz, nao cor: no centro e `--lj-bancada` e so as
+	 * beiradas descem, pela MESMA direcao das sombras (de cima e da esquerda).
+	 *
+	 * `background-attachment` ficou em `scroll`: com `fixed` o iOS promove a
+	 * pagina inteira a uma camada de composicao e a rolagem engasga --
+	 * exatamente no aparelho de quem chega pelo Instagram.
+	 */
+	background-image: radial-gradient(var(--lj-ponto) 1px, transparent 1px),
+		radial-gradient(120% 80% at 18% -10%, #fbfaf8 0%, var(--lj-bancada) 46%, #efece6 100%);
+	background-size: var(--lj-ponto-passo) var(--lj-ponto-passo), auto;
 	color: var(--lj-tinta);
 	font-family: var(--fonte-corpo), ui-sans-serif, system-ui, "Segoe UI", sans-serif;
 	font-size: 16px;
@@ -261,6 +292,36 @@ html:has(.loja) {
 	scroll-padding-top: calc(var(--lj-topo-altura) + 16px);
 }
 
+/**
+ * A PELE NEUTRA DA LOJA é o navy — e por que a classe aparece duas vezes.
+ *
+ * `globals.css` define `[data-tema="neutro"]` com o azul antigo, e aquela
+ * folha é compartilhada com as oito amostras de `/amostras`, congeladas como
+ * registro da comparação de 2026-11-28. Mudar lá mexeria nelas.
+ *
+ * Aqui o seletor repete `.loja` só para ganhar especificidade (0,3,0 contra
+ * 0,2,0) sem depender da ORDEM em que o Next junta as duas folhas — que é um
+ * detalhe do empacotador, não um contrato.
+ *
+ * As películas sazonais (natal, professores, religioso) continuam vindo do
+ * `globals.css`: a época segue sendo pele, e só o ano todo virou navy.
+ */
+.loja.loja[data-tema="neutro"],
+/*
+ * ...e tambem a SECAO que carrega o seu proprio `data-tema="neutro"`.
+ *
+ * Sem esta segunda linha a capa de uma secao neutra continuava no azul
+ * antigo: o seletor de cima casa com o elemento `.loja` e so com ele, e uma
+ * secao la dentro nao e `.loja`. O descendente aqui tambem repete a classe,
+ * pela mesma razao de especificidade.
+ */
+.loja.loja [data-tema="neutro"] {
+	--tema-destaque: var(--lj-navy);
+	--tema-capa: var(--lj-navy);
+	--tema-capa-tinta: var(--lj-navy-tinta);
+	--tema-capa-traco: var(--lj-navy-suave);
+}
+
 @layer components {
 
 /* ------------------------------------------- o que o navegador desenha --- */
@@ -278,7 +339,7 @@ html:has(.loja) {
 .loja ::selection {
 	/* Tinta cheia sobre o azul da marca: o contraste não depende do tom do
 	   texto selecionado, que pode ser título, preço ou corpo. */
-	background-color: color-mix(in srgb, var(--lj-azul) 26%, transparent);
+	background-color: color-mix(in srgb, var(--lj-acao) 32%, transparent);
 	color: var(--lj-tinta);
 }
 
@@ -291,7 +352,7 @@ html:has(.loja) {
 
 .loja input,
 .loja textarea {
-	caret-color: var(--lj-azul);
+	caret-color: var(--lj-navy);
 }
 
 .loja {
@@ -582,7 +643,7 @@ html:has(.loja) {
 	width: 20px;
 	height: 2px;
 	border-radius: 2px;
-	background-color: var(--lj-azul);
+	background-color: var(--lj-navy);
 	flex: none;
 }
 
@@ -715,7 +776,7 @@ html:has(.loja) {
 }
 
 .lj-busca:focus-within {
-	border-color: var(--lj-azul);
+	border-color: var(--lj-navy);
 	box-shadow: var(--lj-brilho), 0 0 0 3px var(--color-marca-anel);
 }
 
@@ -782,7 +843,7 @@ html:has(.loja) {
 
 .lj-select:focus-visible {
 	outline: none;
-	border-color: var(--lj-azul);
+	border-color: var(--lj-navy);
 	box-shadow: var(--lj-brilho), 0 0 0 3px var(--color-marca-anel);
 }
 
@@ -814,7 +875,7 @@ html:has(.loja) {
 }
 
 .lj-campo:focus {
-	border-color: var(--lj-azul);
+	border-color: var(--lj-navy);
 	box-shadow: 0 0 0 3px var(--color-marca-anel);
 }
 
@@ -832,11 +893,18 @@ html:has(.loja) {
 	justify-content: center;
 	gap: 8px;
 	min-height: 48px;
-	padding-inline: 24px;
+	padding-inline: 26px;
 	border: 0;
-	border-radius: var(--lj-r-mini);
-	background-color: var(--lj-azul);
-	color: #ffffff;
+	/*
+	 * CÁPSULA. A escala reserva 999px para "disco ou barra", e o botão
+	 * principal é uma barra: nas referências escolhidas pelo usuário
+	 * (Cardume, Kvarto, Ravlo, Fotaro, Padel Fuel) a chamada é cápsula em
+	 * todas, sem exceção. Num bloco de cantos de 14px, a cápsula é a única
+	 * forma que não lê como retângulo pintado.
+	 */
+	border-radius: var(--lj-r-pilula);
+	background-color: var(--lj-acao);
+	color: var(--lj-acao-tinta);
 	font: inherit;
 	font-size: 0.9375rem;
 	font-weight: 600;
@@ -852,7 +920,7 @@ html:has(.loja) {
 .lj-btn:active,
 .lj-btn[data-press="1"] {
 	transform: translateY(2px) scale(0.985);
-	background-color: var(--lj-azul-escuro);
+	background-color: var(--lj-acao-forte);
 }
 
 @media (hover: hover) {
@@ -862,7 +930,7 @@ html:has(.loja) {
 	 * faz o botão parecer um objeto em vez de um retângulo pintado.
 	 */
 	.lj-btn:hover {
-		background-color: var(--lj-azul-escuro);
+		background-color: var(--lj-acao-forte);
 		transform: translateY(-1px);
 	}
 	.lj-btn-claro:hover,
@@ -1028,8 +1096,8 @@ html:has(.loja) {
 	color: #8a4b06;
 }
 .lj-entrega[data-estado="SOB_ENCOMENDA"] {
-	background-color: var(--lj-azul-claro);
-	color: var(--lj-azul-escuro);
+	background-color: #dde7ef;
+	color: var(--lj-navy);
 }
 
 /* --------------------------------------------------------------- cartão --- */
@@ -1191,7 +1259,7 @@ html:has(.loja) {
 	padding: 4px 8px;
 	border-radius: var(--lj-r-micro);
 	background-color: var(--lj-promo);
-	color: #ffffff;
+	color: var(--lj-navy-tinta);
 	font-size: 0.6875rem;
 	font-weight: 700;
 	letter-spacing: 0.02em;
@@ -1222,14 +1290,14 @@ html:has(.loja) {
 .lj-mais:active,
 .lj-cartao[data-press="1"] .lj-mais {
 	transform: scale(0.86);
-	background-color: var(--lj-azul);
-	color: #ffffff;
+	background-color: var(--lj-acao);
+	color: var(--lj-acao-tinta);
 }
 
 @media (hover: hover) {
 	.lj-mais:hover {
-		background-color: var(--lj-azul);
-		color: #ffffff;
+		background-color: var(--lj-acao);
+		color: var(--lj-acao-tinta);
 	}
 }
 
@@ -1381,7 +1449,7 @@ html:has(.loja) {
 	width: 60px;
 	height: 56px;
 	margin-inline: auto;
-	color: var(--lj-azul);
+	color: var(--lj-navy);
 }
 
 .lj-fio-tema {
@@ -1419,28 +1487,43 @@ html:has(.loja) {
 	text-align: center;
 }
 
+/*
+ * O palco da categoria virou DISCO NAVY.
+ *
+ * Era um quadrado de cantos médios, branco, com o ícone escuro dentro: oito
+ * caixas claras sobre papel claro, que é a definição de liso. Em disco cheio
+ * de navy a linha de categorias passa a ser a fileira de cor da home — foi o
+ * pedido do usuário ("gostaria de mais presença do azul", 2026-12-04), e é
+ * também o que Kvarto e Ravlo fazem com os seus marcadores.
+ *
+ * O disco entra na exceção da escala de cantos: 999px vale para "disco ou
+ * barra", e isto é literalmente um disco.
+ */
 .lj-categoria-palco {
 	position: relative;
 	display: grid;
 	place-items: center;
 	width: 84px;
 	height: 84px;
-	border-radius: var(--lj-r-medio);
-	background-image: radial-gradient(110% 100% at 25% 12%, #ffffff 0%, var(--lj-palco) 100%);
-	color: var(--lj-tinta);
-	box-shadow: var(--lj-relevo), var(--lj-contorno);
-	transition: transform 180ms var(--lj-mola), color 160ms linear;
+	border-radius: 999px;
+	background-color: var(--lj-navy);
+	color: var(--lj-navy-tinta);
+	box-shadow: var(--lj-relevo);
+	transition: transform 180ms var(--lj-mola), background-color 160ms linear,
+		color 160ms linear;
 }
 
 .lj-categoria:active .lj-categoria-palco {
 	transform: translateY(2px) scale(0.95);
-	color: var(--lj-azul);
+	background-color: var(--lj-acao);
+	color: var(--lj-acao-tinta);
 }
 
 @media (hover: hover) {
 	.lj-categoria:hover .lj-categoria-palco {
 		transform: translateY(-3px);
-		color: var(--lj-azul);
+		background-color: var(--lj-acao);
+		color: var(--lj-acao-tinta);
 	}
 }
 
@@ -1512,7 +1595,7 @@ html:has(.loja) {
 	flex: none;
 	border-radius: 999px;
 	background-color: var(--lj-papel);
-	color: var(--lj-azul);
+	color: var(--lj-navy);
 	font-family: var(--fonte-display), ui-sans-serif, system-ui, sans-serif;
 	font-size: 1.125rem;
 	font-weight: 500;
@@ -1695,8 +1778,8 @@ html:has(.loja) {
 	 * pequeno, quente, e no canto que a pessoa procura quando quer saber o
 	 * que já colocou no carrinho.
 	 */
-	background-color: var(--lj-ouro);
-	color: var(--lj-ouro-tinta);
+	background-color: var(--lj-acao);
+	color: var(--lj-acao-tinta);
 	font-size: 0.6875rem;
 	font-weight: 700;
 	line-height: 1;
@@ -1892,10 +1975,14 @@ html:has(.loja) {
  * impossível de não ver.
  */
 .lj-rodape {
+	/* `relative` + `clip` são o que permite `<Formas>` morar aqui. */
+	position: relative;
+	isolation: isolate;
+	overflow: clip;
 	margin-top: 32px;
 	padding-block: 40px calc(32px + env(safe-area-inset-bottom));
 	background-color: var(--tema-capa);
-	color: rgb(255 255 255 / 0.82);
+	color: rgb(244 239 230 / 0.82);
 }
 
 .lj-rodape-grade {
@@ -1927,7 +2014,7 @@ html:has(.loja) {
  * assim, inteiro, na primeira tentativa.
  */
 .lj-rodape a:not(.lj-btn) {
-	color: rgb(255 255 255 / 0.9);
+	color: rgb(244 239 230 / 0.9);
 }
 
 /**
@@ -1937,7 +2024,7 @@ html:has(.loja) {
  */
 .lj-rodape .lj-marca,
 .lj-rodape .lj-mini {
-	color: rgb(255 255 255 / 0.82);
+	color: rgb(244 239 230 / 0.82);
 }
 
 .lj-rodape .lj-fio-marca {
@@ -2182,12 +2269,19 @@ html:has(.loja) {
 	position: relative;
 	overflow: hidden;
 	/*
-	 * Dois fios e nada mais. Com fundo de papel ela virava uma caixa a mais
-	 * entre o herói e as categorias; vazada, lê como a régua que separa um
-	 * capítulo do outro — e deixa a gradação da bancada passar por baixo.
+	 * A RÉGUA É A PRIMEIRA FAIXA ESCURA da página.
+	 *
+	 * Ela já foi uma lista empilhada e depois uma régua vazada com dois fios.
+	 * Vazada, resolvia o problema de "mais uma caixa" mas não resolvia o de
+	 * "tudo claro do topo ao rodapé": a home descia em papel do herói até o
+	 * fim, e sem troca de superfície o olho não percebe que mudou de assunto.
+	 *
+	 * Cheia de navy logo abaixo do herói, ela faz o papel que as referências
+	 * claras (Ravlo, Fotaro) dão a uma faixa escura: papel, faixa, papel.
 	 */
-	border-block: 1px solid var(--lj-linha-fraca);
-	padding-block: 12px;
+	background-color: var(--lj-navy);
+	color: var(--lj-navy-tinta);
+	padding-block: 14px;
 }
 
 /** As pontas desbotam: a frase entra e sai, em vez de ser cortada no fio. */
@@ -2204,12 +2298,12 @@ html:has(.loja) {
 
 .lj-promessas::before {
 	left: 0;
-	background: linear-gradient(to right, var(--lj-bancada), transparent);
+	background: linear-gradient(to right, var(--lj-navy), transparent);
 }
 
 .lj-promessas::after {
 	right: 0;
-	background: linear-gradient(to left, var(--lj-bancada), transparent);
+	background: linear-gradient(to left, var(--lj-navy), transparent);
 }
 
 .lj-promessas-corrida {
@@ -2249,9 +2343,9 @@ html:has(.loja) {
 }
 
 /** O bico fica azul: é o único ponto de cor da régua, e marca o ritmo. */
+/** O bico fica coral: é o único ponto quente da régua, e marca o ritmo. */
 .loja .lj-promessa svg {
-	color: var(--lj-azul);
-	opacity: 0.75;
+	color: var(--lj-acao);
 }
 
 @keyframes lj-correr {
@@ -2339,6 +2433,322 @@ html:has(.loja) {
 	.loja[data-anim="1"] .lj-revelar,
 	.loja[data-anim="1"] .lj-cascata > * {
 		transform: none;
+	}
+}
+
+/* ======================================================= FUNDO E FORMAS ===
+ *
+ * O que tira o site do liso, em três camadas que nunca se cruzam.
+ *
+ *   1. PADRÃO, no fundo. Pontos sobre papel claro, linhas de camada sobre o
+ *      navy. Nenhuma imagem: `radial-gradient` e `repeating-linear-gradient`
+ *      custam zero byte de rede e repetem em qualquer tamanho de tela.
+ *
+ *   2. FORMAS FLUTUANTES, entre o fundo e o conteúdo. Anéis, discos, cruzes
+ *      e arcos — o vocabulário das referências — em navy, areia e coral.
+ *
+ *   3. CONTEÚDO, sempre por cima e sempre legível.
+ *
+ * REGRA DE OURO DESTE BLOCO: forma flutuante é a causa número um de rolagem
+ * horizontal, porque quase sempre ela é posicionada para FORA da margem de
+ * propósito. Por isso `.lj-formas` é sempre filha de um elemento com
+ * `overflow: clip`, e nunca o contrário. O script de auditoria da skill
+ * (`overflowX: 0`) é o que prova.
+ */
+
+/**
+ * A grade de pontos — o chão das áreas claras.
+ *
+ * `background-attachment: fixed` ficaria mais bonito e é proibido aqui: no
+ * iOS ele força uma camada de composição do tamanho da página inteira e a
+ * rolagem passa a engasgar — exatamente no aparelho em que a maioria chega,
+ * vindo do Instagram.
+ */
+.lj-pontos {
+	background-image: radial-gradient(var(--lj-ponto) 1px, transparent 1px);
+	background-size: var(--lj-ponto-passo) var(--lj-ponto-passo);
+	background-position: center;
+}
+
+/* Dentro do navy os pontos invertem: claros sobre escuro. */
+.lj-navy .lj-pontos,
+.lj-capa .lj-pontos,
+.lj-pontos-navy {
+	background-image: radial-gradient(var(--lj-ponto-navy) 1px, transparent 1px);
+	background-size: var(--lj-ponto-passo) var(--lj-ponto-passo);
+}
+
+/**
+ * O BLOCO NAVY: a faixa cheia que dá ritmo à página.
+ *
+ * Existe porque a home era uma coluna de blocos claros do topo ao rodapé, e
+ * sem contraste de superfície o visitante não percebe que mudou de assunto.
+ * Nas referências claras (Ravlo, Fotaro) é sempre assim: papel, faixa
+ * escura, papel.
+ */
+.lj-navy {
+	position: relative;
+	isolation: isolate;
+	overflow: clip;
+	background-color: var(--lj-navy);
+	color: var(--lj-navy-tinta);
+}
+
+.lj-navy h1,
+.lj-navy h2,
+.lj-navy h3,
+.lj-navy .lj-corpo,
+.lj-navy .lj-abertura {
+	color: var(--lj-navy-tinta);
+}
+
+.lj-navy .lj-suave,
+.lj-navy .lj-mini {
+	color: var(--lj-navy-suave);
+}
+
+/**
+ * Dentro do navy o bloco branco vira VIDRO — e isto conserta um bug, não é
+ * preferência.
+ *
+ * `.lj-bloco` é papel branco, e as regras acima pintam todo texto da faixa
+ * de cor vela. Um bloco branco dentro da faixa ficaria com texto vela sobre
+ * branco: ilegível, e invisível no code review, porque cada metade está
+ * certa sozinha. Com o bloco translúcido, a faixa inteira passa a ser uma
+ * superfície só, e sobra uma regra de cor em vez de duas.
+ *
+ * O cartão de PRODUTO continua branco onde quer que esteja: a peça é o
+ * assunto, e fundo colorido atrás dela briga com a cor do filamento.
+ */
+.lj-navy .lj-bloco {
+	background-color: rgb(244 239 230 / 0.07);
+	color: var(--lj-navy-tinta);
+	box-shadow: inset 0 0 0 1px var(--lj-navy-fio);
+}
+
+/**
+ * O ARCO — a forma-assinatura.
+ *
+ * Meia cápsula: reta embaixo, redonda em cima. Aparece em duas das
+ * referências (Kvarto e Ravlo) e tem aqui um motivo que elas não têm: é a
+ * silhueta de uma peça saindo da mesa de impressão — base plana, porque é
+ * onde ela gruda, e topo curvo, porque é até onde o bico chegou. Em vez de
+ * geometria decorativa, a forma conta o processo.
+ */
+.lj-arco {
+	border-radius: var(--lj-r-pilula) var(--lj-r-pilula) var(--lj-r-mini)
+		var(--lj-r-mini);
+}
+
+.lj-arco-topo {
+	border-radius: var(--lj-r-grande) var(--lj-r-grande) 0 0;
+}
+
+/**
+ * O CAMPO DE FORMAS.
+ *
+ * Um elemento vazio por seção, com as peças como filhos absolutos.
+ * `pointer-events: none` para nunca roubar um toque do conteúdo, e
+ * `aria-hidden` no JSX — são enfeite, e um leitor de tela anunciando três
+ * figuras antes do produto é pior do que não ter nada.
+ */
+.lj-formas {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	user-select: none;
+}
+
+.lj-forma {
+	position: absolute;
+	display: block;
+}
+
+.lj-forma[data-f="anel"] {
+	border-radius: 999px;
+	border: 8px solid currentColor;
+}
+
+.lj-forma[data-f="disco"] {
+	border-radius: 999px;
+	background-color: currentColor;
+}
+
+.lj-forma[data-f="arco"] {
+	border-radius: 999px 999px 0 0;
+	background-color: currentColor;
+}
+
+/*
+ * A cruz é duas barras, não um caractere.
+ *
+ * Com um `+` de texto, espessura e proporção viram problema da fonte — a
+ * Kanit desenha um sinal fino e alto que não combina com anéis de 8px. Em
+ * barras, a espessura é nossa e acompanha a escala do fio.
+ */
+.lj-forma[data-f="cruz"]::before,
+.lj-forma[data-f="cruz"]::after {
+	content: "";
+	position: absolute;
+	inset-block: 0;
+	inset-inline: 38%;
+	border-radius: 3px;
+	background-color: currentColor;
+}
+
+.lj-forma[data-f="cruz"]::after {
+	inset-block: 38%;
+	inset-inline: 0;
+}
+
+/*
+ * No celular as formas emagrecem e as mais distantes somem.
+ *
+ * A densidade das referências foi desenhada para 1440px. A mesma quantidade
+ * em 390px vira sujeira atrás do texto, e cada peça grande a mais é uma
+ * chance a mais de empurrar a página para o lado.
+ */
+@media (max-width: 767px) {
+	.lj-forma[data-longe="1"] {
+		display: none;
+	}
+	.lj-forma[data-f="anel"] {
+		border-width: 6px;
+	}
+}
+
+/*
+ * As formas derivam ao rolar — `transform` e nada mais, amarrado à rolagem
+ * da própria seção. Sem biblioteca e sem JavaScript: `animation-timeline`
+ * onde o navegador tem, nada onde não tem. É o movimento mais barato que
+ * existe, porque roda fora da thread principal.
+ */
+@media (prefers-reduced-motion: no-preference) {
+	@supports (animation-timeline: view()) {
+		.lj-forma[data-deriva="1"] {
+			animation: lj-deriva linear both;
+			animation-timeline: view();
+			animation-range: entry 0% exit 100%;
+		}
+	}
+}
+
+@keyframes lj-deriva {
+	from {
+		transform: translate3d(0, 20px, 0);
+	}
+	to {
+		transform: translate3d(0, -20px, 0);
+	}
+}
+
+/* ---------------------------------------------------------------- herói --- */
+
+/**
+ * O herói deixou de ser "texto à esquerda, quadrado à direita".
+ *
+ * O quadrado foi recusado pelo usuário em 2026-12-04, e com razão: era uma
+ * caixa branca de cantos largos com um desenho dentro, que não dizia nada
+ * sobre o que se vende nem sobre como é feito. Nas cinco referências a peça
+ * aparece SOLTA, com etiquetas apontando detalhes dela (Fotaro), ou dentro
+ * de uma forma que é da marca (Kvarto).
+ *
+ * Aqui ela ganha as duas coisas: o palco em ARCO, que é a silhueta de uma
+ * peça na mesa de impressão, e as NOTAS, que dizem em três palavras o que o
+ * parágrafo levaria uma frase para dizer.
+ */
+.lj-heroi {
+	position: relative;
+	isolation: isolate;
+	overflow: clip;
+}
+
+/**
+ * O PALCO EM ARCO.
+ *
+ * O semicírculo do topo é exato, e isso exige os dois raios: `50%` na
+ * horizontal dá metade da largura, e `40%` na vertical só coincide com esse
+ * mesmo valor porque a caixa é 4:5 (0,5 × 4 = 2, e 2 ÷ 5 = 40%). Mexeu no
+ * `aspect-ratio`, mexa na segunda metade do `border-radius` junto — senão o
+ * topo vira ovo, que é o jeito mais rápido de a forma parecer um acidente.
+ *
+ * Com `999px` simples não dava: o navegador reduz TODOS os raios pelo mesmo
+ * fator quando a soma não cabe, e o canto de baixo encolhia junto.
+ */
+.lj-arco-palco {
+	position: relative;
+	overflow: hidden;
+	aspect-ratio: 4 / 5;
+	border-radius: 50% 50% var(--lj-r-grande) var(--lj-r-grande) / 40% 40%
+		var(--lj-r-grande) var(--lj-r-grande);
+	background-color: var(--lj-palco);
+	box-shadow: var(--lj-relevo-alto), var(--lj-contorno);
+}
+
+/*
+ * A peca transborda a caixa de proposito: 112% de largura, centrada.
+ *
+ * Com 100% ela ficava pequena no meio de muita areia -- o arco e 4:5 e o
+ * desenho e 4:3, entao sobrava um terco de altura vazia. O que sai pelos
+ * lados e so margem do desenho (a mesa vai de 20% a 80% do viewBox), e o
+ * `overflow: hidden` do arco corta sem tocar em nada que se veja.
+ */
+.lj-arco-palco svg {
+	display: block;
+	width: 112%;
+	height: 100%;
+	margin-inline-start: -6%;
+}
+
+/**
+ * A NOTA: a etiqueta que aponta um detalhe da peça.
+ *
+ * É o gesto do Fotaro — pastilha clara, ponto colorido, três palavras — e
+ * resolve um problema que o parágrafo do herói não resolve: quem chega do
+ * Instagram lê o título, olha a foto e decide. As notas põem a informação
+ * que decide (nome, cor, prazo) DENTRO do caminho do olho.
+ *
+ * `white-space: nowrap` é obrigatório: quebrada em duas linhas a pastilha
+ * deixa de parecer etiqueta e vira um balão de texto.
+ */
+.lj-nota {
+	position: absolute;
+	z-index: 2;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 14px;
+	border-radius: 999px;
+	background-color: var(--lj-papel);
+	color: var(--lj-tinta);
+	font-size: 0.8125rem;
+	font-weight: 600;
+	letter-spacing: -0.005em;
+	white-space: nowrap;
+	box-shadow: var(--lj-relevo), var(--lj-contorno);
+}
+
+.lj-nota::before {
+	content: "";
+	flex: none;
+	width: 8px;
+	height: 8px;
+	border-radius: 999px;
+	background-color: var(--lj-acao);
+}
+
+/*
+ * No celular as notas encostam nas bordas do palco e encolhem. Duas delas
+ * bastam: a terceira estaria por cima da peça, que é o assunto.
+ */
+@media (max-width: 639px) {
+	.lj-nota {
+		padding: 6px 11px;
+		font-size: 0.75rem;
+	}
+	.lj-nota[data-longe="1"] {
+		display: none;
 	}
 }
 

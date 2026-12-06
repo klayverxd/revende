@@ -349,10 +349,20 @@ function domoEmVaivem(): string {
 const DOMO = domoEmVaivem();
 
 /** O herói: o bico em cima, a mesa embaixo, a peça nascendo entre os dois. */
+/**
+ * A peca do heroi, encostada EMBAIXO da caixa que a recebe.
+ *
+ * `preserveAspectRatio="xMidYMax meet"` nao e detalhe: no palco em arco a
+ * caixa e 4:5 e o desenho e 4:3, e com o padrao `xMidYMid` a mesa de
+ * impressao ficaria boiando no meio do arco, com folga igual em cima e
+ * embaixo. Ancorada embaixo, a mesa e a base da forma e a altura livre fica
+ * em cima -- que e por onde o filamento desce.
+ */
 export function ArteHeroi() {
 	return (
 		<svg
 			viewBox="0 0 200 150"
+			preserveAspectRatio="xMidYMax meet"
 			role="img"
 			aria-label="Uma peça sendo impressa camada por camada"
 		>
@@ -364,7 +374,7 @@ export function ArteHeroi() {
 			</defs>
 
 			{/* o filamento chegando: o único trecho azul do desenho */}
-			<path d="M 100 0 L 100 12" {...TRACO} stroke="var(--lj-azul)" />
+			<path d="M 100 0 L 100 12" {...TRACO} stroke="var(--lj-navy)" />
 
 			{/* o bico */}
 			<path d="M 86 12 L 114 12 L 114 30 L 106 30 L 103 40 L 97 40 L 94 30 L 86 30 Z" {...TRACO} />

@@ -11,6 +11,7 @@ import {
 } from "@/componentes/loja/blocos";
 import { CartaoTrilho } from "@/componentes/loja/cartao";
 import { FaixaPromessas } from "@/componentes/loja/faixa-promessas";
+import { Formas } from "@/componentes/loja/formas";
 import { Revelar } from "@/componentes/loja/movimento";
 import { SecaoProdutos } from "@/componentes/loja/secao";
 
@@ -35,54 +36,75 @@ export default function Home() {
 	return (
 		<>
 			{/* ---------------------------------------------------------- herói --- */}
-			<section className="lj-faixa pb-9 pt-8 sm:pt-14 sm:pb-12">
-				{/*
-				 * A entrada é escalonada na ordem em que a tese se conta:
-				 * manchete, explicação, botões — e a peça por último, porque é
-				 * nela que o olho fica.
-				 */}
-				<div className="lg:grid lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-12">
-					<div>
-						{/* A manchete é a tese da identidade, dita em voz alta. */}
-						<h1 className="lj-h1 lj-entra" style={passo(0)}>
-							Tudo aqui sai
-							<br />
-							de uma linha só.
-						</h1>
-						<p className="lj-abertura lj-entra mt-5" style={passo(1)}>
-							Um fio de plástico entra na máquina e sai chaveiro, lembrancinha ou
-							presente. Você escolhe o modelo e a cor. A gente imprime e manda.
-						</p>
-						<div className="lj-entra mt-7 flex flex-wrap gap-3" style={passo(2)}>
-							<Link href="/produtos" className="lj-btn">
-								Ver os produtos
-								<Seta />
-							</Link>
-							<a
-								className="lj-btn lj-btn-claro"
-								href={linkAssunto("Oi! Queria uma peça personalizada.")}
-								target="_blank"
-								rel="noopener noreferrer"
-							>
-								<Whats tamanho={18} />
-								Quero uma peça minha
-							</a>
+			<section className="lj-heroi pb-10 pt-8 sm:pb-14 sm:pt-14">
+				<Formas arranjo="heroi" />
+				<div className="lj-faixa">
+					{/*
+					 * A entrada é escalonada na ordem em que a frase se conta:
+					 * olho, manchete, explicação, botões — e a peça por último,
+					 * porque é nela que o olho fica.
+					 */}
+					<div className="lg:grid lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-14">
+						<div>
+							<p className="lj-olho lj-entra" style={passo(0)}>
+								Impresso aqui, uma peça por vez
+							</p>
+							<h1 className="lj-h1 lj-entra mt-3 max-w-[14ch]" style={passo(1)}>
+								O presente com o nome de quem vai receber.
+							</h1>
+							<p className="lj-abertura lj-entra mt-5" style={passo(2)}>
+								Chaveiro, lembrancinha, letreiro, luminária. Você escolhe o modelo, o
+								nome e a cor — a gente imprime e manda para todo o Brasil.
+							</p>
+							<div className="lj-entra mt-7 flex flex-wrap gap-3" style={passo(3)}>
+								<Link href="/produtos" className="lj-btn">
+									Ver os produtos
+									<Seta />
+								</Link>
+								<a
+									className="lj-btn lj-btn-claro"
+									href={linkAssunto("Oi! Queria uma peça personalizada.")}
+									target="_blank"
+									rel="noopener noreferrer"
+								>
+									<Whats tamanho={18} />
+									Quero uma peça minha
+								</a>
+							</div>
 						</div>
-					</div>
 
-					{/* A peça se imprime uma vez, ao abrir — o único gesto do herói. */}
-					<div className="lj-moldura lj-entra mt-9 lg:mt-0" style={passo(3)}>
-						<div className="lj-palco camadas aspect-[4/3] lg:aspect-[5/4]">
-							<ArteHeroi />
+						{/*
+						 * A peça no palco em arco, com as notas em volta. O
+						 * invólucro tem a largura do palco, e não a da coluna:
+						 * as notas são posicionadas contra ele, e contra a
+						 * coluna elas flutuariam longe da peça no desktop.
+						 */}
+						<div
+							className="lj-entra relative mx-auto mt-10 w-full max-w-[300px] sm:max-w-[340px] lg:mt-0 lg:max-w-[380px]"
+							style={passo(4)}
+						>
+							<div className="lj-arco-palco camadas">
+								<ArteHeroi />
+							</div>
+							<span className="lj-nota" style={{ top: "18%", left: "-12px" }}>
+								O nome que você quiser
+							</span>
+							<span className="lj-nota" style={{ bottom: "26%", right: "-12px" }}>
+								Na cor que escolher
+							</span>
+							<span
+								className="lj-nota"
+								data-longe="1"
+								style={{ bottom: "3%", left: "6%" }}
+							>
+								Feito depois do pedido
+							</span>
 						</div>
-						<p className="lj-olho absolute right-4 top-4 text-[var(--lj-azul)]">
-							imprimindo
-						</p>
 					</div>
 				</div>
 			</section>
 
-			{/* O que a loja garante, correndo numa faixa só. */}
+			{/* O que a loja garante, correndo numa faixa escura. */}
 			<FaixaPromessas />
 
 			{/* ------------------------------------------------------ categorias --- */}
@@ -94,11 +116,20 @@ export default function Home() {
 			))}
 
 			{/* ------------------------------------------------ como chega / passos --- */}
-			<Revelar como="section" className="lj-secao">
+			{/*
+			 * A SEGUNDA FAIXA ESCURA da página, e ela cai aqui por um motivo:
+			 * "quando chega?" é a pergunta que trava a compra de peça impressa,
+			 * e a resposta precisa de uma superfície só dela para não passar
+			 * batida entre duas fileiras de produto.
+			 */}
+			<Revelar como="section" className="lj-navy lj-secao">
+				<Formas arranjo="navy" />
+				<div className="lj-pontos absolute inset-0 -z-10" aria-hidden="true" />
 				<div className="lj-faixa">
 					<h2 className="lj-h2">Cada peça diz quando chega</h2>
-					<p className="lj-corpo mt-3">
-						Aqui nada esgota: o que não está pronto volta a ser impresso. Só muda o prazo.
+					<p className="lj-corpo mt-3 max-w-prose">
+						Aqui nada esgota: o que não está pronto volta a ser impresso. Só muda o
+						prazo.
 					</p>
 					<div className="mt-6">
 						<ComoChega />
@@ -106,7 +137,7 @@ export default function Home() {
 				</div>
 			</Revelar>
 
-			<Revelar como="section" className="lj-secao pt-0">
+			<Revelar como="section" className="lj-secao">
 				<div className="lj-faixa">
 					<h2 className="lj-h2 mb-6">Do carrinho até a sua casa</h2>
 					<Passos compacto />
@@ -128,7 +159,7 @@ export default function Home() {
 					<p className="lj-mini mt-6">
 						Ficou com outra dúvida?{" "}
 						<a
-							className="font-semibold text-[var(--lj-azul)] underline"
+							className="font-semibold underline decoration-[var(--lj-acao)] decoration-2 underline-offset-4"
 							href={linkAssunto("Oi! Tenho uma dúvida sobre um produto.")}
 							target="_blank"
 							rel="noopener noreferrer"

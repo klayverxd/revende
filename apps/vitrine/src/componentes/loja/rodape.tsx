@@ -2,6 +2,7 @@ import Link from "next/link";
 import { MARCA } from "@imprimimos/tokens";
 import { categorias, linkAssunto } from "@/dados/loja";
 import { Bico, Insta, Whats } from "./arte";
+import { Formas } from "./formas";
 import { Marca } from "./marca";
 
 /**
@@ -14,6 +15,9 @@ import { Marca } from "./marca";
 export function Rodape() {
 	return (
 		<footer className="lj-rodape">
+			{/* O fecho da página também é superfície cheia: ganha formas. */}
+			<Formas arranjo="rodape" />
+			<div className="lj-pontos absolute inset-0 -z-10" aria-hidden="true" />
 			<div className="lj-faixa">
 				<div className="lj-rodape-grade">
 					<div>

@@ -364,7 +364,7 @@ export function ArteHeroi() {
 			viewBox="0 0 200 150"
 			preserveAspectRatio="xMidYMax meet"
 			role="img"
-			aria-label="Uma peça sendo impressa camada por camada"
+			aria-label="Uma peça sendo impressa"
 		>
 			<defs>
 				<radialGradient id="heroi-sombra" cx="50%" cy="50%" r="50%">
@@ -409,7 +409,7 @@ export function FioElo({ className = "" }: { className?: string }) {
 const FIGURAS: Record<TemaId, { d: string; rotulo: string }> = {
 	neutro: {
 		d: "M 18 50 A 32 32 0 1 1 82 50 A 24 24 0 1 1 34 50 A 16 16 0 1 1 66 50 A 8 8 0 1 1 50 50",
-		rotulo: "Filamento enrolado",
+		rotulo: "Espiral desenhada em uma linha",
 	},
 	natal: {
 		d: "M 50 10 L 30 44 L 40 44 L 24 68 L 38 68 L 18 90 L 82 90 L 62 68 L 76 68 L 60 44 L 70 44 Z",

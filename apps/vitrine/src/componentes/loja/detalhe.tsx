@@ -20,7 +20,7 @@ export function AcoesProduto({ produto }: { produto: Produto }) {
 		<div>
 			{produto.cores.length > 1 && (
 				<div className="mt-6">
-					<p className="lj-olho mb-2">Cor do filamento</p>
+					<p className="lj-olho mb-2">Cor</p>
 					<div className="flex flex-wrap gap-1">
 						{produto.cores.map(c => (
 							<button

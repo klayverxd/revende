@@ -81,19 +81,45 @@
 	--lj-navy-fio: rgb(244 239 230 / 0.16);
 	--lj-navy-realce: rgb(244 239 230 / 0.12);
 
+	/*
+	 * O ANEL DE FOCO tem cor própria, e isso conserta um defeito antigo.
+	 *
+	 * O `globals.css` desenha `:focus-visible` com `--tema-destaque`, que é a
+	 * cor da ÉPOCA — então em dezembro o campo de busca acendia verde, e na
+	 * Páscoa acenderia outra coisa. Foco é sinal de interface: ele precisa ser
+	 * o mesmo o ano inteiro, senão a pessoa reaprende a reconhecê-lo a cada
+	 * estação. Fora que a cor da época nunca foi escolhida pensando em
+	 * contraste contra o campo que está por baixo dela.
+	 *
+	 * Aqui é o navy, e dentro de superfície cheia ele vira vela (logo abaixo):
+	 * um anel navy sobre o cabeçalho navy seria um anel invisível.
+	 */
+	--lj-foco: var(--lj-navy);
+
 	--lj-acao: #ff5c35;
 	--lj-acao-forte: #e8431c;
 	--lj-acao-tinta: #2b0a00; /* 7,8:1 sobre o coral */
 	--lj-acao-fraca: #ffe6dd;
 
 	/*
-	 * O selo de promoção virou NAVY (era #b42318).
+	 * O SELO DE PROMOÇÃO É CORAL (decisão do usuário, 2026-12-06).
 	 *
-	 * Com o coral na ação, o cartão passaria a ter duas coisas quentes
-	 * brigando: o "−20%" no canto de cima e o "+" no canto de baixo. Uma cor
-	 * alta por tela — e o desconto é informação, não ação.
+	 * Ele chegou a ser navy, pelo argumento de que o cartão teria duas coisas
+	 * quentes brigando — o "−20%" num canto e o "+" no outro. Visto na tela,
+	 * o argumento não se sustentou: em navy o selo SOME, porque o cartão
+	 * inteiro já escreve em navy e ele vira mais um retângulo escuro entre
+	 * outros. Desconto é a informação que mais muda uma decisão de compra na
+	 * grade, e precisa ser a primeira coisa que o olho encontra.
+	 *
+	 * A briga com o `+` se resolve por POSIÇÃO e TAMANHO, não por cor: o selo
+	 * é pequeno e fica em cima à esquerda, o `+` é um disco de 44px embaixo à
+	 * direita, e os dois nunca caem no mesmo ponto da varredura.
+	 *
+	 * A tinta por cima é `--lj-acao-tinta`, não a vela: creme sobre coral dá
+	 * 2,9:1, e num texto de 11px em negrito isso é ilegível no sol.
 	 */
-	--lj-promo: #002941;
+	--lj-promo: var(--lj-acao);
+	--lj-promo-tinta: var(--lj-acao-tinta);
 
 	/* ------------------------------------------------------------- padrão */
 	/*
@@ -306,6 +332,24 @@ html:has(.loja) {
  * As películas sazonais (natal, professores, religioso) continuam vindo do
  * `globals.css`: a época segue sendo pele, e só o ano todo virou navy.
  */
+/* Dentro de qualquer superfície cheia, o foco inverte. */
+.lj-topo,
+.lj-navy,
+.lj-capa,
+.lj-rodape {
+	--lj-foco: var(--lj-navy-tinta);
+}
+
+/*
+ * E o anel passa a ler esse token. `.loja` na frente para vencer a regra
+ * `:focus-visible` solta do `globals.css`, sem mexer nela — ela ainda serve
+ * às oito amostras congeladas, que têm cada uma a sua cor.
+ */
+.loja :focus-visible {
+	outline: 3px solid var(--lj-foco);
+	outline-offset: 2px;
+}
+
 .loja.loja[data-tema="neutro"],
 /*
  * ...e tambem a SECAO que carrega o seu proprio `data-tema="neutro"`.
@@ -704,17 +748,48 @@ html:has(.loja) {
 	}
 }
 
+/**
+ * O ITEM DE MENU SE MARCA COM UM FIO, NÃO COM UM BLOCO.
+ *
+ * Ele precisa de 44px de alvo, e a segunda linha do cabeçalho tem 44px de
+ * altura — então o retângulo de hover ia de borda a borda da faixa, sem uma
+ * folga sequer em cima e embaixo. Parecia uma aba pesada caindo dentro de uma
+ * barra fina, e não um link acendendo.
+ *
+ * O fio resolve sem desistir do alvo: a área clicável continua com os 44px
+ * inteiros, e o que aparece é um traço de 2px por baixo da palavra. É o mesmo
+ * recurso do `.lj-elo` no corpo da página — sublinhado que cresce —, então o
+ * cabeçalho passa a falar a mesma língua do resto do site em vez de ter um
+ * destaque só dele.
+ *
+ * Coral sobre o navy dá 5:1, bem acima dos 3:1 que um traço precisa. É um dos
+ * poucos lugares em que o coral desenha em vez de preencher, e cabe porque
+ * aqui ele está sobre superfície escura, não sobre a bancada clara.
+ */
 .lj-menu-item {
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	min-height: 44px;
 	padding-inline: 12px;
 	white-space: nowrap;
-	border-radius: var(--lj-r-mini);
 	font-size: 0.9375rem;
 	font-weight: 500;
 	color: var(--lj-topo-suave);
-	transition: color 140ms linear, background-color 140ms linear;
+	transition: color 140ms linear;
+}
+
+.lj-menu-item::after {
+	content: "";
+	position: absolute;
+	inset-inline: 12px;
+	bottom: 9px;
+	height: 2px;
+	border-radius: 999px;
+	background-color: var(--lj-acao);
+	/* Nasce do meio e abre para os dois lados. */
+	transform: scaleX(0);
+	transition: transform 200ms var(--lj-saida);
 }
 
 .lj-menu-item[aria-current="page"] {
@@ -722,10 +797,16 @@ html:has(.loja) {
 	font-weight: 600;
 }
 
+.lj-menu-item[aria-current="page"]::after {
+	transform: scaleX(1);
+}
+
 @media (hover: hover) {
 	.lj-menu-item:hover {
 		color: var(--lj-topo-tinta);
-		background-color: var(--lj-topo-realce);
+	}
+	.lj-menu-item:hover::after {
+		transform: scaleX(1);
 	}
 }
 
@@ -1259,7 +1340,7 @@ html:has(.loja) {
 	padding: 4px 8px;
 	border-radius: var(--lj-r-micro);
 	background-color: var(--lj-promo);
-	color: var(--lj-navy-tinta);
+	color: var(--lj-promo-tinta);
 	font-size: 0.6875rem;
 	font-weight: 700;
 	letter-spacing: 0.02em;
@@ -1343,9 +1424,11 @@ html:has(.loja) {
  * cancelam: o cartão nasce exatamente na coluna do título.
  */
 @media (min-width: 1200px) {
-	.lj-trilho {
+	.lj-trilho-caixa {
 		max-width: 1048px;
 		margin-inline: auto;
+	}
+	.lj-trilho {
 		padding-inline: 4px;
 		scroll-padding-inline-start: 4px;
 	}
@@ -1751,6 +1834,20 @@ html:has(.loja) {
 	width: 100%;
 	max-width: 1040px;
 	margin-inline: auto;
+}
+
+/*
+ * O "Pedir" da barra não usa o preenchimento do botão de página.
+ *
+ * `.lj-btn` reserva 26px de cada lado porque numa chamada de seção o rótulo
+ * tem cinco ou seis palavras. Aqui tem um ícone e UMA palavra, e os mesmos
+ * 26px viravam uma cápsula larga em volta de quase nada — pior ainda porque
+ * ela divide a largura com o resumo do carrinho, que é quem precisa de
+ * espaço para mostrar o total. Os 48px de altura ficam: é o alvo de toque.
+ */
+.lj-barra .lj-btn {
+	flex: none;
+	padding-inline: 18px;
 }
 
 .lj-barra-resumo {
@@ -2571,6 +2668,17 @@ html:has(.loja) {
  * `aria-hidden` no JSX — são enfeite, e um leitor de tela anunciando três
  * figuras antes do produto é pior do que não ter nada.
  */
+/**
+ * O pai de `<Formas>`. Sem os três, a peça posicionada para fora da margem
+ * vira rolagem horizontal — o defeito mais caro que existe no celular.
+ * `.lj-navy` e `.lj-rodape` já trazem os três por conta própria.
+ */
+.lj-com-formas {
+	position: relative;
+	isolation: isolate;
+	overflow: clip;
+}
+
 .lj-formas {
 	position: absolute;
 	inset: 0;
@@ -2579,9 +2687,16 @@ html:has(.loja) {
 	user-select: none;
 }
 
+/*
+ * A medida vem em variável, e não em `width` direto, para o celular poder
+ * encolher a peça sem mexer no `transform` — que ali já carrega o giro da
+ * cruz e do arco, e seria sobrescrito por um `scale`.
+ */
 .lj-forma {
 	position: absolute;
 	display: block;
+	width: var(--lj-f-l);
+	height: var(--lj-f-a);
 }
 
 .lj-forma[data-f="anel"] {
@@ -2629,6 +2744,22 @@ html:has(.loja) {
  * chance a mais de empurrar a página para o lado.
  */
 @media (max-width: 767px) {
+	/*
+	 * Encolhem para 62% em vez de sumirem.
+	 *
+	 * A primeira versão escondia toda peça marcada `longe`, e o efeito
+	 * colateral foi que no celular — que é de onde vem quase todo mundo — o
+	 * fundo ficava liso de novo em metade da página. Encolhida, a peça cabe
+	 * no canto sem encostar no texto, e a página continua tendo o que o
+	 * desktop tem.
+	 *
+	 * `longe` ficou só para o punhado de peças que atravessam a coluna de
+	 * texto em tela estreita, onde nenhum tamanho resolve.
+	 */
+	.lj-forma {
+		width: calc(var(--lj-f-l) * 0.62);
+		height: calc(var(--lj-f-a) * 0.62);
+	}
 	.lj-forma[data-longe="1"] {
 		display: none;
 	}
@@ -2768,6 +2899,202 @@ html:has(.loja) {
 	}
 	.lj-nota[data-longe="1"] {
 		display: none;
+	}
+}
+
+/* ------------------------------------------------- aviso do trilho --- */
+
+/**
+ * O trilho sempre teve uma pista só de que havia mais coisa: o último cartão
+ * cortado na borda. No celular basta — arrastar já é o reflexo de quem está
+ * ali. No desktop não bastou: ninguém arrasta por reflexo com um mouse na
+ * mão, o corte pode passar por erro de layout, e a barra de rolagem está
+ * escondida de propósito (visível, ela desenha uma linha cinza debaixo de
+ * cada fileira de produto).
+ *
+ * Então a resposta é diferente por aparelho, porque o gesto é diferente:
+ * SETAS onde há ponteiro, BARRA DE PROGRESSO onde há dedo. Em ambos, a borda
+ * desbota em vez de cortar reto.
+ *
+ * Nada disto torna conteúdo alcançável: sem JavaScript o trilho continua
+ * rolando no dedo e na roda do mouse, só sem adorno.
+ */
+.lj-trilho-caixa {
+	position: relative;
+}
+
+/* O desbotado da borda, dos dois lados, só quando há para onde ir. */
+.lj-trilho-caixa::before,
+.lj-trilho-caixa::after {
+	content: "";
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	z-index: 1;
+	width: 56px;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 180ms linear;
+}
+
+.lj-trilho-caixa::before {
+	left: 0;
+	background: linear-gradient(to right, var(--lj-bancada), transparent);
+}
+
+.lj-trilho-caixa::after {
+	right: 0;
+	background: linear-gradient(to left, var(--lj-bancada), transparent);
+}
+
+.lj-trilho-caixa[data-rolavel]:not([data-inicio])::before,
+.lj-trilho-caixa[data-rolavel]:not([data-fim])::after {
+	opacity: 1;
+}
+
+/**
+ * As setas. Mesmo disco do `+` do cartão: é o vocabulário de controle redondo
+ * que o site já tem, e repeti-lo custa zero aprendizado.
+ */
+.lj-trilho-seta {
+	position: absolute;
+	top: calc(50% - 22px);
+	z-index: 2;
+	display: none;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border: 0;
+	border-radius: 999px;
+	background-color: var(--lj-papel);
+	color: var(--lj-tinta);
+	cursor: pointer;
+	box-shadow: var(--lj-relevo-alto), var(--lj-contorno);
+	transition: transform 150ms var(--lj-mola), background-color 140ms linear,
+		color 140ms linear;
+}
+
+.lj-trilho-seta[data-lado="antes"] {
+	left: 8px;
+}
+
+.lj-trilho-seta[data-lado="depois"] {
+	right: 8px;
+}
+
+.lj-trilho-seta[data-lado="antes"] svg {
+	transform: rotate(180deg);
+}
+
+/*
+ * Da largura da coluna em diante elas saem para o vão, metade para fora: ali
+ * sobra espaço de sobra e elas param de cobrir o primeiro e o último cartão.
+ */
+@media (min-width: 1200px) {
+	.lj-trilho-seta[data-lado="antes"] {
+		left: -22px;
+	}
+	.lj-trilho-seta[data-lado="depois"] {
+		right: -22px;
+	}
+}
+
+/*
+ * Só onde há ponteiro, e só a que leva a algum lugar. Seta apagada que não
+ * faz nada é pior que seta nenhuma: ela promete um clique e devolve silêncio.
+ */
+@media (hover: hover) and (min-width: 1024px) {
+	.lj-trilho-caixa[data-rolavel]:not([data-inicio]) .lj-trilho-seta[data-lado="antes"],
+	.lj-trilho-caixa[data-rolavel]:not([data-fim]) .lj-trilho-seta[data-lado="depois"] {
+		display: grid;
+	}
+
+	.lj-trilho-seta:hover {
+		transform: scale(1.06);
+		background-color: var(--lj-acao);
+		color: var(--lj-acao-tinta);
+	}
+}
+
+.lj-trilho-seta:active {
+	transform: scale(0.92);
+	background-color: var(--lj-acao);
+	color: var(--lj-acao-tinta);
+}
+
+/**
+ * A barra, no celular. Ela responde a uma pergunta que a seta não responde:
+ * não "tem mais?", e sim "quanto mais?". Num trilho de onze peças, saber que
+ * se está no primeiro terço é o que decide entre continuar e desistir.
+ */
+.lj-trilho-barra {
+	display: none;
+	height: 3px;
+	margin: 12px 16px 0;
+	border-radius: 999px;
+	background-color: var(--lj-linha);
+	overflow: hidden;
+}
+
+.lj-trilho-barra span {
+	display: block;
+	height: 100%;
+	border-radius: 999px;
+	background-color: var(--lj-navy);
+	/* Só `transform`: a barra se move a cada quadro de rolagem. */
+	transition: transform 100ms linear;
+}
+
+@media (max-width: 1023px) {
+	.lj-trilho-caixa[data-rolavel] .lj-trilho-barra {
+		display: block;
+	}
+}
+
+@media (min-width: 640px) {
+	.lj-trilho-barra {
+		margin-inline: 24px;
+	}
+}
+
+/* --------------------------------------------- a troca de página --- */
+
+/**
+ * A PÁGINA NOVA ENTRA EM VEZ DE APARECER.
+ *
+ * Em navegação de App Router o conteúdo troca sem recarregar: da home para o
+ * catálogo o cabeçalho fica parado e o miolo pisca de um estado para o outro,
+ * de um quadro para o outro. O olho não acompanha o corte, e a sensação é de
+ * ter clicado errado — principalmente no celular, onde não há barra de
+ * endereço mudando para confirmar que algo aconteceu.
+ *
+ * Sobe 10px e aparece. É a mesma curva e a mesma gramática da entrada dos
+ * blocos ao rolar: a página se comporta como mais um bloco chegando.
+ *
+ * SÓ 240ms, e só aqui. Transição de tela é o movimento que mais atrasa quem
+ * está decidindo compra — ela acontece em cima do caminho crítico, entre o
+ * toque e o preço. Acima de ~300ms ela deixa de parecer fluidez e passa a
+ * parecer site lento.
+ *
+ * SEM `fill-mode`: terminada a animação o elemento volta às regras dele, sem
+ * `transform` declarado. Um `transform` que sobra vira bloco de contenção e
+ * quebraria qualquer `position: fixed` dentro da página — a gaveta de filtros,
+ * por exemplo.
+ */
+.lj-pagina {
+	animation: lj-pagina-entra 240ms var(--lj-saida);
+}
+
+@keyframes lj-pagina-entra {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.lj-pagina {
+		animation: none;
 	}
 }
 

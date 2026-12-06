@@ -6,6 +6,7 @@ import { produtosPorIds, type FiltroLink, type Secao } from "@/dados/loja";
 import { CapaCurva, FioElo, FioFigura, Seta } from "./arte";
 import { CartaoTrilho } from "./cartao";
 import { Revelar } from "./movimento";
+import { Trilho } from "./trilho";
 
 /** O link do catálogo que a seção abre — a capa e o filtro são a mesma ideia. */
 export function linkDaSecao(f: FiltroLink): string {
@@ -85,10 +86,12 @@ export function SecaoProdutos({ secao, elo = true }: { secao: Secao; elo?: boole
 			 * rola na horizontal, e escalonar por cartão deixaria invisível
 			 * tudo o que está fora da borda direita até alguém arrastar.
 			 */}
-			<Revelar className="lj-trilho trilho mt-5">
-				{lista.map(p => (
-					<CartaoTrilho key={p.id} produto={p} />
-				))}
+			<Revelar className="mt-5">
+				<Trilho>
+					{lista.map(p => (
+						<CartaoTrilho key={p.id} produto={p} />
+					))}
+				</Trilho>
 			</Revelar>
 		</section>
 	);

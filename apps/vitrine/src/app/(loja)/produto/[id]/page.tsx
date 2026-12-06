@@ -13,6 +13,7 @@ import {
 } from "@/dados/loja";
 import { Peca, Seta } from "@/componentes/loja/arte";
 import { Cartao, SeloEntrega } from "@/componentes/loja/cartao";
+import { Trilho } from "@/componentes/loja/trilho";
 import { AcoesProduto } from "@/componentes/loja/detalhe";
 import { DetalhesProduto } from "@/componentes/loja/detalhes-produto";
 
@@ -129,7 +130,7 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
 							</div>
 							<div className="lj-dado">
 								<dt>Material</dt>
-								<dd>PLA</dd>
+								<dd>Rígido, de origem vegetal</dd>
 							</div>
 						</dl>
 
@@ -152,8 +153,8 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
 						)}
 
 						<p className="lj-mini mt-6">
-							Impresso em PLA, um plástico rígido de fonte vegetal. Não deixe no carro
-							fechado nem batendo sol: calor demais deforma a peça.
+							Feita para o uso do dia a dia. Só não gosta de calor forte: evite deixar
+							no carro fechado ou batendo sol direto.
 						</p>
 					</div>
 				</div>
@@ -166,13 +167,13 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
 					<div className="lj-faixa">
 						<h2 className="lj-h3">Quem viu esta também olhou</h2>
 					</div>
-					<div className="lj-trilho trilho mt-4">
+					<Trilho className="mt-4">
 						{relacionados.map(p => (
 							<div key={p.id} className="lj-item-trilho">
 								<Cartao produto={p} />
 							</div>
 						))}
-					</div>
+					</Trilho>
 					<div className="lj-faixa mt-5">
 						<Link
 							href={`/produtos?categoria=${produto.categoria}`}

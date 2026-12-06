@@ -55,27 +55,42 @@ interface Peca {
 }
 
 /**
- * Os quatro arranjos.
+ * Os arranjos nomeados.
  *
  * `heroi` é o mais cheio porque é o único bloco que a pessoa vê parada, antes
  * de rolar; `calma` é quase nada, para as seções de leitura — ali a forma
  * serve de respiro entre dois blocos, não de assunto.
+ *
+ * `secaoA` e `secaoB` existem porque as fileiras de produto se repetem: com
+ * um arranjo só, a terceira seção denunciava a cópia (a mesma peça, no mesmo
+ * canto, três vezes descendo a página). São espelhados — um pesa à direita, o
+ * outro à esquerda — e a home alterna entre eles, o que basta para o olho ler
+ * como variação e não como repetição.
  */
 const ARRANJOS = {
 	heroi: [
 		{ f: "anel", d: 180, cor: "var(--lj-acao)", top: "-70px", right: "-60px", deriva: true },
 		{ f: "disco", d: 88, cor: "var(--lj-navy)", bottom: "-28px", left: "-30px" },
-		{ f: "arco", d: 120, cor: "var(--lj-areia)", top: "22%", left: "-56px", giro: 90, longe: true },
-		{ f: "cruz", d: 34, cor: "var(--lj-acao)", bottom: "16%", right: "9%", giro: 14, longe: true },
+		{ f: "arco", d: 120, cor: "var(--lj-areia)", top: "22%", left: "-56px", giro: 90 },
+		{ f: "cruz", d: 34, cor: "var(--lj-acao)", bottom: "14%", right: "4%", giro: 14 },
 	],
 	navy: [
 		{ f: "anel", d: 200, cor: "var(--lj-navy-suave)", bottom: "-96px", left: "-72px", deriva: true },
 		{ f: "disco", d: 64, cor: "var(--lj-acao)", top: "12%", right: "7%", deriva: true },
 		{ f: "cruz", d: 40, cor: "var(--lj-navy-tinta)", top: "62%", right: "16%", giro: -12, longe: true },
+		{ f: "arco", d: 96, cor: "var(--lj-navy-fio)", top: "-18px", left: "22%", giro: 180, longe: true },
 	],
 	calma: [
 		{ f: "disco", d: 120, cor: "var(--lj-palco)", top: "-44px", right: "-44px", deriva: true },
-		{ f: "cruz", d: 28, cor: "var(--lj-acao)", bottom: "12%", left: "4%", giro: 18, longe: true },
+		{ f: "cruz", d: 28, cor: "var(--lj-acao)", bottom: "12%", left: "3%", giro: 18 },
+	],
+	secaoA: [
+		{ f: "anel", d: 150, cor: "var(--lj-areia)", top: "-54px", right: "-52px", deriva: true },
+		{ f: "cruz", d: 30, cor: "var(--lj-acao)", bottom: "18%", left: "3%", giro: -14 },
+	],
+	secaoB: [
+		{ f: "arco", d: 140, cor: "var(--lj-palco)", bottom: "-6px", left: "-50px", giro: 90, deriva: true },
+		{ f: "disco", d: 46, cor: "var(--lj-acao)", top: "16%", right: "5%", deriva: true },
 	],
 	rodape: [
 		{ f: "arco", d: 160, cor: "var(--lj-navy-suave)", bottom: "-40px", right: "-40px", longe: true },
@@ -92,21 +107,30 @@ export type ArranjoFormas = keyof typeof ARRANJOS;
 function medidas(p: Peca): CSSProperties {
 	const altura = p.f === "arco" ? p.d / 2 : p.d;
 	return {
-		width: `${p.d}px`,
-		height: `${altura}px`,
+		// Em variável, não em `width`: o celular encolhe a peça pela folha,
+		// e um `scale` no `transform` apagaria o giro que mora aqui.
+		"--lj-f-l": `${p.d}px`,
+		"--lj-f-a": `${altura}px`,
 		top: p.top,
 		bottom: p.bottom,
 		left: p.left,
 		right: p.right,
 		color: p.cor,
 		transform: p.giro ? `rotate(${p.giro}deg)` : undefined,
-	};
+	} as CSSProperties;
 }
 
 export function Formas({ arranjo }: { readonly arranjo: ArranjoFormas }) {
+	/*
+	 * O alargamento para `Peca[]` é preciso: o `satisfies` mantém o tipo
+	 * literal de cada arranjo, e aí uma peça que não declarou `longe` não tem
+	 * a propriedade no tipo dela. É o mesmo `satisfies` que garante que nenhuma
+	 * peça invente um campo — vale os dois.
+	 */
+	const pecas: readonly Peca[] = ARRANJOS[arranjo];
 	return (
 		<div className="lj-formas" aria-hidden="true">
-			{ARRANJOS[arranjo].map((p, i) => (
+			{pecas.map((p, i) => (
 				<span
 					key={i}
 					className="lj-forma"

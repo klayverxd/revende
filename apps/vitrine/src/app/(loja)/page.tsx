@@ -13,6 +13,7 @@ import { CartaoTrilho } from "@/componentes/loja/cartao";
 import { FaixaPromessas } from "@/componentes/loja/faixa-promessas";
 import { Formas } from "@/componentes/loja/formas";
 import { Revelar } from "@/componentes/loja/movimento";
+import { Trilho } from "@/componentes/loja/trilho";
 import { SecaoProdutos } from "@/componentes/loja/secao";
 
 export const metadata: Metadata = {
@@ -53,8 +54,9 @@ export default function Home() {
 								O presente com o nome de quem vai receber.
 							</h1>
 							<p className="lj-abertura lj-entra mt-5" style={passo(2)}>
-								Chaveiro, lembrancinha, letreiro, luminária. Você escolhe o modelo, o
-								nome e a cor — a gente imprime e manda para todo o Brasil.
+								Explore nossos produtos em impressão 3D para presentear, decorar e
+								personalizar. Temos chaveiros, lembrancinhas, letreiros, luminárias,
+								brinquedos e muito mais, tudo feito com carinho em cada detalhe.
 							</p>
 							<div className="lj-entra mt-7 flex flex-wrap gap-3" style={passo(3)}>
 								<Link href="/produtos" className="lj-btn">
@@ -63,12 +65,12 @@ export default function Home() {
 								</Link>
 								<a
 									className="lj-btn lj-btn-claro"
-									href={linkAssunto("Oi! Queria uma peça personalizada.")}
+									href={linkAssunto("Oi! Tenho uma ideia de peça e queria saber se dá para fazer.")}
 									target="_blank"
 									rel="noopener noreferrer"
 								>
 									<Whats tamanho={18} />
-									Quero uma peça minha
+									Tenho uma ideia
 								</a>
 							</div>
 						</div>
@@ -137,7 +139,8 @@ export default function Home() {
 				</div>
 			</Revelar>
 
-			<Revelar como="section" className="lj-secao">
+			<Revelar como="section" className="lj-secao lj-com-formas">
+				<Formas arranjo="calma" />
 				<div className="lj-faixa">
 					<h2 className="lj-h2 mb-6">Do carrinho até a sua casa</h2>
 					<Passos compacto />
@@ -152,7 +155,8 @@ export default function Home() {
 			<ChamadaRevendedores />
 
 			{/* --------------------------------------------------------- dúvidas --- */}
-			<Revelar como="section" className="lj-secao pt-0">
+			<Revelar como="section" className="lj-secao lj-com-formas pt-0">
+				<Formas arranjo="secaoB" />
 				<div className="lj-faixa">
 					<h2 className="lj-h2 mb-5">O que mais perguntam</h2>
 					<Duvidas />
@@ -172,15 +176,16 @@ export default function Home() {
 			</Revelar>
 
 			{/* Um último empurrão para o catálogo, com o que mais sai. */}
-			<section className="lj-secao pt-0">
+			<section className="lj-secao lj-com-formas pt-0">
+				<Formas arranjo="secaoA" />
 				<div className="lj-faixa">
 					<h2 className="lj-h3">Os que mais saem</h2>
 				</div>
-				<div className="lj-trilho trilho mt-4">
+				<Trilho className="mt-4">
 					{destaques.map(p => (
 						<CartaoTrilho key={p.id} produto={p} />
 					))}
-				</div>
+				</Trilho>
 				<div className="lj-faixa mt-5">
 					<Link href="/produtos" className="lj-btn lj-btn-claro">
 						Ver todos os {produtos.length} produtos

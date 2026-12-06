@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { linkAssunto, produtos } from "@/dados/loja";
 import { Certo, IconeCategoria, Seta, Whats } from "@/componentes/loja/arte";
 import { CartaoTrilho } from "@/componentes/loja/cartao";
+import { Trilho } from "@/componentes/loja/trilho";
 
 export const metadata: Metadata = {
 	title: "Seja um revendedor — Imprimimos 3D",
@@ -139,11 +140,11 @@ export default function Revendedores() {
 						que aparece aqui é o de varejo — o seu é outro.
 					</p>
 				</div>
-				<div className="lj-trilho trilho mt-5">
+				<Trilho className="mt-5">
 					{paraAtacado.map(p => (
 						<CartaoTrilho key={p.id} produto={p} />
 					))}
-				</div>
+				</Trilho>
 			</section>
 
 			<section className="lj-secao pt-0">

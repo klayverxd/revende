@@ -9,7 +9,9 @@ import {
 } from "@/dados/loja";
 import { FORMA_DA_CATEGORIA, IconeCategoria, Mais, Seta, Whats } from "./arte";
 import { SeloEntrega } from "./cartao";
+import { Formas } from "./formas";
 import { ItemCascata, Revelar, RevelarCascata } from "./movimento";
+import { Trilho } from "./trilho";
 
 /**
  * Blocos de conteúdo que aparecem em mais de uma página.
@@ -28,20 +30,23 @@ import { ItemCascata, Revelar, RevelarCascata } from "./movimento";
  */
 export function Categorias() {
 	return (
-		<section className="lj-secao">
+		<section className="lj-secao lj-com-formas">
+			<Formas arranjo="secaoA" />
 			<Revelar className="lj-faixa">
 				<h2 className="lj-h2">O que você procura?</h2>
 			</Revelar>
 
-			<Revelar className="lj-trilho trilho mt-6 sm:hidden">
-				{categorias.map(c => (
-					<Link key={c.id} href={`/produtos?categoria=${c.id}`} className="lj-categoria">
-						<span className="lj-categoria-palco">
-							<IconeCategoria forma={FORMA_DA_CATEGORIA[c.id] ?? "cubo"} />
-						</span>
-						<span className="lj-categoria-nome">{c.nome}</span>
-					</Link>
-				))}
+			<Revelar className="mt-6 sm:hidden">
+				<Trilho rotulo="categorias">
+					{categorias.map(c => (
+						<Link key={c.id} href={`/produtos?categoria=${c.id}`} className="lj-categoria">
+							<span className="lj-categoria-palco">
+								<IconeCategoria forma={FORMA_DA_CATEGORIA[c.id] ?? "cubo"} />
+							</span>
+							<span className="lj-categoria-nome">{c.nome}</span>
+						</Link>
+					))}
+				</Trilho>
 			</Revelar>
 
 			{/*
@@ -150,7 +155,7 @@ const DUVIDAS = [
 	},
 	{
 		p: "As peças são resistentes? Posso usar com comida?",
-		r: "São impressas em PLA, que é um plástico rígido feito de fonte vegetal. Aguenta uso normal, mas não gosta de calor: não deixe no carro fechado nem na janela batendo sol, e não leve ao micro-ondas nem à máquina de lavar louça. Carimbos e cortadores lavam à mão, com água morna.",
+		r: "São rígidas e feitas para o uso do dia a dia — não são peças de enfeite que quebram no primeiro esbarrão. O que elas não gostam é de calor forte: não deixe no carro fechado nem na janela batendo sol, e não leve ao micro-ondas nem à máquina de lavar louça. Carimbos e cortadores lavam à mão, com água morna.",
 	},
 	{
 		p: "Quanto tempo leva para chegar?",
@@ -179,7 +184,8 @@ export function Duvidas() {
 /** A chamada de revendedor, do jeito que ela aparece na home. */
 export function ChamadaRevendedores() {
 	return (
-		<section className="lj-secao">
+		<section className="lj-secao lj-com-formas">
+			<Formas arranjo="secaoB" />
 			<div className="lj-faixa">
 				<div className="lj-bloco lj-bloco-cheio sm:flex sm:items-center sm:justify-between sm:gap-8">
 					<div>

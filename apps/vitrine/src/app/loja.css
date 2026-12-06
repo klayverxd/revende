@@ -1323,12 +1323,31 @@ html:has(.loja) {
 	}
 }
 
-/* Da largura máxima em diante o trilho sangra, mas o primeiro cartão nasce
-   na mesma coluna do título — senão a grade some. 1040 = 1120 menos o respiro. */
+/**
+ * Da largura máxima em diante o trilho PARA DE SANGRAR e vira uma janela do
+ * tamanho da coluna.
+ *
+ * Antes ele recuava o primeiro cartão com
+ * `padding-inline: calc((100% - 1040px) / 2)`, e o `100%` ali é a largura da
+ * JANELA, não da coluna. Num monitor de 1900px isso dava 430px de recuo dos
+ * dois lados — só que o da esquerda é vão morto e o da direita é área
+ * rolável: os cartões alinhavam com o título, atravessavam a borda direita da
+ * tela, e depois do último ainda havia 430px de nada para rolar. A página
+ * ficava torta, com metade vazia e metade cortada.
+ *
+ * Com a janela presa em 1040 e centrada, os dois vãos são iguais, nada é
+ * cortado pela borda da tela e o corte passa a acontecer na borda da COLUNA —
+ * que é onde ele sempre quis acontecer, porque é ali que ele diz "tem mais,
+ * arrasta". 1040 = 1120 menos o respiro; os 8px extras de largura e os 4 de
+ * recuo existem só para a sombra do primeiro cartão não ser decepada, e se
+ * cancelam: o cartão nasce exatamente na coluna do título.
+ */
 @media (min-width: 1200px) {
 	.lj-trilho {
-		padding-inline: calc((100% - 1040px) / 2);
-		scroll-padding-inline-start: calc((100% - 1040px) / 2);
+		max-width: 1048px;
+		margin-inline: auto;
+		padding-inline: 4px;
+		scroll-padding-inline-start: 4px;
 	}
 }
 

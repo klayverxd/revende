@@ -1,0 +1,487 @@
+[
+  {
+    "nome": "Amarelo",
+    "grupo": "Amarelo",
+    "cor_hex": "#F2C200",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 1,
+    "ordem_tom": 1,
+    "tipos": [
+      "PLA",
+      "PETG"
+    ]
+  },
+  {
+    "nome": "Dourado",
+    "grupo": "Dourado",
+    "cor_hex": "#C9A227",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 2,
+    "ordem_tom": 1,
+    "tipos": [
+      "Silk",
+      "PETG"
+    ]
+  },
+  {
+    "nome": "Bronze",
+    "grupo": "Bronze",
+    "cor_hex": "#A9742F",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 3,
+    "ordem_tom": 1,
+    "tipos": [
+      "PLA",
+      "Silk",
+      "PETG"
+    ]
+  },
+  {
+    "nome": "Laranja",
+    "grupo": "Laranja",
+    "cor_hex": "#F07820",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 4,
+    "ordem_tom": 1,
+    "tipos": [
+      "PLA"
+    ]
+  },
+  {
+    "nome": "Laranja, troca de cor",
+    "grupo": "Laranja",
+    "cor_hex": "#F07820",
+    "cor_hex2": "#D32F2F",
+    "cor_hex3": null,
+    "ordem_grupo": 4,
+    "ordem_tom": 2,
+    "tipos": [
+      "PLA"
+    ]
+  },
+  {
+    "nome": "Vermelho",
+    "grupo": "Vermelho",
+    "cor_hex": "#D32F2F",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 5,
+    "ordem_tom": 1,
+    "tipos": [
+      "PLA",
+      "Silk",
+      "PETG"
+    ]
+  },
+  {
+    "nome": "Vermelho bordô",
+    "grupo": "Vermelho",
+    "cor_hex": "#D32F2F",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 5,
+    "ordem_tom": 2,
+    "tipos": [
+      "PLA"
+    ]
+  },
+  {
+    "nome": "Rosa",
+    "grupo": "Rosa",
+    "cor_hex": "#E8558F",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 6,
+    "ordem_tom": 1,
+    "tipos": [
+      "PLA",
+      "Silk",
+      "PETG"
+    ]
+  },
+  {
+    "nome": "Lilás",
+    "grupo": "Roxo",
+    "cor_hex": "#7B4BC4",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 7,
+    "ordem_tom": 1,
+    "tipos": [
+      "PLA"
+    ]
+  },
+  {
+    "nome": "Roxo",
+    "grupo": "Roxo",
+    "cor_hex": "#7B4BC4",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 7,
+    "ordem_tom": 2,
+    "tipos": [
+      "PLA",
+      "Silk"
+    ]
+  },
+  {
+    "nome": "Roxo galáxia",
+    "grupo": "Roxo",
+    "cor_hex": "#7B4BC4",
+    "cor_hex2": "#1A1A1A",
+    "cor_hex3": null,
+    "ordem_grupo": 7,
+    "ordem_tom": 3,
+    "tipos": [
+      "PLA"
+    ]
+  },
+  {
+    "nome": "Azul claro",
+    "grupo": "Azul",
+    "cor_hex": "#1E63C8",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 8,
+    "ordem_tom": 1,
+    "tipos": [
+      "PLA"
+    ]
+  },
+  {
+    "nome": "Azul",
+    "grupo": "Azul",
+    "cor_hex": "#1E63C8",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 8,
+    "ordem_tom": 2,
+    "tipos": [
+      "PLA",
+      "PETG"
+    ]
+  },
+  {
+    "nome": "Azul royal",
+    "grupo": "Azul",
+    "cor_hex": "#1E63C8",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 8,
+    "ordem_tom": 3,
+    "tipos": [
+      "Silk"
+    ]
+  },
+  {
+    "nome": "Azul escuro",
+    "grupo": "Azul",
+    "cor_hex": "#1E63C8",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 8,
+    "ordem_tom": 4,
+    "tipos": [
+      "PLA",
+      "Silk"
+    ]
+  },
+  {
+    "nome": "Verde neon",
+    "grupo": "Verde",
+    "cor_hex": "#2E9E44",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 9,
+    "ordem_tom": 1,
+    "tipos": [
+      "Silk"
+    ]
+  },
+  {
+    "nome": "Verde menta",
+    "grupo": "Verde",
+    "cor_hex": "#2E9E44",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 9,
+    "ordem_tom": 2,
+    "tipos": [
+      "PLA"
+    ]
+  },
+  {
+    "nome": "Verde",
+    "grupo": "Verde",
+    "cor_hex": "#2E9E44",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 9,
+    "ordem_tom": 3,
+    "tipos": [
+      "PLA",
+      "Silk",
+      "PETG"
+    ]
+  },
+  {
+    "nome": "Verde oliva",
+    "grupo": "Verde",
+    "cor_hex": "#2E9E44",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 9,
+    "ordem_tom": 4,
+    "tipos": [
+      "PLA"
+    ]
+  },
+  {
+    "nome": "Azul e verde, troca de cor",
+    "grupo": "Multicolor",
+    "cor_hex": "#1E63C8",
+    "cor_hex2": "#2E9E44",
+    "cor_hex3": null,
+    "ordem_grupo": 10,
+    "ordem_tom": 1,
+    "tipos": [
+      "Silk"
+    ]
+  },
+  {
+    "nome": "Azul e roxo, dual color",
+    "grupo": "Multicolor",
+    "cor_hex": "#1E63C8",
+    "cor_hex2": "#7B4BC4",
+    "cor_hex3": null,
+    "ordem_grupo": 10,
+    "ordem_tom": 2,
+    "tipos": [
+      "PLA"
+    ]
+  },
+  {
+    "nome": "Verde e roxo, dual color",
+    "grupo": "Multicolor",
+    "cor_hex": "#2E9E44",
+    "cor_hex2": "#7B4BC4",
+    "cor_hex3": null,
+    "ordem_grupo": 10,
+    "ordem_tom": 3,
+    "tipos": [
+      "PLA"
+    ]
+  },
+  {
+    "nome": "Arco-íris",
+    "grupo": "Multicolor",
+    "cor_hex": "#D32F2F",
+    "cor_hex2": "#F2C200",
+    "cor_hex3": "#1E63C8",
+    "ordem_grupo": 10,
+    "ordem_tom": 4,
+    "tipos": [
+      "PETG"
+    ]
+  },
+  {
+    "nome": "Pele",
+    "grupo": "Pele",
+    "cor_hex": "#E8B48E",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 11,
+    "ordem_tom": 1,
+    "tipos": [
+      "PETG"
+    ]
+  },
+  {
+    "nome": "Bege",
+    "grupo": "Bege",
+    "cor_hex": "#D9C29A",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 12,
+    "ordem_tom": 1,
+    "tipos": [
+      "PLA",
+      "PETG"
+    ]
+  },
+  {
+    "nome": "Bege caucasiano",
+    "grupo": "Bege",
+    "cor_hex": "#D9C29A",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 12,
+    "ordem_tom": 2,
+    "tipos": [
+      "PLA"
+    ]
+  },
+  {
+    "nome": "Marrom",
+    "grupo": "Marrom",
+    "cor_hex": "#7A4B2A",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 13,
+    "ordem_tom": 1,
+    "tipos": [
+      "PLA"
+    ]
+  },
+  {
+    "nome": "Chocolate",
+    "grupo": "Marrom",
+    "cor_hex": "#7A4B2A",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 13,
+    "ordem_tom": 2,
+    "tipos": [
+      "PLA"
+    ]
+  },
+  {
+    "nome": "Marrom escuro",
+    "grupo": "Marrom",
+    "cor_hex": "#7A4B2A",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 13,
+    "ordem_tom": 3,
+    "tipos": [
+      "PETG"
+    ]
+  },
+  {
+    "nome": "Madeira",
+    "grupo": "Madeira",
+    "cor_hex": "#B0824A",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 14,
+    "ordem_tom": 1,
+    "tipos": [
+      "PETG"
+    ]
+  },
+  {
+    "nome": "Branco",
+    "grupo": "Branco",
+    "cor_hex": "#F2F2F0",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 15,
+    "ordem_tom": 1,
+    "tipos": [
+      "PLA",
+      "PETG"
+    ]
+  },
+  {
+    "nome": "Branco pérola",
+    "grupo": "Branco",
+    "cor_hex": "#F2F2F0",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 15,
+    "ordem_tom": 2,
+    "tipos": [
+      "Silk"
+    ]
+  },
+  {
+    "nome": "Transparente",
+    "grupo": "Transparente",
+    "cor_hex": "#D8E6EE",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 16,
+    "ordem_tom": 1,
+    "tipos": [
+      "PETG"
+    ]
+  },
+  {
+    "nome": "Branco translúcido",
+    "grupo": "Transparente",
+    "cor_hex": "#F2F2F0",
+    "cor_hex2": "#D8E6EE",
+    "cor_hex3": null,
+    "ordem_grupo": 16,
+    "ordem_tom": 2,
+    "tipos": [
+      "PETG"
+    ]
+  },
+  {
+    "nome": "Prata",
+    "grupo": "Prata",
+    "cor_hex": "#BFC4C9",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 17,
+    "ordem_tom": 1,
+    "tipos": [
+      "Silk"
+    ]
+  },
+  {
+    "nome": "Cinza",
+    "grupo": "Cinza",
+    "cor_hex": "#8A9098",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 18,
+    "ordem_tom": 1,
+    "tipos": [
+      "PLA",
+      "PETG"
+    ]
+  },
+  {
+    "nome": "Granito",
+    "grupo": "Granito",
+    "cor_hex": "#6E6A66",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 19,
+    "ordem_tom": 1,
+    "tipos": [
+      "PLA"
+    ]
+  },
+  {
+    "nome": "Preto",
+    "grupo": "Preto",
+    "cor_hex": "#1A1A1A",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 20,
+    "ordem_tom": 1,
+    "tipos": [
+      "PLA",
+      "PETG"
+    ]
+  },
+  {
+    "nome": "Preto HS matte",
+    "grupo": "Preto",
+    "cor_hex": "#1A1A1A",
+    "cor_hex2": null,
+    "cor_hex3": null,
+    "ordem_grupo": 20,
+    "ordem_tom": 2,
+    "tipos": [
+      "PLA"
+    ]
+  }
+]

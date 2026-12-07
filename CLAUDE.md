@@ -245,6 +245,15 @@ entrou na `026` depois de ela já ter rodado. Conserta com
 `supabase/consultas/alinhar_filamentos.sql`, que é idempotente e seguro de rodar
 sempre.
 
+**Pendente: a `036`** (view `cores_publicas`, o leque "Nossas cores" da
+Vitrine). Sem ela nada quebra: a seção da home só não aparece. **Antes dela,
+`alinhar_filamentos.sql`**: a view lê `filamento_tom.cor_hex*`, que uma 026
+antiga não tem. Para as cores
+irem ao ar, além da migration, a loja precisa estar publicada em
+*Vitrine → Configuração* e o projeto da Vitrine na Vercel precisa de
+`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (a anon, **nunca** a
+service_role) e `VITRINE_LOJA_SLUG`. Ver `docs/migrations-pendentes.md`.
+
 **Este parágrafo já esteve errado duas vezes**, nos dois sentidos: deu a `025`
 como aplicada quando não estava, e deu a `028` e a `035` como pendentes quando já
 estavam. **Rode `supabase/consultas/conferir_migrations_aplicadas.sql` antes de
@@ -788,6 +797,15 @@ duas colunas diferentes.
   catálogo com busca e filtros, ficha de produto, como funciona, revendedores e
   contato — **lendo `produtos.json`, ainda não o banco**. Falta: ligar na view
   `catalogo_publico`, fotos reais, número de WhatsApp real.
+  **A primeira leitura do banco já existe: as cores** (2026-12-07). O leque
+  "Nossas cores" da home lê `cores_publicas` (migration `036`) por `fetch`
+  com a anon key, renovado a cada hora (`src/dados/cores-servidor.ts`). Só
+  entram os tons com rolo ATIVO, então a cor sai do site quando o último rolo
+  acaba. Qualquer falha devolve lista vazia e a seção some. É o mesmo caminho
+  que o catálogo vai seguir.
+  **A revenda está fechada no lançamento** (`REVENDA_ABERTA = false` em
+  `apps/vitrine/src/dados/revenda.ts`): a página vira aviso "em construção" e
+  tudo que levava a ela ganha o selo "em breve".
 - **Área do site no sistema (`/vitrine`)**: seções da home, produtos no site,
   categorias e tags, config da loja. A migration `025` **foi aplicada em
   2026-12-02**. Nenhuma das telas foi vista rodando contra o banco real ainda.

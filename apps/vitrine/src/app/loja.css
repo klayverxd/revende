@@ -4882,4 +4882,398 @@ video.lj-foto {
 	}
 }
 
+/* ------------------------------------------------------ rota até a casa --- */
+
+/**
+ * O herói do "Como funciona" (`rota-ate-casa.tsx`): o fio do carrinho até a
+ * casa, dentro do palco quadrado. A linha é um SVG 100×100 esticado; as
+ * gotas são posicionadas nas mesmas porcentagens, com o centro da gota em
+ * cima do ponto da curva.
+ */
+.lj-rota {
+	--gota: 52px;
+	position: absolute;
+	inset: 0;
+}
+
+@media (min-width: 640px) {
+	.lj-rota {
+		--gota: 68px;
+	}
+}
+
+/* `.lj-palco svg` estica todo svg do palco; o fio quer isso, os ícones não. */
+.lj-palco .lj-rota-fio {
+	position: absolute;
+	inset: 0;
+	overflow: visible;
+	color: var(--lj-navy);
+}
+
+.lj-palco .lj-rota-gota svg {
+	width: auto;
+	height: auto;
+}
+
+.lj-rota-parada {
+	position: absolute;
+	left: calc(var(--x) * 1%);
+	top: calc(var(--y) * 1%);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	/* o centro da GOTA no ponto, não o centro do conjunto gota + rótulo */
+	transform: translate(-50%, calc(var(--gota) / -2));
+}
+
+.lj-rota-gota {
+	display: grid;
+	place-items: center;
+	width: var(--gota);
+	height: var(--gota);
+	border-radius: var(--lj-r-pilula);
+	background-color: var(--lj-navy);
+	color: var(--lj-navy-tinta);
+	box-shadow: var(--lj-relevo-alto), inset 0 1px 0 rgb(255 255 255 / 0.18);
+}
+
+/* A chegada é a única gota na cor de ação, e um pouco maior: é onde a rota termina. */
+.lj-rota-parada[data-chegada] .lj-rota-gota {
+	width: calc(var(--gota) * 1.2);
+	height: calc(var(--gota) * 1.2);
+	background-color: var(--lj-acao);
+	color: var(--lj-acao-tinta);
+}
+
+.lj-rota-parada[data-chegada] {
+	transform: translate(-50%, calc(var(--gota) * -0.6));
+}
+
+/* O rótulo no papel: a linha passa por trás dele, nunca por cima do texto. */
+.loja .lj-rota-rotulo {
+	padding: 2px 8px;
+	border-radius: var(--lj-r-micro);
+	background-color: var(--lj-papel);
+	box-shadow: var(--lj-contorno), var(--lj-relevo);
+	font-family: var(--fonte-display), ui-sans-serif, system-ui, sans-serif;
+	font-size: 0.8125rem;
+	font-weight: 500;
+	line-height: 20px;
+	color: var(--lj-tinta);
+	white-space: nowrap;
+}
+
+@media (min-width: 640px) {
+	.loja .lj-rota-rotulo {
+		font-size: 0.9375rem;
+		line-height: 24px;
+	}
+}
+
+/*
+ * A entrada, no mesmo ritmo do caminho da home: o fio se desenha em
+ * velocidade constante e cada gota aparece quando a linha chega nela. Uma
+ * vez só. Escondido só atrás de `[data-anim="1"]`: sem JS, tudo aparece.
+ */
+.loja[data-anim="1"] .lj-rota-fio path {
+	stroke-dasharray: 100;
+	stroke-dashoffset: 100;
+}
+
+.loja[data-anim="1"] .lj-rota[data-visivel] .lj-rota-fio path {
+	animation: lj-desenhar 1100ms linear 80ms both;
+}
+
+.loja[data-anim="1"] .lj-rota-gota,
+.loja[data-anim="1"] .lj-rota-rotulo {
+	opacity: 0;
+	transform: scale(0.6);
+	transition:
+		opacity 320ms var(--lj-saida),
+		transform 420ms var(--lj-mola);
+	transition-delay: calc(40ms + var(--i, 0) * 367ms);
+}
+
+.loja[data-anim="1"] .lj-rota[data-visivel] .lj-rota-gota,
+.loja[data-anim="1"] .lj-rota[data-visivel] .lj-rota-rotulo {
+	opacity: 1;
+	transform: none;
+}
+
+/* --------------------------------------------------------- leque de cores --- */
+
+/**
+ * O leque de amostras da home (`leque-cores.tsx`): as cores de filamento como
+ * cartelas de tinta presas num rebite. No celular, o leque em cima e a
+ * cartela grande embaixo; no desktop, lado a lado.
+ */
+.lj-cores {
+	display: grid;
+	gap: 16px;
+	margin-top: 12px;
+}
+
+@media (min-width: 1024px) {
+	.lj-cores {
+		grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+		align-items: center;
+		gap: 48px;
+		margin-top: 20px;
+	}
+}
+
+.lj-leque {
+	--passo: 7.5deg;
+	position: relative;
+	height: 248px;
+	overflow: clip;
+	border-radius: var(--lj-r-medio);
+	/* O vertical continua rolando a página; o horizontal é do leque. */
+	touch-action: pan-y;
+	cursor: grab;
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.lj-leque[data-arrastando] {
+	cursor: grabbing;
+}
+
+.lj-leque:focus-visible {
+	outline: 2px solid var(--lj-navy);
+	outline-offset: 4px;
+}
+
+@media (min-width: 640px) {
+	.lj-leque {
+		--passo: 7deg;
+		height: 300px;
+	}
+}
+
+/*
+ * A cartela gira em volta do rebite: o `transform-origin` fica no furo, 14px
+ * acima da base. Tudo sai de --d, a distância (fracionária no arrasto) até a
+ * cartela do meio — o ângulo, a subida de quem está no meio, o desbotar das
+ * pontas e quem fica por cima. `max(d, -d)` é o valor absoluto: `abs()`
+ * ainda não chegou em todo celular.
+ *
+ * O z-index é um `calc` fracionário de propósito: em contexto de inteiro o
+ * navegador arredonda, e a cartela mais perto do meio fica por cima.
+ */
+.lj-cartela {
+	--d: calc(var(--i) - var(--pos));
+	--dist: max(var(--d), calc(-1 * var(--d)));
+	position: absolute;
+	left: 50%;
+	bottom: 24px;
+	width: 52px;
+	height: 200px;
+	margin-left: -26px;
+	padding: 4px 4px 28px;
+	border-radius: var(--lj-r-micro);
+	background-color: var(--lj-papel);
+	box-shadow:
+		inset 0 0 0 1px rgb(0 41 65 / 0.1),
+		0 1px 2px rgb(21 23 28 / 0.12),
+		0 6px 12px -8px rgb(21 23 28 / 0.28);
+	transform-origin: 50% calc(100% - 14px);
+	transform: rotate(calc(var(--d) * var(--passo)))
+		translateY(calc(-16px * max(0, 1 - var(--dist))));
+	opacity: clamp(0, calc(10.5 - var(--dist)), 1);
+	z-index: calc(100 - var(--dist));
+	transition: transform 280ms var(--lj-saida), opacity 200ms linear;
+	will-change: transform;
+}
+
+@media (min-width: 640px) {
+	.lj-cartela {
+		width: 60px;
+		height: 248px;
+		margin-left: -30px;
+	}
+}
+
+/* Durante o arrasto o leque segue o dedo sem atraso nenhum. */
+.lj-leque[data-arrastando] .lj-cartela {
+	transition: none;
+}
+
+/** O rebite que prende as cartelas, por cima de todas. */
+.lj-leque-rebite {
+	position: absolute;
+	left: 50%;
+	/* centro no pivô: 24px da base da cartela + 14px do furo − metade dele */
+	bottom: 28px;
+	z-index: 200;
+	width: 20px;
+	height: 20px;
+	margin-left: -10px;
+	border-radius: 999px;
+	background-color: var(--lj-navy);
+	box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 2px 4px rgb(21 23 28 / 0.3);
+	pointer-events: none;
+}
+
+/*
+ * A tinta. `--tinta` é sempre IMAGEM (`tintaCss`), para dar para empilhar:
+ * o xadrez embaixo do translúcido, a faixa de luz em cima do Silk.
+ */
+.lj-tinta {
+	position: relative;
+	display: block;
+	height: 100%;
+	border-radius: 3px;
+	background-image: var(--tinta);
+	box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.07);
+}
+
+.lj-tinta[data-translucida] {
+	background-image: var(--tinta), repeating-conic-gradient(#e2dbce 0 25%, #fbf9f5 0 50%);
+	background-size: auto, 10px 10px;
+}
+
+/* O Silk: uma faixa de luz atravessando, de cima e da esquerda — a luz única da página. */
+.lj-tinta[data-brilho]::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	border-radius: inherit;
+	background-image: linear-gradient(
+		115deg,
+		transparent 26%,
+		rgb(255 255 255 / 0.55) 45%,
+		rgb(255 255 255 / 0.12) 55%,
+		transparent 72%
+	);
+	pointer-events: none;
+}
+
+/** A cartela grande: a cor de perto, o nome e as setas. */
+.lj-cartela-grande {
+	padding: 8px;
+	border-radius: var(--lj-r-medio);
+	background-color: var(--lj-papel);
+	box-shadow: var(--lj-relevo), var(--lj-contorno), var(--lj-brilho);
+}
+
+/*
+ * A tinta grande leva as linhas de camada da impressão por cima, e entra
+ * subindo de baixo para cima, como a peça na mesa. Uma vez por cor.
+ */
+.lj-tinta-grande {
+	height: 128px;
+	border-radius: var(--lj-r-micro);
+	animation: lj-tinta-imprime 300ms var(--lj-saida) both;
+}
+
+.lj-tinta-grande::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	border-radius: inherit;
+	background-image:
+		repeating-linear-gradient(0deg, rgb(0 0 0 / 0.07) 0 1px, transparent 1px 4px),
+		linear-gradient(180deg, rgb(255 255 255 / 0.2), transparent 45%, rgb(0 0 0 / 0.08));
+	pointer-events: none;
+}
+
+@media (min-width: 1024px) {
+	.lj-tinta-grande {
+		height: 160px;
+	}
+}
+
+@keyframes lj-tinta-imprime {
+	from {
+		clip-path: inset(100% 0 0 0);
+	}
+	to {
+		clip-path: inset(0 0 0 0);
+	}
+}
+
+.lj-cartela-corpo {
+	padding: 12px 8px 8px;
+}
+
+/* Duas linhas reservadas: "Azul e verde, troca de cor" quebra, "Preto" não, e
+   a cartela não pode mudar de altura enquanto o leque gira. */
+.lj-cartela-nome {
+	min-height: 2.3em;
+	margin-top: 2px;
+	font-family: var(--fonte-display), ui-sans-serif, system-ui, sans-serif;
+	font-size: 1.375rem;
+	font-weight: 500;
+	line-height: 1.15;
+	letter-spacing: -0.01em;
+	color: var(--lj-tinta);
+	text-wrap: balance;
+}
+
+/*
+ * O que vale dizer da cor em palavras de cliente — "com brilho",
+ * "translúcida". A linha tem altura fixa mesmo vazia: a maioria das cores não
+ * tem etiqueta, e a cartela não pode pular quando o leque passa por uma que tem.
+ */
+.lj-cores-etiquetas {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	min-height: 24px;
+	margin-top: 8px;
+}
+
+.lj-cores-etiqueta {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 8px;
+	border-radius: var(--lj-r-micro);
+	background-color: var(--lj-bancada);
+	color: var(--lj-tinta);
+	font-size: 0.75rem;
+	font-weight: 600;
+	line-height: 20px;
+	white-space: nowrap;
+}
+
+/* Na coluna larga do desktop todo nome cabe numa linha: a reserva só abriria um vão. */
+@media (min-width: 1024px) {
+	.lj-cartela-nome {
+		min-height: 0;
+	}
+}
+
+.lj-cores-seta {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border: 0;
+	border-radius: 999px;
+	background-color: var(--lj-navy);
+	color: var(--lj-navy-tinta);
+	cursor: pointer;
+	box-shadow: var(--lj-relevo);
+	touch-action: manipulation;
+	transition: transform 150ms var(--lj-mola), opacity 140ms linear;
+}
+
+.lj-cores-seta[data-lado="antes"] svg {
+	transform: rotate(180deg);
+}
+
+.lj-cores-seta:active:not(:disabled) {
+	transform: scale(0.94);
+}
+
+.lj-cores-seta:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+
 } /* @layer components */

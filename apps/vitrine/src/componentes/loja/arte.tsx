@@ -192,6 +192,17 @@ export function Caixa({ tamanho = 20 }: IconeProps) {
 	);
 }
 
+/** A casa — onde o pedido termina. */
+export function Casa({ tamanho = 20 }: IconeProps) {
+	return (
+		<Icone tamanho={tamanho}>
+			<path d="M 3.5 11 L 12 4 L 20.5 11" {...TRACO} />
+			<path d="M 6 9.5 L 6 20 L 18 20 L 18 9.5" {...TRACO} />
+			<path d="M 10 20 L 10 15 L 14 15 L 14 20" {...TRACO} />
+		</Icone>
+	);
+}
+
 /* ================================================================ peças === */
 
 /**

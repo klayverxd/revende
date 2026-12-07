@@ -73,6 +73,11 @@ FROM (VALUES
   -- supabase/consultas/alinhar_filamentos.sql.
   ('026', 'filamento_config.limite_compra',
     EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'filamento_config' AND column_name = 'limite_compra')),
+  -- As cores do tom também chegaram depois (2026-11-29). A 036 lê as três:
+  -- false aqui = rode alinhar_filamentos.sql ANTES da 036, senão ela falha.
+  ('026', 'filamento_tom.cor_hex/2/3 (3)',
+    (SELECT count(*) FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'filamento_tom'
+       AND column_name IN ('cor_hex','cor_hex2','cor_hex3')) = 3),
 
   ('027', 'tabelas da identidade (2)',
     (SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'
@@ -112,7 +117,10 @@ FROM (VALUES
   -- reclama, porque os gatilhos engolem erro de propósito.
   ('035', 'gatilhos de atividade (3)',
     (SELECT count(*) FROM pg_trigger WHERE NOT tgisinternal
-       AND tgname IN ('trg_pedido_atividade','trg_pedido_item_atividade','trg_pedido_anexo_atividade')) = 3)
+       AND tgname IN ('trg_pedido_atividade','trg_pedido_item_atividade','trg_pedido_anexo_atividade')) = 3),
+
+  ('036', 'view cores_publicas',
+    to_regclass('public.cores_publicas') IS NOT NULL)
 ) AS m(migration, verificacao, ok)
 ORDER BY 1, 2;
 

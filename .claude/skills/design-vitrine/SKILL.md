@@ -65,6 +65,12 @@ jargão. Dois motivos, e o segundo é o que pesa:
    a desconfiança que a impressão 3D já carrega de fábrica — "isso é de
    plástico, deve quebrar". Quem vende peça pronta fala da peça pronta.
 
+**Vale também para o tipo do material.** Os chips "PLA / PETG / Silk" do leque
+de cores foram cortados no mesmo dia em que entraram (2026-12-07): "cliente não
+sabe o que é PLA, PETG nem Silk". Fala-se do que se vê: "Com brilho",
+"Translúcida", "Mais de uma cor" (`etiquetasDaCor` em `src/dados/cores.ts`,
+com um teste que barra o nome do material).
+
 A informação de cuidado (calor, micro-ondas, lava-louças) FICA: ela é útil e
 honesta. O que muda é a ordem — a confiança na frente ("rígidas e feitas para
 o uso do dia a dia"), a ressalva depois. "Material" na ficha é "Rígido, de
@@ -289,10 +295,14 @@ para um ícone cheio não pesar o dobro dos de traço ao lado.
 
 ```
 /                    home: herói, caminho da peça, nichos, seções da época,
-                     como funciona, revendedores, dúvidas, favoritos
+                     nossas cores (leque, ao vivo de `cores_publicas`; some
+                     se a leitura falhar), como funciona, revendedores,
+                     dúvidas, favoritos
 /produtos            catálogo com busca, filtros e ordem (estado espelhado na URL)
 /produto/[id]        ficha: peça, selo de entrega, cor, carrinho, ficha técnica
-/como-funciona       os 4 passos, os 3 estados de entrega, como a peça é feita
+/como-funciona       herói desenhado (`RotaAteCasa`: o fio do carrinho até a
+                     casa), os 4 passos, os 3 estados de entrega, como a
+                     peça é feita
 /revendedores        atacado × consignação, como começar, peças de giro
                      — FECHADA no lançamento: aviso "em construção" enquanto
                      `REVENDA_ABERTA` (`src/dados/revenda.ts`) for false

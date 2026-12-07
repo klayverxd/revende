@@ -639,11 +639,67 @@ A primeira versão do aviso usava a metáfora "Ainda na impressora", com o
 desenho do bico; o usuário recusou no mesmo dia. O aviso diz o que é.
 Para abrir, troque a constante para `true`.
 
-## Como funciona: foto de verdade no herói (2026-12-07)
+## Como funciona: o fio do carrinho até a casa, no herói (2026-12-07)
 
-O usuário não gostou do desenho do bico imprimindo o domo no herói do
-"Como funciona". No lugar entrou a foto da caixa de figurinhas aberta, que é
-uma peça de verdade e lê como "chegou em casa", o assunto da página. A
-moldura ficou quadrada nas duas larguras, porque a foto é 3:4 e em 4:3 a
-tampa da caixa ficava cortada. O desenho (`ArteHeroi`) saiu do código da
-loja, porque não tinha outro uso.
+O herói do "Como funciona" passou por três versões no mesmo dia. O desenho do
+bico imprimindo um domo foi recusado ("não gostei dessa"). A foto da caixa de
+figurinhas que entrou no lugar também ("não quero foto, quero algo montado por
+você"). O que ficou é `RotaAteCasa`: o próprio título da página, "Do carrinho
+até a sua casa", desenhado.
+
+- **Um fio, quatro paradas:** carrinho → WhatsApp → impressão → sua casa. Cada
+  parada é uma gota com ícone e um rótulo em pílula de papel. Os ícones são os
+  do site (a sacola, o WhatsApp, o bico e a `Casa`, nova, no mesmo traço).
+- **A chegada é a única gota na cor de ação** e é 1,2× maior. É o fim da frase
+  e o que o cliente quer.
+- **O fio é um caminho SVG 100×100 esticado** (`preserveAspectRatio="none"`)
+  com traço escalado de 0,6. As gotas são HTML posicionadas nas mesmas
+  porcentagens, então não deformam com o palco. As tangentes são contínuas em
+  cada parada, para o fio passar *pela* gota e não dobrar nela.
+  `non-scaling-stroke` não serve aqui: no Chrome ele quebra o tracejado com
+  `pathLength`, e é esse tracejado que desenha o fio na entrada.
+- **A entrada copia o "caminho da peça" da home:** o fio se desenha em 1100ms e
+  cada gota acende quando o fio chega nela. Acontece uma vez só. Com
+  `prefers-reduced-motion`, aparece pronto.
+- `role="img"` com a frase inteira no `aria-label`. Para o leitor de tela, o
+  desenho é a frase.
+
+O desenho do domo (`ArteHeroi`) saiu do código da loja: não tinha outro uso.
+
+## Nossas cores: o leque de amostras, ao vivo do sistema (2026-12-07)
+
+O usuário queria mostrar todas as cores cadastradas para produção, "não de
+uma forma bem simples", e que funcionasse no celular, onde não existe hover.
+Ele escolheu três coisas: uma seção na home, os dados vindos do sistema e um
+leque de amostras.
+
+- **Ao vivo, não à mão.** A view `cores_publicas` (migration `036`) lista os
+  tons que têm **pelo menos um rolo ATIVO**. O rolo acaba e a cor sai sozinha
+  do site, sem ninguém editar nada (é a regra de `vitrine-sem-baixa-manual`).
+  Ela segue o padrão das views da `025`: só aparece com a loja publicada e só
+  entrega campos de cliente (nome, grupo, cor da amostra). Sem marca, gramas,
+  número de rolo ou preço.
+- **O leque é a interação toda.** Arrasta para os lados, toca numa cartela, ou
+  usa as setas e o teclado. A posição é contínua durante o arrasto, então as
+  cartelas giram com o dedo, e o React só renderiza quando a cor escolhida
+  muda. O embalo do arrasto tem teto de 6 cartelas, porque sem ele um gesto
+  rápido jogava o leque na última cor. `touch-action: pan-y` deixa a página
+  rolar na vertical por cima do leque.
+- **Sem nome de material.** A primeira versão mostrava PLA, PETG e Silk em
+  chips, e o usuário cortou: "cliente não sabe o que é PLA, PETG nem Silk".
+  Agora as etiquetas falam do que se vê: "Com brilho" (só Silk), "Também com
+  brilho" (Silk entre outros tipos), "Translúcida" e "Mais de uma cor". O tipo
+  continua chegando da view, mas só serve para decidir o brilho. Um teste
+  garante que nenhuma etiqueta diz o nome do material.
+- **A amostra se parece com o filamento:** cor chapada; degradê quando o tom
+  tem mais de uma cor; xadrez por trás quando é translúcida; reflexo quando tem
+  brilho. A amostra grande ganha linhas de camada e se "imprime" de baixo para
+  cima ao trocar de cor.
+- **Sem botão de pedido.** A primeira versão tinha "Quero nessa cor" abrindo
+  o WhatsApp com o nome da cor, e o usuário tirou. A seção mostra as cores,
+  não vende. Saiu também a frase "As 39 cores que temos aqui agora…" embaixo
+  do título: "Nossas cores" vai direto para o leque.
+- **Falhou, some.** Sem as variáveis de ambiente, sem a migration ou sem
+  resposta em 5s, a seção não aparece. O resto da home fica igual. Em
+  `next dev` sem variáveis, entra uma amostra tirada da planilha
+  (`cores-desenvolvimento.json`). A lista é renovada a cada hora.

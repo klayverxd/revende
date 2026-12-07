@@ -1,6 +1,59 @@
 # Migrations: como aplicar
 
-## Pendente: a 035
+## Pendente: a 036
+
+`036_cores_publicas.sql` cria a view `cores_publicas`: as cores de filamento
+com rolo ATIVO, para o leque "Nossas cores" da home da Vitrine. Só nome,
+grupo, cor da amostra, ordem e tipos (PLA, Silk, PETG) — **nada** de gramas,
+marca, número de rolo ou preço. Não mexe em tabela nenhuma.
+
+**Nada quebra sem ela.** A Vitrine trata qualquer falha como "sem cores" e a
+seção some da home; o resto do site não percebe.
+
+Antes, como sempre: `supabase/consultas/conferir_migrations_aplicadas.sql`.
+
+**E rode `supabase/consultas/alinhar_filamentos.sql` antes da 036.** A view lê
+as colunas de cor do tom (`cor_hex`, `cor_hex2`, `cor_hex3`), que entraram na
+026 depois de ela já ter rodado. Se elas faltarem, a 036 para com
+`column t.cor_hex does not exist` e não cria nada. Isso não estraga nada, mas
+também não cria a view. O alinhamento é seguro de rodar sempre: o que já está
+em dia, ele não toca. E traz de quebra o `limite_compra`, que a conferência de
+2026-12-02 deu como faltando. Na consulta de conferência, as duas linhas da
+026 precisam dar `true`.
+
+Depois de rodar a 036:
+
+```sql
+-- 1. A view existe e a chave anônima lê
+SELECT to_regclass('public.cores_publicas') IS NOT NULL                 AS view,
+       has_table_privilege('anon', 'public.cores_publicas', 'SELECT') AS anon_le;
+
+-- 2. O que o site vai mostrar
+SELECT loja_slug, nome, grupo, tipos
+  FROM cores_publicas
+ ORDER BY loja_slug, ordem_grupo, ordem_tom;
+```
+
+**Se a segunda voltar vazia**, a loja não está publicada: a view só mostra
+workspace com `vitrine_config.publicado`. No sistema, *Vitrine →
+Configuração*: salvar o endereço (`loja_slug`) e **Pôr no ar**. Atenção:
+o mesmo interruptor abre as outras views públicas da 025 (`catalogo_publico`
+e companhia) — elas só mostram produto marcado para o site, mas passam a ser
+legíveis pela internet.
+
+**E a Vitrine precisa de três variáveis** no projeto **dela** na Vercel
+(Settings → Environment Variables), e de um novo deploy:
+
+| Variável | Valor |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | o mesmo do projeto do sistema |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | a chave **anônima** (pública) — nunca a `service_role` |
+| `VITRINE_LOJA_SLUG` | o endereço salvo em *Vitrine → Configuração* |
+
+Sem elas o leque não aparece. A home lê a view de hora em hora; cor nova
+leva até uma hora para aparecer.
+
+## A 035 (aplicada — conferido em 2026-12-02)
 
 `035_pedido_atividade.sql` cria a tabela `pedido_atividade` e **três
 gatilhos** — em `pedido`, `pedido_item` e `pedido_anexo` — que gravam

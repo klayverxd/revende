@@ -15,6 +15,8 @@ import { CartaoTrilho } from "@/componentes/loja/cartao";
 import { CaminhoDaPeca } from "@/componentes/loja/caminho-da-peca";
 import { Formas } from "@/componentes/loja/formas";
 import { HeroiLiquido } from "@/componentes/loja/heroi";
+import { LequeDeCores } from "@/componentes/loja/leque-cores";
+import { carregarCores } from "@/dados/cores-servidor";
 import { Revelar } from "@/componentes/loja/movimento";
 import { Trilho } from "@/componentes/loja/trilho";
 import { SecaoProdutos } from "@/componentes/loja/secao";
@@ -40,8 +42,11 @@ function passo(i: number) {
 	return { "--i": i } as React.CSSProperties;
 }
 
-export default function Home() {
+export default async function Home() {
 	const destaques = produtos.filter(p => p.destaque);
+	// Do cadastro de filamentos do sistema, ao vivo. Vazio quando algo falta
+	// (variável, migration 036, loja publicada) — e aí a seção não aparece.
+	const cores = await carregarCores();
 
 	return (
 		<>
@@ -133,6 +138,18 @@ export default function Home() {
 			{secoes.map((s, i) => (
 				<SecaoProdutos key={s.id} secao={s} elo={i > 0} ordem={i} />
 			))}
+
+			{/* ---------------------------------------------------------- cores --- */}
+			{cores.length > 0 && (
+				<Revelar como="section" className="lj-secao">
+					<div className="lj-faixa">
+						<h2 className="lj-h2">Nossas cores</h2>
+						<div className="mt-4">
+							<LequeDeCores cores={cores} />
+						</div>
+					</div>
+				</Revelar>
+			)}
 
 			{/* ------------------------------------------------ como chega / passos --- */}
 			{/*

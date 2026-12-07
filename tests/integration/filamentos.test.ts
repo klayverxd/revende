@@ -420,8 +420,11 @@ describe("alinhar uma 026 antiga", () => {
 		);
 		await banco.exec(readFileSync(path.join(dir, "026_filamentos.sql"), "utf8"));
 
-		// Volta ao estado de quem aplicou a versão anterior.
+		// Volta ao estado de quem aplicou a versão anterior. Esse estado é
+		// anterior também à 036, cuja view lê as colunas de cor: ela sai junto,
+		// e o último teste prova que ela entra depois do alinhamento.
 		await banco.exec(`
+			DROP VIEW cores_publicas;
 			ALTER TABLE filamento_tom       DROP COLUMN cor_hex, DROP COLUMN cor_hex2, DROP COLUMN cor_hex3;
 			ALTER TABLE filamento_grupo_cor DROP COLUMN cor_hex2, DROP COLUMN cor_hex3;
 			ALTER TABLE filamento_rolo      ADD COLUMN ultimo_peso INTEGER;
@@ -478,6 +481,18 @@ describe("alinhar uma 026 antiga", () => {
 			"SELECT tom_id, grupo_id, nome, cor_hex, cor_hex2, cor_hex3, ordem FROM filamento_tom",
 		);
 		assert.equal(r.rows.length, 40);
+	});
+
+	/*
+	 * A 036 lê as colunas de cor do tom. Numa 026 antiga ela falharia ("column
+	 * t.cor_hex does not exist") — por isso a ordem em produção é alinhar
+	 * primeiro, 036 depois (docs/migrations-pendentes.md).
+	 */
+	test("depois de alinhar, a 036 aplica e a view lê", async () => {
+		const dir = path.join(RAIZ, "supabase", "migrations");
+		await banco.exec(readFileSync(path.join(dir, "036_cores_publicas.sql"), "utf8"));
+		const r = await banco.query("SELECT nome, cor_hex FROM cores_publicas");
+		assert.ok(Array.isArray(r.rows));
 	});
 });
 

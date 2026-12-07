@@ -1,0 +1,66 @@
+import { deLinhas, type CorFilamento } from "./cores";
+import desenvolvimento from "./cores-desenvolvimento.json";
+
+/**
+ * Lê as cores de filamento do sistema — a view `cores_publicas` (migration
+ * 036) — pela API REST do Supabase, com a chave ANÔNIMA. Só no servidor.
+ *
+ * `fetch` puro, sem o cliente do Supabase: é uma leitura só, e o cliente
+ * custaria uma dependência e dezenas de kB por uma linha de URL.
+ *
+ * Variáveis, no projeto da Vitrine na Vercel (os mesmos nomes do sistema,
+ * para copiar de lá):
+ *
+ *   NEXT_PUBLIC_SUPABASE_URL       o endereço do projeto
+ *   NEXT_PUBLIC_SUPABASE_ANON_KEY  a chave anônima — a pública, NUNCA a
+ *                                  service_role
+ *   VITRINE_LOJA_SLUG              o `loja_slug` de Vitrine → Configuração
+ *                                  (opcional enquanto só uma loja estiver
+ *                                  publicada)
+ *
+ * QUALQUER FALHA ESCONDE A SEÇÃO, nunca a home: sem variável, sem a 036
+ * aplicada, loja não publicada, rede fora — tudo vira lista vazia, e a home
+ * sai sem o leque. Por isso o código pode ir para o ar antes da migration.
+ *
+ * No `next dev` sem as variáveis, o leque usa `cores-desenvolvimento.json`,
+ * que é a mesma view rodada sobre a planilha importada — para dar para
+ * trabalhar na tela sem banco. No build de produção a amostra nunca entra.
+ */
+export async function carregarCores(): Promise<CorFilamento[]> {
+	const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+	const chave = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+	const loja = process.env.VITRINE_LOJA_SLUG;
+
+	if (!url || !chave) {
+		return process.env.NODE_ENV === "development" ? deLinhas(desenvolvimento) : [];
+	}
+
+	const consulta = new URL("/rest/v1/cores_publicas", url);
+	consulta.searchParams.set(
+		"select",
+		"loja_slug,nome,grupo,cor_hex,cor_hex2,cor_hex3,ordem_grupo,ordem_tom,tipos",
+	);
+	if (loja) consulta.searchParams.set("loja_slug", `eq.${loja}`);
+
+	try {
+		const resposta = await fetch(consulta, {
+			headers: { apikey: chave, Authorization: `Bearer ${chave}` },
+			// Uma hora: cor nova é rara, e a home continua estática entre uma
+			// leitura e outra.
+			next: { revalidate: 3600 },
+			signal: AbortSignal.timeout(5000),
+		});
+		if (!resposta.ok) return [];
+		const linhas: unknown = await resposta.json();
+
+		// Sem o slug, só vale se houver uma loja publicada: misturar as cores
+		// de duas lojas seria mostrar rolo que não é nosso.
+		if (!loja && Array.isArray(linhas)) {
+			const lojas = new Set(linhas.map(l => (l as { loja_slug?: unknown }).loja_slug));
+			if (lojas.size > 1) return [];
+		}
+		return deLinhas(linhas);
+	} catch {
+		return [];
+	}
+}

@@ -251,8 +251,9 @@ Vitrine). Sem ela nada quebra: a seção da home só não aparece. **Antes dela,
 antiga não tem. Para as cores
 irem ao ar, além da migration, a loja precisa estar publicada em
 *Vitrine → Configuração* e o projeto da Vitrine na Vercel precisa de
-`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (a anon, **nunca** a
-service_role) e `VITRINE_LOJA_SLUG`. Ver `docs/migrations-pendentes.md`.
+`SUPABASE_URL`, `SUPABASE_ANON_KEY` (a anon, **nunca** a service_role) e
+`VITRINE_LOJA_SLUG` — criadas em 2026-12-07, só em Production. Os nomes com
+`NEXT_PUBLIC_` também valem. Ver `docs/migrations-pendentes.md`.
 
 **Este parágrafo já esteve errado duas vezes**, nos dois sentidos: deu a `025`
 como aplicada quando não estava, e deu a `028` e a `035` como pendentes quando já

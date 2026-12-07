@@ -8,15 +8,16 @@ import desenvolvimento from "./cores-desenvolvimento.json";
  * `fetch` puro, sem o cliente do Supabase: é uma leitura só, e o cliente
  * custaria uma dependência e dezenas de kB por uma linha de URL.
  *
- * Variáveis, no projeto da Vitrine na Vercel (os mesmos nomes do sistema,
- * para copiar de lá):
+ * Variáveis, no projeto da Vitrine na Vercel:
  *
- *   NEXT_PUBLIC_SUPABASE_URL       o endereço do projeto
- *   NEXT_PUBLIC_SUPABASE_ANON_KEY  a chave anônima — a pública, NUNCA a
- *                                  service_role
- *   VITRINE_LOJA_SLUG              o `loja_slug` de Vitrine → Configuração
- *                                  (opcional enquanto só uma loja estiver
- *                                  publicada)
+ *   SUPABASE_URL         o endereço do projeto (o mesmo do sistema)
+ *   SUPABASE_ANON_KEY    a chave anônima — a pública, NUNCA a service_role
+ *   VITRINE_LOJA_SLUG    o `loja_slug` de Vitrine → Configuração (opcional
+ *                        enquanto só uma loja estiver publicada)
+ *
+ * Sem o prefixo `NEXT_PUBLIC_` de propósito: a leitura é só no servidor, e
+ * nada aqui precisa ir para o JavaScript do navegador. Os nomes com prefixo,
+ * que são os do sistema, também valem — dá para copiar de lá sem renomear.
  *
  * QUALQUER FALHA ESCONDE A SEÇÃO, nunca a home: sem variável, sem a 036
  * aplicada, loja não publicada, rede fora — tudo vira lista vazia, e a home
@@ -27,8 +28,8 @@ import desenvolvimento from "./cores-desenvolvimento.json";
  * trabalhar na tela sem banco. No build de produção a amostra nunca entra.
  */
 export async function carregarCores(): Promise<CorFilamento[]> {
-	const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-	const chave = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+	const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+	const chave = process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 	const loja = process.env.VITRINE_LOJA_SLUG;
 
 	if (!url || !chave) {

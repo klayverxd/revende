@@ -46,8 +46,8 @@ legíveis pela internet.
 
 | Variável | Valor |
 |---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | o mesmo do projeto do sistema |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | a chave **anônima** (pública) — nunca a `service_role` |
+| `SUPABASE_URL` | o mesmo do projeto do sistema |
+| `SUPABASE_ANON_KEY` | a chave **anônima** (pública) — nunca a `service_role` |
 | `VITRINE_LOJA_SLUG` | o endereço salvo em *Vitrine → Configuração* |
 
 Sem elas o leque não aparece. A home lê a view de hora em hora; cor nova

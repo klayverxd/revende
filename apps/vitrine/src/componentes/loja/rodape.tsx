@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { MARCA } from "@imprimimos/tokens";
 import { categorias, linkAssunto } from "@/dados/loja";
+import { INSTAGRAM } from "@/dados/instagram";
 import { Bico, Insta, Whats } from "./arte";
 import { Formas } from "./formas";
 import { Marca } from "./marca";
@@ -43,7 +44,7 @@ export function Rodape() {
 							</a>
 							<a
 								className="lj-btn lj-btn-fantasma"
-								href="https://www.instagram.com/"
+								href={INSTAGRAM.url}
 								target="_blank"
 								rel="noopener noreferrer"
 							>

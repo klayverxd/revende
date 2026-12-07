@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { linkAssunto } from "@/dados/loja";
+import { INSTAGRAM } from "@/dados/instagram";
 import { Bico, Insta, Seta, Whats } from "@/componentes/loja/arte";
 import { Formas } from "@/componentes/loja/formas";
 import { Duvidas } from "@/componentes/loja/blocos";
@@ -95,7 +96,7 @@ export default function Contato() {
 						</div>
 						<a
 							className="lj-btn lj-btn-claro mt-4 flex-none sm:mt-0"
-							href="https://www.instagram.com/"
+							href={INSTAGRAM.url}
 							target="_blank"
 							rel="noopener noreferrer"
 						>

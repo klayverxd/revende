@@ -154,12 +154,8 @@ const DUVIDAS = [
 		r: "Fazemos. Temos condições de atacado para lojas e para quem revende em feira ou pela internet, e também trabalhamos com consignação. A página de revendedores explica como funciona.",
 	},
 	{
-		p: "As peças são resistentes? Posso usar com comida?",
-		r: "São rígidas e feitas para o uso do dia a dia — não são peças de enfeite que quebram no primeiro esbarrão. O que elas não gostam é de calor forte: não deixe no carro fechado nem na janela batendo sol, e não leve ao micro-ondas nem à máquina de lavar louça. Carimbos e cortadores lavam à mão, com água morna.",
-	},
-	{
 		p: "Quanto tempo leva para chegar?",
-		r: "O prazo de produção está em cada produto. O prazo de entrega depende do envio escolhido e do seu endereço, e a gente combina antes de fechar — nada é postado sem você saber quando chega.",
+		r: "Depende do envio escolhido e do seu endereço, e a gente combina antes de fechar — nada é postado sem você saber quando chega.",
 	},
 ];
 

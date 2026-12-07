@@ -186,6 +186,69 @@ export type ArranjoFormas = keyof typeof ARRANJOS;
 export const ANDA_SOZINHA = 22;
 
 /**
+ * O quanto o ponteiro puxa a peça mais leve, no máximo, em px.
+ *
+ * Mora aqui, e não só no ímã (`ima.tsx`), porque entra numa segunda conta: o
+ * alcance com que a peça pode chegar perto de um texto (`alcanceDaPeca`).
+ * Acima de ~34px ela se descola do lugar e o fundo passa a disputar atenção
+ * com o produto, que é o assunto.
+ */
+export const PUXAO = 30;
+
+/**
+ * OS DOIS TONS DE PEÇA, e a regra que separa um do outro.
+ *
+ * FUNDO é a peça clara — areia, palco. É marca-d'água: pode passar por trás de
+ * uma frase, porque o texto mais claro do site (`--lj-suave`) continua acima
+ * de 4,5:1 sobre ela. É o tom das peças grandes.
+ *
+ * ACENTO é a peça de cor — coral, navy, e no Natal a guirlanda verde e a
+ * estrela dourada. Ela NUNCA passa por trás de texto: coral sob o texto
+ * cinza dá 2:1, e a guirlanda verde de 2026-12-07 apagou a frase do topo do
+ * catálogo (o usuário mandou o print). Como a peça anda — flutua, e o ponteiro
+ * puxa — "longe do texto" não dá para garantir no arranjo, em porcentagem,
+ * para todas as larguras. É medido na página (`formas-guarda.tsx`): o acento
+ * cujo alcance encosta num texto vira fundo naquela tela.
+ */
+export type TomDaPeca = "fundo" | "acento";
+
+export const CORES_DE_FUNDO: readonly string[] = ["var(--lj-areia)", "var(--lj-palco)"];
+
+export function tomDaPeca(p: Pick<Peca, "cor">): TomDaPeca {
+	return CORES_DE_FUNDO.includes(p.cor) ? "fundo" : "acento";
+}
+
+/** Folga entre o alcance da peça e a letra: encostar já atrapalha a leitura. */
+export const FOLGA_DO_TEXTO = 4;
+
+/**
+ * Até onde a peça pode ir a partir do lugar dela, em px: o voo da flutuação,
+ * na escala da tela, mais o puxão do ponteiro onde há ponteiro. Com movimento
+ * reduzido ela não anda, e só conta a folga.
+ */
+export function alcanceDaPeca(op: {
+	readonly escala: number;
+	readonly cursor: boolean;
+	readonly parada: boolean;
+}): number {
+	if (op.parada) return FOLGA_DO_TEXTO;
+	return ANDA_SOZINHA * op.escala + (op.cursor ? PUXAO : 0) + FOLGA_DO_TEXTO;
+}
+
+/** A peça, crescida do alcance para os quatro lados, toca alguma das caixas? */
+export function encostaEmTexto(
+	peca: Caixa,
+	alcance: number,
+	textos: readonly Caixa[],
+): boolean {
+	const x0 = peca.x - alcance;
+	const y0 = peca.y - alcance;
+	const x1 = peca.x + peca.w + alcance;
+	const y1 = peca.y + peca.h + alcance;
+	return textos.some(t => t.x < x1 && t.x + t.w > x0 && t.y < y1 && t.y + t.h > y0);
+}
+
+/**
  * As figuras que giram: a cruz e a cápsula — o "mais" e o "menos".
  *
  * Anel e disco ficam de fora porque círculo girando é círculo parado: a

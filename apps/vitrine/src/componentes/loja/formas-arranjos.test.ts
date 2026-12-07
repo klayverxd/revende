@@ -1,12 +1,17 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import {
+	alcanceDaPeca,
 	ANDA_SOZINHA,
 	ARRANJOS,
 	caixaDaPeca,
+	encostaEmTexto,
+	FOLGA_DO_TEXTO,
 	MARGEM_LATERAL,
 	PODE_VAZAR_NA_VERTICAL,
 	VIZINHOS,
+	PUXAO,
+	tomDaPeca,
 	type ArranjoFormas,
 	type Caixa,
 	type Peca,
@@ -252,5 +257,65 @@ describe("os arranjos das formas do fundo", () => {
 				);
 			}
 		}
+	});
+});
+
+/**
+ * A guarda do texto: peça de cor nunca passa por trás de uma frase.
+ *
+ * A medição de verdade é na página (`formas-guarda.tsx`), porque o texto só
+ * tem lugar depois que a página assenta. O que se prova aqui é a conta que
+ * ela usa — o tom de cada peça, o alcance e o encontro com a linha de texto.
+ */
+describe("guarda do texto", () => {
+	test("areia e palco são fundo; o resto é acento", () => {
+		assert.equal(tomDaPeca({ cor: "var(--lj-areia)" }), "fundo");
+		assert.equal(tomDaPeca({ cor: "var(--lj-palco)" }), "fundo");
+		assert.equal(tomDaPeca({ cor: "var(--lj-acao)" }), "acento");
+		assert.equal(tomDaPeca({ cor: "var(--lj-navy-suave)" }), "acento");
+	});
+
+	test("as peças grandes do papel são todas de fundo", () => {
+		// Uma peça grande de cor atrás de texto é o que a regra proíbe; a guarda
+		// a rebaixaria quase sempre, e aí o arranjo mentiria sobre a cor dela.
+		const escuros: readonly ArranjoFormas[] = ["navy", "rodape"];
+		for (const [arranjo, pecas] of Object.entries(ARRANJOS) as [ArranjoFormas, Peca[]][]) {
+			if (escuros.includes(arranjo)) continue;
+			for (const p of pecas) {
+				if (p.d < 100) continue;
+				assert.equal(tomDaPeca(p), "fundo", `${arranjo}: ${p.f} de ${p.d}px em ${p.cor}`);
+			}
+		}
+	});
+
+	test("o alcance soma o voo na escala, o puxão onde há ponteiro e a folga", () => {
+		assert.equal(
+			alcanceDaPeca({ escala: 1, cursor: true, parada: false }),
+			ANDA_SOZINHA + PUXAO + FOLGA_DO_TEXTO,
+		);
+		assert.equal(
+			alcanceDaPeca({ escala: 0.7, cursor: false, parada: false }),
+			ANDA_SOZINHA * 0.7 + FOLGA_DO_TEXTO,
+		);
+		// Com movimento reduzido a peça não anda: só a folga.
+		assert.equal(alcanceDaPeca({ escala: 1, cursor: true, parada: true }), FOLGA_DO_TEXTO);
+	});
+
+	const peca: Caixa = { x: 100, y: 100, w: 30, h: 30 };
+
+	test("texto dentro do alcance encosta; fora dele, não", () => {
+		const linha = (x: number): Caixa => ({ x, y: 110, w: 200, h: 20 });
+		// A linha começa 20px à direita da peça: com 26 de alcance, encosta.
+		assert.equal(encostaEmTexto(peca, 26, [linha(150)]), true);
+		// Com 16 de alcance (celular, sem ponteiro), não.
+		assert.equal(encostaEmTexto(peca, 16, [linha(150)]), false);
+	});
+
+	test("texto por cima da peça encosta mesmo com alcance zero", () => {
+		assert.equal(encostaEmTexto(peca, 0, [{ x: 90, y: 112, w: 80, h: 18 }]), true);
+	});
+
+	test("sem texto nenhum, nada encosta", () => {
+		assert.equal(encostaEmTexto(peca, 60, []), false);
 	});
 });

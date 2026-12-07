@@ -192,6 +192,12 @@ Uma pele são **três blocos de CSS** em `loja.css`, e nenhum componente novo:
    continua vindo de um token. Arranjo, movimento, ímã e o teste de colisão
    são os mesmos.
 
+**O tom da peça vale na pele.** A peça de fundo (areia, palco) vira enfeite
+CLARO — guirlanda verde-clara, floco e estrela pálidos, listra rosada —, porque
+é ela que pode passar atrás de uma frase. A primeira versão desenhava toda
+guirlanda verde-escura, e a do topo do catálogo apagou "Filtre por
+categoria…". A cor forte fica para as peças de acento.
+
 **Sobre o escuro, enfeite fica translúcido.** A estrela dourada opaca cobria o
 título da faixa navy; ali floco e estrela vão a 30% e o anel a 45%.
 
@@ -203,6 +209,26 @@ sorteadas com semente fixa para o servidor e o cliente concordarem, caindo
 devagar (11 a 24 s) numa camada fixa que não recebe toque. Só `translate`
 anima. É uma exceção à regra do loop, pedida "bem leve, para não poluir";
 com `prefers-reduced-motion` ela não existe.
+
+### Peça de cor nunca passa por trás de texto
+
+Toda peça tem um tom (`data-tom`, de `tomDaPeca`): **fundo** (areia, palco),
+que pode passar atrás de uma frase porque `--lj-suave` continua acima de 4,5:1
+sobre ela, e **acento** (coral, navy, os enfeites fortes do Natal), que não
+pode — coral sob o texto cinza dá 2:1.
+
+Isso não se garante no arranjo: as posições são porcentagens e as peças
+andam (voo de 22px, puxão de 30px do ponteiro). Então se mede na página:
+`GuardaDasFormas` (`formas-guarda.tsx`) pega cada acento do papel, cresce o
+lugar dele pelo alcance (`alcanceDaPeca`) e compara com as linhas de texto. Se
+encostar, a peça ganha `data-perto` e a folha a pinta no tom de fundo, naquela
+largura. Texto com chão próprio (cartão, botão, capa) não conta — a peça passa
+por baixo do fundo dele. A faixa navy e o rodapé ficam de fora: ali as peças
+já são vidro.
+
+Consequência para arranjo novo: **peça grande (100px ou mais) no papel é de
+tom de fundo** — há teste. Uma grande de cor seria rebaixada quase sempre, e o
+arranjo mentiria sobre a cor dela.
 
 **Para uma época nova:** a janela entra em `JANELAS` (`src/dados/tema.ts`), o
 nome em `TEMAS`, e a pele nos três blocos acima. O tema padrão (`neutro`) não

@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 
+import { PUXAO } from "./formas-arranjos";
+
 /**
  * O ímã do ponteiro: as formas do fundo são atraídas pelo mouse e voltam ao
  * lugar com elástico.
@@ -93,11 +95,11 @@ import { useEffect } from "react";
  */
 const RAIO = 280;
 
-/**
- * O quanto a peça mais leve anda, no máximo. Acima de ~34px ela se descola do
- * lugar e o fundo passa a disputar atenção com o produto, que é o assunto.
+/*
+ * O quanto a peça mais leve anda, no máximo: `PUXAO`, em `formas-arranjos.ts`
+ * — mora lá porque a guarda do texto (`formas-guarda.tsx`) soma o mesmo
+ * número no alcance da peça.
  */
-const PUXAO = 30;
 
 /**
  * Quanto do caminho até o cursor a peça percorre, no ponto mais forte.

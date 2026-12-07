@@ -22,7 +22,9 @@ import type { CSSProperties } from "react";
  *      fundo parecer maior que a tela) e sem o corte isso vira rolagem
  *      horizontal, que no celular é o defeito mais caro que existe.
  *
- *   2. Nada de peça grande atrás de texto longo. Elas moram nos cantos.
+ *   2. Peça de cor nunca passa por trás de texto. Isso não se garante aqui,
+ *      em porcentagem: é medido na página (`formas-guarda.tsx`), e a peça
+ *      que chegaria perto de uma frase troca para o tom de fundo.
  * ────────────────────────────────────────────────────────────────────────────
  */
 
@@ -31,6 +33,7 @@ import {
 	ARRANJOS,
 	GIRAM,
 	alturaDaPeca,
+	tomDaPeca,
 	type ArranjoFormas,
 	type Peca,
 } from "./formas-arranjos";
@@ -147,6 +150,9 @@ function movimento(arranjo: ArranjoFormas, i: number, p: Peca) {
 /**
  * A medida vai em VARIÁVEL, e não em `width` direto, para o celular poder
  * encolher a peça pela folha sem mexer nas propriedades de movimento.
+ *
+ * A cor também (`--lj-f-cor`): no `color` do `style` ela venceria qualquer
+ * regra da folha, e a guarda do texto precisa trocá-la pela folha.
  */
 function medidas(p: Peca): CSSProperties {
 	return {
@@ -156,7 +162,7 @@ function medidas(p: Peca): CSSProperties {
 		bottom: p.bottom,
 		left: p.left,
 		right: p.right,
-		color: p.cor,
+		"--lj-f-cor": p.cor,
 	} as CSSProperties;
 }
 
@@ -179,6 +185,7 @@ export function Formas({ arranjo }: { readonly arranjo: ArranjoFormas }) {
 						key={i}
 						className="lj-forma"
 						data-f={p.f}
+						data-tom={tomDaPeca(p)}
 						/* O sentido vai no atributo para o ímã girar a peça para o
 						   MESMO lado do giro periódico: dois sentidos na mesma
 						   peça parecem defeito, não física. */

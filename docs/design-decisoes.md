@@ -488,3 +488,33 @@ fundo (4:1).
 **Ícones próprios:** o usuário vai mandar o WhatsApp, o Instagram e o
 logotipo horizontal. Os desenhados no código ficam até lá; onde cada arquivo
 entra está em `apps/vitrine/public/marca/LEIA-ME.md`.
+
+### 2026-12-07 — Peça de cor nunca passa por trás de texto
+
+O usuário mandou o print do topo do catálogo no Natal: a guirlanda
+verde-escura atrás de "Filtre por categoria, ocasião…", e a frase sumindo.
+"Ainda tem elementos que atrapalham a visibilidade quando passam por baixo de
+textos."
+
+**Medido antes de mexer.** No tema padrão, no celular, as peças que passavam
+atrás de texto eram todas areia ou palco — marca-d'água, com o texto acima de
+4,5:1. A pele do Natal tinha quebrado isso ao desenhar toda guirlanda escura e
+toda estrela dourada, ignorando que a peça era de fundo. No desktop apareceram
+outras três: cruzes coral e navy a menos de 15px de uma frase, perto o bastante
+para a flutuação as levar para baixo das letras.
+
+**Duas regras:**
+
+1. **O tom da peça vale na pele.** Peça de fundo vira enfeite claro no Natal
+   (guirlanda verde-clara, floco e estrela pálidos), todos medidos para o
+   texto mais claro seguir acima de 4,5:1.
+2. **Peça de acento nunca chega perto de texto.** Como a posição é
+   porcentagem e a peça anda, a garantia é medida na página
+   (`GuardaDasFormas`): o lugar da peça, crescido do voo e do puxão do
+   ponteiro, contra as linhas de texto. Se encostar, ela troca para o tom de
+   fundo naquela largura — não some, e a composição do arranjo fica.
+
+Por que não simplesmente esconder a peça perto do texto (como o `longe` faz no
+celular): o `longe` é decidido à mão, em porcentagem, e falhou justamente nos
+casos que ninguém previu. A medida pega qualquer largura e qualquer texto
+novo.

@@ -373,3 +373,55 @@ precedente.
 parecia uma gota que não responde ao toque, e com o herói mais baixo ele
 passou a morar atrás do botão "Ver os produtos". No celular as formas do
 herói somem: a faixa de baixo é das gotas.
+
+### 2026-12-07 — O herói, segunda rodada: o relógio virou a gota
+
+Uma leva de pedidos do usuário, depois de ver a primeira versão no
+celular dele.
+
+**No celular o herói inteiro cabe na primeira dobra.** As gotas ficavam
+cortadas embaixo. Saiu o olho "Impresso aqui, uma peça por vez", a
+explicação virou uma frase no celular (a longa continua do `sm` para cima),
+os botões ficaram lado a lado, e as gotas saíram de baixo da foto para duas
+colunas ao lado dela. A foto mede o menor entre a coluna e a altura que sobra
+na dobra (`100svh - 380px`), com piso de 200px para a gota não ficar abaixo
+de 44px de alvo.
+
+**Só círculos.** Os dois quadrados arredondados viraram gotas redondas.
+
+**A pausa saiu, e o relógio virou a gota atraída.** O usuário pediu para
+tirar o botão de pausa com o anel do tempo e para o movimento nunca parar —
+nem com o ponteiro em cima. A próxima gota agora descansa e vai sendo puxada
+pela foto, acelerando como metal perto de um ímã, e a troca começa quando ela
+encosta: o tempo se lê no próprio líquido. 3,4 s por peça, 4/7 dos 6 s de
+antes. **Fica registrado:** sem pausa nenhuma, o carrossel não atende o WCAG
+2.2.2; o movimento reduzido continua desligando tudo.
+
+**As bordas paravam de mudar no meio da troca.** A causa era o filtro ligando
+e desligando: o aro era desenhado pelo líquido, e o corte do filtro
+arredonda canto e afina gota pequena. Agora o aro nítido mora na camada das
+fotos e o líquido embaixo é 1px menor, sempre escondido — ligado ou não, o
+filtro não muda borda nenhuma, só faz a ponte. Por isso ele pôde ficar
+sempre ligado, que era o que a gota atraída e o ímã precisavam para a ponte
+nascer fora da troca.
+
+**Ímã nas gotas e inclinação 3D na foto.** As gotas entraram no `ima.tsx`, com
+o deslocamento escrito nas duas camadas no mesmo quadro. E o ímã passou a
+enxergar o que monta depois dele (um `MutationObserver`): ele mora no layout,
+que não remonta ao trocar de página, e até aqui as formas de uma página
+aberta por link nunca entravam na conta. A foto grande inclina na direção do
+mouse, por `rotate` — o `transform` dela é do balanço da troca.
+
+**"Carinho" ganhou identidade.** Vira uma placa de filamento coral com linhas
+de camada, impressa de baixo para cima na entrada. A cor vai no fundo: coral
+como cor de letra sobre o papel não passa do contraste mínimo.
+
+**As formas do fundo viram vidro no escuro.** Na faixa navy e no rodapé o
+texto não tem fundo, e uma cruz clara aparecia nítida no meio do bloco "Sob
+encomenda". Ali as formas ficam translúcidas, com o que está atrás
+desfocado, e o bloco de vidro passou a desfocar de verdade o que passa por
+trás dele.
+
+**Na aba da home, só "Imprimimos 3D".** O lema já é a manchete; na aba ele só
+empurrava o nome para fora. O cartão de compartilhamento continua com o lema.
+

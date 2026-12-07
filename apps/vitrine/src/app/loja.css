@@ -2775,6 +2775,13 @@ html:has(.loja) {
 	background-color: rgb(244 239 230 / 0.07);
 	color: var(--lj-navy-tinta);
 	box-shadow: inset 0 0 0 1px var(--lj-navy-fio);
+	/*
+	 * E vidro de verdade: desfoca o que passa por trás. Sem isto as formas do
+	 * fundo atravessavam o bloco nítidas, por cima da leitura (pedido do
+	 * usuário em 2026-12-07; o resto está em "vidro no escuro").
+	 */
+	-webkit-backdrop-filter: blur(14px) saturate(1.3);
+	backdrop-filter: blur(14px) saturate(1.3);
 }
 
 /**
@@ -3560,22 +3567,32 @@ video.lj-foto {
  * no desktop a coluna do herói tem 430px a 1024 e 475px a 1280, e o cacho
  * de gotas precisa caber nela sem invadir o texto.
  *
- * MOVIMENTO. Só `transform` e `opacity`, com duas exceções que pagam o
- * preço por pouco tempo: o filtro do líquido (só durante a troca e a
- * entrada) e o `clip-path` da foto que se espalha (800 ms, um elemento).
+ * MOVIMENTO. Só `transform`, `translate`, `rotate` e `opacity`, com duas
+ * exceções: o filtro do líquido, que fica ligado (o porquê está no
+ * componente), e o `clip-path` da foto que se espalha (800 ms, um elemento).
  */
 .lj-liq-caixa {
 	container-type: inline-size;
 }
 
 .lj-liq {
-	--w: min(280px, 100cqi / 1.25);
-	--esq: 0.125;
-	--larg: 1.25;
-	--alto: 1.62;
+	/*
+	 * No celular a foto mede o MENOR entre a coluna (as duas colunas de
+	 * gotas somam 1,57 da foto) e a altura que sobra na primeira dobra — o
+	 * que fica acima dela soma ~380px num celular de 390. O usuário viu as
+	 * gotas cortadas embaixo no celular dele; agora o herói inteiro cabe.
+	 * O piso de 200px é o que mantém a gota com 44px de alvo: abaixo dele a
+	 * dobra corta, e é a troca certa.
+	 */
+	--w: clamp(200px, min(100cqi / 1.57, (100svh - 380px) / 1.25), 250px);
+	--esq: 0.285;
+	--larg: 1.57;
+	--alto: 1.25;
 	--aro: 4px;
 	--raio: var(--lj-r-grande);
 	--lj-liq-troca: 1600ms;
+	/* Quanto cada peça fica em destaque: 4/7 dos 6 s da primeira versão. */
+	--lj-liq-tempo: 3400ms;
 	position: relative;
 	width: calc(var(--w) * var(--larg));
 	height: calc(var(--w) * var(--alto));
@@ -3614,6 +3631,8 @@ video.lj-foto {
 .lj-liq-fotos {
 	position: absolute;
 	inset: 0;
+	/* A profundidade da inclinação 3D; o ponto de fuga é o centro da foto. */
+	perspective: 1100px;
 }
 
 .lj-liq-gotas {
@@ -3631,10 +3650,22 @@ video.lj-foto {
 	inset: 0;
 	display: block;
 	border-radius: var(--raio);
+	/*
+	 * A inclinação 3D, escrita pelo componente em `--giro` (eixo e ângulo,
+	 * a forma que `rotate` aceita). Nas DUAS camadas, para o líquido de
+	 * baixo inclinar junto com o aro de cima.
+	 */
+	rotate: var(--giro, 0 0 1 0deg);
 }
 
-.lj-liq-gotas .lj-liq-mae,
-.lj-liq-gota {
+/*
+ * O LÍQUIDO EMBAIXO É 1px MENOR QUE O ARO DE CIMA, em toda forma. O corte do
+ * filtro deixa a borda serrilhada e arredonda o que é pequeno; escondida
+ * sob o aro nítido, ela nunca aparece. Do líquido só se vê a ponte — que
+ * fica justamente onde não há forma nenhuma por cima.
+ */
+.lj-liq-gotas .lj-liq-mae {
+	inset: 1px;
 	background-color: var(--lj-navy);
 }
 
@@ -3644,7 +3675,14 @@ video.lj-foto {
 	isolation: isolate;
 	border-radius: calc(var(--raio) - var(--aro));
 	background-color: var(--lj-palco);
-	box-shadow: var(--lj-relevo-alto);
+	/*
+	 * O aro nítido: um espalhamento do tamanho de `--aro`, que herda o canto
+	 * certo (raio de dentro + espalhamento = `--raio`). Fica fora do
+	 * `overflow: hidden`, que só corta o conteúdo.
+	 */
+	box-shadow:
+		0 0 0 var(--aro) var(--lj-navy),
+		var(--lj-relevo-alto);
 	touch-action: pan-y;
 	-webkit-tap-highlight-color: transparent;
 	-webkit-user-select: none;
@@ -3718,50 +3756,15 @@ video.lj-foto {
 	background-color: var(--lj-navy-suave);
 }
 
-/* --- a pausa, com o relógio em volta --- */
-
-.lj-liq-pausa {
-	top: calc(var(--aro) + 10px);
-	right: calc(var(--aro) + 10px);
-}
-
-.lj-liq-relogio {
-	position: absolute;
-	inset: 0;
-	width: 100%;
-	height: 100%;
-	overflow: visible;
-	transform: rotate(-90deg);
-	pointer-events: none;
-}
-
-.lj-liq-relogio circle {
-	fill: none;
-	stroke-width: 2.5;
-}
-
-.lj-liq-relogio-trilho {
-	stroke: rgb(0 41 65 / 0.1);
-}
-
-.lj-liq-relogio-tempo {
-	stroke: var(--lj-navy);
-	stroke-linecap: round;
-	stroke-dasharray: 1 1;
-	stroke-dashoffset: 1;
-}
-
-.lj-liq[data-parado] .lj-liq-relogio-tempo,
-.lj-liq[data-troca] .lj-liq-relogio-tempo {
-	animation-play-state: paused;
-}
-
 /* --- as gotas --- */
 
 .lj-liq-lugar {
 	--x: var(--mx);
 	--y: var(--my);
 	--d: var(--md);
+	/* Para onde a atração leva a gota, em fração de `--w`. */
+	--ax: var(--amx);
+	--ay: var(--amy);
 	position: absolute;
 	left: calc(var(--w) * (var(--x) - var(--d) / 2));
 	top: calc(var(--w) * (var(--y) - var(--d) / 2));
@@ -3775,14 +3778,12 @@ video.lj-foto {
 		--x: var(--cx);
 		--y: var(--cy);
 		--d: var(--cd);
+		--ax: var(--acx);
+		--ay: var(--acy);
 	}
 }
 
-/* O quadrado arredondado: o eco pequeno da foto grande. */
-.lj-liq-lugar[data-forma="quadrado"] {
-	border-radius: 28%;
-}
-
+.lj-liq-puxa,
 .lj-liq-viaja,
 .lj-liq-gota,
 .lj-liq-bola {
@@ -3790,6 +3791,11 @@ video.lj-foto {
 	inset: 0;
 	display: block;
 	border-radius: inherit;
+}
+
+.lj-liq-gota {
+	inset: 1px;
+	background-color: var(--lj-navy);
 }
 
 /* De onde a gota sai na entrada: o centro da foto grande. */
@@ -3819,6 +3825,10 @@ video.lj-foto {
 	overflow: hidden;
 	border-radius: inherit;
 	background-color: var(--lj-palco);
+	/* O aro nítido da gota, como o da foto grande. */
+	box-shadow:
+		0 0 0 var(--aro) var(--lj-navy),
+		var(--lj-relevo);
 	transition: transform 320ms var(--lj-mola);
 }
 
@@ -3830,11 +3840,11 @@ video.lj-foto {
 }
 
 /*
- * Na troca o fundo sai: as fotos da gota apagam no caminho, e o fundo claro
- * de espera ficaria viajando sozinho, um ponto bege entrando na foto.
+ * Na troca o fundo vira líquido: a foto da gota escoa e o que sobra é azul,
+ * da cor do aro. Com o fundo claro de espera, um ponto bege entrava na foto.
  */
-.lj-liq-viaja[data-indo] .lj-liq-bola-fotos {
-	background-color: transparent;
+.lj-liq-lugar[data-indo] .lj-liq-bola-fotos {
+	background-color: var(--lj-navy);
 }
 
 /* Apertar afunda a foto dentro da gota; o líquido em volta fica. */
@@ -3856,21 +3866,51 @@ video.lj-foto {
 			var(--lj-f-atraso, 0s) infinite;
 	}
 
-	.lj-liq-relogio-tempo {
-		animation: lj-liq-tempo 6000ms linear both;
-	}
-
-	/* O líquido liga só quando alguma coisa se encontra. */
-	.lj-liq[data-intro] .lj-liq-gotas,
-	.lj-liq[data-troca] .lj-liq-gotas {
+	/*
+	 * O líquido, sempre ligado: a ponte nasce na espera (a gota atraída), no
+	 * ímã e na troca. Como o aro de cima cobre todas as formas, ligar ou
+	 * desligar o filtro não muda borda nenhuma — só a ponte aparece.
+	 */
+	.lj-liq-gotas {
 		filter: url(#lj-liq-goo-p);
 	}
 
 	@media (min-width: 640px) {
-		.lj-liq[data-intro] .lj-liq-gotas,
-		.lj-liq[data-troca] .lj-liq-gotas {
+		.lj-liq-gotas {
 			filter: url(#lj-liq-goo);
 		}
+	}
+
+	/* A inclinação segue o mouse com um atraso de mola, e volta devagar. */
+	.lj-liq-mae {
+		transition: rotate 650ms var(--lj-saida);
+	}
+
+	/*
+	 * O RELÓGIO. A gota da vez descansa um quarto do tempo e depois é
+	 * atraída pela foto, cada vez mais depressa — a curva só acelera, como
+	 * metal chegando perto de um ímã. Quando ela chega, o fim da animação
+	 * dispara a troca no componente.
+	 *
+	 * Ela para onde ninguém vê (fora da tela, aba escondida), na entrada, e
+	 * enquanto OUTRA gota está trocando — senão chegaria no meio da troca.
+	 * Não para com o ponteiro em cima: o usuário pediu o movimento contínuo.
+	 */
+	.lj-liq-lugar[data-vez] > .lj-liq-puxa {
+		animation: lj-liq-puxa var(--lj-liq-tempo) linear both;
+	}
+	.lj-liq[data-parado] .lj-liq-puxa,
+	.lj-liq[data-intro] .lj-liq-puxa,
+	.lj-liq[data-troca] .lj-liq-lugar:not([data-indo]) > .lj-liq-puxa {
+		animation-play-state: paused;
+	}
+	/*
+	 * Na troca quem carrega a gota é a `viaja`, a partir de onde a atração a
+	 * deixou (`--sx`/`--sy`, medidos no componente): as duas trocam de mão no
+	 * mesmo quadro, e a gota não pula.
+	 */
+	.lj-liq-lugar[data-indo] > .lj-liq-puxa {
+		animation: none;
 	}
 
 	/*
@@ -3887,26 +3927,34 @@ video.lj-foto {
 
 	/*
 	 * A TROCA. Uma animação só para a gota inteira, em cinco tempos, cada um
-	 * com a sua curva: vai e encosta (a ponte se forma), é sugada, fica
-	 * embaixo da foto, sai ainda grudada (a ponte de novo) e se solta com um
-	 * quique — a curva do último trecho passa de 1. Mais específica que a da
+	 * com a sua curva: encosta (a ponte fica cheia), é sugada, fica embaixo
+	 * da foto, sai ainda grudada (a ponte de novo) e se solta com um quique
+	 * — a curva do último trecho passa de 1. Mais específica que a da
 	 * entrada, para valer se alguém tocar numa gota antes de ela assentar.
 	 */
-	.lj-liq[data-troca] .lj-liq-viaja[data-indo] {
+	.lj-liq[data-troca] .lj-liq-lugar[data-indo] .lj-liq-viaja {
 		animation: lj-liq-troca var(--lj-liq-troca) linear both;
 	}
 
-	/* A foto que vai embora some antes do mergulho; a que volta, depois. */
+	/*
+	 * A gota de CIMA — foto e aro — sai de cena enquanto mergulha e só volta
+	 * quando já está do lado de fora. No caminho fica a de baixo, do
+	 * líquido, que passa POR BAIXO da foto grande: é isso que lê como ser
+	 * engolida. Com a de cima à vista, um anel azul nítido atravessaria a
+	 * foto.
+	 */
+	.lj-liq-fotos .lj-liq-lugar[data-indo] .lj-liq-bola-fotos {
+		animation: lj-liq-mergulha var(--lj-liq-troca) linear both;
+	}
+
+	/* A foto que vai embora escoa antes do toque; a que volta enche depois. */
 	.lj-liq-bola-foto[data-papel="vem"] {
-		animation: lj-liq-some calc(var(--lj-liq-troca) * 0.18) ease-in
-			calc(var(--lj-liq-troca) * 0.16) both;
+		animation: lj-liq-some calc(var(--lj-liq-troca) * 0.16) ease-in
+			calc(var(--lj-liq-troca) * 0.08) both;
 	}
 	.lj-liq-bola-foto[data-papel="vai"] {
-		animation: lj-liq-surge calc(var(--lj-liq-troca) * 0.3) ease-out
-			calc(var(--lj-liq-troca) * 0.62) both;
-	}
-	.lj-liq-viaja[data-indo] .lj-liq-brilho {
-		animation: lj-liq-pisca var(--lj-liq-troca) linear both;
+		animation: lj-liq-surge calc(var(--lj-liq-troca) * 0.24) ease-out
+			calc(var(--lj-liq-troca) * 0.7) both;
 	}
 
 	/* A foto nova se espalha a partir de onde a gota tocou, e assenta. */
@@ -3937,25 +3985,27 @@ video.lj-foto {
 	}
 }
 
-@keyframes lj-liq-tempo {
-	from {
-		stroke-dashoffset: 1;
-	}
-	to {
-		stroke-dashoffset: 0;
-	}
-}
-
 @keyframes lj-liq-nasce {
 	from {
 		transform: translate(var(--ix), var(--iy)) scale(0.2);
 	}
 }
 
+@keyframes lj-liq-puxa {
+	0%,
+	24% {
+		translate: 0 0;
+		animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.35);
+	}
+	100% {
+		translate: calc(var(--ax) * var(--w)) calc(var(--ay) * var(--w));
+	}
+}
+
 @keyframes lj-liq-troca {
-	/* vai e encosta */
+	/* de onde a atração a deixou, encosta */
 	0% {
-		transform: none;
+		transform: translate(var(--sx, 0px), var(--sy, 0px));
 		animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
 	}
 	/* é sugada */
@@ -3982,6 +4032,21 @@ video.lj-foto {
 	}
 }
 
+@keyframes lj-liq-mergulha {
+	0%,
+	20% {
+		opacity: 1;
+	}
+	32%,
+	66% {
+		opacity: 0;
+	}
+	80%,
+	100% {
+		opacity: 1;
+	}
+}
+
 @keyframes lj-liq-some {
 	to {
 		opacity: 0;
@@ -3990,19 +4055,6 @@ video.lj-foto {
 
 @keyframes lj-liq-surge {
 	from {
-		opacity: 0;
-	}
-}
-
-@keyframes lj-liq-pisca {
-	0%,
-	16%,
-	92%,
-	100% {
-		opacity: 1;
-	}
-	34%,
-	62% {
 		opacity: 0;
 	}
 }
@@ -4040,6 +4092,122 @@ video.lj-foto {
 		opacity: 0;
 		transform: translateY(8px);
 	}
+}
+
+/* ============================================ "carinho", a palavra-marca === */
+
+/*
+ * Pedido do usuário (2026-12-07): uma identidade na palavra "Carinho" do
+ * título. Ela vira uma PLACA DE FILAMENTO CORAL com a palavra em relevo:
+ * linhas de camada horizontais (o motivo de `.camadas`, a assinatura da
+ * impressão), a luz única do site — fio claro em cima, sombra caindo para
+ * baixo e para a direita — e um leve torto de peça colada à mão. Na entrada
+ * ela é IMPRESSA: sobe camada por camada, de baixo para cima, depois que a
+ * manchete assenta.
+ *
+ * A cor vai no FUNDO, não na letra. Coral como cor de texto sobre o papel
+ * dá 2,8:1, abaixo do mínimo até para título; a tinta própria do coral
+ * (`--lj-acao-tinta`) sobre ele dá 7,8:1.
+ *
+ * O raio é o da escala (12px), não cápsula: cápsula é para disco ou barra, e
+ * uma placa com cantos lê como peça.
+ */
+.lj-carinho {
+	display: inline-block;
+	margin-inline: -0.06em 0.04em;
+	padding: 0.04em 0.16em 0.08em;
+	border-radius: 12px;
+	background-color: var(--lj-acao);
+	background-image: repeating-linear-gradient(
+		to bottom,
+		rgb(255 255 255 / 0.13) 0 1px,
+		transparent 1px 5px
+	);
+	color: var(--lj-acao-tinta);
+	rotate: -2deg;
+	box-shadow:
+		var(--lj-relevo),
+		inset 0 1px 0 rgb(255 255 255 / 0.5),
+		inset 0 -2px 0 rgb(43 10 0 / 0.14);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.lj-carinho {
+		animation: lj-imprime 760ms steps(10, jump-start) 560ms both;
+	}
+}
+
+/* A folga negativa do recorte deixa a sombra e o torto de fora do corte. */
+@keyframes lj-imprime {
+	from {
+		clip-path: inset(100% -24px -24px -24px);
+	}
+	to {
+		clip-path: inset(-24px);
+	}
+}
+
+/*
+ * Os dois botões do herói numa linha só no celular (pedido do usuário: um em
+ * cima do outro, eles empurravam as fotos para fora da dobra). Cada um ocupa
+ * metade da linha, e o respiro de dentro encolhe para o texto caber inteiro
+ * em 360px.
+ */
+@media (max-width: 639.98px) {
+	.lj-heroi-acoes > .lj-btn {
+		min-width: 0;
+		padding-inline: 12px;
+		gap: 6px;
+		white-space: nowrap;
+	}
+}
+
+/* ======================================================= vidro no escuro === */
+
+/*
+ * Pedido do usuário (2026-12-07): na faixa navy e no rodapé o texto não tem
+ * fundo próprio, e as formas do fundo apareciam nítidas na frente da
+ * leitura — uma cruz clara no meio do bloco "Sob encomenda", que é vidro de
+ * 7% e não escondia nada. Ali elas viram PEÇA DE VIDRO: a cor fica num
+ * tingido translúcido, o que está atrás aparece desfocado através dela, e
+ * um fio de luz em cima e à esquerda (a luz única do site) desenha a borda.
+ * Continua sendo a mesma figura — só recua para o fundo.
+ *
+ * O desfoque é do que está atrás (`backdrop-filter`), não da peça
+ * (`filter`): peça borrada parece foto fora de foco, e vidro tem a borda
+ * nítida. O anel fica sem: a faixa dele é estreita demais para o desfoque
+ * aparecer, e o furo do meio viraria uma lente.
+ *
+ * No papel claro nada muda: lá a forma é areia, palco ou coral sobre o
+ * papel, e o texto já tem contraste de sobra por cima.
+ */
+.lj-navy .lj-forma,
+.lj-rodape .lj-forma {
+	--lj-vidro: color-mix(in srgb, currentColor 30%, rgb(244 239 230 / 0.06));
+	--lj-vidro-fio: inset 1px 1px 0 rgb(255 255 255 / 0.3), inset 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+
+.lj-navy .lj-forma[data-f="disco"] > .lj-forma-corpo,
+.lj-navy .lj-forma[data-f="capsula"] > .lj-forma-corpo,
+.lj-navy .lj-forma[data-f="cruz"] > .lj-forma-corpo::before,
+.lj-navy .lj-forma[data-f="cruz"] > .lj-forma-corpo::after,
+.lj-rodape .lj-forma[data-f="disco"] > .lj-forma-corpo,
+.lj-rodape .lj-forma[data-f="capsula"] > .lj-forma-corpo,
+.lj-rodape .lj-forma[data-f="cruz"] > .lj-forma-corpo::before,
+.lj-rodape .lj-forma[data-f="cruz"] > .lj-forma-corpo::after {
+	background-color: var(--lj-vidro);
+	box-shadow: var(--lj-vidro-fio);
+	-webkit-backdrop-filter: blur(6px) saturate(1.4);
+	backdrop-filter: blur(6px) saturate(1.4);
+}
+
+/* No anel a luz bate no lado de fora em cima e no lado de dentro embaixo. */
+.lj-navy .lj-forma[data-f="anel"] > .lj-forma-corpo,
+.lj-rodape .lj-forma[data-f="anel"] > .lj-forma-corpo {
+	border-color: color-mix(in srgb, currentColor 34%, transparent);
+	box-shadow:
+		-1px -1px 0 rgb(255 255 255 / 0.22),
+		inset -1px -1px 0 rgb(255 255 255 / 0.16);
 }
 
 } /* @layer components */

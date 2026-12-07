@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { MARCA } from "@imprimimos/tokens";
 import { linkAssunto, produtos, produtosDoHeroi, secoes } from "@/dados/loja";
 import { Seta, Whats } from "@/componentes/loja/arte";
 import {
@@ -17,8 +18,14 @@ import { Revelar } from "@/componentes/loja/movimento";
 import { Trilho } from "@/componentes/loja/trilho";
 import { SecaoProdutos } from "@/componentes/loja/secao";
 
+/*
+ * Na aba, só o nome (pedido do usuário em 2026-12-07): o lema já é a manchete
+ * da página, e repetido na aba ele empurrava o nome para fora quando havia
+ * muitas abas abertas. O lema continua no cartão de compartilhamento, que
+ * vem do layout.
+ */
 export const metadata: Metadata = {
-	title: "Imprimimos 3D — carinho impresso em 3D",
+	title: MARCA.nome,
 	description:
 		"Chaveiros, lembrancinhas, letreiros, luminárias e brinquedos impressos em 3D. Pronta entrega ou feito do seu jeito, com o nome e a cor que você escolher.",
 };
@@ -38,28 +45,39 @@ export default function Home() {
 	return (
 		<>
 			{/* ---------------------------------------------------------- herói --- */}
-			<section className="lj-heroi pb-10 pt-8 sm:pb-14 sm:pt-14">
+			<section className="lj-heroi pb-8 pt-5 sm:pb-14 sm:pt-14">
 				<Formas arranjo="heroi" />
 				<div className="lj-faixa">
 					{/*
 					 * A entrada é escalonada na ordem em que a frase se conta:
-					 * olho, manchete, explicação, botões — e a peça por último,
-					 * porque é nela que o olho fica.
+					 * manchete, explicação, botões — e a peça por último, porque é
+					 * nela que o olho fica.
+					 *
+					 * No celular tudo foi apertado para o herói inteiro caber na
+					 * primeira dobra (o usuário via as fotos cortadas): sem o
+					 * olho "Impresso aqui", explicação de uma frase e os dois
+					 * botões numa linha só.
 					 */}
 					<div className="lg:grid lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-14">
 						<div>
-							<p className="lj-olho lj-entra" style={passo(0)}>
-								Impresso aqui, uma peça por vez
-							</p>
-							<h1 className="lj-h1 lj-entra mt-3 max-w-[14ch]" style={passo(1)}>
-								Carinho impresso em 3D.
+							<h1 className="lj-h1 lj-entra max-w-[14ch]" style={passo(0)}>
+								<span className="lj-carinho">Carinho</span> impresso em 3D.
 							</h1>
-							<p className="lj-abertura lj-entra mt-5" style={passo(2)}>
-								Explore nossos produtos em impressão 3D para presentear, decorar e
-								personalizar. Temos chaveiros, lembrancinhas, letreiros, luminárias,
-								brinquedos e muito mais, tudo feito com carinho em cada detalhe.
+							<p className="lj-abertura lj-entra mt-3 sm:mt-5" style={passo(1)}>
+								<span className="sm:hidden">
+									Para presentear, decorar e personalizar: chaveiros, letreiros e
+									muito mais.
+								</span>
+								<span className="hidden sm:inline">
+									Explore nossos produtos em impressão 3D para presentear, decorar e
+									personalizar. Temos chaveiros, lembrancinhas, letreiros, luminárias,
+									brinquedos e muito mais, tudo feito com carinho em cada detalhe.
+								</span>
 							</p>
-							<div className="lj-entra mt-7 flex flex-wrap gap-3" style={passo(3)}>
+							<div
+								className="lj-heroi-acoes lj-entra mt-5 grid grid-cols-2 gap-2 sm:mt-7 sm:flex sm:flex-wrap sm:gap-3"
+								style={passo(2)}
+							>
 								<Link href="/produtos" className="lj-btn">
 									Ver os produtos
 									<Seta />
@@ -82,7 +100,7 @@ export default function Home() {
 						 * contêiner contra o qual o herói mede a própria largura
 						 * (`.lj-liq-caixa`), para o cacho de gotas caber nela.
 						 */}
-						<div className="lj-entra lj-liq-caixa mt-10 lg:mt-0" style={passo(4)}>
+						<div className="lj-entra lj-liq-caixa mt-6 sm:mt-10 lg:mt-0" style={passo(3)}>
 							<HeroiLiquido itens={produtosDoHeroi} />
 						</div>
 					</div>

@@ -454,54 +454,99 @@ junto.
 
 ### O herói líquido
 
-Desde 2026-12-07 (segunda versão no mesmo dia) o herói é um **carrossel
-líquido** (`componentes/loja/heroi.tsx`). O usuário recusou o arco ("forma de
-portal") e a impressão em camadas, e pediu, com uma foto de ferrofluido de
-referência: foto principal num retângulo vertical de cantos arredondados, as
-outras em círculos ou quadradinhos arredondados, e a troca "como água se
-encontrando".
+Desde 2026-12-07 o herói é um **carrossel líquido**
+(`componentes/loja/heroi.tsx`). O usuário recusou o arco ("forma de portal")
+e a impressão em camadas, e pediu, com uma foto de ferrofluido de referência:
+foto principal num retângulo vertical de cantos arredondados, as outras em
+gotas, e a troca "como água se encontrando". Na segunda rodada do mesmo dia:
+**só círculos** nas gotas, sem botão de pausa, movimento contínuo.
 
 - **Forma:** a foto em destaque é um retângulo 4:5 (`--lj-r-grande`) com aro
-  azul-marinho; as outras cinco são gotas do mesmo azul com a foto dentro,
-  três discos e dois quadrados arredondados (28%). No celular, uma fileira
-  ondulada embaixo da foto; do tablet para cima, um cacho à esquerda.
-- **A troca, em cinco tempos** (1,6 s): a gota vai até a foto e ENCOSTA (a
-  ponte de líquido se forma), é sugada, a foto nova se espalha em círculo a
-  partir do ponto de contato com um balanço do retângulo, e a foto antiga sai
-  numa gota ainda grudada, que se solta e quica de volta ao lugar.
+  azul-marinho; as outras cinco são gotas **redondas** do mesmo azul com a
+  foto dentro. No celular, duas colunas na altura da foto (três à esquerda,
+  duas à direita); do tablet para cima, um cacho à esquerda.
+- **O relógio é a própria gota.** A próxima (`data-vez`) descansa um quarto
+  do tempo e vai sendo **atraída** pela foto, cada vez mais depressa, até
+  encostar; o fim dessa animação dispara a troca. A ponte de líquido nasce
+  antes do toque. 3,4 s por peça (`--lj-liq-tempo`) + 1,6 s de troca.
+- **A troca, em cinco tempos** (1,6 s): encosta (ponte cheia), é sugada, a
+  foto nova se espalha em círculo a partir do ponto de contato com um balanço
+  do retângulo, e a antiga sai numa gota ainda grudada, que se solta e quica.
 - **Entrada:** as gotas saem de dentro da foto, uma por vez, e se desprendem.
-- **Relógio:** um anel em volta do botão de pausa, 6 s por peça.
+- **Ímã:** as gotas são atraídas pelo mouse (`ima.tsx`, `data-ima`).
+- **Inclinação 3D:** a foto grande inclina na direção do mouse (`rotate`
+  por eixo e ângulo em `--giro`), nas duas camadas.
 
 Como o líquido é feito — e por que assim:
-- **Duas camadas com as mesmas formas.** Embaixo, só o azul chapado; em cima,
-  as fotos, recuadas pelo aro (`--aro`). O filtro SVG de gosma (desfoque +
-  corte duro de transparência) vai **só na camada de baixo**: em cima de foto
-  ele borraria a foto, e a ponte sairia da cor dela.
-- **O filtro só liga na troca e na entrada.** Desfoque numa área do tamanho
-  do herói, recalculado a cada quadro com as gotas flutuando, pesaria no
-  celular o tempo todo. Consequência que não se negocia: **as gotas guardam
-  ~18px de distância** entre si e da foto (o alcance do filtro). Mais perto,
-  a ponte surge do nada no instante em que o filtro liga.
-- **As duas camadas andam juntas** porque cada gota existe nas duas com as
-  mesmas variáveis e animações, montadas no mesmo instante. Hover e toque
-  mexem só na foto **dentro** da gota: escalar o botão inteiro descolaria a
-  foto do líquido.
+- **Duas camadas com as mesmas formas.** Embaixo, só o azul chapado, com o
+  filtro SVG de gosma (desfoque + corte duro de transparência). Em cima, as
+  fotos **e o aro nítido** (`box-shadow` de espalhamento do tamanho de
+  `--aro`). O líquido de baixo é 1px menor que o aro de cima, então fica
+  sempre escondido: do filtro só aparece a ponte, onde não há forma por cima.
+- **Por isso o filtro fica sempre ligado.** Na primeira versão ele ligava só
+  na troca, e o aro era o do líquido: o corte arredonda canto e afina o que é
+  pequeno, e a borda mudava de forma no meio da animação — o "bug nas bordas"
+  que o usuário viu. Com o aro em cima, ligar o filtro não muda borda nenhuma,
+  e a ponte pode nascer na espera e no ímã.
+- **As gotas guardam distância** (~13px no celular, ~25px no desktop) entre
+  si e da foto: é o alcance do filtro. Mais perto, a ponte apareceria parada.
+- **As duas camadas andam juntas:** cada gota existe nas duas, com as mesmas
+  variáveis e animações. O ímã escreve o mesmo `translate` no par
+  (`data-ima` em cima, `data-ima-eco` embaixo).
+- **Cada movimento na sua camada:** `.lj-liq-lugar` flutua (`transform`) e
+  recebe o ímã (`translate`); `.lj-liq-puxa` é a atração (`translate`);
+  `.lj-liq-viaja` é a entrada e a troca (`transform`); `.lj-liq-mae` inclina
+  (`rotate`) e balança (`transform`). Juntos numa propriedade, o último a
+  escrever apaga os outros sem erro nenhum.
+- **A gota de cima some no mergulho** (`lj-liq-mergulha`): é a de baixo que
+  passa por baixo da foto. Com a de cima à vista, um anel nítido atravessaria
+  a foto.
 - **Sem piscar na virada:** as fotos são listas com chave pelo índice da peça,
   e o React mantém o mesmo nó quando o estado vira. Trocar `src` piscaria.
 - **A medida é da coluna, não da tela:** `--w` sai de `100cqi` do contêiner
-  `.lj-liq-caixa` (o invólucro na página), para o cacho caber ao lado do texto
-  de 1024px para cima.
+  `.lj-liq-caixa`. No celular ela é o menor entre a coluna e a altura que
+  sobra na primeira dobra (`100svh - 380px`), com piso de 200px — o herói
+  inteiro cabe em 390 × 664 e em 360 × 640.
 - **Nenhum disco cheio azul-marinho decorativo perto do herói:** parece uma
   gota que não responde ao toque. Por isso o arranjo `heroi` perdeu o disco.
 
 Regras que continuam:
-- **Pausa à vista** (WCAG 2.2.2), e pausa sozinho com ponteiro em cima, foco
-  dentro, aba escondida ou fora da tela.
-- `prefers-reduced-motion`: não anda sozinho, não flutua, troca na hora.
+- **Sem pausa, a pedido do usuário** (2026-12-07): nem botão, nem pausa com o
+  ponteiro ou o foco. Isso fica abaixo do WCAG 2.2.2 (conteúdo que se move
+  sozinho por mais de 5 s precisa de pausa), e foi escolha consciente. O
+  relógio só para fora da tela e com a aba escondida.
+- `prefers-reduced-motion`: não anda sozinho, não flutua, não inclina, troca
+  na hora, sem filtro.
 - O leitor de tela só ouve a troca que a pessoa pediu.
 - A lista é editorial, `heroi` em `produtos.json`, e só entra produto com
   foto. Prefira foto em pé (3:4): a foto grande é 4:5, e foto deitada perde as
   laterais.
+
+### O topo no celular
+
+A primeira dobra do celular mostra manchete, explicação e os dois botões **e
+o herói inteiro** (pedido do usuário em 2026-12-07, que via as fotos
+cortadas): sem o olho "Impresso aqui", explicação de uma frase só no celular
+(a completa volta do `sm` para cima) e os dois botões **lado a lado**
+(`.lj-heroi-acoes`, metade da linha cada, respiro de 12px).
+
+### "Carinho", a palavra-marca
+
+A palavra "Carinho" da manchete é uma **placa de filamento coral**
+(`.lj-carinho`): linhas de camada, a luz única do site, um torto de -2° e,
+na entrada, ela é **impressa** de baixo para cima (`steps(10)`). A cor vai no
+fundo, nunca na letra: coral como texto sobre o papel dá 2,8:1; a tinta do
+coral (`--lj-acao-tinta`) sobre ele dá 7,8:1. É a única palavra destacada do
+site — destaque repetido deixa de ser destaque.
+
+### Vidro no escuro
+
+Na faixa navy e no rodapé o texto não tem fundo próprio, e as formas do fundo
+passavam nítidas por trás da leitura. Ali elas viram **vidro**: tingido
+translúcido da cor delas, `backdrop-filter` desfocando o que está atrás, e
+um fio de luz em cima e à esquerda. O bloco de vidro do navy (`.lj-navy
+.lj-bloco`) também desfoca o que passa por trás. No papel claro as formas
+continuam chapadas.
 
 ### Cantos
 
@@ -571,8 +616,8 @@ resto do site.
 - Capa: a figura se desenha **uma vez** ao entrar na tela (IntersectionObserver
   só liga a animação — sem JS a figura aparece pronta).
 - Herói: a troca é líquida — ver "O herói líquido".
-- **Herói entra em cascata** (`.lj-entra` + `--i`, 80 ms por passo): lema,
-  manchete, abertura, botões, peça. É CSS, e é CSS **de propósito** — ver
+- **Herói entra em cascata** (`.lj-entra` + `--i`, 80 ms por passo):
+  manchete, abertura, botões, peça — e "Carinho" é impresso logo depois. É CSS, e é CSS **de propósito** — ver
   abaixo.
 - **Blocos entram ao rolar** (`Revelar`, `RevelarCascata`, `ItemCascata` em
   `componentes/loja/movimento.tsx`): opacidade + 18px, uma vez só,
@@ -582,7 +627,10 @@ Limites: até 600 ms na entrada; nada que atrase produto e preço;
 `prefers-reduced-motion` troca tudo por mudança instantânea. **Só `transform` e
 `opacity` animam** — `box-shadow`, `filter` e `blur` animados repintam a cada
 quadro e travam o celular. A única exceção é o herói líquido: o filtro de
-gosma e o `clip-path` da foto que se espalha, por 1,6 s, só durante a troca.
+gosma, ligado enquanto o herói está na tela (o aro nítido em cima é o que
+permite isso — ver "O herói líquido"), e o `clip-path` da foto que se
+espalha, por 0,8 s na troca. `backdrop-filter` no vidro do escuro é estático:
+quem se move é a forma atrás dele.
 
 **Loop, só a régua de promessas e as formas do fundo.** A regra era "nenhuma
 animação em loop", e ela continua valendo em todo o resto. As duas exceções

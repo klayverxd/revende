@@ -6,6 +6,15 @@ import { useEffect } from "react";
  * O ímã do ponteiro: as formas do fundo são atraídas pelo mouse e voltam ao
  * lugar com elástico.
  *
+ * Vale também para as gotas do herói (`[data-ima]`, pedido do usuário em
+ * 2026-12-07). Cada gota existe em duas camadas — o líquido embaixo e a foto
+ * em cima, ver `heroi.tsx` —, e as duas precisam se mover juntas, senão a
+ * foto sai do aro. Por isso a gota de cima diz o nome do par
+ * (`data-ima="liq-2"`), a de baixo responde com o mesmo nome
+ * (`data-ima-eco="liq-2"`), e todo deslocamento é escrito nas duas no mesmo
+ * quadro. A gota que está no meio de uma troca (`data-indo`) congela: a
+ * geometria da troca foi medida com o deslocamento daquele instante.
+ *
  * ────────────────────────────────────────────────────────────────────────────
  * POR QUE SEM BIBLIOTECA
  *
@@ -140,8 +149,13 @@ const ALCANCE_DO_TOQUE = 20;
 /** Um quadro de 60 Hz, em ms: a unidade em que as constantes acima foram afinadas. */
 const QUADRO = 1000 / 60;
 
+/** Tudo o que o ímã puxa: as formas do fundo e as gotas do herói. */
+const SELETOR = ".lj-forma, [data-ima]";
+
 interface Alvo {
 	readonly el: HTMLElement;
+	/** O par na outra camada, que recebe o mesmo deslocamento (gotas do herói). */
+	readonly eco: HTMLElement | null;
 	/** Deslocamento atual, em px, a partir do lugar de origem. */
 	x: number;
 	y: number;
@@ -180,8 +194,10 @@ export function ImaDasFormas() {
 			let a = alvos.get(el);
 			if (!a) {
 				const l = Number.parseFloat(getComputedStyle(el).width) || 40;
+				const par = el.dataset.ima;
 				a = {
 					el,
+					eco: par ? document.querySelector<HTMLElement>(`[data-ima-eco="${par}"]`) : null,
 					x: 0,
 					y: 0,
 					vx: 0,
@@ -209,10 +225,12 @@ export function ImaDasFormas() {
 						// salto, e voltar animada seria gastar quadro com o que não
 						// aparece.
 						if (a) {
-							a.el.style.translate = "";
+							deslocar(a, "");
 							if (a.corpo) a.corpo.style.transform = "";
 							alvos.delete(el);
 						}
+						// Saiu da página (navegação): para de observar.
+						if (!el.isConnected) observador.unobserve(el);
 					}
 				}
 				if (temCursor && alvos.size > 0) acordar();
@@ -220,8 +238,32 @@ export function ImaDasFormas() {
 			{ rootMargin: "120px" },
 		);
 
-		for (const el of document.querySelectorAll<HTMLElement>(".lj-forma")) {
-			observador.observe(el);
+		function vigiar(raiz: ParentNode) {
+			for (const el of raiz.querySelectorAll<HTMLElement>(SELETOR)) observador.observe(el);
+		}
+		vigiar(document);
+
+		/*
+		 * O que entra DEPOIS. O ímã mora no layout, que não remonta ao trocar de
+		 * página: sem isto, as formas da página seguinte — e o herói, quando se
+		 * volta para a home — nunca entrariam na conta. Observar o mesmo
+		 * elemento duas vezes não faz nada, então não há o que desduplicar.
+		 */
+		const mutacoes = new MutationObserver(lista => {
+			for (const m of lista) {
+				for (const no of m.addedNodes) {
+					if (!(no instanceof HTMLElement)) continue;
+					if (no.matches(SELETOR)) observador.observe(no);
+					vigiar(no);
+				}
+			}
+		});
+		mutacoes.observe(document.body, { childList: true, subtree: true });
+
+		/** O deslocamento do ímã, na peça e no par dela. */
+		function deslocar(a: Alvo, valor: string) {
+			a.el.style.translate = valor;
+			if (a.eco) a.eco.style.translate = valor;
 		}
 
 		function acordar() {
@@ -264,6 +306,8 @@ export function ImaDasFormas() {
 				const d = Math.hypot(dx, dy);
 				if (girar(a, d, dt)) mexendo = true;
 				if (!temCursor) continue;
+				// Gota no meio da troca: fica onde está até a troca acabar.
+				if (a.el.hasAttribute("data-indo")) continue;
 				let ax = 0;
 				let ay = 0;
 				if (d < RAIO) {
@@ -298,11 +342,11 @@ export function ImaDasFormas() {
 					if (a.x !== 0 || a.y !== 0) {
 						a.x = 0;
 						a.y = 0;
-						a.el.style.translate = "";
+						deslocar(a, "");
 					}
 				} else {
 					mexendo = true;
-					a.el.style.translate = `${a.x.toFixed(2)}px ${a.y.toFixed(2)}px`;
+					deslocar(a, `${a.x.toFixed(2)}px ${a.y.toFixed(2)}px`);
 				}
 			}
 
@@ -385,9 +429,10 @@ export function ImaDasFormas() {
 			document.removeEventListener("pointerleave", saiu);
 			janela.removeEventListener("scroll", acordar);
 			observador.disconnect();
+			mutacoes.disconnect();
 			if (quadro) cancelAnimationFrame(quadro);
 			for (const a of alvos.values()) {
-				a.el.style.translate = "";
+				deslocar(a, "");
 				if (a.corpo) a.corpo.style.transform = "";
 			}
 		};

@@ -350,6 +350,27 @@ html:has(.loja) {
 	outline-offset: 2px;
 }
 
+/*
+ * ...MENOS nos controles que desenham o próprio foco.
+ *
+ * A busca, o seletor de ordem e os campos do carrinho marcam o foco na borda
+ * da própria caixa mais uma sombra em volta. Num campo isso é melhor que um
+ * anel solto, porque acompanha o canto arredondado dele.
+ *
+ * Sem esta regra aparecem OS DOIS, e no caso da busca o de dentro é o pior
+ * possível: um retângulo de canto vivo desenhado DENTRO da pílula, porque o
+ * `<input>` é um retângulo e quem tem a forma arredondada é o invólucro.
+ *
+ * O `outline: none` que cada um já tinha não basta: `.lj-busca input` é
+ * (0,1,1) e `.lj-campo` é (0,1,0), e os dois perdem para `.loja :focus-visible`,
+ * que é (0,2,0). Daí o `.loja` na frente aqui.
+ */
+.loja .lj-busca input:focus-visible,
+.loja .lj-select:focus-visible,
+.loja .lj-campo:focus-visible {
+	outline: none;
+}
+
 .loja.loja[data-tema="neutro"],
 /*
  * ...e tambem a SECAO que carrega o seu proprio `data-tema="neutro"`.

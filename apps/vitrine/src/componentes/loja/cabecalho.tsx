@@ -7,11 +7,13 @@ import { MARCA } from "@imprimimos/tokens";
 import { Fechar, Lupa, Menu, Sacola } from "./arte";
 import { Marca } from "./marca";
 import { useCarrinho } from "./carrinho";
+import { SeloEmBreve } from "./em-breve";
+import { REVENDA_ABERTA } from "@/dados/revenda";
 
 const LINKS = [
 	{ href: "/produtos", texto: "Produtos" },
 	{ href: "/como-funciona", texto: "Como funciona" },
-	{ href: "/revendedores", texto: "Revendedores" },
+	{ href: "/revendedores", texto: "Revendedores", emBreve: !REVENDA_ABERTA },
 	{ href: "/contato", texto: "Contato" },
 ];
 
@@ -132,6 +134,7 @@ export function Cabecalho() {
 							aria-current={caminho.startsWith(l.href) ? "page" : undefined}
 						>
 							{l.texto}
+							{l.emBreve && <SeloEmBreve />}
 						</Link>
 					))}
 				</nav>
@@ -145,9 +148,10 @@ export function Cabecalho() {
 								<li key={l.href}>
 									<Link
 										href={l.href}
-										className="flex min-h-[48px] items-center border-t border-[var(--lj-topo-realce)] font-medium"
+										className="flex min-h-[48px] items-center gap-2 border-t border-[var(--lj-topo-realce)] font-medium"
 									>
 										{l.texto}
+										{l.emBreve && <SeloEmBreve />}
 									</Link>
 								</li>
 							))}

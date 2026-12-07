@@ -620,3 +620,21 @@ listras do bico vazadas de verdade (o `logo-claro.svg` as trazia pintadas de
 navy), e tem um disco da cor do rodapé atrás, porque a guirlanda do fundo
 passava por dentro dele.
 
+## Revenda em construção no lançamento (2026-12-07)
+
+O usuário não vai abrir a revenda (atacado e consignação) no lançamento.
+Tudo o que é dela fica no site, no estado "em construção", atrás de uma
+constante só, `REVENDA_ABERTA` em `apps/vitrine/src/dados/revenda.ts`:
+
+- menu e rodapé mantêm o link, com o selo **em breve** (âmbar sobre papel,
+  vidro claro sobre a cor cheia);
+- a chamada da home vira aviso, sem botão;
+- `/revendedores` vira um aviso curto com saída para o catálogo, `noindex` e
+  fora do mapa do site. A página completa continua escrita no mesmo arquivo;
+- sai o que **prometia** revenda: a linha "temos preço de atacado" da ficha,
+  o cartão "Quero revender" do contato e a resposta das dúvidas que
+  mandava para a página de revendedores.
+
+A primeira versão do aviso usava a metáfora "Ainda na impressora", com o
+desenho do bico; o usuário recusou no mesmo dia. O aviso diz o que é.
+Para abrir, troque a constante para `true`.

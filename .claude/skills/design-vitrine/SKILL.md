@@ -294,6 +294,8 @@ para um ícone cheio não pesar o dobro dos de traço ao lado.
 /produto/[id]        ficha: peça, selo de entrega, cor, carrinho, ficha técnica
 /como-funciona       os 4 passos, os 3 estados de entrega, como a peça é feita
 /revendedores        atacado × consignação, como começar, peças de giro
+                     — FECHADA no lançamento: aviso "em construção" enquanto
+                     `REVENDA_ABERTA` (`src/dados/revenda.ts`) for false
 /contato             4 assuntos que abrem o WhatsApp com a mensagem pronta
 /amostras            as 8 direções comparadas (congelado)
 ```

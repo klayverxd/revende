@@ -2,7 +2,9 @@ import Link from "next/link";
 import { MARCA } from "@imprimimos/tokens";
 import { categorias, linkAssunto } from "@/dados/loja";
 import { INSTAGRAM } from "@/dados/instagram";
+import { REVENDA_ABERTA } from "@/dados/revenda";
 import { Insta, Whats } from "./arte";
+import { SeloEmBreve } from "./em-breve";
 import { Formas } from "./formas";
 
 /**
@@ -83,7 +85,14 @@ export function Rodape() {
 								<Link href="/como-funciona">Como funciona</Link>
 							</li>
 							<li>
-								<Link href="/revendedores">Seja um revendedor</Link>
+								{REVENDA_ABERTA ? (
+									<Link href="/revendedores">Seja um revendedor</Link>
+								) : (
+									<Link href="/revendedores" className="gap-2">
+										Revenda
+										<SeloEmBreve />
+									</Link>
+								)}
 							</li>
 							<li>
 								<Link href="/contato">Contato</Link>

@@ -11,6 +11,7 @@ import {
 	produtos,
 	ROTULO_DISPONIBILIDADE,
 } from "@/dados/loja";
+import { REVENDA_ABERTA } from "@/dados/revenda";
 import { Seta } from "@/componentes/loja/arte";
 import { Cartao, SeloEntrega } from "@/componentes/loja/cartao";
 import { Trilho } from "@/componentes/loja/trilho";
@@ -102,7 +103,7 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
 
 						<AcoesProduto produto={produto} />
 
-						{produto.atacado && (
+						{REVENDA_ABERTA && produto.atacado && (
 							<p className="lj-mini mt-4">
 								Leva em quantidade?{" "}
 								<Link href="/revendedores" className="font-semibold underline">

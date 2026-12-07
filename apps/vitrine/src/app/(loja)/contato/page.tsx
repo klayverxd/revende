@@ -2,14 +2,16 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { linkAssunto } from "@/dados/loja";
 import { INSTAGRAM } from "@/dados/instagram";
+import { REVENDA_ABERTA } from "@/dados/revenda";
 import { Bico, Insta, Seta, Whats } from "@/componentes/loja/arte";
 import { Formas } from "@/componentes/loja/formas";
 import { Duvidas } from "@/componentes/loja/blocos";
 
 export const metadata: Metadata = {
 	title: "Contato — Imprimimos 3D",
-	description:
-		"Fale com a gente no WhatsApp: pedido, orçamento de peça personalizada, revenda ou dúvida sobre um produto.",
+	description: REVENDA_ABERTA
+		? "Fale com a gente no WhatsApp: pedido, orçamento de peça personalizada, revenda ou dúvida sobre um produto."
+		: "Fale com a gente no WhatsApp: pedido, orçamento de peça personalizada ou dúvida sobre um produto.",
 };
 
 /**
@@ -21,7 +23,7 @@ export const metadata: Metadata = {
  * página faz é abrir a conversa com o assunto certo já escrito, para quem
  * chega não precisar explicar do zero.
  */
-const ASSUNTOS = [
+const TODOS_OS_ASSUNTOS = [
 	{
 		titulo: "Quero fazer um pedido",
 		texto: "Já sabe o que quer? Manda a lista que a gente confirma cor, prazo e frete.",
@@ -37,6 +39,7 @@ const ASSUNTOS = [
 		titulo: "Quero revender",
 		texto: "Preço de atacado e consignação para lojas e para quem vende em feira.",
 		assunto: "Oi! Quero revender as peças de vocês. Minha loja é em ___ e vende ___.",
+		revenda: true,
 	},
 	{
 		titulo: "Tenho uma dúvida",
@@ -44,6 +47,13 @@ const ASSUNTOS = [
 		assunto: "Oi! Tenho uma dúvida.",
 	},
 ];
+
+/*
+ * Com a revenda fechada (`@/dados/revenda`) o cartão "Quero revender" sai:
+ * ele abriria a conversa sobre revenda direto no WhatsApp. Ficam três, e o
+ * último ocupa a linha inteira no desktop em vez de deixar um buraco ao lado.
+ */
+const ASSUNTOS = TODOS_OS_ASSUNTOS.filter(a => REVENDA_ABERTA || !("revenda" in a));
 
 export default function Contato() {
 	return (
@@ -65,7 +75,7 @@ export default function Contato() {
 						{ASSUNTOS.map(a => (
 							<a
 								key={a.titulo}
-								className="lj-bloco block"
+								className="lj-bloco block sm:odd:last:col-span-2"
 								href={linkAssunto(a.assunto)}
 								target="_blank"
 								rel="noopener noreferrer"

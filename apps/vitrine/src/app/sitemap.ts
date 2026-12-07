@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { produtos } from "@/dados/loja";
 import { urlDoSite } from "@/dados/site";
+import { REVENDA_ABERTA } from "@/dados/revenda";
 
 /**
  * O mapa do site.
@@ -14,7 +15,13 @@ import { urlDoSite } from "@/dados/site";
  * catálogo vem logo atrás, e as fichas acima das páginas institucionais —
  * porque é nelas que alguém cai buscando "chaveiro personalizado 3D".
  */
-const INSTITUCIONAIS = ["/como-funciona", "/revendedores", "/contato"];
+const INSTITUCIONAIS = [
+	"/como-funciona",
+	// Fechada, a página de revenda é "em breve" e leva `noindex`: no mapa ela
+	// seria um convite para o buscador ler o que ele está proibido de guardar.
+	...(REVENDA_ABERTA ? ["/revendedores"] : []),
+	"/contato",
+];
 
 export default function sitemap(): MetadataRoute.Sitemap {
 	return [

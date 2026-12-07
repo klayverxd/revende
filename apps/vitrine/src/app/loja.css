@@ -1427,6 +1427,39 @@ body:has(.loja[data-tema="natal"]) {
 	color: var(--lj-navy);
 }
 
+/**
+ * "Em breve" e "Em construção": o que está no site mas ainda não abriu — a
+ * revenda, no lançamento (`@/dados/revenda`). Âmbar, o mesmo par do "em
+ * produção", porque é a mesma ideia: uma coisa que ainda está sendo feita.
+ *
+ * Sobre a cor cheia (topo, rodapé, bloco azul) o papel âmbar gritaria mais
+ * que o próprio link ao lado; lá ele vira o vidro claro da superfície.
+ */
+.lj-em-breve {
+	display: inline-flex;
+	align-items: center;
+	flex: none;
+	padding: 2px 8px;
+	border-radius: var(--lj-r-micro);
+	background-color: #fbf1df;
+	color: #8a4b06;
+	font-size: 0.6875rem;
+	font-weight: 600;
+	line-height: 1.45;
+	white-space: nowrap;
+}
+
+.lj-topo .lj-em-breve,
+.lj-rodape .lj-em-breve,
+.lj-bloco-cheio .lj-em-breve {
+	background-color: rgb(244 239 230 / 0.14);
+	color: var(--lj-navy-tinta);
+}
+
+.lj-menu-item .lj-em-breve {
+	margin-inline-start: 8px;
+}
+
 /* --------------------------------------------------------------- cartão --- */
 
 .lj-grade {

@@ -10,6 +10,7 @@ import {
 	type Produto,
 } from "@/dados/loja";
 import { capaDoNicho } from "@/dados/nichos";
+import { REVENDA_ABERTA } from "@/dados/revenda";
 import { Mais, Seta, Whats } from "./arte";
 import { SeloEntrega } from "./cartao";
 import { Formas } from "./formas";
@@ -171,10 +172,17 @@ const DUVIDAS = [
 		p: "Dá para pedir algo que não está no site?",
 		r: "Dá, e é metade do que fazemos. Manda uma foto, um desenho ou só a descrição no WhatsApp. A gente diz se é possível, quanto custa e em quantos dias fica pronto, sem compromisso.",
 	},
-	{
-		p: "Vocês fazem em quantidade, para revenda?",
-		r: "Fazemos. Temos condições de atacado para lojas e para quem revende em feira ou pela internet, e também trabalhamos com consignação. A página de revendedores explica como funciona.",
-	},
+	// Com a revenda fechada, a pergunta perde o "para revenda" e a resposta
+	// para de mandar para uma página que está em construção.
+	REVENDA_ABERTA
+		? {
+				p: "Vocês fazem em quantidade, para revenda?",
+				r: "Fazemos. Temos condições de atacado para lojas e para quem revende em feira ou pela internet, e também trabalhamos com consignação. A página de revendedores explica como funciona.",
+			}
+		: {
+				p: "Vocês fazem em quantidade?",
+				r: "Fazemos, sob encomenda: manda a quantidade e a data no WhatsApp que a gente responde com preço e prazo. A revenda para lojas ainda está em construção.",
+			},
 	{
 		p: "Quanto tempo leva para chegar?",
 		r: "Depende do envio escolhido e do seu endereço, e a gente combina antes de fechar — nada é postado sem você saber quando chega.",
@@ -212,23 +220,48 @@ export function ChamadaRevendedores() {
 			 */}
 			<Formas arranjo="leitura" />
 			<div className="lj-faixa">
-				<div className="lj-bloco lj-bloco-cheio sm:flex sm:items-center sm:justify-between sm:gap-8">
-					<div>
-						<h2 className="lj-h2">Quer revender nossas peças?</h2>
-						<p className="lj-corpo mt-3">
-							Preço de atacado, peças que já vendem e reposição combinada. Também
-							trabalhamos com consignação: você expõe e só paga o que vender.
-						</p>
-					</div>
-					<Link href="/revendedores" className="lj-btn lj-btn-claro mt-5 flex-none sm:mt-0">
-						Ver as condições
-						<span className="lj-btn-gota">
-							<Seta />
-						</span>
-					</Link>
-				</div>
+				{REVENDA_ABERTA ? <ConvitePraRevenda /> : <RevendaEmConstrucao />}
 			</div>
 		</section>
+	);
+}
+
+/**
+ * A revenda fechada no lançamento (`@/dados/revenda`): a mesma pergunta,
+ * respondida com "em construção". Sem botão — ele levaria a uma página que
+ * só repete o aviso, e um toque gasto para nada é pior do que nenhum botão.
+ */
+function RevendaEmConstrucao() {
+	return (
+		<div className="lj-bloco lj-bloco-cheio">
+			<span className="lj-em-breve">Em construção</span>
+			<h2 className="lj-h2 mt-4">Quer revender nossas peças?</h2>
+			<p className="lj-corpo mt-3">
+				Estamos preparando as condições para lojas e revendedores. Logo, logo elas
+				aparecem aqui.
+			</p>
+		</div>
+	);
+}
+
+/** A chamada de quando a revenda estiver aberta. */
+function ConvitePraRevenda() {
+	return (
+		<div className="lj-bloco lj-bloco-cheio sm:flex sm:items-center sm:justify-between sm:gap-8">
+			<div>
+				<h2 className="lj-h2">Quer revender nossas peças?</h2>
+				<p className="lj-corpo mt-3">
+					Preço de atacado, peças que já vendem e reposição combinada. Também
+					trabalhamos com consignação: você expõe e só paga o que vender.
+				</p>
+			</div>
+			<Link href="/revendedores" className="lj-btn lj-btn-claro mt-5 flex-none sm:mt-0">
+				Ver as condições
+				<span className="lj-btn-gota">
+					<Seta />
+				</span>
+			</Link>
+		</div>
 	);
 }
 

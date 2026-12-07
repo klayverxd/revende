@@ -18,25 +18,33 @@ o banco vai guardar é o *caminho* da imagem, nunca a imagem.
 Os caminhos deste arquivo contam a partir de `apps/vitrine/`. Na raiz do
 repositório, `src/` e `public/` são do **sistema**.
 
-## O logotipo do cabeçalho
+## Os arquivos que estão para chegar (pedido de 2026-12-07)
 
-Antes de 2026-12-07 a assinatura do topo **não era imagem**: é texto em Kanit mais o pingo
-desenhado em CSS (`Marca`, em `src/componentes/loja/marca.tsx`). É de propósito —
-texto é selecionável, achável pela busca do navegador, não borra em tela de alta
-densidade e não pesa nada no 4G.
+Os ícones do WhatsApp e do Instagram e a assinatura do topo ainda são
+desenhados no código (`Whats` e `Insta` em `src/componentes/loja/arte.tsx`,
+`Marca` em `src/componentes/loja/marca.tsx`). Vão ser trocados pelos seus
+arquivos. Coloque-os assim:
 
-Para trocar pelo arquivo do logotipo:
-
-| Coloque aqui | Formato | Observação |
+| Coloque aqui | Formato | Para quê |
 |---|---|---|
-| `marca/logo.svg` | SVG | o ideal: nítido em qualquer tamanho, poucos kB |
-| `marca/logo.png` | PNG com fundo transparente | só se não houver SVG; mande a 3× a altura final (ex.: 120px de altura para usar a 40px) |
-| `marca/logo-claro.svg` | SVG | versão para fundo escuro (rodapé e faixas navy), se as cores do logotipo não sobreviverem lá |
+| `marca/icones/whatsapp.svg` | SVG de **uma cor só**, quadrado | os 9 botões e links de WhatsApp |
+| `marca/icones/instagram.svg` | SVG de **uma cor só**, quadrado | rodapé, contato e a faixa do Instagram |
+| `marca/logo-horizontal-claro.svg` | SVG | o cabeçalho e o rodapé, que são escuros (navy; verde no Natal) |
+| `marca/logo-horizontal.svg` | SVG | a versão escura, para fundo claro, se um dia precisar |
 
-**O que vale a pena saber antes:** um logotipo em imagem no cabeçalho custa uma
-requisição a mais no carregamento e some da busca do navegador. Se o arquivo for
-SVG e leve, a diferença é pequena. Se for PNG pesado, o topo do site passa a
-depender dele para aparecer completo.
+**Por que uma cor só nos ícones:** o site pinta o ícone pela cor do botão em
+que ele está — navy no botão claro, branco na gota escura, coral no toque.
+Um ícone de uma cor vira máscara e aceita qualquer cor; um colorido (o verde
+oficial do WhatsApp, o degradê do Instagram) fica igual em todo lugar e briga
+com o coral do botão. Se só houver a versão colorida, mande mesmo assim.
+
+**O logotipo horizontal** substitui o selo e o nome escrito ao lado, juntos.
+Uma coisa a saber: hoje o nome é texto, e texto o navegador acha na busca e
+lê em voz alta para quem usa leitor de tela. Com a imagem, o nome continua
+escondido na página para esses dois casos, sem diferença para quem vê.
+
+PNG serve se não houver SVG: fundo transparente e 3× o tamanho de uso (o
+logotipo do topo aparece com 40px de altura, então 120px).
 
 ## A imagem do herói
 

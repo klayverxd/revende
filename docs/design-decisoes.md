@@ -454,3 +454,37 @@ ficha também ganhou o aro, e a seta do trilho virou gota.
 `:first-child`, que não enxerga texto solto. Em "Ver as condições" a gota era
 o único elemento do botão, casava com as duas pontas e caía em cima da
 palavra. Virou a classe `.lj-btn-gota-antes`.
+
+### 2026-12-07 — A pele de Natal, o aviso de rolagem e o cartão volta a ser caixa
+
+**Natal.** O site vai ao ar vestido de Natal, e o visual de hoje vira o
+padrão do resto do ano. A pele troca a paleta (navy → verde pinheiro, coral →
+vermelho, dourado nos detalhes), pendura uma guirlanda sob o cabeçalho, põe
+azevinho no "Carinho" e transforma as formas do fundo: cruz em floco, disco
+em estrela, anel em guirlanda, cápsula em bengala. Cai uma neve leve — 30
+flocos pequenos e lentos, 16 no celular. Entra sozinha de 1º de novembro a
+26 de dezembro (`JANELAS`, em `src/dados/tema.ts`) e se vê fora de época com
+`?tema=natal`. **Não há componente novo de tema:** cada pele é token, enfeite
+e troca de figura, em CSS; ver "Como uma pele é feita" na skill.
+
+Dois cuidados de contraste que a pele trouxe: a estrela dourada opaca
+cobria o título da faixa escura (no escuro, os enfeites ficam translúcidos),
+e o bico vermelho da régua sobre o verde dava 2,1:1 (virou dourado).
+
+**Aviso de rolagem no celular.** Uma gota com a seta para baixo, no canto,
+2,4 s depois da entrada, só enquanto a página está no topo e o carrinho
+vazio. O topo do celular foi desenhado para caber inteiro na primeira tela —
+e foi justamente isso que escondeu que havia mais página embaixo.
+
+**O cartão voltou a ser caixa.** A versão sem caixa da manhã deixava nome e
+preço soltos, e as formas do fundo passavam atrás do preço; o halo da cor do
+papel disfarçava, não resolvia. Agora é papel branco, aro de 2px e a foto
+6px para dentro.
+
+**Botões do herói:** a gota passou de 34px encostada no aro para 30px com
+9px de folga. **"Carinho"** ficou com a letra branca, sobre um coral mais
+fundo (4:1).
+
+**Ícones próprios:** o usuário vai mandar o WhatsApp, o Instagram e o
+logotipo horizontal. Os desenhados no código ficam até lá; onde cada arquivo
+entra está em `apps/vitrine/public/marca/LEIA-ME.md`.

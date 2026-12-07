@@ -399,6 +399,80 @@ html:has(.loja) {
 	--tema-capa-traco: var(--lj-navy-suave);
 }
 
+/* =========================================================================
+ * A PELE DE NATAL (2026-12-07).
+ *
+ * O site do ano todo é o navy e o coral; o Natal é uma PELE por cima dele,
+ * vestida pelo `data-tema="natal"` que o script do layout escreve a partir
+ * do calendário (`src/dados/tema.ts`, de 1º/11 a 26/12). Nenhum componente
+ * sabe que é Natal: os mesmos nomes de token, outros valores.
+ *
+ *   navy   → verde-pinheiro. Cabeçalho, rodapé, faixas, aros e gotas.
+ *   coral  → vermelho de Natal, com letra BRANCA (5,7:1): o par do coral
+ *            era a tinta escura, e no vermelho a letra clara é a de Natal.
+ *   traço  → dourado, sobre o verde (7:1).
+ *   tinta  → um quase-preto esverdeado, para o texto não ficar azul no
+ *            meio de um site verde e vermelho.
+ *
+ * O papel continua o mesmo creme: é a neve quente do fundo.
+ *
+ * `.loja.loja` pela mesma razão do neutro: ganhar do `globals.css` sem
+ * depender da ordem das folhas.
+ * ========================================================================= */
+.loja.loja[data-tema="natal"] {
+	--lj-navy: #123d2e;
+	--lj-navy-tinta: #fbf5ea;
+	--lj-navy-suave: #e2c27a;
+	--lj-navy-fio: rgb(251 245 234 / 0.16);
+	--lj-navy-realce: rgb(251 245 234 / 0.12);
+	--lj-tinta: #14271f;
+	--lj-suave: #4f6358;
+
+	--lj-acao: #c8202f;
+	--lj-acao-forte: #a3172a;
+	--lj-acao-tinta: #ffffff;
+	--lj-acao-fraca: #fbe3e3;
+
+	--lj-foco-anel: rgb(18 61 46 / 0.3);
+	--lj-ponto: rgb(18 61 46 / 0.07);
+	--lj-btn-camada: rgb(255 255 255 / 0.14);
+
+	/* As cores dos enfeites. */
+	--lj-natal-ouro: #d9a93c;
+	--lj-natal-ouro-claro: #eccb7a;
+	--lj-natal-gelo: #9fc3d3;
+	--lj-natal-folha: #1f5d40;
+}
+
+/*
+ * A CAPA DA SEÇÃO DE NATAL é vermelha com traço dourado. Verde ela some: o
+ * cabeçalho, o rodapé e a faixa já são verdes nesta pele, e a capa da
+ * época precisa ser a cor que a página ainda não usou.
+ */
+.loja.loja[data-tema="natal"],
+.loja.loja [data-tema="natal"] {
+	--tema-destaque: #a3172a;
+	--tema-capa: #8f1c2a;
+	--tema-capa-tinta: #ffffff;
+	--tema-capa-traco: #f0c977;
+}
+
+/*
+ * No celular o herói desce 8px: a guirlanda pende 28px sob o cabeçalho, e
+ * com o respiro de 20px as bolas encostavam no "Carinho". Fora da camada de
+ * componentes para vencer o `pt-5` da utilitária.
+ */
+@media (max-width: 639.98px) {
+	.loja[data-tema="natal"] .lj-heroi {
+		padding-top: 28px;
+	}
+}
+
+/* O elástico da rolagem, embaixo do rodapé, acompanha o verde. */
+body:has(.loja[data-tema="natal"]) {
+	background-color: #123d2e;
+}
+
 @layer components {
 
 /* ------------------------------------------- o que o navegador desenha --- */
@@ -1114,21 +1188,23 @@ html:has(.loja) {
 }
 
 /*
- * A gota do botão: a seta (ou o ícone) num disco marinho ENCOSTADO NA PONTA
- * da cápsula, por dentro — tangente ao aro, que é da mesma cor, então os dois
- * se fundem num ponto. É a gota do herói tocando a foto grande, em 36px.
- *
- * A margem negativa come o respiro daquele lado: a gota fica a 0px da borda,
- * e o texto continua com o respiro inteiro do outro.
+ * A gota do botão: a seta (ou o ícone) num disco marinho na ponta da
+ * cápsula. A margem negativa come o respiro daquele lado — a gota fica a
+ * `--lj-gota-folga` da borda — e o texto continua com o respiro inteiro do
+ * outro.
  */
 .lj-btn-gota {
 	display: grid;
 	flex: none;
 	place-items: center;
-	width: 36px;
-	height: 36px;
-	/* A 2px da borda: encosta no aro por dentro. */
-	margin-inline-end: calc(2px - var(--lj-btn-respiro));
+	width: var(--lj-gota, 30px);
+	height: var(--lj-gota, 30px);
+	/*
+	 * COM FOLGA, não encostada: 9px da borda, a mesma folga de cima e de
+	 * baixo num botão de 48. Encostada no aro o usuário achou a gota grande
+	 * e sem margem (2026-12-07).
+	 */
+	margin-inline-end: calc(var(--lj-gota-folga, 9px) - var(--lj-btn-respiro));
 	border-radius: 999px;
 	background-color: var(--lj-navy);
 	color: var(--lj-navy-tinta);
@@ -1143,12 +1219,12 @@ html:has(.loja) {
  * da palavra.
  */
 .lj-btn-gota-antes {
-	margin-inline: calc(2px - var(--lj-btn-respiro)) 0;
+	margin-inline: calc(var(--lj-gota-folga, 9px) - var(--lj-btn-respiro)) 0;
 }
 
 .lj-btn-gota svg {
-	width: 18px;
-	height: 18px;
+	width: 16px;
+	height: 16px;
 }
 
 /*
@@ -1425,43 +1501,33 @@ html:has(.loja) {
 }
 
 /*
- * O CARTÃO DEIXOU DE SER CAIXA (2026-12-07).
+ * O CARTÃO É UMA PEÇA FECHADA: papel com o aro marinho de 2px — o mesmo
+ * material do botão e da cápsula de categoria — e a foto numa janela por
+ * dentro, a 6px da borda.
  *
- * Era a caixa branca com sombra de qualquer loja, e o usuário a achou
- * "ultrapassada" depois do herói. Agora o cartão é o herói em miniatura: a
- * FOTO é o objeto, com o aro marinho de 3px em volta, e o `+` é uma GOTA
- * marinha que escorre do canto de baixo — da mesma cor do aro, então os
- * dois se fundem sem filtro nenhum. Nome e preço ficam soltos no papel,
- * embaixo, como legenda.
+ * Ele chegou a ficar sem caixa (a foto com aro, nome e preço soltos no
+ * papel), e o usuário pediu o contêiner de volta no mesmo dia (2026-12-07):
+ * nome e preço ficavam flutuando sem dono, e as formas do fundo passavam por
+ * trás do texto. Com o papel atrás, as duas coisas se resolvem juntas — e o
+ * halo que tentava remendar a segunda saiu.
  *
- * Sem a caixa, a página respira: numa grade de 26 produtos eram 26
- * retângulos brancos disputando com as fotos.
+ * Um aro só, por fora. Aro na foto E no cartão era moldura dupla.
  */
 .lj-cartao {
 	position: relative;
 	display: flex;
 	flex-direction: column;
 	min-width: 0;
+	padding: 6px;
+	border-radius: var(--lj-r-medio);
+	background-color: var(--lj-papel);
+	box-shadow: inset 0 0 0 2px var(--lj-navy), var(--lj-relevo);
 	transition: transform 180ms var(--lj-mola);
 }
 
+/* Raio concêntrico: 14 de fora menos os 6 de respiro. */
 .lj-cartao .lj-palco {
-	border-radius: var(--lj-r-medio);
-	box-shadow: var(--lj-relevo);
-}
-
-/*
- * O aro por CIMA da foto: um `inset` no próprio palco ficaria embaixo da
- * imagem, que é filha dele. O pseudo vem depois da foto e a cobre.
- */
-.lj-cartao .lj-palco::after {
-	content: "";
-	position: absolute;
-	inset: 0;
-	z-index: 1;
-	border-radius: inherit;
-	box-shadow: inset 0 0 0 3px var(--lj-navy);
-	pointer-events: none;
+	border-radius: calc(var(--lj-r-medio) - 6px);
 }
 
 .lj-cartao:active,
@@ -1512,23 +1578,8 @@ html:has(.loja) {
 	flex: 1 1 auto;
 	flex-direction: column;
 	gap: 4px;
-	/* 2px dos lados: o texto alinha com o aro, não com a sombra dele. */
-	padding: 12px 2px 4px;
-	/*
-	 * UM HALO DA COR DO PAPEL em volta das letras. Sem a caixa branca, as
-	 * formas que flutuam no fundo da seção passam por trás do nome e do
-	 * preço — a cruz coral chegou a cortar um "R$ 39,90". Sobre o papel o
-	 * halo é invisível; sobre uma forma, ele abre um recorte só em volta das
-	 * letras. É o truque do rótulo de mapa, e não custa nada parado.
-	 */
-	text-shadow:
-		0 0 3px var(--lj-bancada),
-		0 0 8px var(--lj-bancada);
-}
-
-/* O selo tem fundo próprio: o halo ali viraria borrão dentro da pílula. */
-.lj-cartao-texto .lj-entrega {
-	text-shadow: none;
+	/* Somado aos 6px do cartão, o texto fica a 12px da borda. */
+	padding: 8px 6px 6px;
 }
 
 /**
@@ -1613,15 +1664,14 @@ html:has(.loja) {
 }
 
 /**
- * Adicionar: a GOTA do canto. 44px de alvo, marinha como o aro, e 4px para
- * fora da foto nas duas direções — o círculo engole o canto arredondado e a
- * moldura parece ter pingado. Ao toque ela vira coral (a cor de compra) e
- * se descola, que é o retorno de "foi".
+ * Adicionar: a GOTA marinha no canto da foto, com 8px de folga das bordas
+ * (encostada no aro o usuário achou apertada, nos botões do herói). 44px de
+ * alvo. Ao toque ela vira coral, a cor de compra.
  */
 .lj-mais {
 	position: absolute;
-	right: -4px;
-	bottom: -4px;
+	right: 8px;
+	bottom: 8px;
 	z-index: 2;
 	display: grid;
 	place-items: center;
@@ -1868,7 +1918,7 @@ html:has(.loja) {
 	gap: 12px;
 	min-width: 0;
 	min-height: 56px;
-	padding: 4px 18px 4px 2px;
+	padding: 6px 18px 6px 6px;
 	border-radius: var(--lj-r-pilula);
 	background-color: var(--lj-papel);
 	color: var(--lj-tinta);
@@ -1912,13 +1962,12 @@ html:has(.loja) {
 }
 
 /*
- * A gota: 48px numa cápsula de 56, a 2px da borda — encosta no aro por
- * dentro, num ponto só, como a seta no botão. No toque e no hover ela vira
- * coral.
+ * A gota: 44px numa cápsula de 56, com 6px de folga em volta — a mesma
+ * regra da gota do botão. No toque e no hover ela vira coral.
  */
 .lj-categoria .lj-categoria-palco {
-	width: 48px;
-	height: 48px;
+	width: 44px;
+	height: 44px;
 	box-shadow: none;
 }
 
@@ -1954,7 +2003,7 @@ html:has(.loja) {
 
 /*
  * Na tela larga a grade de 5×2 tem 200px por cápsula, e a de 56px ficava
- * com cara de barra de filtro. Sobe um degrau: 64px, gota de 56.
+ * com cara de barra de filtro. Sobe um degrau: 64px, gota de 52.
  */
 @media (min-width: 1024px) {
 	.lj-categoria {
@@ -1962,8 +2011,8 @@ html:has(.loja) {
 		gap: 14px;
 	}
 	.lj-categoria .lj-categoria-palco {
-		width: 56px;
-		height: 56px;
+		width: 52px;
+		height: 52px;
 	}
 	.lj-categoria .lj-categoria-palco svg {
 		width: 32px;
@@ -4346,13 +4395,20 @@ video.lj-foto {
 	margin-inline: -0.06em 0.04em;
 	padding: 0.04em 0.16em 0.08em;
 	border-radius: 12px;
-	background-color: var(--lj-acao);
+	/*
+	 * LETRA CLARA (pedido do usuário, 2026-12-07). Branco sobre o coral do
+	 * botão dá 3,1:1 — passa raspando para texto grande, e as linhas de
+	 * camada clareiam o fundo. Por isso a placa é o coral FORTE: branco
+	 * sobre ele dá 4,0:1. O par fica no tema (`--lj-carinho*`) para a pele
+	 * de Natal trocar.
+	 */
+	background-color: var(--lj-carinho, var(--lj-acao-forte));
 	background-image: repeating-linear-gradient(
 		to bottom,
-		rgb(255 255 255 / 0.13) 0 1px,
+		rgb(255 255 255 / 0.12) 0 1px,
 		transparent 1px 5px
 	);
-	color: var(--lj-acao-tinta);
+	color: var(--lj-carinho-tinta, #ffffff);
 	rotate: -2deg;
 	box-shadow:
 		var(--lj-relevo),
@@ -4392,17 +4448,96 @@ video.lj-foto {
 }
 
 /*
- * Em 360px cada botão tem 160px, e texto (109) + gota (36) + respiros não
- * cabiam por 5px. A gota encolhe para 32 e o respiro para 10 — o texto
+ * Em 360px cada botão tem 160px, e o texto (109) mais a gota com folga não
+ * cabiam. A gota encolhe para 28, a folga para 8 e o vão para 4 — o texto
  * continua em 15px, que é o que importa ler.
  */
 @media (max-width: 374.98px) {
 	.lj-heroi-acoes > .lj-btn {
 		--lj-btn-respiro: 10px;
+		--lj-gota: 28px;
+		--lj-gota-folga: 8px;
+		gap: 4px;
 	}
-	.lj-heroi-acoes .lj-btn-gota {
-		width: 32px;
-		height: 32px;
+}
+
+/* =================================================== aviso de rolagem === */
+
+/*
+ * A gota que diz "tem mais embaixo" (`aviso-rolagem.tsx`). Só abaixo de
+ * 1024px: no desktop há roda do mouse, barra de rolagem visível e o herói
+ * não ocupa a altura toda. `z-index` 30, abaixo da barra do carrinho (40) e
+ * das gavetas.
+ */
+.lj-rolar {
+	position: fixed;
+	right: 16px;
+	bottom: calc(16px + env(safe-area-inset-bottom));
+	z-index: 30;
+	display: grid;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: pointer;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 200ms ease-out;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.lj-rolar[data-visivel] {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+@media (min-width: 1024px) {
+	.lj-rolar {
+		display: none;
+	}
+}
+
+.lj-rolar-gota {
+	display: grid;
+	place-items: center;
+	border-radius: 999px;
+	background-color: var(--lj-navy);
+	color: var(--lj-navy-tinta);
+	box-shadow: var(--lj-relevo-alto);
+}
+
+/* A seta do site aponta para a direita; aqui ela aponta para baixo. */
+.lj-rolar-gota svg {
+	rotate: 90deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	/* Entra quando a coreografia do herói termina, não no meio dela. */
+	.lj-rolar-gota {
+		animation: lj-rolar-entra 420ms var(--lj-mola) 2400ms both;
+	}
+	/* Um balanço curto para baixo, que é a direção que ela pede. */
+	.lj-rolar-gota svg {
+		animation: lj-rolar-balanca 1400ms ease-in-out 2800ms infinite;
+	}
+}
+
+@keyframes lj-rolar-entra {
+	from {
+		opacity: 0;
+		transform: translateY(12px) scale(0.6);
+	}
+}
+
+@keyframes lj-rolar-balanca {
+	0%,
+	55%,
+	100% {
+		transform: translateY(0);
+	}
+	25% {
+		transform: translateY(4px);
 	}
 }
 
@@ -4452,6 +4587,224 @@ video.lj-foto {
 	box-shadow:
 		-1px -1px 0 rgb(255 255 255 / 0.22),
 		inset -1px -1px 0 rgb(255 255 255 / 0.16);
+}
+
+/* ============================================================ natal === */
+
+/*
+ * OS ENFEITES DA PELE DE NATAL — tudo aqui só existe com
+ * `data-tema="natal"` no `.loja`, e nada aqui muda layout: são fundos,
+ * pseudo-elementos e máscaras sobre o que já existe.
+ */
+
+/* --- a guirlanda pendurada no cabeçalho --- */
+
+/*
+ * Um festão de pinheiro com luzes e uma bola em cada curva, desenhado num
+ * ladrilho SVG de 240px que se repete na largura. Pendura 28px abaixo do
+ * cabeçalho e, como o cabeçalho gruda no topo, vai junto ao rolar — o
+ * conteúdo passa por baixo dele. `pointer-events: none`: é enfeite, nunca
+ * alvo de toque.
+ */
+.loja[data-tema="natal"] .lj-topo::after {
+	content: "";
+	position: absolute;
+	top: 100%;
+	left: 0;
+	right: 0;
+	height: 28px;
+	pointer-events: none;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='28' viewBox='0 0 240 28'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M0 1Q60 20 120 1Q180 20 240 1' stroke='%23164a35' stroke-width='7'/%3E%3Cpath d='M0 1Q60 20 120 1Q180 20 240 1' stroke='%232f7d55' stroke-width='3' stroke-dasharray='2 4'/%3E%3Cpath d='M60 11v4M180 11v4' stroke='%23d9a93c' stroke-width='1.4'/%3E%3C/g%3E%3Ccircle cx='30' cy='10.6' r='2.3' fill='%23f2c94c'/%3E%3Ccircle cx='90' cy='10.6' r='2.3' fill='%23fbf5ea'/%3E%3Ccircle cx='150' cy='10.6' r='2.3' fill='%23f2c94c'/%3E%3Ccircle cx='210' cy='10.6' r='2.3' fill='%23e0303c'/%3E%3Ccircle cx='60' cy='20' r='5' fill='%23c8202f'/%3E%3Ccircle cx='58.3' cy='18.3' r='1.4' fill='white' opacity='.65'/%3E%3Ccircle cx='180' cy='20' r='5' fill='%23d9a93c'/%3E%3Ccircle cx='178.3' cy='18.3' r='1.4' fill='white' opacity='.65'/%3E%3C/svg%3E") repeat-x 0 0 / 240px 28px;
+}
+
+/* A fita de avisos vira a faixa vermelha do laço. */
+.loja[data-tema="natal"] .lj-aviso {
+	background-color: var(--lj-acao-forte);
+	color: #ffffff;
+}
+
+/* --- o raminho de azevinho no "Carinho" --- */
+
+.loja[data-tema="natal"] .lj-carinho {
+	position: relative;
+}
+
+.loja[data-tema="natal"] .lj-carinho::after {
+	content: "";
+	position: absolute;
+	top: -0.32em;
+	right: -0.34em;
+	width: 0.78em;
+	height: 0.55em;
+	rotate: 18deg;
+	pointer-events: none;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 28'%3E%3Cpath d='M19 15C14 15 9 11 2 12c3-2 2-5 1-7 4 2 6 0 8-2 0 3 3 4 5 4-2 2-1 5 3 8z' fill='%232f7d55'/%3E%3Cpath d='M21 15c5 0 9-5 16-5-3-2-1-5-1-7-3 2-6 1-8-1 0 3-3 4-5 5 2 1 1 5-2 8z' fill='%231f5d40'/%3E%3Ccircle cx='17' cy='18' r='3.6' fill='%23e0303c'/%3E%3Ccircle cx='23' cy='18.5' r='3.6' fill='%23c8202f'/%3E%3Ccircle cx='20' cy='23' r='3.6' fill='%23d42a35'/%3E%3Ccircle cx='16' cy='17' r='1' fill='white' opacity='.7'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* --- as formas do fundo viram enfeites --- */
+
+/*
+ * A MESMA PEÇA, OUTRO DESENHO. As posições, o voo, o giro e o ímã são os
+ * das formas do ano todo (`formas-arranjos.ts` não muda — e o teste de
+ * colisão continua valendo): aqui só se troca o que cada uma desenha.
+ *
+ *   cruz    → floco de neve (máscara, gelo no claro, neve no escuro)
+ *   disco   → estrela dourada (máscara)
+ *   anel    → guirlanda com laço e frutinhas (desenho colorido)
+ *   cápsula → bengala listrada, em tom baixo
+ *
+ * Máscara e não imagem no floco e na estrela: a cor vem do token, e o
+ * mesmo desenho serve no papel e no verde.
+ */
+.loja[data-tema="natal"] .lj-forma {
+	--lj-floco-cor: var(--lj-natal-gelo);
+	--lj-estrela-cor: var(--lj-natal-ouro);
+}
+
+/*
+ * No escuro o texto não tem fundo próprio, e um enfeite opaco atrás de uma
+ * palavra a apaga — a estrela dourada chegou a engolir o "chega" do título
+ * da faixa. Ali eles ficam translúcidos, como as formas de vidro do ano
+ * todo.
+ */
+.loja[data-tema="natal"] .lj-navy .lj-forma,
+.loja[data-tema="natal"] .lj-rodape .lj-forma {
+	--lj-floco-cor: rgb(251 245 234 / 0.3);
+	--lj-estrela-cor: color-mix(in srgb, var(--lj-natal-ouro-claro) 34%, transparent);
+}
+
+.loja[data-tema="natal"] .lj-navy .lj-forma[data-f="anel"] > .lj-forma-corpo,
+.loja[data-tema="natal"] .lj-rodape .lj-forma[data-f="anel"] > .lj-forma-corpo {
+	opacity: 0.45;
+}
+
+.loja[data-tema="natal"] .lj-forma[data-f="cruz"] > .lj-forma-corpo::before,
+.loja[data-tema="natal"] .lj-forma[data-f="cruz"] > .lj-forma-corpo::after {
+	content: none;
+}
+
+.loja[data-tema="natal"] .lj-forma[data-f="cruz"] > .lj-forma-corpo,
+.loja[data-tema="natal"] .lj-forma[data-f="disco"] > .lj-forma-corpo {
+	border-radius: 0;
+	box-shadow: none;
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+	-webkit-mask: var(--lj-enfeite) center / contain no-repeat;
+	mask: var(--lj-enfeite) center / contain no-repeat;
+}
+
+.loja[data-tema="natal"] .lj-forma[data-f="cruz"] > .lj-forma-corpo {
+	--lj-enfeite: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2v20M9 4.2l3 2.4 3-2.4M9 19.8l3-2.4 3 2.4'/%3E%3Cpath transform='rotate(60 12 12)' d='M12 2v20M9 4.2l3 2.4 3-2.4M9 19.8l3-2.4 3 2.4'/%3E%3Cpath transform='rotate(-60 12 12)' d='M12 2v20M9 4.2l3 2.4 3-2.4M9 19.8l3-2.4 3 2.4'/%3E%3C/svg%3E");
+	background-color: var(--lj-floco-cor);
+	/* O floco é maior que a cruz que ele substitui: a cruz era só o miolo. */
+	inset: -18%;
+}
+
+.loja[data-tema="natal"] .lj-forma[data-f="disco"] > .lj-forma-corpo {
+	--lj-enfeite: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.6l2.6 6 6.5.5-5 4.2 1.6 6.4L12 16.3l-5.7 3.4 1.6-6.4-5-4.2 6.5-.5z' fill='black' stroke='black' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E");
+	background-color: var(--lj-estrela-cor);
+}
+
+.loja[data-tema="natal"] .lj-forma[data-f="anel"] > .lj-forma-corpo {
+	border: 0;
+	box-shadow: none;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none'%3E%3Ccircle cx='50' cy='50' r='37' stroke='%231f5d40' stroke-width='17'/%3E%3Ccircle cx='50' cy='50' r='37' stroke='%232f7d55' stroke-width='9' stroke-dasharray='7 6' stroke-linecap='round'/%3E%3Ccircle cx='50' cy='50' r='44.5' stroke='%23286f4b' stroke-width='3' stroke-dasharray='2 5' stroke-linecap='round'/%3E%3Ccircle cx='50' cy='50' r='29.5' stroke='%23286f4b' stroke-width='3' stroke-dasharray='2 5' stroke-linecap='round'/%3E%3C/g%3E%3Cg fill='%23d42a35'%3E%3Ccircle cx='24' cy='28' r='3.6'/%3E%3Ccircle cx='29' cy='24' r='3.2'/%3E%3Ccircle cx='77' cy='31' r='3.6'/%3E%3Ccircle cx='71' cy='25' r='3.2'/%3E%3Ccircle cx='15' cy='57' r='3.2'/%3E%3Ccircle cx='86' cy='59' r='3.2'/%3E%3C/g%3E%3Cpath d='M50 86 36 77v17zM50 86l14-9v17z' fill='%23c8202f'/%3E%3Ccircle cx='50' cy='86' r='4.5' fill='%23a3172a'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.loja[data-tema="natal"] .lj-forma[data-f="capsula"] > .lj-forma-corpo {
+	background-image: repeating-linear-gradient(
+		-45deg,
+		transparent 0 9px,
+		color-mix(in srgb, var(--lj-acao) 26%, transparent) 9px 18px
+	);
+}
+
+/* --- a neve --- */
+
+/*
+ * Uma camada fixa com flocos caindo (`neve.tsx`). LEVE de propósito, que foi
+ * o pedido: 30 flocos no desktop, 16 no celular, de 2 a 6px, e meio
+ * transparentes. Fica entre a página e o cabeçalho (`z-index` 25 contra 30):
+ * a neve cai por cima dos cartões e nasce de baixo da guirlanda.
+ *
+ * Dois movimentos em duas propriedades do mesmo elemento: `translate` desce,
+ * `transform` balança para os lados. Só composição — nenhum floco repinta.
+ * Com movimento reduzido a camada nem aparece: neve parada é sujeira na tela.
+ */
+.lj-neve {
+	display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.loja[data-tema="natal"] .lj-neve {
+		position: fixed;
+		inset: 0;
+		z-index: 25;
+		display: block;
+		overflow: hidden;
+		pointer-events: none;
+	}
+}
+
+.lj-neve-floco {
+	position: absolute;
+	top: 0;
+	left: var(--x);
+	width: var(--s);
+	height: var(--s);
+	border-radius: 999px;
+	background-color: #ffffff;
+	opacity: var(--o);
+	/* Branco puro some no creme; o fio azulado é o que o desenha ali. */
+	box-shadow:
+		0 0 0 0.5px rgb(90 130 150 / 0.4),
+		0 1px 2px rgb(20 50 60 / 0.12);
+	animation:
+		lj-neve-cai var(--t) linear var(--a) infinite,
+		lj-neve-balanca calc(var(--t) / 3) ease-in-out var(--a) infinite alternate;
+	will-change: translate, transform;
+}
+
+@media (max-width: 639.98px) {
+	.lj-neve-floco:nth-child(n + 17) {
+		display: none;
+	}
+}
+
+@keyframes lj-neve-cai {
+	from {
+		translate: 0 -16px;
+	}
+	to {
+		translate: 0 calc(100vh + 16px);
+	}
+}
+
+@keyframes lj-neve-balanca {
+	from {
+		transform: translateX(calc(var(--b) * -1));
+	}
+	to {
+		transform: translateX(var(--b));
+	}
+}
+
+/* O bico da régua: vermelho sobre o verde dava 2,1:1. Dourado dá 7,7:1. */
+.loja[data-tema="natal"] .lj-promessa svg {
+	color: var(--lj-natal-ouro-claro);
+}
+
+/* --- o resto da folha que tinha o navy escrito à mão --- */
+
+.loja[data-tema="natal"] .lj-btn-navy:active,
+.loja[data-tema="natal"] .lj-btn-navy[data-press="1"] {
+	background-color: #1b4f3c;
+}
+
+@media (hover: hover) {
+	.loja[data-tema="natal"] .lj-btn-navy:hover {
+		background-color: #1b4f3c;
+	}
 }
 
 } /* @layer components */

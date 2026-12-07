@@ -8,6 +8,7 @@ import {
 	CarrinhoProvider,
 	GavetaCarrinho,
 } from "@/componentes/loja/carrinho";
+import { Neve } from "@/componentes/loja/neve";
 import { Pagina } from "@/componentes/loja/pagina";
 import { Rodape } from "@/componentes/loja/rodape";
 import { JANELAS, TEMAS } from "@/dados/tema";
@@ -98,6 +99,7 @@ export default function LayoutLoja({ children }: { children: React.ReactNode }) 
 				<Pagina>{children}</Pagina>
 				<Rodape />
 				<ImaDasFormas />
+				<Neve />
 				<BarraCarrinho />
 				<GavetaCarrinho />
 				<AvisoCarrinho />

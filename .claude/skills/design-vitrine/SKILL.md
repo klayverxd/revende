@@ -174,6 +174,40 @@ e decidir no servidor congelaria a data do build. Uma seção pode ter o seu
 `data-tema` próprio, e aí ela mantém a cor dela dentro da pele global.
 `?tema=natal` pré-visualiza fora de época; valor inventado cai no calendário.
 
+### Como uma pele é feita (o Natal como modelo)
+
+Uma pele são **três blocos de CSS** em `loja.css`, e nenhum componente novo:
+
+1. **Tokens** (fora da camada, logo antes de `@layer components`):
+   `.loja.loja[data-tema="natal"]` redefine os nomes que o site já lê —
+   `--lj-navy` vira verde pinheiro, `--lj-acao` vira vermelho, e entram os
+   tons da época (`--lj-natal-ouro`, `-gelo`, `-folha`). O seletor dobrado
+   vence o `.loja` dos tokens sem `!important`.
+2. **Enfeites** (dentro da camada, no fim): guirlanda sob o cabeçalho
+   (`.lj-topo::after`, um SVG de 240×28 em `repeat-x`), faixa de avisos
+   vermelha, azevinho no "Carinho".
+3. **As formas do fundo trocam de figura, não de lugar**: a cruz vira floco,
+   o disco vira estrela, o anel vira guirlanda e a cápsula ganha listras de
+   bengala. Floco e estrela são `mask` sobre o próprio corpo, então a cor
+   continua vindo de um token. Arranjo, movimento, ímã e o teste de colisão
+   são os mesmos.
+
+**Sobre o escuro, enfeite fica translúcido.** A estrela dourada opaca cobria o
+título da faixa navy; ali floco e estrela vão a 30% e o anel a 45%.
+
+**Vermelho não escreve sobre verde** (2,1:1). Onde o coral era ícone sobre o
+navy — o bico da régua —, no Natal ele é dourado (7,7:1).
+
+**Neve** (`Neve`, `.lj-neve`): 30 flocos (16 no celular) de 2 a 6px, posições
+sorteadas com semente fixa para o servidor e o cliente concordarem, caindo
+devagar (11 a 24 s) numa camada fixa que não recebe toque. Só `translate`
+anima. É uma exceção à regra do loop, pedida "bem leve, para não poluir";
+com `prefers-reduced-motion` ela não existe.
+
+**Para uma época nova:** a janela entra em `JANELAS` (`src/dados/tema.ts`), o
+nome em `TEMAS`, e a pele nos três blocos acima. O tema padrão (`neutro`) não
+tem bloco nenhum — é o site como ele é.
+
 ## Tipografia
 
 **A fonte da marca é a KANIT** — é a do logotipo, e desde 2026-11-30 é a do
@@ -530,14 +564,24 @@ cortadas): sem o olho "Impresso aqui", explicação de uma frase só no celular
 (a completa volta do `sm` para cima) e os dois botões **lado a lado**
 (`.lj-heroi-acoes`, metade da linha cada, respiro de 12px).
 
+**O aviso de que a página continua** (`AvisoRolagem`, `.lj-rolar`): uma gota
+navy de 44px no canto de baixo, com a seta apontando para baixo. Aparece 2,4 s
+depois da entrada, **só no topo e só no celular** (some do `lg` para cima), e
+some ao primeiro rolar ou quando o carrinho tem item — aí a barra do carrinho
+ocupa o canto. O toque leva ao bloco seguinte ao herói. A seta balança
+enquanto ele está na tela: é um loop, e existe só até o primeiro gesto.
+
 ### "Carinho", a palavra-marca
 
 A palavra "Carinho" da manchete é uma **placa de filamento coral**
 (`.lj-carinho`): linhas de camada, a luz única do site, um torto de -2° e,
 na entrada, ela é **impressa** de baixo para cima (`steps(10)`). A cor vai no
-fundo, nunca na letra: coral como texto sobre o papel dá 2,8:1; a tinta do
-coral (`--lj-acao-tinta`) sobre ele dá 7,8:1. É a única palavra destacada do
-site — destaque repetido deixa de ser destaque.
+fundo, nunca na letra: coral como texto sobre o papel dá 2,8:1. **A letra é
+clara** (pedido do usuário, 2026-12-07): branco sobre o coral forte
+(`--lj-acao-forte`) dá 4:1, acima dos 3:1 que texto desse tamanho pede; no
+Natal, branco sobre o vermelho dá 7,7:1. As duas cores saem de
+`--lj-carinho`/`--lj-carinho-tinta`, para uma pele poder trocá-las. É a única
+palavra destacada do site — destaque repetido deixa de ser destaque.
 
 ### Vidro no escuro
 
@@ -559,7 +603,7 @@ O herói estabeleceu duas marcas, e elas valem para o resto do site
   cartão (`.lj-cartao .lj-palco::after`), 2px no botão e na cápsula de
   categoria. Em foto ele vai num pseudo POR CIMA, porque um `inset` no palco
   fica embaixo da imagem.
-- **Gota**: um disco marinho, encostado no aro por dentro, num ponto só. É a
+- **Gota**: um disco marinho dentro do aro, com folga dos dois lados. É a
   seta e o ícone do botão (`.lj-btn-gota`; `.lj-btn-gota-antes` quando vem
   antes do texto — classe, não `:first-child`, que ignora texto solto), o
   ícone da categoria, o `+` do cartão e a seta do trilho. No hover e no
@@ -567,15 +611,17 @@ O herói estabeleceu duas marcas, e elas valem para o resto do site
 
 **O botão** tem o material do "Carinho": coral com linhas de camada
 (`--lj-btn-camada` muda a cor delas por variante), aro de 2px e o realce de
-cima logo dentro do aro. No herói os dois botões põem as gotas **na ponta de
-dentro**, uma de frente para a outra: no celular elas se olham no meio do
-par. O respiro é `--lj-btn-respiro`, e a margem da gota sai dele.
+cima logo dentro do aro. A gota tem 30px (`--lj-gota`) e fica a 9px da borda
+(`--lj-gota-folga`): a primeira versão, de 34px encostada no aro, o usuário
+achou grande e sem margem. O respiro é `--lj-btn-respiro`, e a margem da gota
+é calculada a partir dele — mudar o respiro não move a gota.
 
-**O cartão não é mais caixa.** A foto com aro é o objeto, e o `+` é uma gota
-4px para fora do canto, que engole o canto arredondado: a moldura parece ter
-pingado. Nome e preço ficam soltos no papel, com um **halo da cor do papel**
-(`text-shadow`) — sem a caixa branca, as formas do fundo passavam atrás do
-preço. Sobre o papel o halo é invisível.
+**O cartão é uma caixa** (`.lj-cartao`): papel branco, aro de 2px e o
+relevo, com a foto 6px para dentro. Por um dia ele foi só a foto com nome e
+preço soltos embaixo, e o usuário pediu a caixa de volta: o texto solto
+"flutuava", e as formas do fundo passavam atrás do preço. **Texto que se lê
+precisa de chão próprio** — nenhum halo resolve isso tão bem quanto um fundo.
+O `+` é uma gota navy no canto de baixo, dentro da caixa.
 
 **A categoria é uma cápsula**, não um disco com nome embaixo: disco grande é
 o desenho de avatar e de destaque do Instagram, e o usuário o leu como
@@ -671,8 +717,9 @@ permite isso — ver "O herói líquido"), e o `clip-path` da foto que se
 espalha, por 0,8 s na troca. `backdrop-filter` no vidro do escuro é estático:
 quem se move é a forma atrás dele.
 
-**Loop, só a régua de promessas e as formas do fundo.** A regra era "nenhuma
-animação em loop", e ela continua valendo em todo o resto. As duas exceções
+**Loop, só a régua de promessas, as formas do fundo, a neve do Natal e a seta
+do aviso de rolagem** (que morre no primeiro gesto). A regra era "nenhuma
+animação em loop", e ela continua valendo em todo o resto. As exceções
 foram pedidas pelo usuário: a régua pausa no hover e, com
 `prefers-reduced-motion`, para e quebra as promessas em linhas.
 

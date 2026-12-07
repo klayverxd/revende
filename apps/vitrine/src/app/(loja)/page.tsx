@@ -10,6 +10,7 @@ import {
 	Duvidas,
 	Passos,
 } from "@/componentes/loja/blocos";
+import { AvisoRolagem } from "@/componentes/loja/aviso-rolagem";
 import { CartaoTrilho } from "@/componentes/loja/cartao";
 import { FaixaPromessas } from "@/componentes/loja/faixa-promessas";
 import { Formas } from "@/componentes/loja/formas";
@@ -117,6 +118,7 @@ export default function Home() {
 
 			{/* O que a loja garante, correndo numa faixa escura. */}
 			<FaixaPromessas />
+			<AvisoRolagem />
 
 			{/* ------------------------------------------------------ categorias --- */}
 			<Categorias />

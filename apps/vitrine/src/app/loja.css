@@ -3548,193 +3548,258 @@ video.lj-foto {
 	bottom: 12px;
 }
 
-/* ===================================================== herói que imprime === */
+/* ======================================================= herói líquido === */
 
 /*
- * O componente e o porquê estão em `componentes/loja/heroi.tsx`. Aqui, só a
- * coreografia — toda de `transform` e `opacity`, menos o fio do relógio
- * (`stroke-dashoffset`, um traço só) — e os lugares.
+ * O componente e o porquê estão em `componentes/loja/heroi.tsx`. Aqui, as
+ * medidas e a coreografia.
  *
- * A IMPRESSÃO são duas caixas andando em sentidos opostos, na mesma medida:
- * a camada sobe de 100% para 0 e o miolo desce de -100% para 0. A foto fica
- * parada na tela e o que se vê é a borda subindo — um recorte, sem animar
- * `clip-path` (que repinta a cada quadro). `steps()` é o que faz as camadas:
- * 26 degraus em 1,2 s, cada um uma camada visível, como na impressora.
+ * MEDIDAS. Tudo sai de `--w`, a largura da foto grande, e das frações de
+ * cada gota (`--x`, `--y`, `--d`, escritas no componente). `--w` é medida
+ * contra a COLUNA (`cqi`, do contêiner `.lj-liq-caixa`), não contra a tela:
+ * no desktop a coluna do herói tem 430px a 1024 e 475px a 1280, e o cacho
+ * de gotas precisa caber nela sem invadir o texto.
+ *
+ * MOVIMENTO. Só `transform` e `opacity`, com duas exceções que pagam o
+ * preço por pouco tempo: o filtro do líquido (só durante a troca e a
+ * entrada) e o `clip-path` da foto que se espalha (800 ms, um elemento).
  */
-.lj-vh {
-	--lj-vh-imprime: 1200ms;
-	--lj-vh-atraso: 0ms;
-	--lj-vh-escala: 1;
+.lj-liq-caixa {
+	container-type: inline-size;
+}
+
+.lj-liq {
+	--w: min(280px, 100cqi / 1.25);
+	--esq: 0.125;
+	--larg: 1.25;
+	--alto: 1.62;
+	--aro: 4px;
+	--raio: var(--lj-r-grande);
+	--lj-liq-troca: 1600ms;
 	position: relative;
+	width: calc(var(--w) * var(--larg));
+	height: calc(var(--w) * var(--alto));
+	margin-inline: auto;
 }
 
-/* Na primeira peça, a impressão espera o arco terminar de entrar. */
-.lj-vh[data-primeira] {
-	--lj-vh-atraso: 900ms;
+@media (min-width: 640px) {
+	.lj-liq {
+		--w: min(330px, 100cqi / 1.47);
+		--esq: 0.46;
+		--larg: 1.46;
+		--alto: 1.29;
+		--aro: 5px;
+	}
 }
 
-.lj-vh-cena {
-	position: relative;
-	transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-	transition: transform 600ms var(--lj-saida);
+/* O SVG só guarda o filtro. Com `display: none` o filtro some junto. */
+.lj-liq-defs {
+	position: absolute;
+	width: 0;
+	height: 0;
+	overflow: hidden;
+	pointer-events: none;
 }
 
-.lj-vh-palco {
+/* A caixa da foto grande: a origem de todas as medidas. */
+.lj-liq-cena {
+	position: absolute;
+	top: 0;
+	left: calc(var(--w) * var(--esq));
+	width: var(--w);
+	height: calc(var(--w) * 1.25);
+}
+
+.lj-liq-gotas,
+.lj-liq-fotos {
+	position: absolute;
+	inset: 0;
+}
+
+.lj-liq-gotas {
+	pointer-events: none;
+}
+
+.lj-liq-fotos {
+	z-index: 1;
+}
+
+/* --- a foto grande --- */
+
+.lj-liq-mae {
+	position: absolute;
+	inset: 0;
 	display: block;
+	border-radius: var(--raio);
+}
+
+.lj-liq-gotas .lj-liq-mae,
+.lj-liq-gota {
+	background-color: var(--lj-navy);
+}
+
+.lj-liq-fotos .lj-liq-mae {
+	inset: var(--aro);
+	overflow: hidden;
 	isolation: isolate;
+	border-radius: calc(var(--raio) - var(--aro));
+	background-color: var(--lj-palco);
+	box-shadow: var(--lj-relevo-alto);
 	touch-action: pan-y;
 	-webkit-tap-highlight-color: transparent;
 	-webkit-user-select: none;
 	user-select: none;
 }
 
-.lj-vh-palco:focus-visible {
+/* O contorno precisa de folga: colado no aro azul, o foco azul sumiria nele. */
+.lj-liq-fotos .lj-liq-mae:focus-visible {
 	outline: 3px solid var(--lj-foco);
-	outline-offset: 6px;
+	outline-offset: calc(var(--aro) + 4px);
 }
 
-.lj-vh-camada,
-.lj-vh-miolo,
-.lj-vh-traco {
+.lj-liq-camada {
 	position: absolute;
 	inset: 0;
 	display: block;
 }
 
-.lj-vh-camada {
-	overflow: hidden;
-}
-
 /* A próxima peça baixando: ocupa o lugar, para carregar, mas não aparece. */
-.lj-vh-camada[data-papel="espera"] {
+.lj-liq-camada[data-papel="espera"] {
 	visibility: hidden;
 }
 
-/* As linhas de camada da peça recém-impressa. Somem quando ela assenta. */
-.lj-vh-miolo::after {
-	content: "";
+/*
+ * O brilho: a luz única do site (de cima, da esquerda) batendo no líquido.
+ * Fraco de propósito: em foto de fundo branco some, em foto escura vira o
+ * reflexo da gota.
+ */
+.lj-liq-brilho {
 	position: absolute;
 	inset: 0;
-	opacity: 0;
+	z-index: 1;
+	display: block;
+	border-radius: inherit;
 	pointer-events: none;
-	background-image: repeating-linear-gradient(
-		to bottom,
-		rgb(255 255 255 / 0.2) 0 1px,
-		transparent 1px 4px
-	);
+	background-image: radial-gradient(85% 55% at 28% 4%, rgb(255 255 255 / 0.26), transparent 62%);
+	box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4);
 }
 
-/*
- * O BICO: a linha quente na borda do que acabou de ser impresso. É coral
- * porque é o filamento saindo — o tom da ação, e o único momento em que ele
- * aparece sem ser botão. O ponto claro corre de um lado para o outro, seis
- * passadas, como o bico indo e voltando.
- */
-.lj-vh-bico {
-	position: absolute;
-	inset: 0 0 auto;
-	z-index: 2;
-	height: 2px;
-	opacity: 0;
-	background-color: var(--lj-acao);
-	box-shadow: 0 0 12px 1px rgb(255 92 53 / 0.6);
+.lj-liq-mae > .lj-liq-brilho {
+	background-image: radial-gradient(70% 38% at 22% 0%, rgb(255 255 255 / 0.16), transparent 70%);
 }
 
-.lj-vh-bico::after {
-	content: "";
-	position: absolute;
-	inset: -3px 0 auto;
-	height: 8px;
-	background-image: radial-gradient(circle at 4px 50%, #fff 0 3px, transparent 4px);
+/* A etiqueta: qual é e quanto, dentro da foto, embaixo à esquerda. */
+.lj-liq-nota {
+	left: 10px;
+	bottom: 10px;
+	z-index: 3;
+	max-width: calc(100% - 20px);
 }
 
-/* --- o fio do relógio --- */
-
-.lj-vh-fio {
-	position: absolute;
-	inset: 0;
-	width: 100%;
-	height: 100%;
-	overflow: visible;
-	pointer-events: none;
+.lj-liq-nota-nome {
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
-.lj-vh-fio path {
-	fill: none;
-	stroke-width: 2;
-	stroke-linecap: round;
-}
-
-.lj-vh-fio-trilho {
-	stroke: rgb(0 41 65 / 0.12);
-}
-
-.lj-vh-fio-tempo {
-	stroke: var(--lj-navy);
-	stroke-dasharray: 1 1;
-	stroke-dashoffset: 1;
-}
-
-.lj-vh[data-parado] .lj-vh-fio-tempo {
-	animation-play-state: paused;
-}
-
-/* --- a etiqueta da peça: a nota do herói, agora dizendo qual é e quanto --- */
-
-/*
- * Centrada um pouco para a esquerda: o canto de baixo à direita é do botão
- * de pausa, e encostada nele a etiqueta parece colada ao botão.
- */
-.lj-vh-nota {
-	bottom: -22px;
-	left: calc(50% - 20px);
-	translate: -50% 0;
-	max-width: calc(100% - 64px);
-	/* É um link para a ficha: 44px de alvo, como todo o resto. */
-	min-height: 44px;
-	gap: 8px;
-	text-decoration: none;
-}
-
-.lj-vh-nota-preco {
+.lj-liq-nota-preco {
 	flex: none;
 	font-variant-numeric: tabular-nums;
 	font-weight: 700;
 	color: var(--lj-navy);
 }
 
-.lj-vh-nota svg {
-	flex: none;
-	width: 14px;
-	height: 14px;
-}
-
-.lj-vh-nota[data-estado="PRONTA_ENTREGA"]::before {
+.lj-liq-nota[data-estado="PRONTA_ENTREGA"]::before {
 	background-color: #1f9d55;
 }
-.lj-vh-nota[data-estado="EM_PRODUCAO"]::before {
+.lj-liq-nota[data-estado="EM_PRODUCAO"]::before {
 	background-color: #d98a0b;
 }
-.lj-vh-nota[data-estado="SOB_ENCOMENDA"]::before {
+.lj-liq-nota[data-estado="SOB_ENCOMENDA"]::before {
 	background-color: var(--lj-navy-suave);
 }
 
-.lj-vh-pausa {
-	right: -12px;
-	bottom: -16px;
+/* --- a pausa, com o relógio em volta --- */
+
+.lj-liq-pausa {
+	top: calc(var(--aro) + 10px);
+	right: calc(var(--aro) + 10px);
 }
 
-/* --- as peças em volta --- */
-
-.lj-vh-seixo {
+.lj-liq-relogio {
 	position: absolute;
-	z-index: 3;
-	left: calc(var(--sx) * 1%);
-	top: calc(var(--sy) * 1%);
-	width: calc(var(--sl) * var(--lj-vh-escala) * 1px);
-	height: calc(var(--sa) * var(--lj-vh-escala) * 1px);
-	margin-top: calc(var(--sa) * var(--lj-vh-escala) * -0.5px);
-	margin-left: calc(var(--sl) * var(--lj-vh-escala) * -0.5px);
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+	transform: rotate(-90deg);
+	pointer-events: none;
+}
+
+.lj-liq-relogio circle {
+	fill: none;
+	stroke-width: 2.5;
+}
+
+.lj-liq-relogio-trilho {
+	stroke: rgb(0 41 65 / 0.1);
+}
+
+.lj-liq-relogio-tempo {
+	stroke: var(--lj-navy);
+	stroke-linecap: round;
+	stroke-dasharray: 1 1;
+	stroke-dashoffset: 1;
+}
+
+.lj-liq[data-parado] .lj-liq-relogio-tempo,
+.lj-liq[data-troca] .lj-liq-relogio-tempo {
+	animation-play-state: paused;
+}
+
+/* --- as gotas --- */
+
+.lj-liq-lugar {
+	--x: var(--mx);
+	--y: var(--my);
+	--d: var(--md);
+	position: absolute;
+	left: calc(var(--w) * (var(--x) - var(--d) / 2));
+	top: calc(var(--w) * (var(--y) - var(--d) / 2));
+	width: calc(var(--w) * var(--d));
+	height: calc(var(--w) * var(--d));
+	border-radius: 50%;
+}
+
+@media (min-width: 640px) {
+	.lj-liq-lugar {
+		--x: var(--cx);
+		--y: var(--cy);
+		--d: var(--cd);
+	}
+}
+
+/* O quadrado arredondado: o eco pequeno da foto grande. */
+.lj-liq-lugar[data-forma="quadrado"] {
+	border-radius: 28%;
+}
+
+.lj-liq-viaja,
+.lj-liq-gota,
+.lj-liq-bola {
+	position: absolute;
+	inset: 0;
+	display: block;
+	border-radius: inherit;
+}
+
+/* De onde a gota sai na entrada: o centro da foto grande. */
+.lj-liq-viaja {
+	--ix: calc((0.5 - var(--x)) * var(--w));
+	--iy: calc((0.625 - var(--y)) * var(--w));
+}
+
+/* O botão tem o tamanho da gota inteira, aro incluído: é o alvo do dedo. */
+.lj-liq-bola {
 	padding: 0;
 	border: 0;
 	background: none;
@@ -3742,197 +3807,238 @@ video.lj-foto {
 	-webkit-tap-highlight-color: transparent;
 }
 
-.lj-vh-seixo[data-forma="disco"],
-.lj-vh-seixo[data-forma="capsula"] {
-	border-radius: 999px;
-}
-.lj-vh-seixo[data-forma="arco"] {
-	border-radius: 50% 50% 12px 12px / 40% 40% 12px 12px;
-}
-/* A gota: o único contorno sem simetria — a mão no meio das formas exatas. */
-.lj-vh-seixo[data-forma="gota"] {
-	border-radius: 58% 42% 52% 48% / 46% 56% 44% 54%;
+.lj-liq-bola:focus-visible {
+	outline: 3px solid var(--lj-foco);
+	outline-offset: 3px;
 }
 
-/*
- * O anel claro em volta é o que separa a foto pequena da foto grande quando
- * uma passa por cima da outra — sem ele as duas viram uma imagem só.
- */
-.lj-vh-seixo-corpo {
+.lj-liq-bola-fotos {
 	position: absolute;
-	inset: 0;
+	inset: var(--aro);
 	display: block;
 	overflow: hidden;
 	border-radius: inherit;
 	background-color: var(--lj-palco);
-	box-shadow:
-		0 0 0 3px var(--lj-papel),
-		var(--lj-relevo-alto);
 	transition: transform 320ms var(--lj-mola);
 }
 
-.lj-vh-seixo:active .lj-vh-seixo-corpo {
-	transform: scale(0.95);
+.lj-liq-bola-foto {
+	position: absolute;
+	inset: 0;
+	display: block;
+	transition: transform 320ms var(--lj-mola);
 }
 
-.lj-vh-seixo:focus-visible {
-	outline: none;
+/*
+ * Na troca o fundo sai: as fotos da gota apagam no caminho, e o fundo claro
+ * de espera ficaria viajando sozinho, um ponto bege entrando na foto.
+ */
+.lj-liq-viaja[data-indo] .lj-liq-bola-fotos {
+	background-color: transparent;
 }
 
-.lj-vh-seixo:focus-visible .lj-vh-seixo-corpo {
-	box-shadow:
-		0 0 0 3px var(--lj-papel),
-		0 0 0 6px var(--lj-foco),
-		var(--lj-relevo-alto);
+/* Apertar afunda a foto dentro da gota; o líquido em volta fica. */
+.lj-liq-bola:active .lj-liq-bola-fotos {
+	transform: scale(0.92);
 }
 
 @media (hover: hover) {
-	.lj-vh-seixo:hover .lj-vh-seixo-corpo {
-		transform: scale(1.08);
+	.lj-liq-bola:hover .lj-liq-bola-foto {
+		transform: scale(1.1);
 	}
 }
 
-@media (max-width: 639px) {
-	.lj-vh {
-		--lj-vh-escala: 0.72;
-	}
-	.lj-vh-seixo {
-		left: calc(var(--sxm) * 1%);
-		top: calc(var(--sym) * 1%);
-	}
-	/*
-	 * No celular o arco tem 280px e "Miniatura do seu carro" + preço não
-	 * cabem centrados. A etiqueta encosta à esquerda e passa da borda, como
-	 * as notas antigas faziam, e a seta sai — o preço vale mais que ela.
-	 */
-	.lj-vh-nota {
-		bottom: -22px;
-		left: -6px;
-		translate: none;
-		max-width: calc(100% - 30px);
-	}
-	.lj-vh-nota svg {
-		display: none;
-	}
-}
+/* --- a coreografia --- */
 
 @media (prefers-reduced-motion: no-preference) {
-	.lj-vh-camada[data-papel="topo"] {
-		animation: lj-vh-sobe var(--lj-vh-imprime) steps(26, end) var(--lj-vh-atraso) both;
-	}
-	.lj-vh-camada[data-papel="topo"] > .lj-vh-miolo {
-		animation: lj-vh-desce var(--lj-vh-imprime) steps(26, end) var(--lj-vh-atraso) both;
-	}
-	.lj-vh-camada[data-papel="topo"] .lj-vh-miolo::after {
-		opacity: 1;
-		animation: lj-vh-apaga 900ms ease-out calc(var(--lj-vh-atraso) + var(--lj-vh-imprime)) both;
-	}
-	.lj-vh-camada[data-papel="topo"] .lj-vh-bico {
-		opacity: 1;
-		animation: lj-vh-apaga 280ms ease-out calc(var(--lj-vh-atraso) + var(--lj-vh-imprime)) both;
-	}
-	.lj-vh-camada[data-papel="topo"] .lj-vh-bico::after {
-		animation: lj-vh-varre calc(var(--lj-vh-imprime) / 6) linear var(--lj-vh-atraso) 6 alternate
-			both;
-	}
-	.lj-vh-foto {
-		animation: lj-vh-assenta 1000ms var(--lj-saida)
-			calc(var(--lj-vh-atraso) + var(--lj-vh-imprime)) both;
-	}
-	.lj-vh-nota {
-		animation: lj-vh-nota 520ms var(--lj-saida)
-			calc(var(--lj-vh-atraso) + var(--lj-vh-imprime) * 0.75) both;
-	}
-	.lj-vh-fio-tempo {
-		animation-name: lj-vh-tempo;
-		animation-timing-function: linear;
-		animation-fill-mode: both;
-		animation-delay: var(--lj-vh-atraso);
-	}
-	/*
-	 * A peça que acabou de chegar ao lugar brota. Sem preenchimento para a
-	 * frente de propósito: com `both`, o `transform` final da animação
-	 * venceria o do hover e a peça pararia de crescer sob o ponteiro.
-	 */
-	.lj-vh-seixo-corpo {
-		animation: lj-vh-brota 560ms var(--lj-mola) backwards;
-	}
-	.lj-vh-seixo {
+	.lj-liq-lugar {
 		animation: lj-flutua var(--lj-f-dur, 10s) cubic-bezier(0.37, 0, 0.63, 1)
 			var(--lj-f-atraso, 0s) infinite;
 	}
-	.lj-vh-seixo:hover,
-	.lj-vh-seixo:focus-visible {
-		animation-play-state: paused;
-	}
-}
 
-@keyframes lj-vh-sobe {
-	from {
-		transform: translateY(100%);
+	.lj-liq-relogio-tempo {
+		animation: lj-liq-tempo 6000ms linear both;
 	}
-	to {
-		transform: none;
-	}
-}
 
-@keyframes lj-vh-desce {
-	from {
-		transform: translateY(-100%);
+	/* O líquido liga só quando alguma coisa se encontra. */
+	.lj-liq[data-intro] .lj-liq-gotas,
+	.lj-liq[data-troca] .lj-liq-gotas {
+		filter: url(#lj-liq-goo-p);
 	}
-	to {
-		transform: none;
-	}
-}
 
-@keyframes lj-vh-assenta {
-	from {
-		transform: scale(1.045);
+	@media (min-width: 640px) {
+		.lj-liq[data-intro] .lj-liq-gotas,
+		.lj-liq[data-troca] .lj-liq-gotas {
+			filter: url(#lj-liq-goo);
+		}
 	}
-	to {
-		transform: none;
-	}
-}
 
-@keyframes lj-vh-apaga {
-	to {
+	/*
+	 * A ENTRADA: as gotas saem de dentro da foto grande, uma de cada vez, e
+	 * se desprendem. A foto delas aparece quando já estão do lado de fora.
+	 */
+	.lj-liq[data-intro] .lj-liq-viaja {
+		animation: lj-liq-nasce 1000ms cubic-bezier(0.3, 1.25, 0.5, 1)
+			calc(450ms + var(--n) * 110ms) backwards;
+	}
+	.lj-liq[data-intro] .lj-liq-bola-fotos {
+		animation: lj-liq-surge 420ms ease-out calc(820ms + var(--n) * 110ms) backwards;
+	}
+
+	/*
+	 * A TROCA. Uma animação só para a gota inteira, em cinco tempos, cada um
+	 * com a sua curva: vai e encosta (a ponte se forma), é sugada, fica
+	 * embaixo da foto, sai ainda grudada (a ponte de novo) e se solta com um
+	 * quique — a curva do último trecho passa de 1. Mais específica que a da
+	 * entrada, para valer se alguém tocar numa gota antes de ela assentar.
+	 */
+	.lj-liq[data-troca] .lj-liq-viaja[data-indo] {
+		animation: lj-liq-troca var(--lj-liq-troca) linear both;
+	}
+
+	/* A foto que vai embora some antes do mergulho; a que volta, depois. */
+	.lj-liq-bola-foto[data-papel="vem"] {
+		animation: lj-liq-some calc(var(--lj-liq-troca) * 0.18) ease-in
+			calc(var(--lj-liq-troca) * 0.16) both;
+	}
+	.lj-liq-bola-foto[data-papel="vai"] {
+		animation: lj-liq-surge calc(var(--lj-liq-troca) * 0.3) ease-out
+			calc(var(--lj-liq-troca) * 0.62) both;
+	}
+	.lj-liq-viaja[data-indo] .lj-liq-brilho {
+		animation: lj-liq-pisca var(--lj-liq-troca) linear both;
+	}
+
+	/* A foto nova se espalha a partir de onde a gota tocou, e assenta. */
+	.lj-liq-camada[data-papel="chega"] {
+		animation: lj-liq-espalha calc(var(--lj-liq-troca) * 0.5) cubic-bezier(0.3, 0.6, 0.25, 1)
+			calc(var(--lj-liq-troca) * 0.27) both;
+	}
+	.lj-liq-camada[data-papel="chega"] > img {
+		animation: lj-liq-assenta calc(var(--lj-liq-troca) * 0.7) var(--lj-saida)
+			calc(var(--lj-liq-troca) * 0.27) both;
+	}
+
+	/* O impacto: o retângulo balança, nas duas camadas ao mesmo tempo. */
+	.lj-liq[data-troca] .lj-liq-mae {
+		animation: lj-liq-balanca calc(var(--lj-liq-troca) * 0.5) ease-out
+			calc(var(--lj-liq-troca) * 0.3) both;
+	}
+
+	.lj-liq-nota {
+		animation: lj-liq-nota 460ms var(--lj-saida) backwards;
+		transition:
+			opacity 200ms ease-out,
+			transform 200ms ease-out;
+	}
+	.lj-liq[data-troca] .lj-liq-nota {
 		opacity: 0;
+		transform: translateY(6px);
 	}
 }
 
-@keyframes lj-vh-varre {
-	from {
-		transform: translateX(0);
-	}
-	to {
-		transform: translateX(calc(100% - 8px));
-	}
-}
-
-@keyframes lj-vh-nota {
-	from {
-		opacity: 0;
-		transform: translateY(10px);
-	}
-	to {
-		opacity: 1;
-		transform: none;
-	}
-}
-
-@keyframes lj-vh-brota {
-	from {
-		opacity: 0;
-		transform: scale(0.5);
-	}
-}
-
-@keyframes lj-vh-tempo {
+@keyframes lj-liq-tempo {
 	from {
 		stroke-dashoffset: 1;
 	}
 	to {
 		stroke-dashoffset: 0;
+	}
+}
+
+@keyframes lj-liq-nasce {
+	from {
+		transform: translate(var(--ix), var(--iy)) scale(0.2);
+	}
+}
+
+@keyframes lj-liq-troca {
+	/* vai e encosta */
+	0% {
+		transform: none;
+		animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+	}
+	/* é sugada */
+	22% {
+		transform: translate(var(--bx), var(--by)) scale(0.94);
+		animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.45);
+	}
+	/* fica embaixo da foto */
+	40% {
+		transform: translate(var(--dx), var(--dy)) scale(0.2);
+	}
+	/* sai ainda grudada */
+	56% {
+		transform: translate(var(--dx), var(--dy)) scale(0.16);
+		animation-timing-function: cubic-bezier(0.15, 0.6, 0.35, 1);
+	}
+	/* se solta e quica no lugar */
+	74% {
+		transform: translate(var(--bx), var(--by)) scale(0.82);
+		animation-timing-function: cubic-bezier(0.3, 1.45, 0.5, 1);
+	}
+	100% {
+		transform: none;
+	}
+}
+
+@keyframes lj-liq-some {
+	to {
+		opacity: 0;
+	}
+}
+
+@keyframes lj-liq-surge {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes lj-liq-pisca {
+	0%,
+	16%,
+	92%,
+	100% {
+		opacity: 1;
+	}
+	34%,
+	62% {
+		opacity: 0;
+	}
+}
+
+@keyframes lj-liq-espalha {
+	from {
+		clip-path: circle(0 at var(--rx) var(--ry));
+	}
+	to {
+		clip-path: circle(var(--rr) at var(--rx) var(--ry));
+	}
+}
+
+@keyframes lj-liq-assenta {
+	from {
+		transform: scale(1.08);
+	}
+}
+
+@keyframes lj-liq-balanca {
+	0%,
+	100% {
+		transform: none;
+	}
+	30% {
+		transform: scale(1.018, 0.986);
+	}
+	62% {
+		transform: scale(0.993, 1.008);
+	}
+}
+
+@keyframes lj-liq-nota {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
 	}
 }
 

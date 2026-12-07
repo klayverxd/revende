@@ -12,7 +12,7 @@ import {
 import { CartaoTrilho } from "@/componentes/loja/cartao";
 import { FaixaPromessas } from "@/componentes/loja/faixa-promessas";
 import { Formas } from "@/componentes/loja/formas";
-import { HeroiImprime } from "@/componentes/loja/heroi";
+import { HeroiLiquido } from "@/componentes/loja/heroi";
 import { Revelar } from "@/componentes/loja/movimento";
 import { Trilho } from "@/componentes/loja/trilho";
 import { SecaoProdutos } from "@/componentes/loja/secao";
@@ -77,16 +77,13 @@ export default function Home() {
 						</div>
 
 						{/*
-						 * O arco que imprime as peças, com as outras flutuando em
-						 * volta. O invólucro tem a largura do ARCO, e não a da
-						 * coluna: as peças em volta são posicionadas contra ele, e
-						 * contra a coluna flutuariam longe dele no desktop.
+						 * A foto em destaque com as outras em gotas em volta. O
+						 * invólucro ocupa a coluna inteira de propósito: é o
+						 * contêiner contra o qual o herói mede a própria largura
+						 * (`.lj-liq-caixa`), para o cacho de gotas caber nela.
 						 */}
-						<div
-							className="lj-entra relative mx-auto mt-10 mb-6 w-full max-w-[280px] sm:max-w-[340px] lg:mt-0 lg:max-w-[380px]"
-							style={passo(4)}
-						>
-							<HeroiImprime itens={produtosDoHeroi} />
+						<div className="lj-entra lj-liq-caixa mt-10 lg:mt-0" style={passo(4)}>
+							<HeroiLiquido itens={produtosDoHeroi} />
 						</div>
 					</div>
 				</div>

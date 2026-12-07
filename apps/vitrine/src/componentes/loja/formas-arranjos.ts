@@ -97,16 +97,20 @@ export function alturaDaPeca(p: Peca): number {
  */
 export const ARRANJOS = {
 	/*
-	 * O herói ficou com três peças, e só nas beiradas: desde 2026-12-07 as
-	 * formas do topo direito são as FOTOS que flutuam em volta do arco
-	 * (`heroi.tsx`). O anel coral e a cápsula que moravam ali emolduravam as
-	 * fotos por acaso e disputavam com elas — forma vazia ao lado de forma
+	 * O herói ficou com duas peças: desde 2026-12-07 as formas do herói são
+	 * as GOTAS com foto dentro (`heroi.tsx`). Forma vazia ao lado de forma
 	 * com peça dentro só diz "enfeite".
+	 *
+	 * Saiu o disco azul-marinho do canto de baixo: as gotas são exatamente
+	 * isso, e um disco parado ao lado delas parecia uma gota que não
+	 * responde ao toque. E sem o arco o herói ficou mais baixo, e o canto de
+	 * baixo à esquerda passou a ser o dos botões. O anel claro foi para o
+	 * vão entre os botões e as gotas. No celular as duas somem (`longe`):
+	 * ali as gotas ocupam a faixa de baixo do herói, onde elas moravam.
 	 */
 	heroi: [
-		{ f: "disco", d: 88, cor: "var(--lj-navy)", bottom: "7%", left: "7%" },
-		{ f: "cruz", d: 34, cor: "var(--lj-acao)", bottom: "9%", right: "8%", giro: 14 },
-		{ f: "anel", d: 54, cor: "var(--lj-areia)", bottom: "6%", left: "38%", longe: true },
+		{ f: "cruz", d: 34, cor: "var(--lj-acao)", bottom: "9%", right: "8%", giro: 14, longe: true },
+		{ f: "anel", d: 54, cor: "var(--lj-areia)", bottom: "6%", left: "44%", longe: true },
 	],
 	navy: [
 		{ f: "anel", d: 200, cor: "var(--lj-navy-suave)", bottom: "8%", left: "7%", deriva: true },

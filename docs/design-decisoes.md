@@ -337,3 +337,39 @@ o nome continua em texto. O favicon é o "I3D" do usuário sobre a placa navy do
 logotipo: branco sobre transparente, ele sumia na barra de abas clara.
 
 **A chamada do Instagram saiu da home**, até a integração ser retomada.
+
+### 2026-12-07 — O herói virou líquido
+
+**O arco e a impressão saíram no mesmo dia em que entraram.** O usuário gostou
+da ideia do carrossel, mas não da "forma de portal" nem da troca impressa, e
+mandou uma foto de ferrofluido: esferas pretas brilhantes ligadas por pontes
+de líquido. Ficou assim: a foto em destaque num retângulo vertical de cantos
+arredondados, as outras em gotas (discos e quadrados arredondados), tudo com
+um aro azul-marinho — e a troca é o líquido se encontrando. A gota vai até a
+foto e encosta, a ponte se forma, ela é sugada, a foto nova se espalha a
+partir do ponto de contato, e a antiga sai numa gota ainda grudada que se
+solta e volta para o lugar.
+
+**O filtro só existe enquanto alguma coisa se encontra.** É o filtro SVG
+clássico de gosma (desfoque e um corte duro na transparência), aplicado só na
+camada azul de baixo — as fotos ficam numa camada de cima, nítidas. Ligado o
+tempo todo, com as gotas flutuando, ele seria recalculado a cada quadro no
+celular. O preço dessa economia está no desenho: as gotas guardam distância
+entre si e da foto, porque perto demais a ponte apareceria no instante em que
+o filtro liga, sem nada ter se movido.
+
+**A gota primeiro encosta, e só depois é sugada.** A primeira versão ia direto
+para dentro da foto, acelerando, e a ponte — que é o efeito inteiro — durava
+um quadro. Agora a trajetória passa por um ponto de contato medido na tela
+(a gota avança até a borda mais próxima e passa dela um quinto do raio), e
+volta pelo mesmo ponto na saída.
+
+**A régua de "só `transform` e `opacity`" ganhou uma exceção com prazo.** O
+filtro e o `clip-path` da foto que se espalha repintam a cada quadro, mas por
+1,6 s, num elemento, só na troca. Está escrito na skill para não virar
+precedente.
+
+**O disco azul-marinho decorativo saiu do herói.** Ao lado das gotas ele
+parecia uma gota que não responde ao toque, e com o herói mais baixo ele
+passou a morar atrás do botão "Ver os produtos". No celular as formas do
+herói somem: a faixa de baixo é das gotas.

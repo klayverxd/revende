@@ -33,8 +33,8 @@ com botão de pausa. Mantenha curto, até uns 15 segundos e 3 MB, porque ele só
 baixa quando alguém toca na miniatura, mas quem toca está no 4G.
 
 **O herói da home** passa as peças listadas em `heroi`, no topo do mesmo
-arquivo. Só entra produto com foto. Prefira foto em pé (3:4): o arco do herói
-é 4:5, e foto deitada perde as laterais.
+arquivo. Só entra produto com foto. Prefira foto em pé (3:4): a foto grande
+do herói é 4:5, e foto deitada perde as laterais.
 
 ## As fotos que estão aqui agora são temporárias
 

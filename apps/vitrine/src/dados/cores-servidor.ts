@@ -41,18 +41,31 @@ export async function carregarCores(): Promise<CorFilamento[]> {
 		"select",
 		"loja_slug,nome,grupo,cor_hex,cor_hex2,cor_hex3,ordem_grupo,ordem_tom,tipos",
 	);
+	consulta.searchParams.set("order", "ordem_grupo,ordem_tom,nome");
 	if (loja) consulta.searchParams.set("loja_slug", `eq.${loja}`);
 
 	try {
 		const resposta = await fetch(consulta, {
 			headers: { apikey: chave, Authorization: `Bearer ${chave}` },
-			// Uma hora: cor nova é rara, e a home continua estática entre uma
-			// leitura e outra.
-			next: { revalidate: 3600 },
+			// Dez minutos. Só a resposta 200 entra no cache do Next, e a lista
+			// vazia também é 200: com uma hora, a loja posta no ar depois do
+			// deploy ficava uma hora sem cores (2026-12-07). Seis leituras por
+			// hora não pesam em nada.
+			next: { revalidate: 600 },
 			signal: AbortSignal.timeout(5000),
 		});
-		if (!resposta.ok) return [];
+		if (!resposta.ok) {
+			// Some da home sem barulho, mas fica no log da Vercel: 401 é a chave,
+			// 404 é a 036 que não rodou.
+			console.error(`[cores] a leitura de cores_publicas respondeu ${resposta.status}`);
+			return [];
+		}
 		const linhas: unknown = await resposta.json();
+		if (Array.isArray(linhas) && linhas.length === 0) {
+			console.warn(
+				`[cores] cores_publicas veio vazia${loja ? ` para ${loja}` : ""}: loja fora do ar ou sem rolo ativo`,
+			);
+		}
 
 		// Sem o slug, só vale se houver uma loja publicada: misturar as cores
 		// de duas lojas seria mostrar rolo que não é nosso.
@@ -61,7 +74,8 @@ export async function carregarCores(): Promise<CorFilamento[]> {
 			if (lojas.size > 1) return [];
 		}
 		return deLinhas(linhas);
-	} catch {
+	} catch (erro) {
+		console.error("[cores] a leitura de cores_publicas falhou:", erro);
 		return [];
 	}
 }

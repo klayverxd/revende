@@ -50,8 +50,9 @@ legíveis pela internet.
 | `SUPABASE_ANON_KEY` | a chave **anônima** (pública) — nunca a `service_role` |
 | `VITRINE_LOJA_SLUG` | o endereço salvo em *Vitrine → Configuração* |
 
-Sem elas o leque não aparece. A home lê a view de hora em hora; cor nova
-leva até uma hora para aparecer.
+Sem elas o leque não aparece. A home lê a view a cada 10 minutos. Quando
+algo falha, o motivo fica no log da Vercel com o prefixo `[cores]`: 401 é a
+chave errada, 404 é a 036 que não rodou, e "veio vazia" quer dizer loja fora do ar.
 
 ## A 035 (aplicada — conferido em 2026-12-02)
 

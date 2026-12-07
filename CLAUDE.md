@@ -800,7 +800,7 @@ duas colunas diferentes.
   `catalogo_publico`, fotos reais, número de WhatsApp real.
   **A primeira leitura do banco já existe: as cores** (2026-12-07). O leque
   "Nossas cores" da home lê `cores_publicas` (migration `036`) por `fetch`
-  com a anon key, renovado a cada hora (`src/dados/cores-servidor.ts`). Só
+  com a anon key, renovado a cada 10 minutos (`src/dados/cores-servidor.ts`). Só
   entram os tons com rolo ATIVO, então a cor sai do site quando o último rolo
   acaba. Qualquer falha devolve lista vazia e a seção some. É o mesmo caminho
   que o catálogo vai seguir.

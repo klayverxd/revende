@@ -2432,33 +2432,42 @@ body:has(.loja[data-tema="natal"]) {
 }
 
 /*
- * O FECHO DO RODAPÉ: a variação empilhada do logotipo (`logo-m2`) ao lado da
- * última linha, separada do resto por um fio.
+ * O LOGO REDONDO no alto do rodapé (`public/marca/logo.svg`).
  *
- * O desenho é pintado por MÁSCARA: o arquivo é azul, e a máscara usa só a
- * forma dele, com a cor vinda de `currentColor` — o mesmo creme translúcido
- * do texto do rodapé. Diferente do logotipo do topo, ele não precisa estar no
- * HTML: mora no fim da página, e o arquivo chega bem antes de alguém rolar
- * até lá. Assim, trocar `public/marca/logo-m2.svg` troca o site sem mexer em
- * código — desde que o arquivo novo continue de uma cor só.
+ * Pintado por MÁSCARA: o arquivo é navy, e a máscara usa só a forma dele,
+ * com a cor vinda de `currentColor` — o creme translúcido do rodapé. É o que
+ * deixa as listras do bico vazadas de verdade: o `logo-claro.svg` as trazia
+ * pintadas de navy, e no verde do Natal elas apareciam como dois riscos
+ * azulados. Fica no fim da página, então não precisa estar no HTML para não
+ * piscar, e trocar o arquivo troca o site.
  */
+/*
+ * O CHÃO DO LOGO: um disco da cor do próprio rodapé, atrás dele. Invisível,
+ * mas o miolo do logo é vazado, e as formas do fundo (a guirlanda, no Natal)
+ * passavam por dentro do desenho. Marca precisa de chão, como texto.
+ */
+.lj-logo-chao {
+	display: inline-block;
+	border-radius: var(--lj-r-pilula);
+	background-color: var(--lj-navy);
+}
+
+.lj-logo-redondo {
+	display: block;
+	width: 88px;
+	aspect-ratio: 1;
+	background-color: currentColor;
+	-webkit-mask: url("/marca/logo.svg") center / contain no-repeat;
+	mask: url("/marca/logo.svg") center / contain no-repeat;
+}
+
+/* A última linha, sozinha e centralizada, abaixo de um fio. */
 .lj-rodape-fim {
-	display: flex;
-	align-items: center;
-	gap: 16px;
 	margin-top: 40px;
 	padding-top: 24px;
 	border-top: 1px solid var(--lj-navy-fio);
-}
-
-/* 80px: com menos, as letras de IMPRI/MIMOS ficavam abaixo de 10px. */
-.lj-logo-m2 {
-	flex: none;
-	width: 80px;
-	aspect-ratio: 434 / 329;
-	background-color: currentColor;
-	-webkit-mask: url("/marca/logo-m2.svg") center / contain no-repeat;
-	mask: url("/marca/logo-m2.svg") center / contain no-repeat;
+	text-align: center;
+	text-wrap: balance;
 }
 
 .lj-rodape-grade {
@@ -2495,10 +2504,9 @@ body:has(.loja[data-tema="natal"]) {
 
 /**
  * Dentro do rodapé azul, tudo que era escuro sobre papel vira claro sobre
- * azul — incluindo a marca, que é um `<p>` com cor própria, e o botão
- * fantasma, cuja borda sumia contra o fundo.
+ * azul — incluindo o texto miúdo, que tem cor própria, e o botão fantasma,
+ * cuja borda sumia contra o fundo.
  */
-.lj-rodape .lj-marca,
 .lj-rodape .lj-mini {
 	color: rgb(244 239 230 / 0.82);
 }

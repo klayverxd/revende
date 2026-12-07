@@ -7,18 +7,19 @@ o banco vai guardar é o *caminho* da imagem, nunca a imagem.
 
 ## O que está em uso (2026-12-07)
 
-- `logo-horizontal.svg` é a **assinatura do cabeçalho e do rodapé, sozinha**
-  (o selo redondo e o "3D" ao lado saíram a pedido do usuário). O site não
-  carrega esse arquivo: o desenho foi copiado para
+- `logo-horizontal.svg` é a **assinatura do cabeçalho**, sozinha (sem selo e
+  sem "3D", a pedido do usuário). O site não carrega esse arquivo: o desenho
+  foi copiado para
   `src/componentes/loja/logotipo-dados.ts`, porque só dentro do HTML ele
   pinta com a cor de cada lugar (branco vela no cabeçalho, creme no Natal).
   **A cor do arquivo não importa**, desde que seja uma só.
-- `logo-m2.svg` é a **variação empilhada** (o bico soltando o fio sobre
-  IMPRI/MIMOS), no fecho do rodapé, ao lado da última linha. Este o site lê
-  direto do arquivo, como máscara: **trocar o arquivo troca o site**, sem
-  mexer em código, desde que o novo continue de uma cor só.
-- `logo-claro.svg` (o selo redondo), `logo.svg` (navy, para fundo claro) e
-  `logo.png` estão guardados, sem uso.
+- `logo.svg` é o **logo redondo no alto do rodapé**. Este o site lê direto
+  do arquivo, como máscara pintada no creme do rodapé: **trocar o arquivo
+  troca o site**, sem mexer em código, desde que o novo continue de uma cor
+  só.
+- `logo-m2.svg` (a variação empilhada), `logo-claro.svg` (o redondo em
+  branco, com as listras do bico pintadas de navy) e `logo.png` estão
+  guardados, sem uso.
 - O favicon é o "I3D" em `apps/vitrine/src/app/icon.svg`, sobre uma placa navy.
 
 Os caminhos deste arquivo contam a partir de `apps/vitrine/`. Na raiz do

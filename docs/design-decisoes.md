@@ -613,3 +613,10 @@ IMPRI/MIMOS), que fecha o rodapé ao lado da última linha, no lugar do ícone
 do bico. Ela vai por máscara CSS, lida direto do arquivo, porque fica no fim
 da página e não precisa estar no HTML para não piscar.
 
+**E logo depois, o rodapé mudou de novo:** abre com o logo redondo
+(`logo.svg`) no lugar do horizontal, e fecha só com a última frase,
+centralizada, sem o `logo-m2`. O redondo vai por máscara, o que deixa as
+listras do bico vazadas de verdade (o `logo-claro.svg` as trazia pintadas de
+navy), e tem um disco da cor do rodapé atrás, porque a guirlanda do fundo
+passava por dentro dele.
+

@@ -4,7 +4,6 @@ import { categorias, linkAssunto } from "@/dados/loja";
 import { INSTAGRAM } from "@/dados/instagram";
 import { Insta, Whats } from "./arte";
 import { Formas } from "./formas";
-import { Marca } from "./marca";
 
 /**
  * O rodapé.
@@ -22,8 +21,17 @@ export function Rodape() {
 			<div className="lj-faixa">
 				<div className="lj-rodape-grade">
 					<div>
-						<p className="lj-marca mb-2 text-[1.375rem]">
-							<Marca />
+						{/*
+						 * O logo redondo (`logo.svg`), não o horizontal: o cabeçalho
+						 * já assina com a palavra, e o rodapé fecha com o desenho
+						 * completo — o bico sobre IMPRI/MIMOS. Pedido do usuário,
+						 * 2026-12-07.
+						 */}
+						<p className="mb-4">
+							<span className="sr-only">{MARCA.nome}</span>
+							<span className="lj-logo-chao" aria-hidden="true">
+								<span className="lj-logo-redondo" />
+							</span>
 						</p>
 						<p className="lj-display mb-3 text-[1.0625rem] text-[var(--lj-navy-suave)]">
 							{MARCA.lema}
@@ -84,18 +92,9 @@ export function Rodape() {
 					</nav>
 				</div>
 
-				{/*
-				 * O fecho: a variação empilhada do logotipo (`logo-m2`, o bico
-				 * soltando o fio sobre IMPRI/MIMOS) ao lado da última linha.
-				 * Ela entrou no lugar do ícone do bico, que era o mesmo desenho
-				 * em versão genérica.
-				 */}
-				<div className="lj-rodape-fim">
-					<span className="lj-logo-m2" aria-hidden="true" />
-					<p className="lj-mini">
-						{MARCA.lema}. © {new Date().getFullYear()} {MARCA.nome}.
-					</p>
-				</div>
+				<p className="lj-mini lj-rodape-fim">
+					{MARCA.lema}. © {new Date().getFullYear()} {MARCA.nome}.
+				</p>
 			</div>
 		</footer>
 	);

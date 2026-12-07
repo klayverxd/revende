@@ -260,8 +260,8 @@ com ela, porque amostra é registro e não evolui.
 
 ### A assinatura: só o logotipo horizontal
 
-Desde 2026-12-07 a assinatura do cabeçalho e do rodapé é **só o logotipo
-horizontal** que o usuário mandou (`public/marca/logo-horizontal.svg`): sem o
+Desde 2026-12-07 a assinatura do cabeçalho é **só o logotipo horizontal**
+que o usuário mandou (`public/marca/logo-horizontal.svg`): sem o
 selo redondo e sem o "3D" em texto, que ele pediu para tirar. Antes disso a
 palavra era Kanit com o pingo desenhado em CSS, uma imitação — que saiu.
 
@@ -270,13 +270,15 @@ palavra era Kanit com o pingo desenhado em CSS, uma imitação — que saiu.
   creme no Natal, translúcido no rodapé. O arquivo é azul `#0700DD`.
 - **`logotipo.test.ts` compara o código com o arquivo.** Trocou o logo em
   `public/marca/` e esqueceu o código, o `verify` quebra.
-- **1,5em de altura**: 27px no cabeçalho, 33px no rodapé. A caixa inclui os
-  pingos, e a linha centraliza a caixa inteira, não só as letras.
+- **1,5em de altura**: 27px no cabeçalho. A caixa inclui os pingos, e a
+  linha centraliza a caixa inteira, não só as letras.
 - O nome inteiro entra uma vez em `sr-only`; o desenho é `aria-hidden`.
-- **O fecho do rodapé leva a variação empilhada** (`logo-m2.svg`, 80px), ao
-  lado da última linha e abaixo de um fio. Essa vai por **máscara CSS** com
-  `currentColor`: mora no fim da página, então não precisa estar no HTML, e
-  trocar o arquivo troca o site.
+- **O rodapé abre com o logo redondo** (`logo.svg`, 88px) por **máscara CSS**
+  com `currentColor`: mora no fim da página, então não precisa estar no HTML,
+  e trocar o arquivo troca o site. Ele tem **chão próprio** (`.lj-logo-chao`,
+  um disco da cor do rodapé): o miolo é vazado, e a guirlanda do fundo
+  passava por dentro do desenho.
+- **O rodapé fecha só com a última frase, centralizada**, abaixo de um fio.
 
 **Os ícones do WhatsApp e do Instagram** também são os desenhos do usuário,
 cheios, e não o traço de 2px dos outros ícones: marca de terceiro se

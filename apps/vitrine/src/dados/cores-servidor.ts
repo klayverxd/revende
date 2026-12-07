@@ -29,18 +29,18 @@ import desenvolvimento from "./cores-desenvolvimento.json";
  * que é a mesma view rodada sobre a planilha importada — para dar para
  * trabalhar na tela sem banco. No build de produção a amostra nunca entra.
  */
-export async function carregarCores(): Promise<CorFilamento[]> {
+/** As três variáveis, já limpas. Exportado para o diagnóstico. */
+export function variaveisDasCores() {
 	const endereco = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "").trim();
-	// Colado sem o "https://", o `new URL` lá embaixo falhava e a seção sumia
-	// sem dizer nada.
+	// Colado sem o "https://", o `new URL` falhava e a seção sumia sem dizer nada.
 	const url = endereco && !/^https?:\/\//.test(endereco) ? `https://${endereco}` : endereco;
 	const chave = (process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "").trim();
-	const loja = process.env.VITRINE_LOJA_SLUG?.trim();
+	const loja = process.env.VITRINE_LOJA_SLUG?.trim() || undefined;
+	return { url, chave, loja };
+}
 
-	if (!url || !chave) {
-		return process.env.NODE_ENV === "development" ? deLinhas(desenvolvimento) : [];
-	}
-
+/** O endereço da leitura na API REST. Exportado para o diagnóstico. */
+export function consultaDasCores(url: string, loja: string | undefined): URL {
 	const consulta = new URL("/rest/v1/cores_publicas", url);
 	consulta.searchParams.set(
 		"select",
@@ -48,6 +48,20 @@ export async function carregarCores(): Promise<CorFilamento[]> {
 	);
 	consulta.searchParams.set("order", "ordem_grupo,ordem_tom,nome");
 	if (loja) consulta.searchParams.set("loja_slug", `eq.${loja}`);
+	return consulta;
+}
+
+export async function carregarCores(): Promise<CorFilamento[]> {
+	const { url, chave, loja } = variaveisDasCores();
+
+	if (!url || !chave) {
+		if (process.env.NODE_ENV !== "development") {
+			console.error("[cores] faltam SUPABASE_URL e/ou SUPABASE_ANON_KEY");
+		}
+		return process.env.NODE_ENV === "development" ? deLinhas(desenvolvimento) : [];
+	}
+
+	const consulta = consultaDasCores(url, loja);
 
 	try {
 		const resposta = await fetch(consulta, {
@@ -91,7 +105,7 @@ export async function carregarCores(): Promise<CorFilamento[]> {
  * (`sb_publishable_…`) não é JWT, e mandada como `Bearer` a leitura é
  * recusada.
  */
-function cabecalhos(chave: string): Record<string, string> {
+export function cabecalhos(chave: string): Record<string, string> {
 	return chave.startsWith("eyJ")
 		? { apikey: chave, Authorization: `Bearer ${chave}` }
 		: { apikey: chave };

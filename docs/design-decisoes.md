@@ -520,3 +520,32 @@ Por que não simplesmente esconder a peça perto do texto (como o `longe` faz no
 celular): o `longe` é decidido à mão, em porcentagem, e falhou justamente nos
 casos que ninguém previu. A medida pega qualquer largura e qualquer texto
 novo.
+
+### 2026-12-07 — A régua de promessas virou o caminho da peça
+
+O usuário não achava que a faixa de promessas correndo embaixo do herói
+fazia parte da identidade, e pediu ideias. Três problemas: letreiro correndo
+é o recurso de qualquer tema de loja pronta; repetia a fita de avisos do topo,
+que já reveza as mesmas frases; e texto andando é o que menos se lê no
+celular. Foram propostos três caminhos — o fio com três paradas, três gotas
+paradas, ou tirar e não pôr nada — e o usuário escolheu o primeiro.
+
+**O que entrou:** o fio da tese ("a linha vira objeto") pendurado entre três
+gotas marinho, as mesmas do herói. *Você escolhe → Imprimimos → Chega até
+você*, cada uma com o fato que a faixa já dizia (nome, cor e tamanho; depois
+do seu pedido; em todo o Brasil, com rastreio). Nada de promessa nova. A
+parada do meio era "A gente imprime" e quebrava em duas linhas no celular;
+virou o nome da marca, que já é o verbo.
+
+**Movimento:** o fio se desenha uma vez, em velocidade constante — o bico
+empurrando filamento —, e cada gota estoura quando a ponta chega nela. Só
+dispara com 85% do caminho à vista, senão no celular terminava antes de
+alguém rolar até ele. O site ficou com um loop a menos.
+
+**Falha pega no caminho:** com `non-scaling-stroke` num SVG esticado, o
+Chrome mede o tracejado em pixels de tela, e no desktop o fio parava a dois
+terços. Como a altura é fixa, o traço fica em 2px sem esse recurso.
+
+A seção "Do carrinho até a sua casa", mais abaixo na home, continua contando
+o mesmo caminho em quatro passos, com detalhe. O fio é o resumo, ela é a
+explicação.

@@ -123,7 +123,7 @@ ordem em que o Next junta as duas folhas.
 | Tinta e ênfase | `--lj-navy` / `--lj-tinta` (`#002941`) | Todo texto, todo ícone, todo traço sobre papel claro — inclusive link e foco. |
 | Superfície cheia | `--tema-capa` + `--tema-capa-tinta` + `--tema-capa-traco` | Capa de seção, rodapé, bloco de revendedores. No ano todo é o azul da marca; na época, a cor da época. |
 | Época sobre papel | `--tema-destaque` | Elo do fio, sublinhado de link, selo. **Não serve dentro da capa** — ali a cor da época é o fundo, e o destaque some nele; use `--tema-capa-traco`. |
-| Fio de borda | `--lj-linha` (borda de uma coisa), `--lj-linha-fraca` (separador DENTRO de um bloco: as duas linhas do cabeçalho, a régua de promessas) | Nasceram dois `color-mix` soltos com porcentagens diferentes antes de o token existir. |
+| Fio de borda | `--lj-linha` (borda de uma coisa), `--lj-linha-fraca` (separador DENTRO de um bloco: as duas linhas do cabeçalho) | Nasceram dois `color-mix` soltos com porcentagens diferentes antes de o token existir. |
 | Papel/bancada | `--lj-papel`, `--lj-bancada` | Branco no cartão, quente na bancada. Branco puro no fundo fica de laboratório. |
 | Promoção | `--lj-promo` (`#b42318`) | Selo de desconto e preço riscado. |
 
@@ -201,8 +201,8 @@ categoria…". A cor forte fica para as peças de acento.
 **Sobre o escuro, enfeite fica translúcido.** A estrela dourada opaca cobria o
 título da faixa navy; ali floco e estrela vão a 30% e o anel a 45%.
 
-**Vermelho não escreve sobre verde** (2,1:1). Onde o coral era ícone sobre o
-navy — o bico da régua —, no Natal ele é dourado (7,7:1).
+**Vermelho não escreve sobre verde** (2,1:1). Onde o coral for ícone sobre o
+navy, no Natal ele vira dourado (7,7:1).
 
 **Neve** (`Neve`, `.lj-neve`): 30 flocos (16 no celular) de 2 a 6px, posições
 sorteadas com semente fixa para o servidor e o cliente concordarem, caindo
@@ -290,7 +290,7 @@ soletram letras em `span`.
 /amostras            as 8 direções comparadas (congelado)
 ```
 
-### O topo: fita, cabeçalho em duas linhas, régua
+### O topo: fita, cabeçalho em duas linhas, caminho da peça
 
 - **Fita escura** (`.lj-aviso`, `AvisoTopo`) acima de tudo, com três avisos que
   se revezam: entrega para todo o Brasil, prazo da pronta entrega, cor e nome.
@@ -304,11 +304,19 @@ soletram letras em `span`.
   porque lá a navegação mora na gaveta. O ponto de corte da segunda linha e o
   do botão de hambúrguer **têm de ser o mesmo** (900px), senão aparecem juntos
   ou somem juntos numa faixa de larguras.
-- **Régua de promessas** (`.lj-promessas`, `FaixaPromessas`) logo abaixo do
-  herói: as promessas correndo numa linha, CSS puro, pontas desbotadas, pausa
-  no hover. Duas cópias da trilha e `-50%` de translação — a emenda só é
-  invisível enquanto as duas forem idênticas. Sem fundo: dois fios, para ela
-  ler como régua entre capítulos e não como mais uma caixa.
+- **Caminho da peça** (`.lj-caminho`, `CaminhoDaPeca`) logo abaixo do herói:
+  o FIO pendurado entre três gotas marinho — *Você escolhe* (nome, cor e
+  tamanho) → *Imprimimos* (depois do seu pedido) → *Chega até você* (em todo
+  o Brasil, com rastreio). O fio se desenha uma vez, em velocidade constante,
+  quando 85% do caminho está à vista, e cada gota estoura quando a linha
+  chega nela; depois tudo fica parado. Substituiu, em 2026-12-07, a régua de
+  promessas correndo, que o usuário achou fora da identidade: letreiro
+  correndo é recurso de tema pronto, repetia a fita do topo e é o texto que
+  menos se lê no celular. A do meio é o nome da marca, que já é o verbo.
+  **O SVG é esticado** (`preserveAspectRatio="none"`) e por isso NÃO usa
+  `non-scaling-stroke`: com ele o tracejado é medido em pixels de tela e o
+  desenho parava a dois terços da linha no desktop. A altura fixa mantém o
+  traço em 2px.
 
 - **Home em seções** com **capa divisória** (`.lj-capa`): título, subtítulo,
   chamada, tema e filtro vêm de `produtos.json`, nunca do código. A chamada da
@@ -743,11 +751,10 @@ permite isso — ver "O herói líquido"), e o `clip-path` da foto que se
 espalha, por 0,8 s na troca. `backdrop-filter` no vidro do escuro é estático:
 quem se move é a forma atrás dele.
 
-**Loop, só a régua de promessas, as formas do fundo, a neve do Natal e a seta
-do aviso de rolagem** (que morre no primeiro gesto). A regra era "nenhuma
-animação em loop", e ela continua valendo em todo o resto. As exceções
-foram pedidas pelo usuário: a régua pausa no hover e, com
-`prefers-reduced-motion`, para e quebra as promessas em linhas.
+**Loop, só as formas do fundo, a neve do Natal e a seta do aviso de
+rolagem** (que morre no primeiro gesto). A regra era "nenhuma animação em
+loop", e ela continua valendo em todo o resto. As exceções foram pedidas
+pelo usuário. A régua de promessas, que corria, saiu em 2026-12-07.
 
 **As formas do fundo** (`formas.tsx`, `formas-arranjos.ts`, `ima.tsx`) têm
 quatro movimentos, em DUAS camadas, cada um na sua propriedade — juntos em

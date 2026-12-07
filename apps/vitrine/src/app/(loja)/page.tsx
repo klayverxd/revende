@@ -12,7 +12,7 @@ import {
 } from "@/componentes/loja/blocos";
 import { AvisoRolagem } from "@/componentes/loja/aviso-rolagem";
 import { CartaoTrilho } from "@/componentes/loja/cartao";
-import { FaixaPromessas } from "@/componentes/loja/faixa-promessas";
+import { CaminhoDaPeca } from "@/componentes/loja/caminho-da-peca";
 import { Formas } from "@/componentes/loja/formas";
 import { HeroiLiquido } from "@/componentes/loja/heroi";
 import { Revelar } from "@/componentes/loja/movimento";
@@ -116,8 +116,8 @@ export default function Home() {
 				</div>
 			</section>
 
-			{/* O que a loja garante, correndo numa faixa escura. */}
-			<FaixaPromessas />
+			{/* O caminho da peça: o fio pendurado entre três gotas. */}
+			<CaminhoDaPeca />
 			<AvisoRolagem />
 
 			{/* ------------------------------------------------------ categorias --- */}

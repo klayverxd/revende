@@ -165,6 +165,26 @@ export function Bico({ tamanho = 20 }: IconeProps) {
 	);
 }
 
+/** O lápis de "você escolhe": o nome, a cor e o tamanho saem de quem pede. */
+export function Lapis({ tamanho = 20 }: IconeProps) {
+	return (
+		<Icone tamanho={tamanho}>
+			<path d="M 5 19 L 6 14.5 L 15.5 5 L 19 8.5 L 9.5 18 Z" {...TRACO} />
+			<path d="M 13.5 7 L 17 10.5" {...TRACO} />
+		</Icone>
+	);
+}
+
+/** A caixa em perspectiva — a peça embalada, e o volume que ela é. */
+export function Caixa({ tamanho = 20 }: IconeProps) {
+	return (
+		<Icone tamanho={tamanho}>
+			<path d="M 4 8 L 12 4 L 20 8 L 20 16.5 L 12 20.5 L 4 16.5 Z" {...TRACO} />
+			<path d="M 4 8 L 12 12 L 20 8 M 12 12 L 12 20.5" {...TRACO} />
+		</Icone>
+	);
+}
+
 /* ================================================================ peças === */
 
 /**

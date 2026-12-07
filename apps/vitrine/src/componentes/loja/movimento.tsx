@@ -28,8 +28,13 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
  * venda, conteúdo invisível é o pior desfecho possível.
  */
 
-/** Liga a revelação quando o bloco entra na tela. Uma vez só. */
-function useAoEntrar<T extends HTMLElement>() {
+/**
+ * Liga a revelação quando o bloco entra na tela. Uma vez só.
+ *
+ * Exportado para quem tem entrada própria e não quer o deslize do `Revelar`
+ * — o caminho da peça, que se desenha em vez de subir.
+ */
+export function useAoEntrar<T extends HTMLElement>(limiar = 0.12) {
 	const alvo = useRef<T>(null);
 	const [visivel, setVisivel] = useState(false);
 
@@ -53,11 +58,11 @@ function useAoEntrar<T extends HTMLElement>() {
 			},
 			// Um pouco antes de encostar na borda de baixo: a entrada termina
 			// com o bloco já confortavelmente na tela, não depois.
-			{ threshold: 0.12, rootMargin: "0px 0px -6% 0px" },
+			{ threshold: limiar, rootMargin: "0px 0px -6% 0px" },
 		);
 		obs.observe(no);
 		return () => obs.disconnect();
-	}, []);
+	}, [limiar]);
 
 	return { alvo, visivel };
 }

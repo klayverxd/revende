@@ -69,7 +69,7 @@
 	--lj-linha-forte: #cfc3ae;
 	/*
 	 * O fio de DENTRO: separa partes de um mesmo bloco (as duas linhas do
-	 * cabeçalho, as duas bordas da régua de promessas), enquanto `--lj-linha`
+	 * cabeçalho), enquanto `--lj-linha`
 	 * desenha a borda de uma coisa inteira.
 	 */
 	--lj-linha-fraca: #ece5d9;
@@ -2770,144 +2770,169 @@ body:has(.loja[data-tema="natal"]) {
 		transform 300ms var(--lj-saida) 180ms;
 }
 
-/* ------------------------------------------- faixa de promessas (carrossel) --- */
+/* ------------------------------------------------------ caminho da peça --- */
 
 /**
- * A faixa que corre embaixo do herói.
+ * O que fica entre o herói e o catálogo (`caminho-da-peca.tsx`): o fio
+ * pendurado entre três gotas. Substituiu a faixa de promessas correndo em
+ * 2026-12-07 — o porquê está no componente.
  *
- * Um só `transform` infinito, sem JavaScript. A trilha aparece duas vezes e
- * a animação anda exatamente -50%: no fim de um ciclo a segunda cópia está
- * onde a primeira começou, e a emenda não se vê. Mudar o conteúdo de uma das
- * cópias quebra isso.
- *
- * E CADA CÓPIA PRECISA SER MAIS LARGA QUE A JANELA (`min-width: 100vw`).
- * Sem isso a régua tinha um buraco: as cinco frases davam ~1450px, a trilha
- * inteira ~2900px, e andar -50% deixava o olho em 1450px — num monitor de
- * 1920px sobravam quase 500px de bancada vazia no fim de cada volta, e aí o
- * texto reaparecia de um salto. Não era a emenda: era trilha curta demais
- * para cobrir a janela. Com a cópia valendo no mínimo uma janela, a conta
- * fecha em qualquer tela, e continua fechando quando as frases mudarem.
- *
- * O `space-around` é o que mantém o ritmo quando sobra espaço: ele dá a cada
- * frase F/2n de cada lado, então o vão da emenda (F/2n + 40 + F/2n) é
- * exatamente o vão de dentro (F/n + 40). A régua não tem um buraco maior no
- * ponto onde uma cópia encontra a outra.
+ * Fica no papel, sem faixa escura: é a primeira camada da tese (FIO), e linha
+ * de 2px sobre o papel é a língua do site desde o primeiro desenho. As gotas
+ * repetem as do herói logo acima, como se tivessem rolado até aqui.
  */
-.lj-promessas {
-	position: relative;
-	overflow: hidden;
-	/*
-	 * A RÉGUA É A PRIMEIRA FAIXA ESCURA da página.
-	 *
-	 * Ela já foi uma lista empilhada e depois uma régua vazada com dois fios.
-	 * Vazada, resolvia o problema de "mais uma caixa" mas não resolvia o de
-	 * "tudo claro do topo ao rodapé": a home descia em papel do herói até o
-	 * fim, e sem troca de superfície o olho não percebe que mudou de assunto.
-	 *
-	 * Cheia de navy logo abaixo do herói, ela faz o papel que as referências
-	 * claras (Ravlo, Fotaro) dão a uma faixa escura: papel, faixa, papel.
-	 */
-	background-color: var(--lj-navy);
-	color: var(--lj-navy-tinta);
-	padding-block: 14px;
+.lj-caminho {
+	--lj-caminho-gota: 44px;
+	padding-block: 4px 16px;
 }
 
-/** As pontas desbotam: a frase entra e sai, em vez de ser cortada no fio. */
-.lj-promessas::before,
-.lj-promessas::after {
-	content: "";
-	position: absolute;
-	top: 0;
-	bottom: 0;
-	width: 88px;
-	z-index: 1;
-	pointer-events: none;
-}
-
-.lj-promessas::before {
-	left: 0;
-	background: linear-gradient(to right, var(--lj-navy), transparent);
-}
-
-.lj-promessas::after {
-	right: 0;
-	background: linear-gradient(to left, var(--lj-navy), transparent);
-}
-
-.lj-promessas-corrida {
-	display: flex;
-	width: max-content;
-	animation: lj-correr 46s linear infinite;
-}
-
-/* Parar para ler é o mínimo: ninguém lê o que está fugindo. */
-@media (hover: hover) {
-	.lj-promessas:hover .lj-promessas-corrida {
-		animation-play-state: paused;
+@media (min-width: 640px) {
+	.lj-caminho {
+		--lj-caminho-gota: 52px;
+		padding-block: 0 24px;
 	}
 }
 
-.lj-promessas-trilha {
-	display: flex;
-	align-items: center;
-	justify-content: space-around;
-	min-width: 100vw;
-	gap: 40px;
-	padding-inline-end: 40px;
+.lj-caminho-trilho {
+	position: relative;
+	max-width: 880px;
+	margin-inline: auto;
+}
+
+/* A linha passa pelo centro das gotas: 12 é o meio dos 24 de altura dela. */
+.lj-caminho-fio {
+	position: absolute;
+	top: calc(var(--lj-caminho-gota) / 2 - 12px);
+	left: 0;
+	width: 100%;
+	height: 24px;
+	overflow: visible;
+	color: var(--lj-navy);
+}
+
+.lj-caminho-paradas {
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
 	margin: 0;
+	padding: 0;
 	list-style: none;
 }
 
-.loja .lj-promessa {
-	display: inline-flex;
+.lj-caminho-parada {
+	display: flex;
+	flex-direction: column;
 	align-items: center;
-	gap: 8px;
-	white-space: nowrap;
-	font-size: 0.6875rem;
-	font-weight: 600;
-	letter-spacing: 0.2em;
-	text-transform: uppercase;
+	padding-inline: 4px;
+	text-align: center;
+}
+
+/*
+ * A gota do herói. O anel da cor da bancada corta o fio em volta dela: a
+ * linha passa POR TRÁS da gota, em vez de encostar na borda.
+ */
+.lj-caminho-gota {
+	display: grid;
+	place-items: center;
+	width: var(--lj-caminho-gota);
+	height: var(--lj-caminho-gota);
+	margin-bottom: 8px;
+	border-radius: var(--lj-r-pilula);
+	background-color: var(--lj-navy);
+	color: var(--lj-navy-tinta);
+	box-shadow: 0 0 0 5px var(--lj-bancada);
+}
+
+.loja .lj-caminho-titulo {
+	font-family: var(--fonte-display), ui-sans-serif, system-ui, sans-serif;
+	font-size: 0.9375rem;
+	font-weight: 500;
+	line-height: 1.2;
+	color: var(--lj-tinta);
+	text-wrap: balance;
+}
+
+.lj-caminho-detalhe {
+	max-width: 18ch;
+	text-wrap: balance;
+	margin-top: 4px;
+	font-size: 0.875rem;
+	line-height: 1.35;
 	color: var(--lj-suave);
 }
 
-/** O bico fica azul: é o único ponto de cor da régua, e marca o ritmo. */
-/** O bico fica coral: é o único ponto quente da régua, e marca o ritmo. */
-.loja .lj-promessa svg {
-	color: var(--lj-acao);
-}
-
-@keyframes lj-correr {
-	from {
-		transform: translate3d(0, 0, 0);
+@media (min-width: 640px) {
+	.loja .lj-caminho-titulo {
+		font-size: 1.0625rem;
 	}
-	to {
-		transform: translate3d(-50%, 0, 0);
+	.lj-caminho-detalhe {
+		font-size: 0.9375rem;
 	}
 }
 
-/**
- * Sem movimento, a faixa vira o que era antes: as promessas paradas, em
- * linhas. Texto que anda sozinho é exatamente o que a preferência pede para
- * não acontecer, e esconder metade delas seria perder informação.
+/*
+ * A ENTRADA: o fio se desenha da esquerda para a direita e cada gota aparece
+ * quando a linha chega nela. Uma vez só, e depois tudo fica parado.
+ *
+ * O fio anda em velocidade CONSTANTE (`linear`), como o bico empurrando
+ * filamento — e é o que deixa sincronizar as gotas por conta: com 1100 ms,
+ * a ponta passa por 1/6, 1/2 e 5/6 do caminho em 263, 630 e 997 ms (mais os
+ * 80 de espera). Cada gota estoura ~60 ms antes, como se a linha entrasse
+ * nela: 200 + 367 ms por passo. Com a curva de saída a linha corria na
+ * frente e as gotas chegavam atrasadas.
+ *
+ * Escondido só atrás de `[data-anim="1"]`: sem JavaScript, o caminho aparece
+ * inteiro. Só `opacity`, `transform` e o tracejado do traço animam.
  */
+.loja[data-anim="1"] .lj-caminho-fio path {
+	stroke-dasharray: 100;
+	stroke-dashoffset: 100;
+}
+
+.loja[data-anim="1"] .lj-caminho[data-visivel] .lj-caminho-fio path {
+	animation: lj-desenhar 1100ms linear 80ms both;
+}
+
+.loja[data-anim="1"] .lj-caminho-gota,
+.loja[data-anim="1"] .lj-caminho-titulo,
+.loja[data-anim="1"] .lj-caminho-detalhe {
+	opacity: 0;
+	transition:
+		opacity 320ms var(--lj-saida),
+		transform 420ms var(--lj-mola);
+	transition-delay: calc(200ms + var(--i, 0) * 367ms);
+}
+
+.loja[data-anim="1"] .lj-caminho-gota {
+	transform: scale(0.6);
+}
+
+.loja[data-anim="1"] .lj-caminho-titulo,
+.loja[data-anim="1"] .lj-caminho-detalhe {
+	transform: translate3d(0, 6px, 0);
+	transition-delay: calc(280ms + var(--i, 0) * 367ms);
+}
+
+.loja[data-anim="1"] .lj-caminho[data-visivel] .lj-caminho-gota,
+.loja[data-anim="1"] .lj-caminho[data-visivel] .lj-caminho-titulo,
+.loja[data-anim="1"] .lj-caminho[data-visivel] .lj-caminho-detalhe {
+	opacity: 1;
+	transform: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-	.lj-promessas-corrida {
+	.loja[data-anim="1"] .lj-caminho-fio path {
+		stroke-dashoffset: 0;
+	}
+	.loja[data-anim="1"] .lj-caminho[data-visivel] .lj-caminho-fio path {
 		animation: none;
-		width: 100%;
 	}
-	.lj-promessas-trilha {
-		/* Embrulhando, 100vw viraria rolagem lateral — a largura da janela
-		   conta a barra de rolagem, e a lista aqui não corre mais. */
-		min-width: 0;
-		flex-wrap: wrap;
-		gap: 12px 24px;
-	}
-	.lj-promessas-trilha[aria-hidden="true"] {
-		display: none;
-	}
-	.lj-promessas::before,
-	.lj-promessas::after {
-		display: none;
+	.loja[data-anim="1"] .lj-caminho-gota,
+	.loja[data-anim="1"] .lj-caminho-titulo,
+	.loja[data-anim="1"] .lj-caminho-detalhe {
+		opacity: 1;
+		transform: none;
+		transition: none;
 	}
 }
 
@@ -3245,8 +3270,9 @@ body:has(.loja[data-tema="natal"]) {
 /*
  * AS FORMAS FLUTUAM E GIRAM — dois movimentos, cada um na sua camada.
  *
- * Esta é a exceção número dois à regra "nenhuma animação em loop" — a
- * primeira é a régua de promessas. Foi pedida pelo usuário em 2026-12-07
+ * Esta é uma das exceções à regra "nenhuma animação em loop" (a outra é a
+ * neve do Natal; a régua de promessas, a primeira, saiu). Foi pedida pelo
+ * usuário em 2026-12-07
  * ("como se estivesse flutuando no ar"), e é o fundo, não o conteúdo:
  * nenhum preço, nome ou botão se mexe.
  *
@@ -4827,11 +4853,6 @@ video.lj-foto {
 	to {
 		transform: translateX(var(--b));
 	}
-}
-
-/* O bico da régua: vermelho sobre o verde dava 2,1:1. Dourado dá 7,7:1. */
-.loja[data-tema="natal"] .lj-promessa svg {
-	color: var(--lj-natal-ouro-claro);
 }
 
 /* --- o resto da folha que tinha o navy escrito à mão --- */

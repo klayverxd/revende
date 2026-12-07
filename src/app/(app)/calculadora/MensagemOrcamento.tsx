@@ -37,14 +37,15 @@ interface Props {
 	/** O nome já digitado em "salvar no catálogo", quando houver. */
 	readonly nomeSugerido?: string;
 	/**
-	 * Com que matéria-prima e com que componentes o preço foi fechado.
+	 * Com que matérias-primas e com que componentes o preço foi fechado.
 	 *
 	 * Vão para a mensagem porque ela é o que SOBREVIVE ao cálculo: a
 	 * calculadora esquece tudo, e duas semanas depois ninguém sabe se o
 	 * "R$ 5,12" combinado era PLA ou PETG, nem se a argola estava dentro.
 	 */
 	readonly peso?: PesoDoOrcamento | null;
-	readonly materia?: MateriaDoOrcamento | null;
+	/** Uma por material — mais de uma quando as placas usam materiais diferentes. */
+	readonly materias?: readonly MateriaDoOrcamento[];
 	readonly componentes?: readonly ComponenteDoOrcamento[];
 }
 
@@ -60,7 +61,7 @@ export default function MensagemOrcamento({
 	quantidade,
 	nomeSugerido = "",
 	peso = null,
-	materia = null,
+	materias,
 	componentes,
 }: Props) {
 	const { showToast } = useToast();
@@ -89,7 +90,7 @@ export default function MensagemOrcamento({
 				quantidade,
 				nome: nome.trim() || nomeSugerido,
 				peso,
-				materia,
+				materias,
 				componentes,
 			}),
 		);
@@ -103,7 +104,7 @@ export default function MensagemOrcamento({
 		nome,
 		nomeSugerido,
 		peso,
-		materia,
+		materias,
 		componentes,
 	]);
 

@@ -41,6 +41,15 @@ export interface MateriaDoOrcamento {
 	readonly precoPorUnidade: number;
 	/** A unidade de compra: kg, litro, metro, unidade. */
 	readonly unidade: string;
+	/**
+	 * Quanto dela vai no lote, na unidade de quem pesa (g, ml).
+	 *
+	 * Só aparece na mensagem quando há MAIS de uma matéria-prima: com uma só,
+	 * o peso do cabeçalho já é o dela. Com duas, "PLA e PETG, 200 g" não diz
+	 * quanto de cada — e é isso que separa um custo do outro.
+	 */
+	readonly quantidade?: number;
+	readonly sufixo?: string;
 }
 
 /**
@@ -72,7 +81,7 @@ export interface Orcamento {
 	readonly minimo: Piso;
 	readonly linhas: readonly LinhaOrcamento[];
 	readonly peso: PesoDoOrcamento | null;
-	readonly materia: MateriaDoOrcamento | null;
+	readonly materias: readonly MateriaDoOrcamento[];
 	readonly componentes: readonly ComponenteDoOrcamento[];
 }
 
@@ -87,8 +96,11 @@ export interface EntradaOrcamento {
 	readonly nome: string;
 	/** Quanto o lote pesa, do jeito que a tela mostra. */
 	readonly peso?: PesoDoOrcamento | null;
-	/** Com que matéria-prima o preço foi fechado. */
-	readonly materia?: MateriaDoOrcamento | null;
+	/**
+	 * Com que matéria-prima o preço foi fechado — uma por material, quando as
+	 * placas usam materiais diferentes.
+	 */
+	readonly materias?: readonly MateriaDoOrcamento[];
 	/** Os componentes que entraram na conta. */
 	readonly componentes?: readonly ComponenteDoOrcamento[];
 }
@@ -133,7 +145,7 @@ export function montarOrcamento(e: EntradaOrcamento): Orcamento {
 		linhas,
 		// Peso zerado é placa ainda não preenchida, não uma peça que não pesa.
 		peso: e.peso && e.peso.quantidade > 0 ? e.peso : null,
-		materia: e.materia ?? null,
+		materias: materiasQueContam(e.materias ?? []),
 		/*
 		 * Linha em branco na tela não é componente: ela existe porque alguém
 		 * clicou em "adicionar" e ainda não preencheu, e listá-la na mensagem
@@ -143,6 +155,20 @@ export function montarOrcamento(e: EntradaOrcamento): Orcamento {
 			c => c.quantidadePorPeca > 0 && c.custoUnitario > 0
 		),
 	};
+}
+
+/**
+ * Com várias matérias-primas, a que ficou com zero é placa ainda não
+ * preenchida — a mesma regra do peso — e não entra.
+ *
+ * Com uma só, ou quando nenhuma tem peso ainda, a lista fica como veio: o
+ * material escolhido diz a que preço a conta foi feita mesmo antes de alguém
+ * digitar o peso, que é o que a mensagem sempre fez.
+ */
+function materiasQueContam(lista: readonly MateriaDoOrcamento[]): readonly MateriaDoOrcamento[] {
+	if (lista.length <= 1) return lista;
+	const comPeso = lista.filter(m => m.quantidade === undefined || m.quantidade > 0);
+	return comPeso.length > 0 ? comPeso : lista;
 }
 
 /* ----------------------------------------------------------- formatação --- */
@@ -158,10 +184,20 @@ export function montarOrcamento(e: EntradaOrcamento): Orcamento {
  * eles que se decide até onde dá para baixar numa negociação. Não é a
  * mensagem que vai para o cliente.
  */
-/** Com que material e a que preço. O quanto fica no cabeçalho, com o peso. */
-function linhaMateria(m: MateriaDoOrcamento): string {
+/**
+ * Com que material e a que preço.
+ *
+ * Com um só, o quanto fica no cabeçalho, com o peso. Com vários, cada linha
+ * leva o seu — é a única forma de refazer a conta: 120 g a R$ 105/kg mais
+ * 80 g a R$ 140/kg não sai do peso total.
+ */
+function linhaMateria(m: MateriaDoOrcamento, comQuantidade: boolean): string {
 	const nome = m.nome.trim() || "Matéria-prima";
-	return `${nome} · ${brl(m.precoPorUnidade)}/${m.unidade}`;
+	const quanto =
+		comQuantidade && m.quantidade !== undefined
+			? ` ${num(m.quantidade)}${m.sufixo ? ` ${m.sufixo}` : ""}`
+			: "";
+	return `${nome}${quanto} · ${brl(m.precoPorUnidade)}/${m.unidade}`;
 }
 
 /**
@@ -209,7 +245,8 @@ export function mensagemWhatsApp(o: Orcamento): string {
 	];
 
 	// As duas linhas dizem COMO o custo foi montado, então ficam coladas nele.
-	if (o.materia) cabecalho.push(linhaMateria(o.materia));
+	const variasMaterias = o.materias.length > 1;
+	for (const m of o.materias) cabecalho.push(linhaMateria(m, variasMaterias));
 	if (o.componentes.length > 0) cabecalho.push(linhaComponentes(o.componentes));
 
 	const linhas = o.linhas.map(l => {

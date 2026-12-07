@@ -183,6 +183,72 @@ describe("placas", () => {
 	});
 });
 
+/**
+ * Placas diferentes, cada uma com a SUA matéria-prima — conferido à mão.
+ *
+ * Placa 1: PLA a R$105/kg, 2h00, 120 g. Placa 2: PETG a R$140/kg, 1h30,
+ * 80 g. Kobra X (200 W, R$0,185/h), R$1/kWh, 5% de falhas sobre tudo (a base
+ * do sistema, `BASE_FALHAS`), 10 peças.
+ *
+ *   material    = 0,120 × 105 + 0,080 × 140 = 12,60 + 11,20  = 23,80
+ *   energia     = 0,2 kW × 3,5 h × R$1                       =  0,70
+ *   depreciação = 0,185 × 3,5 h                              =  0,6475
+ *   falhas      = 5% × (23,80 + 0,70 + 0,6475) = 5% × 25,1475 =  1,257375
+ *   lote        = 25,1475 + 1,257375                         = 26,404875
+ *   por peça    = 26,404875 ÷ 10                             =  2,6404875 → R$ 2,64
+ *
+ * Com tudo cobrado como PLA — o que a tela fazia antes — o material dava
+ * 0,200 × 105 = 21,00 e a peça, R$ 2,35: R$ 0,29 a menos por peça, sem
+ * ninguém ver.
+ */
+describe("placas com materiais diferentes", () => {
+	const DUAS: EntradaCusto = {
+		placas: [
+			{ horas: 2, materiais: [{ quantidade: 0.12, precoPorUnidade: 105 }] },
+			{ horas: 1.5, materiais: [{ quantidade: 0.08, precoPorUnidade: 140 }] },
+		],
+		unidades: 10,
+		potenciaWatts: 200,
+		depreciacaoHora: 0.185,
+		precoKwh: 1,
+		pctFalhas: 0.05,
+		baseFalhas: "tudo",
+	};
+	const r = calcularCusto(DUAS);
+	const perto = (a: number, b: number) => Math.abs(a - b) < 1e-9;
+
+	test("cada placa paga o material pelo preço dela", () => {
+		assert.ok(perto(r.lote.material, 23.8), String(r.lote.material));
+	});
+
+	test("energia e depreciação somam o tempo das duas", () => {
+		assert.equal(r.horasMaquina, 3.5);
+		assert.ok(perto(r.lote.energia, 0.7), String(r.lote.energia));
+		assert.ok(perto(r.lote.depreciacao, 0.6475), String(r.lote.depreciacao));
+	});
+
+	test("as falhas incidem sobre o material das duas, mais máquina e energia", () => {
+		assert.ok(perto(r.lote.falhas, 1.257375), String(r.lote.falhas));
+	});
+
+	test("o lote e a peça batem com a conta manual", () => {
+		assert.ok(perto(r.lote.total, 26.404875), String(r.lote.total));
+		assert.ok(perto(r.unidade.total, 2.6404875), String(r.unidade.total));
+		assert.equal(centavos(r.unidade.total), 2.64);
+	});
+
+	test("cobrar tudo como PLA dava outra peça — é a diferença que a tela escondia", () => {
+		const tudoPla = calcularCusto({
+			...DUAS,
+			placas: [
+				{ horas: 2, materiais: [{ quantidade: 0.12, precoPorUnidade: 105 }] },
+				{ horas: 1.5, materiais: [{ quantidade: 0.08, precoPorUnidade: 105 }] },
+			],
+		});
+		assert.equal(centavos(tudoPla.unidade.total), 2.35);
+	});
+});
+
 describe("custo extra e preço", () => {
 	/** O caso que o usuário levantou: 10 peças, R$10 de custo extra. */
 	const comExtra = calcularCusto({

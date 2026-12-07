@@ -203,6 +203,7 @@ merge na `main`, senão o deploy de produção quebra.
 | Frase do histórico do card | `@/modules/pedido/atividade` | montar o texto no componente |
 | Ver uma imagem em tamanho grande | `VisualizadorImagem` (`@/components/ui`) | mandar o usuário abrir a URL assinada numa aba |
 | Rótulo de prioridade e de pagamento | `@/modules/pedido/status` | copiar o mapa na tela |
+| Placas da calculadora → motor, material de cada placa, materiais do lote | `@/modules/calculadora/placas` | montar `materiais` na tela |
 
 ---
 
@@ -604,6 +605,15 @@ duas colunas diferentes.
   testes, para quando a tela voltar. A **importação de `.3mf`/`.gcode` saiu do
   escopo** (usuário, 2026-12-02): o fatiador já mostra tempo e peso na tela, e um
   parser por slicer custaria manutenção para sempre.
+- **Matéria-prima por placa** (2026-12-07). Em "Placas diferentes", cada placa
+  tem o seu material e paga o preço por kg dele (o motor sempre aceitou; a
+  tela é que mandava o mesmo preço para todas — PLA + PETG saía tudo PLA). A
+  placa nova herda o material da última. **Sem migration:**
+  `calculo_custo.materias_primas` já era lista (JSONB) e agora recebe uma
+  linha por material. O orçamento lista cada material com o seu peso. Reabrir
+  pelo produto um cálculo de dois materiais volta em placas diferentes, uma por
+  material, com o tempo inteiro na primeira — o snapshot guarda o tempo total,
+  não a divisão por placa.
 - **Produto novo nasce precificado.** O cadastro tinha dois campos de preço em
   branco logo abaixo de um custo recém-calculado, e a conta que preenche os
   dois é sempre a mesma. Agora `precosDeCatalogo` (em `@/modules/custo/preco`,

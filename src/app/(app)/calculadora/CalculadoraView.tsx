@@ -30,10 +30,17 @@ import {
 import {
 	adicionarPlaca,
 	atualizarPlaca,
+	materiaDaPlaca,
+	materiasDoLote,
+	medidaDoMaterial,
 	normalizarPlacas,
+	pesoDoLote,
 	placaNova,
+	placasDoSnapshot,
+	placasParaCusto,
 	removerPlaca,
 	type CampoPlaca,
+	type MateriaDoSnapshot,
 	type PlacaIndividual,
 } from "@/modules/calculadora/placas";
 import {
@@ -127,6 +134,11 @@ interface LoadState {
 	materia_qtd_internal: number;
 	custo_extra_id: string | null;
 	custo_extra_unitario: number;
+	/**
+	 * Todas as matérias-primas do cálculo gravado. Com mais de uma, ele volta
+	 * em placas diferentes — os campos `materia_*` acima só cabem uma.
+	 */
+	materias?: MateriaDoSnapshot[];
 }
 
 interface PersistedState {
@@ -167,9 +179,23 @@ const MODOS_PLACAS = [
 	{ value: "individual", label: "Placas diferentes" },
 ] as const;
 
-/** Grade das linhas de placa no modo "Placas diferentes". */
+/**
+ * Grade das linhas de placa no modo "Placas diferentes".
+ *
+ * Cinco colunas no estreito, com a matéria-prima numa segunda linha embaixo
+ * dos números; seis a partir de `@xl`, com ela ao lado do peso. No celular
+ * não cabem quatro campos e um seletor numa linha só — o nome do material
+ * ficaria cortado em "PL…", que é justamente o que se precisa ler.
+ *
+ * O material vem DEPOIS do peso nas duas: a ordem de tabulação é a mesma, e
+ * a linha se lê como se fala — "2h30, 120 g de PLA".
+ */
 const GRADE_PLACA =
-	"grid grid-cols-[1.25rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)_2.25rem] items-center gap-1.5 sm:gap-2";
+	"grid grid-cols-[1.25rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)_2.25rem] @xl:grid-cols-[1.25rem_minmax(0,0.8fr)_minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1.6fr)_2.25rem] items-center gap-x-1.5 gap-y-1.5 sm:gap-x-2";
+/** O seletor de material: segunda linha no estreito, quinta coluna no largo. */
+const CELULA_MATERIA = "col-span-3 col-start-2 row-start-2 @xl:col-span-1 @xl:col-start-5 @xl:row-start-1";
+/** O botão de remover fica na primeira linha mesmo quando o material desce. */
+const CELULA_REMOVER = "col-start-5 row-start-1 @xl:col-start-6";
 
 function loadState(): Partial<PersistedState> {
 	if (globalThis.window === undefined) return {};
@@ -179,14 +205,6 @@ function loadState(): Partial<PersistedState> {
 	} catch {
 		return {};
 	}
-}
-
-/** Como o material é medido no fatiador: kg vira gramas, litro vira ml. */
-function medidaDoMaterial(unidade: string | undefined): { rotulo: string; sufixo: string } {
-	if (unidade === "kg") return { rotulo: "Peso", sufixo: "g" };
-	if (unidade === "litro") return { rotulo: "Volume", sufixo: "ml" };
-	if (unidade === "metro") return { rotulo: "Comprimento", sufixo: "m" };
-	return { rotulo: "Quantidade", sufixo: "un" };
 }
 
 function plural(n: number, um: string, varios: string) {
@@ -226,7 +244,9 @@ export default function CalculadoraView({
 	const [unidadesInd, setUnidadesInd] = useState("1");
 	// O id é só `key` do React e alvo dos handlers; nunca chega ao HTML, então
 	// servidor e cliente gerarem ids diferentes não causa erro de hidratação.
-	const [placasInd, setPlacasInd] = useState<PlacaIndividual[]>(() => [placaNova()]);
+	const [placasInd, setPlacasInd] = useState<PlacaIndividual[]>(() => [
+		placaNova(escolherPadrao(materias)?.materia_prima_id ?? ""),
+	]);
 	const [componentes, setComponentes] = useState<ComponentePeca[]>([]);
 
 	/**
@@ -257,10 +277,9 @@ export default function CalculadoraView({
 		if (saved.tempoMInput !== undefined) setTempoMInput(saved.tempoMInput);
 		if (saved.quantidade !== undefined) setQuantidade(saved.quantidade);
 		if (saved.numPlacas !== undefined) setnumPlacas(saved.numPlacas);
-		if (saved.materiaId) {
-			const exists = materias.some(m => m.materia_prima_id === saved.materiaId);
-			if (exists) setMateriaId(saved.materiaId);
-		}
+		const materiaSalvaExiste =
+			!!saved.materiaId && materias.some(m => m.materia_prima_id === saved.materiaId);
+		if (materiaSalvaExiste) setMateriaId(saved.materiaId!);
 		if (saved.materiaQtd !== undefined) setMateriaQtd(saved.materiaQtd);
 		if (saved.custoExtraId !== undefined) setCustoExtraId(saved.custoExtraId);
 		if (saved.custoExtraVal !== undefined) setCustoExtraVal(saved.custoExtraVal);
@@ -268,7 +287,15 @@ export default function CalculadoraView({
 		if (saved.unidadesInd !== undefined) setUnidadesInd(saved.unidadesInd);
 		// normalizarPlacas reemite id repetido ou ausente: o localStorage pode
 		// guardar um estado já corrompido pela versão que numerava com contador.
-		const salvas = normalizarPlacas(saved.placasInd);
+		// E dá material a quem não tem: placa salva antes do material por placa
+		// era calculada com o da tela, então é ele que ela recebe — o custo do
+		// cálculo restaurado não muda.
+		const salvas = normalizarPlacas(saved.placasInd, {
+			materiaReserva: materiaSalvaExiste
+				? saved.materiaId
+				: (escolherPadrao(materias)?.materia_prima_id ?? ""),
+			materiasValidas: materias.map(m => m.materia_prima_id),
+		});
 		if (salvas.length > 0) setPlacasInd(salvas);
 		setComponentes(normalizarComponentes(saved.componentes));
 		setRestaurado(true);
@@ -309,6 +336,25 @@ export default function CalculadoraView({
 		try {
 			const load = JSON.parse(raw) as LoadState;
 			if (load.equipamento_id) setEquipamentoId(load.equipamento_id);
+			/*
+			 * Cálculo com mais de um material só existe no modo "placas
+			 * diferentes", e só nele cabe de volta. Pelo caminho de baixo ele
+			 * voltaria com o primeiro material e o peso dele — e o resto do
+			 * material sumiria do custo sem aviso.
+			 */
+			if (load.materias && load.materias.length > 1) {
+				setPlacasInd(placasDoSnapshot(load.materias, load.tempo_impressao_min, materias));
+				setUnidadesInd(String(Math.max(1, load.quantidade_total)));
+				if (load.custo_extra_id) {
+					// O campo da tela é o valor do LOTE; o que chega é por peça.
+					setCustoExtraId(load.custo_extra_id);
+					setCustoExtraVal(
+						String(arredondar(load.custo_extra_unitario * Math.max(1, load.quantidade_total), 4))
+					);
+				}
+				setModoPlacas("individual");
+				return;
+			}
 			const h = Math.floor(load.tempo_impressao_min / 60);
 			const m = Math.round(load.tempo_impressao_min % 60);
 			setTempoHInput(String(h));
@@ -436,17 +482,18 @@ export default function CalculadoraView({
 	const precoMaterial = selectedMat?.preco_por_unidade ?? 0;
 	const unidadeMaterial = selectedMat?.unidade_medida;
 
+	/**
+	 * Cada placa com a SUA matéria-prima — e o seu preço por kg. A reserva é
+	 * a da tela, para uma placa cujo material foi desativado depois de salvo.
+	 */
+	const materiasNoLote = useMemo(
+		() => (isIndividual ? materiasDoLote(placasInd, materias, materiaId) : []),
+		[isIndividual, placasInd, materias, materiaId]
+	);
+
 	const custo = calcularCusto({
 		placas: isIndividual
-			? placasInd.map(p => ({
-					horas: parseNum(p.tempoH) + parseNum(p.tempoM) / 60,
-					materiais: [
-						{
-							quantidade: normalizarQuantidade(parseNum(p.peso), unidadeMaterial),
-							precoPorUnidade: precoMaterial,
-						},
-					],
-				}))
+			? placasParaCusto(placasInd, materias, materiaId)
 			: [
 					{
 						horas: tempoHoras,
@@ -469,8 +516,23 @@ export default function CalculadoraView({
 		custoExtraLote: custoExtraTotal,
 	});
 
-	/** O que o usuário digitou, sem conversão — é o que ele confere na tela. */
-	const totalPesoDigitado = placasInd.reduce((acc, p) => acc + parseNum(p.peso), 0);
+	/**
+	 * O que o usuário digitou, sem conversão — é o que ele confere na tela.
+	 * Nulo quando as placas pesam em unidades diferentes (g e ml não somam).
+	 */
+	const pesoTotalPlacas = pesoDoLote(materiasNoLote);
+
+	/**
+	 * A medida de cada placa vem do material DELA. Quando todas medem igual,
+	 * a unidade fica no cabeçalho da coluna, como sempre; quando não, cada
+	 * campo mostra a sua.
+	 */
+	const medidasDasPlacas = placasInd.map(p =>
+		medidaDoMaterial(materiaDaPlaca(p, materias, materiaId)?.unidade_medida)
+	);
+	const medidaComum = medidasDasPlacas.every(m => m.sufixo === medidasDasPlacas[0]?.sufixo)
+		? (medidasDasPlacas[0] ?? medida)
+		: null;
 
 	const custoTotalGeral = custo.lote.total;
 	const custoUnitario = custo.unidade.total;
@@ -543,19 +605,34 @@ export default function CalculadoraView({
 	 * "individual" já gravava o lote. Agora os dois gravam a mesma coisa.
 	 */
 	function buildSnapshot(): CalculoSnapshot {
-		const materiaInterna = isIndividual
-			? placasInd.reduce(
-					(acc, p) => acc + normalizarQuantidade(parseNum(p.peso), unidadeMaterial),
-					0,
-				)
-			: normalizarQuantidade(parseNum(materiaQtd), unidadeMaterial) * placas;
+		/*
+		 * Uma linha por matéria-prima, com a quantidade na unidade em que ela
+		 * é cobrada. `materias_primas` sempre foi uma lista (JSONB) — só nunca
+		 * tinha recebido mais de um item. Antes, o modo "placas diferentes"
+		 * gravava o peso de TODAS as placas no material da tela, e um cálculo
+		 * PLA + PETG ficava registrado como tudo PLA.
+		 */
+		const materiasPrimas = isIndividual
+			? materiasNoLote.map(m => ({
+					materia_prima_id: m.materia.materia_prima_id,
+					quantidade: arredondar(m.cobrada, 4),
+				}))
+			: materiaId
+				? [
+						{
+							materia_prima_id: materiaId,
+							quantidade: arredondar(
+								normalizarQuantidade(parseNum(materiaQtd), unidadeMaterial) * placas,
+								4
+							),
+						},
+					]
+				: [];
 
 		return {
 			equipamento_id: equipamentoId,
 			tempo_impressao_min: arredondar(custo.horasMaquina * 60, 2),
-			materias_primas: materiaId
-				? [{ materia_prima_id: materiaId, quantidade: arredondar(materiaInterna, 4) }]
-				: [],
+			materias_primas: materiasPrimas,
 			pct_falhas: falhas,
 			custo_energia: arredondar(custo.lote.energia, 4),
 			custo_materias_primas: arredondar(custo.lote.material, 4),
@@ -623,24 +700,35 @@ export default function CalculadoraView({
 	 * o diz — existe mesmo sem material escolhido.
 	 */
 	const pesoDoOrcamento = useMemo(() => {
-		const noLote = isIndividual
-			? placasInd.reduce((acc, p) => acc + parseNum(p.peso), 0)
-			: parseNum(materiaQtd) * placas;
-		return { quantidade: noLote, sufixo: medida.sufixo };
-	}, [isIndividual, placasInd, materiaQtd, placas, medida.sufixo]);
+		// Placas em unidades diferentes não têm total: cada material diz o seu.
+		if (isIndividual) return pesoDoLote(materiasNoLote);
+		return { quantidade: parseNum(materiaQtd) * placas, sufixo: medida.sufixo };
+	}, [isIndividual, materiasNoLote, materiaQtd, placas, medida.sufixo]);
 
-	/** Com que matéria-prima o preço foi fechado. */
-	const materiaDoOrcamento = useMemo(
-		() =>
-			selectedMat
-				? {
+	/**
+	 * Com que matéria-prima o preço foi fechado — uma por material no modo
+	 * "placas diferentes", cada uma com quanto dela vai no lote.
+	 */
+	const materiasDoOrcamento = useMemo(() => {
+		if (isIndividual) {
+			return materiasNoLote.map(m => ({
+				nome: m.materia.nome,
+				precoPorUnidade: m.materia.preco_por_unidade,
+				unidade: m.materia.unidade_medida,
+				quantidade: m.digitada,
+				sufixo: m.sufixo,
+			}));
+		}
+		return selectedMat
+			? [
+					{
 						nome: selectedMat.nome,
 						precoPorUnidade: selectedMat.preco_por_unidade,
 						unidade: selectedMat.unidade_medida,
-					}
-				: null,
-		[selectedMat]
-	);
+					},
+				]
+			: [];
+	}, [isIndividual, materiasNoLote, selectedMat]);
 
 	const componentesDoOrcamento = useMemo(
 		() =>
@@ -692,13 +780,20 @@ export default function CalculadoraView({
 							options={equipamentos.map(e => ({ value: e.equipamento_id, label: e.nome }))}
 							className="w-full @sm:w-52"
 						/>
-						<Select
-							label="Matéria-prima"
-							value={materiaId}
-							onChange={e => setMateriaId(e.target.value)}
-							options={materias.map(m => ({ value: m.materia_prima_id, label: m.nome }))}
-							className="w-full @sm:w-44"
-						/>
+						{/*
+						  * No modo "placas diferentes" cada placa escolhe a sua, e um
+						  * seletor geral aqui em cima seria um segundo lugar para a
+						  * mesma resposta — mudar este e ver nada acontecer.
+						  */}
+						{!isIndividual && (
+							<Select
+								label="Matéria-prima"
+								value={materiaId}
+								onChange={e => setMateriaId(e.target.value)}
+								options={materias.map(m => ({ value: m.materia_prima_id, label: m.nome }))}
+								className="w-full @sm:w-44"
+							/>
+						)}
 						<SegmentedControl
 							label="Como são as placas"
 							options={MODOS_PLACAS}
@@ -716,12 +811,15 @@ export default function CalculadoraView({
 									<span>Horas</span>
 									<span>Minutos</span>
 									<span>
-										{medida.rotulo} ({medida.sufixo})
+										{medidaComum
+											? `${medidaComum.rotulo} (${medidaComum.sufixo})`
+											: "Quantidade"}
 									</span>
+									<span className="hidden @xl:block">Matéria-prima</span>
 									<span />
 								</div>
 
-								<ul className="flex flex-col gap-2">
+								<ul className="flex flex-col gap-3 @xl:gap-2">
 									<AnimatePresence initial={false} mode="popLayout">
 										{placasInd.map((placa, idx) => (
 											<motion.li
@@ -747,18 +845,31 @@ export default function CalculadoraView({
 													onChange={e => updatePlaca(placa.id, "tempoM", e.target.value)}
 												/>
 												<Input
-													aria-label={`${medida.rotulo} da placa ${idx + 1}, em ${medida.sufixo}`}
+													aria-label={`${medidasDasPlacas[idx].rotulo} da placa ${idx + 1}, em ${medidasDasPlacas[idx].sufixo}`}
 													type="number"
 													step="0.1"
+													suffix={medidaComum ? undefined : medidasDasPlacas[idx].sufixo}
 													value={placa.peso}
 													onChange={e => updatePlaca(placa.id, "peso", e.target.value)}
+												/>
+												<Select
+													aria-label={`Matéria-prima da placa ${idx + 1}`}
+													value={
+														materiaDaPlaca(placa, materias, materiaId)?.materia_prima_id ?? ""
+													}
+													onChange={e => updatePlaca(placa.id, "materiaId", e.target.value)}
+													options={materias.map(m => ({
+														value: m.materia_prima_id,
+														label: m.nome,
+													}))}
+													className={CELULA_MATERIA}
 												/>
 												<button
 													type="button"
 													onClick={() => removePlaca(placa.id)}
 													disabled={placasInd.length === 1}
 													aria-label={`Remover placa ${idx + 1}`}
-													className="grid size-9 cursor-pointer place-items-center rounded-control text-mid-gray transition-colors duration-150 outline-none not-disabled:hover:bg-canvas not-disabled:hover:text-ink focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-30"
+													className={`${CELULA_REMOVER} grid size-9 cursor-pointer place-items-center rounded-control text-mid-gray transition-colors duration-150 outline-none not-disabled:hover:bg-canvas not-disabled:hover:text-ink focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-30`}
 												>
 													<X className="size-4" aria-hidden />
 												</button>
@@ -774,7 +885,9 @@ export default function CalculadoraView({
 										<span />
 										<span className="col-span-2">Total {fmtTempo(custo.horasMaquina * 60)}</span>
 										<span>
-											{fmtQtd(totalPesoDigitado)} {medida.sufixo}
+											{pesoTotalPlacas
+												? `${fmtQtd(pesoTotalPlacas.quantidade)} ${pesoTotalPlacas.sufixo}`
+												: null}
 										</span>
 										<span />
 									</div>
@@ -1074,7 +1187,7 @@ export default function CalculadoraView({
 										markups={lucrosDaTabela}
 										markupSugerido={lucroReferencia}
 										peso={pesoDoOrcamento}
-										materia={materiaDoOrcamento}
+										materias={materiasDoOrcamento}
 										componentes={componentesDoOrcamento}
 										piso={piso}
 										quantidade={qtdTotal}

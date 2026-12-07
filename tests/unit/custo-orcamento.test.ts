@@ -174,7 +174,7 @@ describe("de onde veio o custo", () => {
 	const PESO = { quantidade: 70, sufixo: "g" };
 
 	test("diz com que material o preço foi fechado, e a que preço", () => {
-		const t = mensagemWhatsApp(montarOrcamento(entrada({ materia: PLA })));
+		const t = mensagemWhatsApp(montarOrcamento(entrada({ materias: [PLA] })));
 		assert.ok(t.includes("PLA Branco"), t);
 		assert.ok(t.includes("R$ 105,00/kg"), t);
 	});
@@ -279,7 +279,7 @@ describe("de onde veio o custo", () => {
 		const t = mensagemWhatsApp(
 			montarOrcamento(
 				entrada({
-					materia: PLA,
+					materias: [PLA],
 					componentes: [{ nome: "Argola", quantidadePorPeca: 1, custoUnitario: 0.35 }],
 				})
 			)
@@ -290,5 +290,69 @@ describe("de onde veio o custo", () => {
 		const iComp = linhas.findIndex(l => l.startsWith("Componentes:"));
 		const iPrecos = linhas.findIndex(l => l.startsWith("*Preço por peça"));
 		assert.ok(iCusto < iMateria && iMateria < iComp && iComp < iPrecos, t);
+	});
+});
+
+/**
+ * Placas em materiais diferentes: a mensagem lista cada um.
+ *
+ * "PLA e PETG, 200 g" não refaz a conta — 120 g a R$105/kg mais 80 g a
+ * R$140/kg é outro custo que 200 g de qualquer um dos dois. Cada material
+ * leva o seu quanto; com um só, o quanto continua no cabeçalho.
+ */
+describe("vários materiais", () => {
+	const PLA = {
+		nome: "PLA Branco",
+		precoPorUnidade: 105,
+		unidade: "kg",
+		quantidade: 120,
+		sufixo: "g",
+	};
+	const PETG = {
+		nome: "PETG Preto",
+		precoPorUnidade: 140,
+		unidade: "kg",
+		quantidade: 80,
+		sufixo: "g",
+	};
+
+	test("uma linha por material, com quanto dele e a que preço", () => {
+		const t = mensagemWhatsApp(montarOrcamento(entrada({ materias: [PLA, PETG] })));
+		const linhas = t.split("\n");
+		assert.ok(linhas.includes("PLA Branco 120 g · R$ 105,00/kg"), t);
+		assert.ok(linhas.includes("PETG Preto 80 g · R$ 140,00/kg"), t);
+	});
+
+	test("na ordem em que vieram, coladas no custo", () => {
+		const t = mensagemWhatsApp(montarOrcamento(entrada({ materias: [PLA, PETG] })));
+		const linhas = t.split("\n");
+		const iCusto = linhas.findIndex(l => l.includes("custo R$"));
+		const iPla = linhas.findIndex(l => l.startsWith("PLA Branco"));
+		const iPetg = linhas.findIndex(l => l.startsWith("PETG Preto"));
+		assert.deepEqual([iPla - iCusto, iPetg - iCusto], [1, 2], t);
+	});
+
+	test("com um material só, o quanto fica no cabeçalho, como sempre", () => {
+		const t = mensagemWhatsApp(montarOrcamento(entrada({ materias: [PLA] })));
+		assert.ok(t.split("\n").includes("PLA Branco · R$ 105,00/kg"), t);
+	});
+
+	/** Placa ainda não preenchida não é material que entra na peça. */
+	test("material com zero não entra quando há outro com peso", () => {
+		const t = mensagemWhatsApp(
+			montarOrcamento(entrada({ materias: [PLA, { ...PETG, quantidade: 0 }] }))
+		);
+		assert.ok(!t.includes("PETG"), t);
+		// Sobrou um: volta ao formato de um material só.
+		assert.ok(t.split("\n").includes("PLA Branco · R$ 105,00/kg"), t);
+	});
+
+	test("sem peso em nenhum, os materiais continuam dizendo o preço", () => {
+		const t = mensagemWhatsApp(
+			montarOrcamento(
+				entrada({ materias: [{ ...PLA, quantidade: 0 }, { ...PETG, quantidade: 0 }] })
+			)
+		);
+		assert.ok(t.includes("R$ 105,00/kg") && t.includes("R$ 140,00/kg"), t);
 	});
 });

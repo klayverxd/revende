@@ -161,6 +161,9 @@ export default function ProdutoDadosGerais({ modelo, ultimoCalculo }: Props) {
 			materia_qtd_internal: primeiraMateria?.quantidade ?? 0,
 			custo_extra_id: ultimoCalculo.custo_extra_id,
 			custo_extra_unitario: custoExtraUnitario,
+			// Todas, não só a primeira: com duas, a calculadora reabre em
+			// placas diferentes em vez de perder a segunda.
+			materias: ultimoCalculo.materias_primas ?? [],
 		};
 		localStorage.setItem("calculadora_load", JSON.stringify(load));
 		router.push("/calculadora");

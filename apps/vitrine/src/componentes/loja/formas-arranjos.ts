@@ -96,11 +96,16 @@ export function alturaDaPeca(p: Peca): number {
  * O teste ao lado confere tudo isso em três alturas e duas larguras.
  */
 export const ARRANJOS = {
+	/*
+	 * O herói ficou com três peças, e só nas beiradas: desde 2026-12-07 as
+	 * formas do topo direito são as FOTOS que flutuam em volta do arco
+	 * (`heroi.tsx`). O anel coral e a cápsula que moravam ali emolduravam as
+	 * fotos por acaso e disputavam com elas — forma vazia ao lado de forma
+	 * com peça dentro só diz "enfeite".
+	 */
 	heroi: [
-		{ f: "anel", d: 180, cor: "var(--lj-acao)", top: "5%", right: "7%", deriva: true },
 		{ f: "disco", d: 88, cor: "var(--lj-navy)", bottom: "7%", left: "7%" },
 		{ f: "cruz", d: 34, cor: "var(--lj-acao)", bottom: "9%", right: "8%", giro: 14 },
-		{ f: "capsula", d: 132, cor: "var(--lj-palco)", top: "6%", right: "40%", giro: -16, longe: true },
 		{ f: "anel", d: 54, cor: "var(--lj-areia)", bottom: "6%", left: "38%", longe: true },
 	],
 	navy: [

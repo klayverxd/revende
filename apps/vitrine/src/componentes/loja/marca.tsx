@@ -1,7 +1,15 @@
+import Image from "next/image";
 import { MARCA } from "@imprimimos/tokens";
 
 /**
- * A assinatura da marca: o fio, "IMPRIMIMOS" em Kanit e o "3D".
+ * A assinatura da marca: o selo do logotipo, "IMPRIMIMOS" em Kanit e o "3D".
+ *
+ * O SELO é o arquivo do logotipo (`public/marca/logo-claro.svg`), entrou em
+ * 2026-12-07 no lugar do fio de 20px que abria a assinatura. É a versão
+ * clara porque as duas superfícies onde a marca aparece — cabeçalho e
+ * rodapé — são navy. O nome continua escrito ao lado, em texto: dentro do
+ * selo, a 40px, "IMPRIMIMOS" tem letras de 6px, que identificam mas não se
+ * leem. O selo é o reconhecimento; o texto é a leitura.
  *
  * O pingo sobre o I MAIÚSCULO é o detalhe do logotipo, e nenhuma fonte
  * entrega isso sozinha — não existe variante OpenType para "I com pingo".
@@ -36,7 +44,15 @@ export function Marca() {
 
 	return (
 		<>
-			<span className="lj-fio-marca" aria-hidden="true" />
+			<Image
+				src="/marca/logo-claro.svg"
+				alt=""
+				width={40}
+				height={40}
+				className="lj-selo-marca"
+				priority
+				unoptimized
+			/>
 			<span className="sr-only">{MARCA.nome}</span>
 			<span className="lj-wordmark" aria-hidden="true">
 				{pedacos(nome).map((parte, i) =>

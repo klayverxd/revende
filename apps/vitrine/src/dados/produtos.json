@@ -1,4 +1,12 @@
 {
+  "heroi": [
+    "miniatura-pet",
+    "chaveiro-fe",
+    "placa-logo",
+    "caixa-figurinhas",
+    "miniatura-carro",
+    "chaveiro-nome"
+  ],
   "categorias": [
     {
       "id": "chaveiros",
@@ -169,7 +177,12 @@
       "medidas": "6 x 2,5 cm",
       "destaque": true,
       "atacado": true,
-      "forma": "chaveiro"
+      "forma": "chaveiro",
+      "fotos": [
+        "/produtos/chaveiro-nome-2.webp",
+        "/produtos/chaveiro-nome.webp",
+        "/produtos/chaveiro-nome-3.webp"
+      ]
     },
     {
       "id": "chaveiro-time",
@@ -287,7 +300,10 @@
       "medidas": "5 x 5 cm",
       "destaque": false,
       "atacado": true,
-      "forma": "medalha"
+      "forma": "medalha",
+      "fotos": [
+        "/produtos/lembrancinha-turma.webp"
+      ]
     },
     {
       "id": "lembrancinha-batizado",
@@ -361,7 +377,10 @@
       "medidas": "20 cm de largura",
       "destaque": true,
       "atacado": false,
-      "forma": "letreiro"
+      "forma": "letreiro",
+      "fotos": [
+        "/produtos/letreiro-mesa.webp"
+      ]
     },
     {
       "id": "letreiro-infantil",
@@ -401,7 +420,11 @@
       "medidas": "15 cm de altura por letra",
       "destaque": false,
       "atacado": false,
-      "forma": "letreiro"
+      "forma": "letreiro",
+      "fotos": [
+        "/produtos/letreiro-infantil.webp",
+        "/produtos/letreiro-infantil-2.webp"
+      ]
     },
     {
       "id": "vaso-ondas",
@@ -747,7 +770,10 @@
       "medidas": "8 cm de altura",
       "destaque": false,
       "atacado": false,
-      "forma": "miniatura"
+      "forma": "miniatura",
+      "fotos": [
+        "/produtos/miniatura-pet.webp"
+      ]
     },
     {
       "id": "presepio",
@@ -1054,6 +1080,191 @@
       "destaque": false,
       "atacado": true,
       "forma": "bola"
+    },
+    {
+      "id": "chaveiro-fe",
+      "nome": "Chaveiro de fé",
+      "categoria": "chaveiros",
+      "ocasioes": [
+        "batizado",
+        "comunhao"
+      ],
+      "temas": [
+        "fe"
+      ],
+      "personalizavel": true,
+      "disponibilidade": "PRONTA_ENTREGA",
+      "preco": 14.9,
+      "precoDe": null,
+      "cores": [
+        {
+          "nome": "Preto",
+          "hex": "#0a0a0a"
+        },
+        {
+          "nome": "Branco",
+          "hex": "#ffffff"
+        },
+        {
+          "nome": "Azul",
+          "hex": "#1E56D6"
+        }
+      ],
+      "descricao": "A imagem em relevo dourado e branco sobre a base. No topo vai o nome ou a palavra que você escolher.",
+      "prazo": "2 a 4 dias",
+      "medidas": "7 x 4 cm",
+      "destaque": true,
+      "atacado": true,
+      "forma": "chaveiro",
+      "fotos": [
+        "/produtos/chaveiro-fe.webp",
+        "/produtos/chaveiro-fe-2.webp"
+      ]
+    },
+    {
+      "id": "caixa-figurinhas",
+      "nome": "Caixa de figurinhas",
+      "categoria": "utilidades",
+      "ocasioes": [
+        "criancas"
+      ],
+      "temas": [
+        "times"
+      ],
+      "personalizavel": true,
+      "disponibilidade": "PRONTA_ENTREGA",
+      "preco": 39.9,
+      "precoDe": null,
+      "cores": [
+        {
+          "nome": "Azul",
+          "hex": "#1E56D6"
+        },
+        {
+          "nome": "Branco",
+          "hex": "#ffffff"
+        },
+        {
+          "nome": "Verde",
+          "hex": "#16a34a"
+        }
+      ],
+      "descricao": "Guarda as figurinhas separadas por divisórias, com tampa que fecha no encaixe. Leva o nome de quem coleciona.",
+      "prazo": "3 a 5 dias",
+      "medidas": "10 x 8 x 7 cm",
+      "destaque": true,
+      "atacado": true,
+      "forma": "caixa",
+      "fotos": [
+        "/produtos/caixa-figurinhas.webp"
+      ],
+      "video": "/produtos/caixa-figurinhas.mp4"
+    },
+    {
+      "id": "miniatura-carro",
+      "nome": "Miniatura do seu carro",
+      "categoria": "miniaturas",
+      "ocasioes": [
+        "pais",
+        "aniversario"
+      ],
+      "temas": [],
+      "personalizavel": true,
+      "disponibilidade": "SOB_ENCOMENDA",
+      "preco": 149.9,
+      "precoDe": null,
+      "cores": [
+        {
+          "nome": "Preto",
+          "hex": "#0a0a0a"
+        },
+        {
+          "nome": "Branco",
+          "hex": "#ffffff"
+        },
+        {
+          "nome": "Vermelho",
+          "hex": "#e7000b"
+        }
+      ],
+      "descricao": "O seu carro em miniatura, na cor e com os detalhes dele. Manda as fotos que a gente modela.",
+      "prazo": "10 a 15 dias",
+      "medidas": "15 cm de comprimento",
+      "destaque": true,
+      "atacado": false,
+      "forma": "miniatura",
+      "fotos": [
+        "/produtos/miniatura-carro.webp"
+      ]
+    },
+    {
+      "id": "placa-logo",
+      "nome": "Placa com a sua logo",
+      "categoria": "letreiros",
+      "ocasioes": [],
+      "temas": [
+        "negocios"
+      ],
+      "personalizavel": true,
+      "disponibilidade": "SOB_ENCOMENDA",
+      "preco": 89.9,
+      "precoDe": null,
+      "cores": [
+        {
+          "nome": "Preto",
+          "hex": "#0a0a0a"
+        },
+        {
+          "nome": "Branco",
+          "hex": "#ffffff"
+        },
+        {
+          "nome": "Verde",
+          "hex": "#16a34a"
+        }
+      ],
+      "descricao": "A logo do consultório ou da loja em camadas, para o balcão ou a parede.",
+      "prazo": "5 a 8 dias",
+      "medidas": "20 x 12 cm",
+      "destaque": false,
+      "atacado": false,
+      "forma": "letreiro",
+      "fotos": [
+        "/produtos/placa-logo.webp"
+      ]
+    },
+    {
+      "id": "grade-cooler",
+      "nome": "Grade de cooler geek",
+      "categoria": "utilidades",
+      "ocasioes": [],
+      "temas": [
+        "geek",
+        "games"
+      ],
+      "personalizavel": true,
+      "disponibilidade": "PRONTA_ENTREGA",
+      "preco": 29.9,
+      "precoDe": null,
+      "cores": [
+        {
+          "nome": "Branco",
+          "hex": "#ffffff"
+        },
+        {
+          "nome": "Preto",
+          "hex": "#0a0a0a"
+        }
+      ],
+      "descricao": "Tampa para cooler de 120 mm com o símbolo que você quiser. Encaixa nos parafusos do próprio gabinete.",
+      "prazo": "2 a 4 dias",
+      "medidas": "12 x 12 cm",
+      "destaque": false,
+      "atacado": false,
+      "forma": "caixa",
+      "fotos": [
+        "/produtos/grade-cooler.webp"
+      ]
     }
   ],
   "secoes": [
@@ -1084,6 +1295,7 @@
         "disponibilidade": "PRONTA_ENTREGA"
       },
       "produtos": [
+        "caixa-figurinhas",
         "dragao-articulado",
         "polvo-humor",
         "vaso-ondas",
@@ -1118,6 +1330,7 @@
         "ocasiao": "batizado"
       },
       "produtos": [
+        "chaveiro-fe",
         "lembrancinha-batizado",
         "porta-terco",
         "presepio"
@@ -1134,6 +1347,7 @@
       },
       "produtos": [
         "letreiro-infantil",
+        "miniatura-carro",
         "miniatura-casal",
         "quadro-camadas",
         "letreiro-mesa",

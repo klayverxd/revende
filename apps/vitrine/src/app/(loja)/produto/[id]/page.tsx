@@ -11,11 +11,12 @@ import {
 	produtos,
 	ROTULO_DISPONIBILIDADE,
 } from "@/dados/loja";
-import { Peca, Seta } from "@/componentes/loja/arte";
+import { Seta } from "@/componentes/loja/arte";
 import { Cartao, SeloEntrega } from "@/componentes/loja/cartao";
 import { Trilho } from "@/componentes/loja/trilho";
 import { AcoesProduto } from "@/componentes/loja/detalhe";
 import { DetalhesProduto } from "@/componentes/loja/detalhes-produto";
+import { GaleriaProduto } from "@/componentes/loja/galeria";
 
 /** Catálogo fixo: todas as fichas saem estáticas, e a página abre instantânea. */
 export function generateStaticParams() {
@@ -78,11 +79,11 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
 					  * `lg:items-start` no grid acima é o que permite: sem ele o item
 					  * estica até a altura da linha e não há o que grudar.
 					  */}
-					<div className="lj-moldura lj-grude">
-						{off !== null && <span className="lj-selo">-{off}%</span>}
-						<div className="lj-palco camadas">
-							<Peca forma={produto.forma} titulo={produto.nome} />
-						</div>
+					<div className="lj-grude">
+						<GaleriaProduto
+							produto={produto}
+							selo={off !== null && <span className="lj-selo">-{off}%</span>}
+						/>
 					</div>
 
 					<div className="mt-7 lg:mt-0">

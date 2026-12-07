@@ -86,6 +86,16 @@ export interface Produto {
 	destaque: boolean;
 	atacado: boolean;
 	forma: string;
+	/**
+	 * Os caminhos das fotos, na ordem da ficha — a primeira é a do cartão.
+	 *
+	 * É o CAMINHO, nunca a imagem: é o que o banco vai guardar quando a
+	 * Vitrine ler `catalogo_publico`. Sem foto o produto não quebra, aparece
+	 * desenhado (`Peca`), e por isso o campo é opcional.
+	 */
+	fotos?: string[];
+	/** Um vídeo curto da peça, que entra por último na galeria da ficha. */
+	video?: string;
 }
 
 export interface Secao {
@@ -115,6 +125,15 @@ export const temasProduto = dados.temasProduto as Rotulo[];
 export const produtos = dados.produtos as Produto[];
 export const secoes = dados.secoes as Secao[];
 export const temas = dados.temas as Rotulo[];
+
+/**
+ * As peças que passam no herói, na ordem. É uma escolha editorial, não uma
+ * regra — por isso é uma lista no arquivo, e não "os destaques com foto".
+ * Produto sem foto fica de fora: o herói é feito de fotografia.
+ */
+export const produtosDoHeroi: Produto[] = (dados.heroi as string[])
+	.map(id => produtos.find(p => p.id === id))
+	.filter((p): p is Produto => p !== undefined && (p.fotos?.length ?? 0) > 0);
 
 export function produtoPorId(id: string): Produto | undefined {
 	return produtos.find(p => p.id === id);

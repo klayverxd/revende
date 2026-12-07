@@ -305,3 +305,35 @@ faixa pintada (`.lj-navy`) fica de fora nos dois sentidos. Medido na home:
 88px entre todo par de seções em 1280px. Saíram dez `pt-0` postos à mão — e
 um deles era defeito: "Os que mais saem" encostava na faixa do Instagram,
 porque o `pt-0` era de quando a seção de cima era transparente.
+
+### 2026-12-07 — O herói imprime as peças, e as fotos entraram
+
+**O herói virou carrossel, mas não de quadrados.** O usuário pediu "algo mais
+orgânico, com animações seguindo o padrão da proposta, talvez interativo". A
+resposta foi tocar a tese em vez de ilustrá-la: um fio contorna o arco e é o
+relógio da troca; a foto nova é impressa de baixo para cima em camadas, com a
+linha do bico na borda; pronta, ela assenta. Na primeira vez a foto imprime
+por cima do desenho de traço que já morava ali. As outras peças flutuam em
+volta, em disco, arco, cápsula e gota, e tocar numa delas a imprime no arco.
+
+**O coral apareceu fora de botão, uma vez.** A linha do bico é `--lj-acao`,
+porque é o filamento quente saindo. É o único lugar em que a cor de ação não é
+um botão, e dura 1,2 s.
+
+**Duas formas decorativas saíram do herói** (o anel coral de 180px e a cápsula
+de areia): caíam por cima das fotos flutuantes e as emolduravam por acaso.
+Forma vazia ao lado de forma com peça dentro só diz "enfeite".
+
+**As fotos chegaram como dado, não como convenção de nome.** `fotos` e `video`
+são campos do produto em `produtos.json`, porque é o caminho que o banco vai
+guardar. Sem foto, o produto continua desenhado. As fotos temporárias foram
+convertidas para WebP de até 1200px: as duas maiores tinham 20 MB cada em PNG
+de 9000 × 12000; somadas, as quatorze ficaram em 440 kB.
+
+**O logotipo entrou como selo, com o nome ao lado.** O arquivo do usuário é um
+selo circular; a 40px, o "IMPRIMIMOS" dentro dele tem letras de 6px, que
+identificam mas não se leem. O selo substitui o fio que abria a assinatura, e
+o nome continua em texto. O favicon é o "I3D" do usuário sobre a placa navy do
+logotipo: branco sobre transparente, ele sumia na barra de abas clara.
+
+**A chamada do Instagram saiu da home**, até a integração ser retomada.

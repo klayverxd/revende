@@ -1,22 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Imprimimos 3D">
   <!--
-    O ícone da aba: o "I" com o pingo, que é o detalhe do logotipo.
+    O ícone da aba: o "I3D" da marca, enviado pelo usuário em 2026-12-07.
 
-    É O MESMO DESENHO de `.lj-pingo::after` na folha, em geometria em vez de
-    pseudo-elemento: barra vertical com um disco por cima, na proporção medida
-    da arte (o pingo tem 0,22em de lado e fica a 0,69em da base da letra).
+    O desenho original é branco sobre transparente e sumia na barra de abas
+    clara do Chrome e do Safari. Por isso ele ganha a placa navy do próprio
+    logotipo (#061A40), com cantos arredondados, e fica legível nos dois
+    temas do navegador. O traço das letras é o do arquivo, só reduzido:
+    44 de largura dentro de 64, centrado.
 
-    Desenhado em CAMINHOS, não em texto: um favicon com <text> depende da
-    fonte do sistema de quem abre a página, e a Kanit não está lá. Em SVG, o
-    navegador também redimensiona isto sozinho para 16, 32 e 180px, então um
-    arquivo serve de aba a atalho de celular.
-
-    Este é um ícone de partida, tirado da marca que o site já desenha. Para
-    trocar pelo arquivo do logotipo: ver `public/marca/LEIA-ME.md`.
+    Em CAMINHOS, não em texto: um favicon com <text> dependeria da fonte do
+    sistema de quem abre a página. Em SVG o navegador redimensiona sozinho
+    para 16, 32 e 180px — um arquivo serve de aba a atalho de celular.
   -->
-  <rect width="64" height="64" rx="14" fill="#002941" />
-  <!-- o pingo -->
-  <circle cx="32" cy="18" r="5.5" fill="#f4efe6" />
-  <!-- a haste do I -->
-  <rect x="27.5" y="27" width="9" height="23" rx="2" fill="#f4efe6" />
+  <rect width="64" height="64" rx="14" fill="#061A40"/>
+  <g transform="translate(10 14.93) scale(0.2095)" fill="#ffffff">
+    <path d="M181.313 38.448C181.313 29.556 176.477 25.11 166.805 25.11H162.08V137.664L166.805 137.664C176.477 137.664 181.313 132.672 181.313 122.688V38.448ZM134 1.70996H170.315C182.795 1.70996 192.389 4.82996 199.097 11.07C205.961 17.154 209.393 25.968 209.393 37.512V124.794C209.393 149.598 196.835 162 171.719 162L134 162V1.70996Z"/>
+    <path d="M73.7214 0C87.5474 0 97.784 3.27403 104.431 9.82209C111.211 16.2142 114.601 25.3348 114.601 37.1836V53.3199C114.601 67.8192 109.948 76.7838 100.642 80.2138C110.214 82.2405 115 90.5036 115 105.003V125.582C115 137.431 111.61 146.63 104.83 153.178C98.1828 159.726 88.6774 163 76.3138 163C64.0831 163 54.3118 161.441 47 158.323V131.429C55.1095 135.327 63.1525 137.275 71.129 137.275C79.2385 137.275 84.5562 136.028 87.0821 133.534C89.7409 131.039 91.0704 127.453 91.0704 122.776V108.511C91.0704 103.522 90.0068 99.9359 87.8798 97.7532C85.8856 95.4146 82.4291 94.2453 77.5103 94.2453H62.7537V68.2869H77.3108C82.0968 68.2869 85.4868 66.9617 87.4809 64.3113C89.4751 61.6609 90.4721 57.7633 90.4721 52.6184V39.99C90.4721 30.4797 84.8221 25.7245 73.522 25.7245C64.0831 25.7245 56.2395 27.0497 49.9912 29.7001V3.27403C56.2395 1.09134 64.1496 0 73.7214 0Z"/>
+    <path d="M0 1.70996H28.314V162H0V1.70996Z"/>
+  </g>
 </svg>

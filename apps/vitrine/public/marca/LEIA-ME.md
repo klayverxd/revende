@@ -5,9 +5,22 @@ Esta pasta é servida direto: um arquivo chamado `logo.svg` aqui dentro vira
 nada disso depende do banco. Quando o catálogo passar a vir do Supabase, o que
 o banco vai guardar é o *caminho* da imagem, nunca a imagem.
 
+## O que está em uso (2026-12-07)
+
+- `logo-claro.svg` é o **selo no cabeçalho e no rodapé**, os dois navy, ao lado
+  do nome escrito em texto (`Marca`, em `src/componentes/loja/marca.tsx`).
+- `logo.svg` (navy, para fundo claro) e `logo.png` estão guardados, sem uso por
+  enquanto.
+- O favicon é o "I3D" que estava em `src/app/icon.svg` na raiz do repositório.
+  Ele foi para `apps/vitrine/src/app/icon.svg`, sobre uma placa navy: branco
+  sobre transparente, sumia na barra de abas clara.
+
+Os caminhos deste arquivo contam a partir de `apps/vitrine/`. Na raiz do
+repositório, `src/` e `public/` são do **sistema**.
+
 ## O logotipo do cabeçalho
 
-Hoje a assinatura do topo **não é imagem**: é texto em Kanit mais o pingo
+Antes de 2026-12-07 a assinatura do topo **não era imagem**: é texto em Kanit mais o pingo
 desenhado em CSS (`Marca`, em `src/componentes/loja/marca.tsx`). É de propósito —
 texto é selecionável, achável pela busca do navegador, não borra em tela de alta
 densidade e não pesa nada no 4G.

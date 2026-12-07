@@ -740,14 +740,14 @@ html:has(.loja) {
 	letter-spacing: 0.02em;
 }
 
-/** O fio da marca: o mesmo traço de 2px que atravessa o site inteiro. */
-.lj-fio-marca {
-	display: inline-block;
-	width: 20px;
-	height: 2px;
-	border-radius: 2px;
-	background-color: var(--lj-navy);
+/**
+ * O selo do logotipo, medido em `em` como o pingo: 2,25 vezes a letra dá
+ * 40px no cabeçalho (18px) e 50px no rodapé (22px) com uma regra só.
+ */
+.lj-selo-marca {
 	flex: none;
+	width: 2.25em;
+	height: 2.25em;
 }
 
 /**
@@ -2282,10 +2282,6 @@ html:has(.loja) {
 	color: rgb(244 239 230 / 0.82);
 }
 
-.lj-rodape .lj-fio-marca {
-	background-color: var(--lj-navy-suave);
-}
-
 .lj-rodape .lj-btn-fantasma {
 	color: #ffffff;
 	border-color: rgb(255 255 255 / 0.4);
@@ -3430,6 +3426,514 @@ html:has(.loja) {
 
 .lj-navy .lj-trilho-barra span {
 	background-color: var(--lj-acao);
+}
+
+/* ================================================================ fotos === */
+
+/**
+ * A foto da peça, onde quer que ela apareça: cobre o palco inteiro.
+ *
+ * `cover`, e não `contain`: com `contain` cada foto de proporção diferente
+ * deixaria faixas de palco em lados diferentes, e a grade viraria um álbum
+ * de recortes. As fotos devem vir quadradas (`public/produtos/LEIA-ME.md`);
+ * quando não vêm, perde-se a borda, nunca o meio.
+ */
+.lj-foto {
+	object-fit: cover;
+}
+
+/* O vídeo não passa pelo `fill` do next/image: ocupa o palco por conta própria. */
+video.lj-foto {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+/* No cartão a foto chega um pouco mais perto no hover — só `transform`. */
+.lj-cartao .lj-foto {
+	transition: transform 500ms var(--lj-saida);
+}
+
+@media (hover: hover) {
+	.lj-cartao:hover .lj-foto {
+		transform: scale(1.04);
+	}
+}
+
+.lj-mini-palco {
+	position: relative;
+}
+
+/* ------------------------------------------------------ galeria da ficha --- */
+
+/** A troca de foto na ficha: um esmaecer curto, só para não piscar. */
+.lj-foto-troca {
+	animation: lj-surgir 240ms ease-out both;
+}
+
+.lj-miniaturas {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 12px;
+}
+
+.lj-miniatura {
+	position: relative;
+	width: 64px;
+	height: 64px;
+	overflow: hidden;
+	padding: 0;
+	border: 0;
+	border-radius: var(--lj-r);
+	background-color: var(--lj-palco);
+	box-shadow: var(--lj-contorno);
+	cursor: pointer;
+	transition: transform 200ms var(--lj-mola);
+}
+
+.lj-miniatura[aria-pressed="true"] {
+	box-shadow:
+		0 0 0 2px var(--lj-bancada),
+		0 0 0 4px var(--lj-navy);
+}
+
+.lj-miniatura:active {
+	transform: translateY(2px) scale(0.97);
+}
+
+.lj-miniatura-video {
+	display: grid;
+	place-items: center;
+	width: 100%;
+	height: 100%;
+	color: var(--lj-navy);
+}
+
+/**
+ * O botão redondo de pausa — do vídeo da ficha e do herói.
+ *
+ * Fica por cima da peça, então leva a mesma pastilha clara das notas:
+ * papel, contorno e a luz de cima. 44px, que é o mínimo de toque.
+ */
+.lj-pausa {
+	position: absolute;
+	z-index: 4;
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border: 0;
+	border-radius: 999px;
+	background-color: var(--lj-papel);
+	color: var(--lj-navy);
+	box-shadow: var(--lj-relevo), var(--lj-contorno), var(--lj-brilho);
+	cursor: pointer;
+	transition: transform 160ms var(--lj-mola);
+}
+
+.lj-pausa:active {
+	transform: translateY(2px) scale(0.96);
+}
+
+.lj-pausa:focus-visible {
+	outline: 3px solid var(--lj-foco);
+	outline-offset: 2px;
+}
+
+.lj-palco > .lj-pausa {
+	right: 12px;
+	bottom: 12px;
+}
+
+/* ===================================================== herói que imprime === */
+
+/*
+ * O componente e o porquê estão em `componentes/loja/heroi.tsx`. Aqui, só a
+ * coreografia — toda de `transform` e `opacity`, menos o fio do relógio
+ * (`stroke-dashoffset`, um traço só) — e os lugares.
+ *
+ * A IMPRESSÃO são duas caixas andando em sentidos opostos, na mesma medida:
+ * a camada sobe de 100% para 0 e o miolo desce de -100% para 0. A foto fica
+ * parada na tela e o que se vê é a borda subindo — um recorte, sem animar
+ * `clip-path` (que repinta a cada quadro). `steps()` é o que faz as camadas:
+ * 26 degraus em 1,2 s, cada um uma camada visível, como na impressora.
+ */
+.lj-vh {
+	--lj-vh-imprime: 1200ms;
+	--lj-vh-atraso: 0ms;
+	--lj-vh-escala: 1;
+	position: relative;
+}
+
+/* Na primeira peça, a impressão espera o arco terminar de entrar. */
+.lj-vh[data-primeira] {
+	--lj-vh-atraso: 900ms;
+}
+
+.lj-vh-cena {
+	position: relative;
+	transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+	transition: transform 600ms var(--lj-saida);
+}
+
+.lj-vh-palco {
+	display: block;
+	isolation: isolate;
+	touch-action: pan-y;
+	-webkit-tap-highlight-color: transparent;
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+.lj-vh-palco:focus-visible {
+	outline: 3px solid var(--lj-foco);
+	outline-offset: 6px;
+}
+
+.lj-vh-camada,
+.lj-vh-miolo,
+.lj-vh-traco {
+	position: absolute;
+	inset: 0;
+	display: block;
+}
+
+.lj-vh-camada {
+	overflow: hidden;
+}
+
+/* A próxima peça baixando: ocupa o lugar, para carregar, mas não aparece. */
+.lj-vh-camada[data-papel="espera"] {
+	visibility: hidden;
+}
+
+/* As linhas de camada da peça recém-impressa. Somem quando ela assenta. */
+.lj-vh-miolo::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	opacity: 0;
+	pointer-events: none;
+	background-image: repeating-linear-gradient(
+		to bottom,
+		rgb(255 255 255 / 0.2) 0 1px,
+		transparent 1px 4px
+	);
+}
+
+/*
+ * O BICO: a linha quente na borda do que acabou de ser impresso. É coral
+ * porque é o filamento saindo — o tom da ação, e o único momento em que ele
+ * aparece sem ser botão. O ponto claro corre de um lado para o outro, seis
+ * passadas, como o bico indo e voltando.
+ */
+.lj-vh-bico {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: 2;
+	height: 2px;
+	opacity: 0;
+	background-color: var(--lj-acao);
+	box-shadow: 0 0 12px 1px rgb(255 92 53 / 0.6);
+}
+
+.lj-vh-bico::after {
+	content: "";
+	position: absolute;
+	inset: -3px 0 auto;
+	height: 8px;
+	background-image: radial-gradient(circle at 4px 50%, #fff 0 3px, transparent 4px);
+}
+
+/* --- o fio do relógio --- */
+
+.lj-vh-fio {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+	pointer-events: none;
+}
+
+.lj-vh-fio path {
+	fill: none;
+	stroke-width: 2;
+	stroke-linecap: round;
+}
+
+.lj-vh-fio-trilho {
+	stroke: rgb(0 41 65 / 0.12);
+}
+
+.lj-vh-fio-tempo {
+	stroke: var(--lj-navy);
+	stroke-dasharray: 1 1;
+	stroke-dashoffset: 1;
+}
+
+.lj-vh[data-parado] .lj-vh-fio-tempo {
+	animation-play-state: paused;
+}
+
+/* --- a etiqueta da peça: a nota do herói, agora dizendo qual é e quanto --- */
+
+/*
+ * Centrada um pouco para a esquerda: o canto de baixo à direita é do botão
+ * de pausa, e encostada nele a etiqueta parece colada ao botão.
+ */
+.lj-vh-nota {
+	bottom: -22px;
+	left: calc(50% - 20px);
+	translate: -50% 0;
+	max-width: calc(100% - 64px);
+	/* É um link para a ficha: 44px de alvo, como todo o resto. */
+	min-height: 44px;
+	gap: 8px;
+	text-decoration: none;
+}
+
+.lj-vh-nota-preco {
+	flex: none;
+	font-variant-numeric: tabular-nums;
+	font-weight: 700;
+	color: var(--lj-navy);
+}
+
+.lj-vh-nota svg {
+	flex: none;
+	width: 14px;
+	height: 14px;
+}
+
+.lj-vh-nota[data-estado="PRONTA_ENTREGA"]::before {
+	background-color: #1f9d55;
+}
+.lj-vh-nota[data-estado="EM_PRODUCAO"]::before {
+	background-color: #d98a0b;
+}
+.lj-vh-nota[data-estado="SOB_ENCOMENDA"]::before {
+	background-color: var(--lj-navy-suave);
+}
+
+.lj-vh-pausa {
+	right: -12px;
+	bottom: -16px;
+}
+
+/* --- as peças em volta --- */
+
+.lj-vh-seixo {
+	position: absolute;
+	z-index: 3;
+	left: calc(var(--sx) * 1%);
+	top: calc(var(--sy) * 1%);
+	width: calc(var(--sl) * var(--lj-vh-escala) * 1px);
+	height: calc(var(--sa) * var(--lj-vh-escala) * 1px);
+	margin-top: calc(var(--sa) * var(--lj-vh-escala) * -0.5px);
+	margin-left: calc(var(--sl) * var(--lj-vh-escala) * -0.5px);
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.lj-vh-seixo[data-forma="disco"],
+.lj-vh-seixo[data-forma="capsula"] {
+	border-radius: 999px;
+}
+.lj-vh-seixo[data-forma="arco"] {
+	border-radius: 50% 50% 12px 12px / 40% 40% 12px 12px;
+}
+/* A gota: o único contorno sem simetria — a mão no meio das formas exatas. */
+.lj-vh-seixo[data-forma="gota"] {
+	border-radius: 58% 42% 52% 48% / 46% 56% 44% 54%;
+}
+
+/*
+ * O anel claro em volta é o que separa a foto pequena da foto grande quando
+ * uma passa por cima da outra — sem ele as duas viram uma imagem só.
+ */
+.lj-vh-seixo-corpo {
+	position: absolute;
+	inset: 0;
+	display: block;
+	overflow: hidden;
+	border-radius: inherit;
+	background-color: var(--lj-palco);
+	box-shadow:
+		0 0 0 3px var(--lj-papel),
+		var(--lj-relevo-alto);
+	transition: transform 320ms var(--lj-mola);
+}
+
+.lj-vh-seixo:active .lj-vh-seixo-corpo {
+	transform: scale(0.95);
+}
+
+.lj-vh-seixo:focus-visible {
+	outline: none;
+}
+
+.lj-vh-seixo:focus-visible .lj-vh-seixo-corpo {
+	box-shadow:
+		0 0 0 3px var(--lj-papel),
+		0 0 0 6px var(--lj-foco),
+		var(--lj-relevo-alto);
+}
+
+@media (hover: hover) {
+	.lj-vh-seixo:hover .lj-vh-seixo-corpo {
+		transform: scale(1.08);
+	}
+}
+
+@media (max-width: 639px) {
+	.lj-vh {
+		--lj-vh-escala: 0.72;
+	}
+	.lj-vh-seixo {
+		left: calc(var(--sxm) * 1%);
+		top: calc(var(--sym) * 1%);
+	}
+	/*
+	 * No celular o arco tem 280px e "Miniatura do seu carro" + preço não
+	 * cabem centrados. A etiqueta encosta à esquerda e passa da borda, como
+	 * as notas antigas faziam, e a seta sai — o preço vale mais que ela.
+	 */
+	.lj-vh-nota {
+		bottom: -22px;
+		left: -6px;
+		translate: none;
+		max-width: calc(100% - 30px);
+	}
+	.lj-vh-nota svg {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.lj-vh-camada[data-papel="topo"] {
+		animation: lj-vh-sobe var(--lj-vh-imprime) steps(26, end) var(--lj-vh-atraso) both;
+	}
+	.lj-vh-camada[data-papel="topo"] > .lj-vh-miolo {
+		animation: lj-vh-desce var(--lj-vh-imprime) steps(26, end) var(--lj-vh-atraso) both;
+	}
+	.lj-vh-camada[data-papel="topo"] .lj-vh-miolo::after {
+		opacity: 1;
+		animation: lj-vh-apaga 900ms ease-out calc(var(--lj-vh-atraso) + var(--lj-vh-imprime)) both;
+	}
+	.lj-vh-camada[data-papel="topo"] .lj-vh-bico {
+		opacity: 1;
+		animation: lj-vh-apaga 280ms ease-out calc(var(--lj-vh-atraso) + var(--lj-vh-imprime)) both;
+	}
+	.lj-vh-camada[data-papel="topo"] .lj-vh-bico::after {
+		animation: lj-vh-varre calc(var(--lj-vh-imprime) / 6) linear var(--lj-vh-atraso) 6 alternate
+			both;
+	}
+	.lj-vh-foto {
+		animation: lj-vh-assenta 1000ms var(--lj-saida)
+			calc(var(--lj-vh-atraso) + var(--lj-vh-imprime)) both;
+	}
+	.lj-vh-nota {
+		animation: lj-vh-nota 520ms var(--lj-saida)
+			calc(var(--lj-vh-atraso) + var(--lj-vh-imprime) * 0.75) both;
+	}
+	.lj-vh-fio-tempo {
+		animation-name: lj-vh-tempo;
+		animation-timing-function: linear;
+		animation-fill-mode: both;
+		animation-delay: var(--lj-vh-atraso);
+	}
+	/*
+	 * A peça que acabou de chegar ao lugar brota. Sem preenchimento para a
+	 * frente de propósito: com `both`, o `transform` final da animação
+	 * venceria o do hover e a peça pararia de crescer sob o ponteiro.
+	 */
+	.lj-vh-seixo-corpo {
+		animation: lj-vh-brota 560ms var(--lj-mola) backwards;
+	}
+	.lj-vh-seixo {
+		animation: lj-flutua var(--lj-f-dur, 10s) cubic-bezier(0.37, 0, 0.63, 1)
+			var(--lj-f-atraso, 0s) infinite;
+	}
+	.lj-vh-seixo:hover,
+	.lj-vh-seixo:focus-visible {
+		animation-play-state: paused;
+	}
+}
+
+@keyframes lj-vh-sobe {
+	from {
+		transform: translateY(100%);
+	}
+	to {
+		transform: none;
+	}
+}
+
+@keyframes lj-vh-desce {
+	from {
+		transform: translateY(-100%);
+	}
+	to {
+		transform: none;
+	}
+}
+
+@keyframes lj-vh-assenta {
+	from {
+		transform: scale(1.045);
+	}
+	to {
+		transform: none;
+	}
+}
+
+@keyframes lj-vh-apaga {
+	to {
+		opacity: 0;
+	}
+}
+
+@keyframes lj-vh-varre {
+	from {
+		transform: translateX(0);
+	}
+	to {
+		transform: translateX(calc(100% - 8px));
+	}
+}
+
+@keyframes lj-vh-nota {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+@keyframes lj-vh-brota {
+	from {
+		opacity: 0;
+		transform: scale(0.5);
+	}
+}
+
+@keyframes lj-vh-tempo {
+	from {
+		stroke-dashoffset: 1;
+	}
+	to {
+		stroke-dashoffset: 0;
+	}
 }
 
 } /* @layer components */

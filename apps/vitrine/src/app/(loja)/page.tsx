@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { linkAssunto, produtos, secoes } from "@/dados/loja";
-import { ArteHeroi, Seta, Whats } from "@/componentes/loja/arte";
+import { linkAssunto, produtos, produtosDoHeroi, secoes } from "@/dados/loja";
+import { Seta, Whats } from "@/componentes/loja/arte";
 import {
 	Categorias,
 	ChamadaRevendedores,
@@ -11,8 +11,8 @@ import {
 } from "@/componentes/loja/blocos";
 import { CartaoTrilho } from "@/componentes/loja/cartao";
 import { FaixaPromessas } from "@/componentes/loja/faixa-promessas";
-import { ChamadaInstagram } from "@/componentes/loja/instagram";
 import { Formas } from "@/componentes/loja/formas";
+import { HeroiImprime } from "@/componentes/loja/heroi";
 import { Revelar } from "@/componentes/loja/movimento";
 import { Trilho } from "@/componentes/loja/trilho";
 import { SecaoProdutos } from "@/componentes/loja/secao";
@@ -77,31 +77,16 @@ export default function Home() {
 						</div>
 
 						{/*
-						 * A peça no palco em arco, com as notas em volta. O
-						 * invólucro tem a largura do palco, e não a da coluna:
-						 * as notas são posicionadas contra ele, e contra a
-						 * coluna elas flutuariam longe da peça no desktop.
+						 * O arco que imprime as peças, com as outras flutuando em
+						 * volta. O invólucro tem a largura do ARCO, e não a da
+						 * coluna: as peças em volta são posicionadas contra ele, e
+						 * contra a coluna flutuariam longe dele no desktop.
 						 */}
 						<div
-							className="lj-entra relative mx-auto mt-10 w-full max-w-[300px] sm:max-w-[340px] lg:mt-0 lg:max-w-[380px]"
+							className="lj-entra relative mx-auto mt-10 mb-6 w-full max-w-[280px] sm:max-w-[340px] lg:mt-0 lg:max-w-[380px]"
 							style={passo(4)}
 						>
-							<div className="lj-arco-palco camadas">
-								<ArteHeroi />
-							</div>
-							<span className="lj-nota" style={{ top: "18%", left: "-12px" }}>
-								O nome que você quiser
-							</span>
-							<span className="lj-nota" style={{ bottom: "26%", right: "-12px" }}>
-								Na cor que escolher
-							</span>
-							<span
-								className="lj-nota"
-								data-longe="1"
-								style={{ bottom: "3%", left: "6%" }}
-							>
-								Feito depois do pedido
-							</span>
+							<HeroiImprime itens={produtosDoHeroi} />
 						</div>
 					</div>
 				</div>
@@ -175,9 +160,6 @@ export default function Home() {
 					</p>
 				</div>
 			</Revelar>
-
-			{/* ------------------------------------------------------ instagram --- */}
-			<ChamadaInstagram />
 
 			{/* Um último empurrão para o catálogo, com o que mais sai. */}
 			<section className="lj-secao lj-com-formas">

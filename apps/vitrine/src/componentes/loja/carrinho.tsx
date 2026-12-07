@@ -10,7 +10,8 @@ import {
 	type ItemCarrinho,
 	type Produto,
 } from "@/dados/loja";
-import { Certo, Fechar, Mais, Menos, Peca, Sacola, Whats } from "./arte";
+import { Certo, Fechar, Mais, Menos, Sacola, Whats } from "./arte";
+import { FotoPeca } from "./foto";
 import { useTravaRolagem } from "./trava-rolagem";
 
 /**
@@ -194,7 +195,7 @@ export function GavetaCarrinho() {
 									className="lj-linha-item"
 								>
 									<span className="lj-mini-palco">
-										<Peca forma={item.produto.forma} titulo={item.produto.nome} />
+										<FotoPeca produto={item.produto} sizes="56px" />
 									</span>
 									<span className="min-w-0 flex-1">
 										<span className="block truncate font-semibold">{item.produto.nome}</span>

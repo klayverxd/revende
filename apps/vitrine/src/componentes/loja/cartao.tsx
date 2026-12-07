@@ -8,8 +8,9 @@ import {
 	type Disponibilidade,
 	type Produto,
 } from "@/dados/loja";
-import { Mais, Peca } from "./arte";
+import { Mais } from "./arte";
 import { useCarrinho } from "./carrinho";
+import { FotoPeca } from "./foto";
 
 /** O selo de "quando chega". Cor e texto juntos — a cor sozinha não informa. */
 export function SeloEntrega({
@@ -45,7 +46,14 @@ export function Cartao({ produto }: { produto: Produto }) {
 			<div className="relative">
 				{off !== null && <span className="lj-selo">-{off}%</span>}
 				<div className="lj-palco camadas">
-					<Peca forma={produto.forma} titulo={produto.nome} />
+					{/*
+					 * Duas colunas no celular, até quatro no desktop, e 170px no
+					 * trilho — o maior desses é o que a foto precisa cobrir.
+					 */}
+					<FotoPeca
+						produto={produto}
+						sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 300px"
+					/>
 				</div>
 				<button
 					type="button"

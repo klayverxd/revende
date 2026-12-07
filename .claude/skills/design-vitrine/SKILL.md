@@ -452,6 +452,40 @@ senão o topo vira ovo. Com `999px` simples não dá: o navegador reduz todos os
 raios pelo mesmo fator quando a soma não cabe, e o canto de baixo encolhe
 junto.
 
+### O herói imprime as peças
+
+Desde 2026-12-07 o arco do herói é um **carrossel que imprime**
+(`componentes/loja/heroi.tsx`), pedido do usuário: "nada de slide de imagens
+quadradas, algo orgânico, seguindo a proposta, talvez interativo". É a tese
+tocando de verdade:
+
+- **Fio:** um traço contorna o arco e se desenha em 6 s — é o relógio. Fechou
+  a volta, entra a próxima peça. Pausar congela o traço.
+- **Forma:** a foto nova é IMPRESSA, de baixo para cima, em 26 degraus
+  (`steps()`), com a linha coral do bico na borda. Na primeira vez ela imprime
+  por cima do desenho de traço (`ArteHeroi`) — a linha vira objeto.
+- **Volume:** a peça assenta (escala 1,045 → 1) e o arco inclina na direção do
+  mouse, até 7°/9°. A luz não acompanha o ponteiro: continua de cima e da
+  esquerda, como no site inteiro.
+
+As outras peças **flutuam em volta**, recortadas nas formas da marca (disco,
+arco, cápsula, gota) com anel claro de 3px. São os botões: tocar numa imprime
+ela no arco, e a do arco vai para o lugar dela — só as duas trocam, nada se
+reembaralha. Flutuam pouco (≤ 6px) e param sob o ponteiro: alvo que foge do
+dedo é alvo errado.
+
+Regras que não se negociam:
+- **Pausa à vista** (WCAG 2.2.2), e pausa sozinho com ponteiro em cima, foco
+  dentro, aba escondida ou fora da tela.
+- `prefers-reduced-motion`: não anda sozinho, e a foto troca sem imprimir.
+- O leitor de tela só ouve a troca que a pessoa pediu.
+- **A impressão é `transform`, não `clip-path`:** a camada sobe de 100% a 0 e
+  o miolo desce de −100% a 0 com o mesmo `steps()` — a foto fica parada e só
+  a borda anda. `clip-path` animado repinta a cada quadro.
+- A lista é editorial, `heroi` em `produtos.json`, e só entra produto com
+  foto. Prefira foto em pé (3:4): o arco é 4:5, e foto deitada perde as
+  laterais.
+
 ### Cantos
 
 `--lj-r-micro` 6 · `--lj-r-mini` 10 · `--lj-r` 12 · `--lj-r-medio` 14 ·
@@ -489,6 +523,10 @@ Sem `animation-fill-mode`: um `transform` que sobra vira bloco de contenção e
 quebraria qualquer `position: fixed` dentro da página.
 
 ## A chamada do Instagram
+
+**Fora da home desde 2026-12-07**, a pedido do usuário: a integração com a API
+fica para depois. O componente continua no repositório, pronto para voltar com
+uma linha em `page.tsx`. O rodapé e o contato seguem com o link do perfil.
 
 `<ChamadaInstagram />` na home: faixa navy com os últimos Reels em 9:16, cada
 um linkando para o post. É a maior chamada da página depois do herói, e isso é
@@ -673,8 +711,9 @@ frase é a única exceção aceita na lista de alvos.
 
 - Ligar no banco: `loja.ts` lê `produtos.json`; trocar por uma leitura da view
   pública `catalogo_publico` (só anon key, só campos de cliente).
-- Fotos reais no lugar das composições SVG (que ficam como *fallback* de
-  produto sem foto, e como skeleton).
+- Fotos reais no lugar das temporárias. O caminho já existe: `fotos` e
+  `video` no produto, `FotoPeca` nos cartões e a galeria na ficha; produto
+  sem foto continua desenhado (`Peca`).
 - Número real do WhatsApp (hoje `WHATSAPP` em `loja.ts` é placeholder) e o
   link do Instagram.
 - Visualizador 3D, sitemap e estatísticas de visita (requisitos 5.14).

@@ -17,6 +17,31 @@ produtos/luminaria-lua.jpg
 O sufixo `-2`, `-3` é a ordem na ficha. A primeira é a que aparece no cartão da
 listagem e é a que mais importa: é ela que decide se alguém abre o produto.
 
+## Depois de colocar o arquivo, registre no produto
+
+O nome do arquivo não basta: o site só mostra a foto que estiver listada no
+produto, em `src/dados/produtos.json`. É o mesmo dado que o banco vai guardar
+quando a Vitrine ler `catalogo_publico`: o caminho.
+
+```json
+"fotos": ["/produtos/chaveiro-nome.webp", "/produtos/chaveiro-nome-2.webp"],
+"video": "/produtos/caixa-figurinhas.mp4"
+```
+
+O vídeo é opcional, entra por último na galeria da ficha e toca mudo, em laço,
+com botão de pausa. Mantenha curto, até uns 15 segundos e 3 MB, porque ele só
+baixa quando alguém toca na miniatura, mas quem toca está no 4G.
+
+**O herói da home** passa as peças listadas em `heroi`, no topo do mesmo
+arquivo. Só entra produto com foto. Prefira foto em pé (3:4): o arco do herói
+é 4:5, e foto deitada perde as laterais.
+
+## As fotos que estão aqui agora são temporárias
+
+Elas vieram de `public/temp-produtos/` na raiz do repositório e foram
+convertidas para WebP de até 1200px. As duas maiores tinham 20 MB cada. Para
+trocar uma, substitua o arquivo **com o mesmo nome**: nada no código muda.
+
 ## O formato
 
 | O quê | Valor | Por quê |

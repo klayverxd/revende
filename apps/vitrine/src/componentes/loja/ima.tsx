@@ -18,29 +18,53 @@ import { useEffect } from "react";
  * e não entra em página nenhuma que não tenha formas.
  *
  * ────────────────────────────────────────────────────────────────────────────
- * AS TRÊS PROPRIEDADES QUE NÃO BRIGAM
+ * AS PROPRIEDADES QUE NÃO BRIGAM
  *
- * Uma forma do fundo carrega três movimentos ao mesmo tempo, e eles vêm de
- * lugares diferentes — a folha, a rolagem e o ponteiro. Se os três escrevessem
- * `transform`, o último a escrever apagaria os outros dois. Foi o que já
- * acontecia: a deriva da rolagem zerava o giro do arco, que ficava reto.
+ * Uma forma do fundo carrega quatro movimentos ao mesmo tempo, e eles vêm de
+ * lugares diferentes — a folha, o ponteiro e o toque. Se todos escrevessem
+ * `transform`, o último a escrever apagaria os outros. Foi o que já
+ * aconteceu: uma animação em `transform` zerava o giro do arco, que ficava
+ * reto. Por isso a peça tem DUAS camadas (ver `formas.tsx`), e cada
+ * movimento tem a sua propriedade:
  *
- * Por isso cada um tem a SUA propriedade, e o navegador compõe as três na
- * ordem `translate → rotate → transform`:
+ *   FORA     translate   o ÍMÃ, escrito aqui a cada quadro
+ *            transform   a flutuação, na folha
+ *   DENTRO   rotate      o giro periódico, na folha
+ *            transform   o GIRO DO PONTEIRO E DO TOQUE, escrito aqui
  *
- *   rotate     o giro da peça, fixo, escrito no `style` pelo componente
- *   translate  o ÍMÃ, escrito aqui a cada quadro
- *   transform  a deriva da rolagem (`animation-timeline: view()`), na folha
- *
- * Mexer em qualquer um deles sem olhar os outros dois volta a apagar movimento
+ * Mexer em qualquer um deles sem olhar os outros volta a apagar movimento
  * sem erro nenhum aparecer.
+ *
+ * ────────────────────────────────────────────────────────────────────────────
+ * O GIRO — pedido do usuário em 2026-12-07
+ *
+ * "Quando passar com o mouse em cima, no efeito de ímã, aumenta a rotação
+ * quando chega perto do ponto central." E no celular, ao tocar.
+ *
+ *   • A velocidade que o ponteiro pede cresce com o CUBO da proximidade: na
+ *     borda do raio quase nada, a meio caminho um oitavo, no centro umas
+ *     três voltas por segundo. Com queda linear, passar o mouse pela página
+ *     faria meia dúzia de peças girarem de uma vez — o cubo concentra o
+ *     efeito em quem o cursor de fato procurou.
+ *   • A peça ALCANÇA essa velocidade depressa e a PERDE devagar, por atrito.
+ *     É o que faz o giro parecer ter massa: ela arranca quando o cursor
+ *     chega e continua rodando um pouco depois que ele sai, freando.
+ *   • O toque dá um impulso — perto de duas voltas numa cruz, uma numa
+ *     cápsula grande — que o mesmo atrito consome.
+ *   • A peça para ONDE PARAR, sem voltar à pose. Roda de verdade não volta,
+ *     e uma mola de volta faria o giro desfazer o próprio giro.
+ *   • O sentido vem de `data-gira` (1 ou −1), o mesmo do giro periódico.
+ *
+ * O giro corre em tempo real, não por quadro: numa tela de 120 Hz um giro
+ * medido em "graus por quadro" rodaria duas vezes mais rápido.
  *
  * ────────────────────────────────────────────────────────────────────────────
  * O QUE ELE NÃO FAZ, DE PROPÓSITO
  *
- *   • Não roda no celular. `pointer: fine` é a condição: sem cursor não há de
- *     que fugir, e um laço de quadro num aparelho de bateria é custo pago por
- *     nada — e o celular é de onde vem quase todo o tráfego.
+ *   • O ímã não roda no celular. `pointer: fine` é a condição: sem cursor
+ *     não há de que fugir. No celular só o toque gira a peça, e o laço só
+ *     acorda depois de um toque — o celular é de onde vem quase todo o
+ *     tráfego, e laço de quadro em aparelho de bateria é custo.
  *   • Não roda com `prefers-reduced-motion`. Movimento que persegue o cursor é
  *     o tipo que mais incomoda quem pediu para reduzir.
  *   • Não roda parado. O laço dorme quando toda peça está em repouso e só
@@ -93,6 +117,29 @@ const AMORTECIMENTO = 0.78;
 /** Abaixo disto (px e px/quadro) a peça está parada e o laço pode dormir. */
 const REPOUSO = 0.05;
 
+/** Graus por quadro de 60 Hz com o cursor no centro de uma peça de massa 1. */
+const GIRO_MAXIMO = 18;
+
+/** Graus por quadro que um toque acrescenta, numa peça de massa 1. */
+const IMPULSO = 30;
+
+/**
+ * Quanto da diferença para a velocidade pedida a peça recupera por quadro, e
+ * quanto da velocidade ela guarda por quadro quando ninguém pede nada. O par
+ * é assimétrico de propósito: arranca em um terço de segundo, freia em dois.
+ */
+const PEGA = 0.1;
+const ATRITO = 0.96;
+
+/** Graus por quadro abaixo dos quais o giro acabou. */
+const GIRO_PARADO = 0.08;
+
+/** Folga em volta da peça para o toque contar, em px. A cruz tem 17px no celular. */
+const ALCANCE_DO_TOQUE = 20;
+
+/** Um quadro de 60 Hz, em ms: a unidade em que as constantes acima foram afinadas. */
+const QUADRO = 1000 / 60;
+
 interface Alvo {
 	readonly el: HTMLElement;
 	/** Deslocamento atual, em px, a partir do lugar de origem. */
@@ -107,40 +154,68 @@ interface Alvo {
 	 * há massa nenhuma na conta.
 	 */
 	readonly massa: number;
+	/** A camada de dentro, a que gira. */
+	readonly corpo: HTMLElement | null;
+	/** 1 ou −1; 0 para anel e disco, que não giram. */
+	readonly sentido: number;
+	/** Giro acumulado, em graus, e a velocidade dele, em graus por quadro. */
+	ang: number;
+	w: number;
 }
 
 export function ImaDasFormas() {
 	useEffect(() => {
 		const janela = window;
-		const quer = janela.matchMedia("(hover: hover) and (pointer: fine)");
 		const calmo = janela.matchMedia("(prefers-reduced-motion: reduce)");
-		if (!quer.matches || calmo.matches) return;
+		if (calmo.matches) return;
+		const temCursor = janela.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
 		const alvos = new Map<HTMLElement, Alvo>();
 		let px = -1e4;
 		let py = -1e4;
 		let quadro = 0;
+		let ultimo = 0;
+
+		function alvoDe(el: HTMLElement): Alvo {
+			let a = alvos.get(el);
+			if (!a) {
+				const l = Number.parseFloat(getComputedStyle(el).width) || 40;
+				a = {
+					el,
+					x: 0,
+					y: 0,
+					vx: 0,
+					vy: 0,
+					massa: 1 + l / 120,
+					corpo: el.querySelector<HTMLElement>(".lj-forma-corpo"),
+					sentido: Number(el.dataset.gira ?? 0) || 0,
+					ang: 0,
+					w: 0,
+				};
+				alvos.set(el, a);
+			}
+			return a;
+		}
 
 		const observador = new IntersectionObserver(
 			entradas => {
 				for (const e of entradas) {
 					const el = e.target as HTMLElement;
 					if (e.isIntersecting) {
-						if (!alvos.has(el)) {
-							const l = Number.parseFloat(getComputedStyle(el).width) || 40;
-							alvos.set(el, { el, x: 0, y: 0, vx: 0, vy: 0, massa: 1 + l / 120 });
-						}
+						alvoDe(el);
 					} else {
 						const a = alvos.get(el);
-						// Fora da tela ela volta ao lugar na hora: ninguém vê o salto,
-						// e voltar animada seria gastar quadro com o que não aparece.
+						// Fora da tela ela volta ao lugar e à pose na hora: ninguém vê o
+						// salto, e voltar animada seria gastar quadro com o que não
+						// aparece.
 						if (a) {
 							a.el.style.translate = "";
+							if (a.corpo) a.corpo.style.transform = "";
 							alvos.delete(el);
 						}
 					}
 				}
-				if (alvos.size > 0) acordar();
+				if (temCursor && alvos.size > 0) acordar();
 			},
 			{ rootMargin: "120px" },
 		);
@@ -153,8 +228,12 @@ export function ImaDasFormas() {
 			if (quadro === 0) quadro = requestAnimationFrame(passo);
 		}
 
-		function passo() {
+		function passo(agora: number) {
 			quadro = 0;
+			// Quantos quadros de 60 Hz se passaram. O teto evita o salto depois
+			// de uma aba que ficou em segundo plano.
+			const dt = ultimo ? Math.min(3, Math.max(0.25, (agora - ultimo) / QUADRO)) : 1;
+			ultimo = agora;
 			let mexendo = false;
 
 			/*
@@ -164,6 +243,11 @@ export function ImaDasFormas() {
 			 */
 			const leituras: { a: Alvo; dx: number; dy: number }[] = [];
 			for (const a of alvos.values()) {
+				// Sem cursor não há distância a medir: só o toque gira a peça.
+				if (!temCursor) {
+					leituras.push({ a, dx: 1e4, dy: 1e4 });
+					continue;
+				}
 				const r = a.el.getBoundingClientRect();
 				/*
 				 * O retângulo já inclui o deslocamento que escrevemos no quadro
@@ -178,6 +262,8 @@ export function ImaDasFormas() {
 
 			for (const { a, dx, dy } of leituras) {
 				const d = Math.hypot(dx, dy);
+				if (girar(a, d, dt)) mexendo = true;
+				if (!temCursor) continue;
 				let ax = 0;
 				let ay = 0;
 				if (d < RAIO) {
@@ -221,6 +307,55 @@ export function ImaDasFormas() {
 			}
 
 			if (mexendo) quadro = requestAnimationFrame(passo);
+			else ultimo = 0;
+		}
+
+		/** Avança o giro de uma peça. Devolve se ela ainda está girando. */
+		function girar(a: Alvo, d: number, dt: number): boolean {
+			if (a.sentido === 0 || !a.corpo) return false;
+			const q = d < RAIO ? 1 - d / RAIO : 0;
+			const pedido = (GIRO_MAXIMO * q * q * q) / a.massa;
+
+			// A velocidade no sentido da peça. Sobe depressa até o que o
+			// ponteiro pede; acima disso, só o atrito a consome.
+			let v = a.w * a.sentido;
+			if (pedido > v) v += (pedido - v) * (1 - Math.pow(1 - PEGA, dt));
+			else v = Math.max(pedido, v * Math.pow(ATRITO, dt));
+			if (pedido === 0 && v < GIRO_PARADO) v = 0;
+
+			a.w = v * a.sentido;
+			if (v === 0) return false;
+			// O resto da divisão é invisível — 360° é a mesma pose — e impede o
+			// número de crescer sem fim numa aba aberta o dia inteiro.
+			a.ang = (a.ang + a.w * dt) % 360;
+			a.corpo.style.transform = `rotate(${a.ang.toFixed(2)}deg)`;
+			return true;
+		}
+
+		/*
+		 * O TOQUE. A peça está atrás do conteúdo e sem `pointer-events`, então
+		 * ela nunca recebe o clique: quem recebe é a página, e aqui se confere
+		 * se o ponto caiu em cima de alguma peça que gira. `click`, e não
+		 * `pointerdown`, para que rolar a página com o dedo em cima de uma peça
+		 * não conte como toque.
+		 */
+		function tocou(e: MouseEvent) {
+			let achou = false;
+			for (const el of document.querySelectorAll<HTMLElement>(".lj-forma[data-gira]")) {
+				const r = el.getBoundingClientRect();
+				if (r.width === 0) continue; // `longe`, escondida no celular
+				if (
+					e.clientX >= r.left - ALCANCE_DO_TOQUE &&
+					e.clientX <= r.right + ALCANCE_DO_TOQUE &&
+					e.clientY >= r.top - ALCANCE_DO_TOQUE &&
+					e.clientY <= r.bottom + ALCANCE_DO_TOQUE
+				) {
+					const a = alvoDe(el);
+					a.w += (IMPULSO / a.massa) * a.sentido;
+					achou = true;
+				}
+			}
+			if (achou) acordar();
 		}
 
 		function moveu(e: PointerEvent) {
@@ -235,19 +370,26 @@ export function ImaDasFormas() {
 			acordar();
 		}
 
-		janela.addEventListener("pointermove", moveu, { passive: true });
-		document.addEventListener("pointerleave", saiu);
-		// Rolar muda a distância sem o ponteiro se mexer: sem isto a peça que
-		// entra por baixo do cursor só reage no próximo tremor do mouse.
-		janela.addEventListener("scroll", acordar, { passive: true });
+		document.addEventListener("click", tocou);
+		if (temCursor) {
+			janela.addEventListener("pointermove", moveu, { passive: true });
+			document.addEventListener("pointerleave", saiu);
+			// Rolar muda a distância sem o ponteiro se mexer: sem isto a peça
+			// que entra por baixo do cursor só reage no próximo tremor do mouse.
+			janela.addEventListener("scroll", acordar, { passive: true });
+		}
 
 		return () => {
+			document.removeEventListener("click", tocou);
 			janela.removeEventListener("pointermove", moveu);
 			document.removeEventListener("pointerleave", saiu);
 			janela.removeEventListener("scroll", acordar);
 			observador.disconnect();
 			if (quadro) cancelAnimationFrame(quadro);
-			for (const a of alvos.values()) a.el.style.translate = "";
+			for (const a of alvos.values()) {
+				a.el.style.translate = "";
+				if (a.corpo) a.corpo.style.transform = "";
+			}
 		};
 	}, []);
 

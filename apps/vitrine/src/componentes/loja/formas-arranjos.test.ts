@@ -55,18 +55,35 @@ const LARGURAS: readonly (readonly [largura: number, escala: number])[] = [
  * aprovaria um par que se encosta meio segundo depois de a página abrir — e
  * encostar é justamente o defeito que ele existe para pegar.
  */
-const FOLGA = 16 + 2 * ANDA_SOZINHA;
+const folga = (escala: number) => 16 + 2 * ANDA_SOZINHA * escala;
 
-function encostam(a: Caixa, b: Caixa): boolean {
+/**
+ * No celular o VOO encolhe junto com a peça: a folha multiplica o caminho da
+ * flutuação pela mesma escala de 70% que aplica na medida. Uma peça encolhida
+ * voando o mesmo tanto que a do desktop pareceria agitada — e cobraria do
+ * arranjo uma margem que a tela estreita não tem.
+ */
+function encostam(a: Caixa, b: Caixa, escala: number): boolean {
+	const f = folga(escala);
 	return (
-		a.x < b.x + b.w + FOLGA &&
-		b.x < a.x + a.w + FOLGA &&
-		a.y < b.y + b.h + FOLGA &&
-		b.y < a.y + a.h + FOLGA
+		a.x < b.x + b.w + f &&
+		b.x < a.x + a.w + f &&
+		a.y < b.y + b.h + f &&
+		b.y < a.y + a.h + f
 	);
 }
 
 const nome = (p: Peca) => `${p.f} de ${p.d}px`;
+
+/**
+ * Quanto uma peça pode passar do topo da própria seção, em px.
+ *
+ * Menos que o menor respiro de seção da folha (`.lj-secao`: 44px no celular,
+ * 64px a partir de 640px): o que sobe cai no espaço vazio do fim da seção de
+ * cima, nunca no texto dela. Na primeira seção da página, o que fica acima é
+ * o cabeçalho, que é `sticky` com `z-index: 30` e cobre a peça.
+ */
+const SOBE_NO_MAXIMO = 40;
 
 /**
  * As peças que existem numa dada largura.
@@ -90,7 +107,7 @@ describe("os arranjos das formas do fundo", () => {
 						for (let i = 0; i < caixas.length; i++) {
 							for (let j = i + 1; j < caixas.length; j++) {
 								assert.ok(
-									!encostam(caixas[i]!, caixas[j]!),
+									!encostam(caixas[i]!, caixas[j]!, escala),
 									`em ${largura}×${altura}px, ${nome(vistas[i]!)} encosta ` +
 										`em ${nome(vistas[j]!)} — chapadas e da mesma família ` +
 										`de cor, as duas fundem numa terceira forma que não ` +
@@ -118,6 +135,25 @@ describe("os arranjos das formas do fundo", () => {
 								`por cima do texto da seção anterior`,
 						);
 					}
+					/*
+					 * O `top` positivo não basta mais: a peça que gira varre um
+					 * círculo maior que ela, e a que voa sobe `ANDA_SOZINHA`. Uma
+					 * cápsula a 7% do topo passa da borda da seção girando.
+					 */
+					for (const [largura, escala] of LARGURAS) {
+						for (const altura of ALTURAS) {
+							for (const p of naTela(pecas, escala)) {
+								const c = caixaDaPeca(p, largura, altura, escala);
+								const topo = c.y - ANDA_SOZINHA * escala;
+								assert.ok(
+									topo >= -SOBE_NO_MAXIMO,
+									`em ${largura}×${altura}px, ${nome(p)} sobe ` +
+										`${(-topo).toFixed(0)}px acima da seção girando e voando — ` +
+										`passa do respiro e encosta no texto da seção de cima`,
+								);
+							}
+						}
+					}
 				});
 			}
 		});
@@ -143,14 +179,14 @@ describe("os arranjos das formas do fundo", () => {
 					for (const altura of ALTURAS) {
 						for (const p of naTela(pecas, escala)) {
 							const c = caixaDaPeca(p, largura, altura, escala);
-							const folga = MARGEM_LATERAL + ANDA_SOZINHA;
+							const margem = MARGEM_LATERAL + ANDA_SOZINHA * escala;
 							assert.ok(
-								c.x >= folga,
+								c.x >= margem,
 								`em ${largura}px, ${nome(p)} começa em ${c.x.toFixed(0)}px — ` +
 									`passa da margem esquerda e a borda da seção corta a peça`,
 							);
 							assert.ok(
-								c.x + c.w <= largura - folga,
+								c.x + c.w <= largura - margem,
 								`em ${largura}px, ${nome(p)} termina em ` +
 									`${(c.x + c.w).toFixed(0)}px de ${largura} — passa da margem ` +
 									`direita e a borda da seção corta a peça`,
@@ -188,7 +224,7 @@ describe("os arranjos das formas do fundo", () => {
 							for (let i = 0; i < cima.length; i++) {
 								for (let j = 0; j < baixo.length; j++) {
 									assert.ok(
-										!encostam(cima[i]!, baixo[j]!),
+										!encostam(cima[i]!, baixo[j]!, escala),
 										`em ${largura}px, com ${acima} de ${hA}px sobre ` +
 											`${abaixo} de ${hB}px, ${nome(vA[i]!)} ` +
 											`encosta em ${nome(vB[j]!)} na emenda — ` +

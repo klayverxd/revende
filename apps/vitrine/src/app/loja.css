@@ -594,6 +594,32 @@ html:has(.loja) {
 	}
 }
 
+/**
+ * DUAS SEÇÕES TRANSPARENTES SEGUIDAS DIVIDEM O RESPIRO.
+ *
+ * Cada seção tem respiro em cima e embaixo, e isso é certo para ela sozinha.
+ * Empilhadas, o fim de uma somava com o começo da outra: 88 + 88 = 176px de
+ * vazio entre duas fileiras de produto num notebook, o dobro do que a mesma
+ * página mostrava entre o herói e as categorias. O usuário viu (2026-12-07):
+ * "da segunda até a penúltima os espaços ficam grandes".
+ *
+ * A seção de baixo abre mão do respiro de cima, e o vão entre as duas vira o
+ * respiro de UMA seção — o mesmo em toda a página.
+ *
+ * A FAIXA PINTADA (`.lj-navy`) FICA DE FORA, nos dois sentidos. O respiro
+ * dela mora dentro da cor: tirá-lo encostaria o título na borda do azul.
+ * E a seção transparente logo abaixo de uma faixa pintada precisa do respiro
+ * dela, senão o conteúdo encosta na cor por fora — foi o que aconteceu com
+ * "Os que mais saem", que tinha `pt-0` de quando a seção de cima era
+ * transparente e passou a colar na faixa do Instagram quando ela entrou.
+ *
+ * Por isso isto é regra da folha, e não `pt-0` posto à mão em cada seção: a
+ * mão acerta no dia em que escreve e erra no dia em que a vizinha muda.
+ */
+.lj-secao:not(.lj-navy) + .lj-secao:not(.lj-navy) {
+	padding-top: 0;
+}
+
 @media (min-width: 1024px) {
 	.lj-faixa {
 		padding-inline: 40px;
@@ -2812,8 +2838,12 @@ html:has(.loja) {
 
 /*
  * A medida vem em variável, e não em `width` direto, para o celular poder
- * encolher a peça sem mexer no `transform` — que ali já carrega o giro da
- * cruz e do arco, e seria sobrescrito por um `scale`.
+ * encolher a peça sem mexer nas propriedades de movimento.
+ *
+ * DUAS CAMADAS: `.lj-forma` é o LUGAR da peça (posição, ímã, flutuação) e
+ * `.lj-forma-corpo` é a FIGURA (desenho e giro). O porquê está em
+ * `formas.tsx`: numa camada só, o giro aconteceria no meio da flutuação e o
+ * caminho inteiro rodaria junto com a cruz.
  */
 .lj-forma {
 	position: absolute;
@@ -2822,18 +2852,21 @@ html:has(.loja) {
 	height: var(--lj-f-a);
 }
 
-.lj-forma[data-f="anel"] {
+.lj-forma-corpo {
+	position: absolute;
+	inset: 0;
+	/* A pose do arranjo. Parada quando não há animação; ponto de partida da
+	   volta quando há. */
+	rotate: var(--lj-g, 0deg);
+}
+
+.lj-forma[data-f="anel"] > .lj-forma-corpo {
 	border-radius: 999px;
 	border: 8px solid currentColor;
 }
 
-.lj-forma[data-f="disco"] {
+.lj-forma[data-f="disco"] > .lj-forma-corpo {
 	border-radius: 999px;
-	background-color: currentColor;
-}
-
-.lj-forma[data-f="arco"] {
-	border-radius: 999px 999px 0 0;
 	background-color: currentColor;
 }
 
@@ -2842,7 +2875,7 @@ html:has(.loja) {
  * ela cabe sem pedir licença: o olho já viu essa silhueta três vezes antes de
  * chegar aqui.
  */
-.lj-forma[data-f="capsula"] {
+.lj-forma[data-f="capsula"] > .lj-forma-corpo {
 	border-radius: 999px;
 	background-color: currentColor;
 }
@@ -2854,8 +2887,8 @@ html:has(.loja) {
  * Kanit desenha um sinal fino e alto que não combina com anéis de 8px. Em
  * barras, a espessura é nossa e acompanha a escala do fio.
  */
-.lj-forma[data-f="cruz"]::before,
-.lj-forma[data-f="cruz"]::after {
+.lj-forma[data-f="cruz"] > .lj-forma-corpo::before,
+.lj-forma[data-f="cruz"] > .lj-forma-corpo::after {
 	content: "";
 	position: absolute;
 	inset-block: 0;
@@ -2864,7 +2897,7 @@ html:has(.loja) {
 	background-color: currentColor;
 }
 
-.lj-forma[data-f="cruz"]::after {
+.lj-forma[data-f="cruz"] > .lj-forma-corpo::after {
 	inset-block: 38%;
 	inset-inline: 0;
 }
@@ -2892,63 +2925,102 @@ html:has(.loja) {
 	.lj-forma {
 		width: calc(var(--lj-f-l) * 0.7);
 		height: calc(var(--lj-f-a) * 0.7);
+		/* O voo encolhe junto: peça pequena voando o tanto da grande parece
+		   agitada. O teste de colisão mede com esta mesma escala. */
+		--lj-f-escala: 0.7;
 	}
 	.lj-forma[data-longe="1"] {
 		display: none;
 	}
-	.lj-forma[data-f="anel"] {
+	.lj-forma[data-f="anel"] > .lj-forma-corpo {
 		border-width: 6px;
 	}
 }
 
 /*
- * AS FORMAS FLUTUAM.
+ * AS FORMAS FLUTUAM E GIRAM — dois movimentos, cada um na sua camada.
  *
  * Esta é a exceção número dois à regra "nenhuma animação em loop" — a
  * primeira é a régua de promessas. Foi pedida pelo usuário em 2026-12-07
  * ("como se estivesse flutuando no ar"), e é o fundo, não o conteúdo:
  * nenhum preço, nome ou botão se mexe.
  *
- * Substituiu a deriva ligada à rolagem (`animation-timeline: view()`), que
- * tinha dois problemas: só existia em parte dos navegadores, e o `transform`
- * dela APAGAVA o giro da peça — o arco de 90° entrava na tela deitado.
+ * A primeira versão não aparecia. Andava 7px e inclinava 4°, e o usuário
+ * olhou a página e disse que a animação estava faltando — que é o veredito
+ * certo para movimento que o olho não separa de uma peça parada.
  *
- * Só `transform`, que roda no compositor, fora da thread principal. A
- * variação (duração, atraso, amplitude, giro) vem por variável, peça a peça,
- * de `formas.tsx`: no mesmo ritmo, 68 peças não parecem soltas no ar,
- * parecem uma camada só subindo e descendo.
+ * FLUTUAÇÃO, na camada de fora, em `transform`. Quatro pontos sorteados em
+ * volta do lugar da peça (`--lj-f-x0…y3`, de `formas.tsx`), até
+ * `ANDA_SOZINHA` de distância, num ciclo de 10 a 16 s. A curva é a de seno
+ * nas duas pontas: a peça desacelera em cada ponto e retoma, que é o que lê
+ * como boiar. Linear, ela pareceria correr num trilho.
  *
- * O `rotate` do giro fica INTACTO: a folha gira aqui em `transform`, que o
- * navegador aplica DEPOIS de `rotate`, somando em vez de substituir. Ver o
- * quadro das três propriedades em `ima.tsx`.
+ * O GIRO, na camada de dentro, em `rotate`. NÃO é uma roda: é um arranque —
+ * uma volta que acelera rápido e vai freando, e depois uma pausa (pedido do
+ * usuário: "dar um giro acelerado bem rápido e depois desacelerar, e depois
+ * de um pequeno tempo faz de novo"). A volta ocupa os primeiros 24% do
+ * ciclo; o resto é a peça parada na pose dela. Só a cruz e a cápsula (o
+ * "mais" e o "menos"): círculo girando é círculo parado.
+ *
+ * Por que `--lj-g-volta` (+360° ou −360°) em vez de `animation-direction:
+ * reverse` para o sentido: o reverso inverteria também a CURVA e a ordem — a
+ * peça ficaria parada primeiro, depois arrancaria devagar e pararia seco. É o
+ * contrário do pedido.
+ *
+ * O ímã e o toque (`ima.tsx`) somam por cima: o ímã escreve `translate` na
+ * camada de fora, e o giro dele escreve `transform` na de dentro.
  */
 @media (prefers-reduced-motion: no-preference) {
 	.lj-forma {
-		animation: lj-flutua var(--lj-f-dur, 9s) ease-in-out var(--lj-f-atraso, 0s)
-			infinite;
+		animation: lj-flutua var(--lj-f-dur, 12s) cubic-bezier(0.37, 0, 0.63, 1)
+			var(--lj-f-atraso, 0s) infinite;
+	}
+	.lj-forma[data-gira] > .lj-forma-corpo {
+		animation: lj-gira var(--lj-g-dur, 6s) linear var(--lj-g-atraso, 0s) infinite;
 	}
 }
 
 @keyframes lj-flutua {
 	0%,
 	100% {
-		transform: translate3d(0, 0, 0) rotate(0deg);
+		transform: translate(
+			calc(var(--lj-f-x0, 0px) * var(--lj-f-escala, 1)),
+			calc(var(--lj-f-y0, 0px) * var(--lj-f-escala, 1))
+		);
 	}
-	33% {
-		transform: translate3d(
-				calc(var(--lj-f-sobe, 6px) * 0.5),
-				calc(var(--lj-f-sobe, 6px) * -1),
-				0
-			)
-			rotate(var(--lj-f-vira, 3deg));
+	25% {
+		transform: translate(
+			calc(var(--lj-f-x1, 0px) * var(--lj-f-escala, 1)),
+			calc(var(--lj-f-y1, 0px) * var(--lj-f-escala, 1))
+		);
 	}
-	66% {
-		transform: translate3d(
-				calc(var(--lj-f-sobe, 6px) * -0.5),
-				calc(var(--lj-f-sobe, 6px) * -0.4),
-				0
-			)
-			rotate(calc(var(--lj-f-vira, 3deg) * -0.6));
+	50% {
+		transform: translate(
+			calc(var(--lj-f-x2, 0px) * var(--lj-f-escala, 1)),
+			calc(var(--lj-f-y2, 0px) * var(--lj-f-escala, 1))
+		);
+	}
+	75% {
+		transform: translate(
+			calc(var(--lj-f-x3, 0px) * var(--lj-f-escala, 1)),
+			calc(var(--lj-f-y3, 0px) * var(--lj-f-escala, 1))
+		);
+	}
+}
+
+/*
+ * A curva do arranque: começa com tangente zero (a peça "pega" o giro em vez
+ * de sair já girando), dispara, e tem uma cauda longa até parar. A maior
+ * parte da volta acontece no primeiro terço; o resto é a peça freando.
+ */
+@keyframes lj-gira {
+	0% {
+		rotate: var(--lj-g, 0deg);
+		animation-timing-function: cubic-bezier(0.4, 0, 0, 1);
+	}
+	24%,
+	100% {
+		rotate: calc(var(--lj-g, 0deg) + var(--lj-g-volta, 360deg));
 	}
 }
 

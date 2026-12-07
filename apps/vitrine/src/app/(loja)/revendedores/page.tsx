@@ -119,7 +119,7 @@ export default function Revendedores() {
 				</div>
 			</section>
 
-			<section className="lj-secao pt-0" id="como-comecar">
+			<section className="lj-secao" id="como-comecar">
 				<div className="lj-faixa">
 					<h2 className="lj-h2 mb-6">Três conversas, e a primeira remessa sai</h2>
 					<ol className="grid gap-4 sm:grid-cols-3">
@@ -136,7 +136,7 @@ export default function Revendedores() {
 				</div>
 			</section>
 
-			<section className="lj-secao pt-0">
+			<section className="lj-secao">
 				<div className="lj-faixa">
 					<h2 className="lj-h2">As peças com preço de atacado</h2>
 					<p className="lj-corpo mt-3">
@@ -151,7 +151,7 @@ export default function Revendedores() {
 				</Trilho>
 			</section>
 
-			<section className="lj-secao pt-0">
+			<section className="lj-secao">
 				<div className="lj-faixa text-center">
 					<h2 className="lj-h2">Vamos conversar?</h2>
 					<p className="lj-corpo mx-auto mt-3">

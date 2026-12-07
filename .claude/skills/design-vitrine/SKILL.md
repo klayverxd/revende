@@ -528,9 +528,31 @@ Limites: até 600 ms na entrada; nada que atrase produto e preço;
 `opacity` animam** — `box-shadow`, `filter` e `blur` animados repintam a cada
 quadro e travam o celular.
 
-**Loop, só a régua de promessas.** A regra era "nenhuma animação em loop", e
-ela continua valendo em todo o resto. A régua é a exceção pedida: pausa no
-hover e, com `prefers-reduced-motion`, para e quebra as promessas em linhas.
+**Loop, só a régua de promessas e as formas do fundo.** A regra era "nenhuma
+animação em loop", e ela continua valendo em todo o resto. As duas exceções
+foram pedidas pelo usuário: a régua pausa no hover e, com
+`prefers-reduced-motion`, para e quebra as promessas em linhas.
+
+**As formas do fundo** (`formas.tsx`, `formas-arranjos.ts`, `ima.tsx`) têm
+quatro movimentos, em DUAS camadas, cada um na sua propriedade — juntos em
+`transform`, o último apagaria os outros sem erro nenhum:
+
+| Camada | Propriedade | Movimento |
+|---|---|---|
+| `.lj-forma` (lugar) | `translate` | ímã do ponteiro, no desktop |
+| `.lj-forma` (lugar) | `transform` | flutuação: 4 pontos sorteados, até `ANDA_SOZINHA` (22px) |
+| `.lj-forma-corpo` (figura) | `rotate` | giro periódico: arranca, freia, pausa |
+| `.lj-forma-corpo` (figura) | `transform` | giro do ponteiro (sobe com o cubo da proximidade) e do toque |
+
+- **Só a cruz e a cápsula giram.** Anel e disco são círculos, e círculo
+  girando é círculo parado. O arco (meio círculo) saiu do vocabulário.
+- **Amplitude que se vê.** A primeira flutuação andava 7px e o usuário disse
+  que a animação estava faltando. Movimento de fundo abaixo de ~10% do
+  tamanho da peça não se separa de peça parada.
+- **Movimento é geometria.** Aumentar o voo ou fazer uma figura girar muda o
+  espaço que a peça ocupa, e `formas-arranjos.test.ts` confere colisão, corte
+  lateral, emenda e quanto a peça sobe acima da seção. Ajuste o arranjo até o
+  teste passar, nunca o teste.
 
 ### Biblioteca de animação: medida, não opinião
 

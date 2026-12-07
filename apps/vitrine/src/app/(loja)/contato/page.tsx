@@ -85,7 +85,7 @@ export default function Contato() {
 				</div>
 			</section>
 
-			<section className="lj-secao pt-0">
+			<section className="lj-secao">
 				<div className="lj-faixa">
 					<div className="lj-bloco sm:flex sm:items-center sm:justify-between sm:gap-8">
 						<div>
@@ -107,14 +107,14 @@ export default function Contato() {
 				</div>
 			</section>
 
-			<section className="lj-secao pt-0">
+			<section className="lj-secao">
 				<div className="lj-faixa">
 					<h2 className="lj-h2 mb-5">Talvez a resposta esteja aqui</h2>
 					<Duvidas />
 				</div>
 			</section>
 
-			<section className="lj-secao pt-0">
+			<section className="lj-secao">
 				<div className="lj-faixa">
 					<p className="lj-mini flex items-center gap-2">
 						<Bico tamanho={18} />

@@ -156,7 +156,7 @@ export default function Home() {
 			<ChamadaRevendedores />
 
 			{/* --------------------------------------------------------- dúvidas --- */}
-			<Revelar como="section" className="lj-secao lj-com-formas pt-0">
+			<Revelar como="section" className="lj-secao lj-com-formas">
 				<Formas arranjo="secaoB" />
 				<div className="lj-faixa">
 					<h2 className="lj-h2 mb-5">O que mais perguntam</h2>
@@ -180,7 +180,7 @@ export default function Home() {
 			<ChamadaInstagram />
 
 			{/* Um último empurrão para o catálogo, com o que mais sai. */}
-			<section className="lj-secao lj-com-formas pt-0">
+			<section className="lj-secao lj-com-formas">
 				<Formas arranjo="secaoA" />
 				<div className="lj-faixa">
 					<h2 className="lj-h3">Os que mais saem</h2>

@@ -10,9 +10,13 @@
  * regras que ninguém consegue verificar lendo uma lista de percentuais.
  *
  * O VOCABULÁRIO é o das referências escolhidas pelo usuário (Kvarto, Ravlo,
- * Repalo): anel, disco, cruz, arco e cápsula. CINCO figuras e mais nenhuma —
+ * Repalo): anel, disco, cruz e cápsula. QUATRO figuras e mais nenhuma —
  * nada de estrela, onda ou triângulo. A disciplina é o que faz um fundo
  * parecer uma marca em vez de um banco de clip-art.
+ *
+ * O ARCO (meio círculo) saiu em 2026-12-07, a pedido do usuário, junto com o
+ * giro: girando, ele só balançava torto em volta de um centro que não é o
+ * dele, e parado ele era o único sem par na página.
  *
  * A cápsula não é figura nova de verdade: é a forma do botão principal e do
  * chip, que a folha já reserva em `--lj-r-pilula`. Trazê-la para o fundo faz
@@ -20,11 +24,11 @@
  * ────────────────────────────────────────────────────────────────────────────
  */
 
-export type Figura = "anel" | "disco" | "cruz" | "arco" | "capsula";
+export type Figura = "anel" | "disco" | "cruz" | "capsula";
 
 export interface Peca {
 	readonly f: Figura;
-	/** Lado do quadrado que a contém, em px. Arco e cápsula são mais baixos. */
+	/** Lado do quadrado que a contém, em px. A cápsula é mais baixa. */
 	readonly d: number;
 	/** Um token de cor; a peça é desenhada com `currentColor`. */
 	readonly cor: string;
@@ -32,7 +36,7 @@ export interface Peca {
 	readonly bottom?: string;
 	readonly left?: string;
 	readonly right?: string;
-	/** Gira o arco, a cruz e a cápsula. A cruz torta é o que ela tem de brincalhão. */
+	/** A pose da cruz e da cápsula. A cruz torta é o que ela tem de brincalhão. */
 	readonly giro?: number;
 	/**
 	 * Some no celular. Vale só para a peça que, em tela estreita, cairia por
@@ -44,16 +48,12 @@ export interface Peca {
 }
 
 /**
- * Cada figura tem a sua proporção, e as duas que não são quadradas precisam
- * dela na MEDIDA, não no `transform`:
- *
- *   ARCO — metade da altura da largura. Com a caixa quadrada, a curva do topo
- *   vira um ovo em vez do semicírculo que a referência tem.
- *
- *   CÁPSULA — 34% da largura. É o que dá a barra do botão; mais alta que isso
- *   ela vira um comprimido gordo, e no limite um disco esticado.
+ * A cápsula é a única figura que não é quadrada, e precisa da proporção na
+ * MEDIDA, não no `transform`: 34% da largura. É o que dá a barra do botão;
+ * mais alta que isso ela vira um comprimido gordo, e no limite um disco
+ * esticado.
  */
-export const PROPORCAO: Partial<Record<Figura, number>> = { arco: 0.5, capsula: 0.34 };
+export const PROPORCAO: Partial<Record<Figura, number>> = { capsula: 0.34 };
 
 export function alturaDaPeca(p: Peca): number {
 	return p.d * (PROPORCAO[p.f] ?? 1);
@@ -97,60 +97,57 @@ export function alturaDaPeca(p: Peca): number {
  */
 export const ARRANJOS = {
 	heroi: [
-		{ f: "anel", d: 180, cor: "var(--lj-acao)", top: "5%", right: "6%", deriva: true },
-		{ f: "disco", d: 88, cor: "var(--lj-navy)", bottom: "7%", left: "5%" },
-		{ f: "arco", d: 120, cor: "var(--lj-areia)", top: "24%", left: "4%", giro: 90 },
+		{ f: "anel", d: 180, cor: "var(--lj-acao)", top: "5%", right: "7%", deriva: true },
+		{ f: "disco", d: 88, cor: "var(--lj-navy)", bottom: "7%", left: "7%" },
 		{ f: "cruz", d: 34, cor: "var(--lj-acao)", bottom: "9%", right: "8%", giro: 14 },
-		{ f: "capsula", d: 132, cor: "var(--lj-palco)", top: "6%", right: "38%", giro: -16, longe: true },
+		{ f: "capsula", d: 132, cor: "var(--lj-palco)", top: "6%", right: "40%", giro: -16, longe: true },
 		{ f: "anel", d: 54, cor: "var(--lj-areia)", bottom: "6%", left: "38%", longe: true },
 	],
 	navy: [
-		{ f: "anel", d: 200, cor: "var(--lj-navy-suave)", bottom: "8%", left: "4%", deriva: true },
-		{ f: "disco", d: 64, cor: "var(--lj-acao)", top: "10%", right: "6%", deriva: true },
-		{ f: "cruz", d: 40, cor: "var(--lj-navy-tinta)", top: "50%", right: "40%", giro: -12, longe: true },
-		{ f: "arco", d: 96, cor: "var(--lj-navy-fio)", top: "8%", left: "34%", giro: 180, longe: true },
-		{ f: "capsula", d: 150, cor: "var(--lj-navy-realce)", bottom: "12%", right: "5%", giro: 24 },
+		{ f: "anel", d: 200, cor: "var(--lj-navy-suave)", bottom: "8%", left: "7%", deriva: true },
+		{ f: "disco", d: 64, cor: "var(--lj-acao)", top: "10%", right: "7%", deriva: true },
+		{ f: "cruz", d: 40, cor: "var(--lj-navy-tinta)", top: "54%", right: "40%", giro: -12, longe: true },
+		{ f: "capsula", d: 150, cor: "var(--lj-navy-realce)", bottom: "12%", right: "7%", giro: 24 },
 	],
 	/* Daqui para baixo: `top` negativo nunca; `bottom` negativo atravessa. */
 	calma: [
-		{ f: "disco", d: 120, cor: "var(--lj-palco)", top: "6%", right: "5%", deriva: true },
-		{ f: "cruz", d: 28, cor: "var(--lj-acao)", bottom: "16%", left: "5%", giro: 18 },
-		{ f: "capsula", d: 104, cor: "var(--lj-areia)", bottom: "10%", right: "30%", giro: -8, longe: true },
-		{ f: "anel", d: 44, cor: "var(--lj-navy-suave)", top: "26%", left: "6%" },
+		{ f: "disco", d: 120, cor: "var(--lj-palco)", top: "6%", right: "7%", deriva: true },
+		{ f: "cruz", d: 28, cor: "var(--lj-acao)", bottom: "16%", left: "7%", giro: 18 },
+		{ f: "capsula", d: 104, cor: "var(--lj-areia)", bottom: "10%", right: "35%", giro: -8, longe: true },
+		{ f: "anel", d: 44, cor: "var(--lj-navy-suave)", top: "26%", left: "7%" },
 	],
 	secaoA: [
-		{ f: "anel", d: 150, cor: "var(--lj-areia)", top: "6%", right: "5%", deriva: true },
-		{ f: "cruz", d: 30, cor: "var(--lj-acao)", bottom: "10%", left: "6%", giro: -14 },
-		{ f: "capsula", d: 118, cor: "var(--lj-palco)", top: "38%", left: "5%", giro: 72 },
-		{ f: "disco", d: 20, cor: "var(--lj-navy-suave)", top: "8%", left: "34%", longe: true },
-		{ f: "arco", d: 86, cor: "var(--lj-areia)", bottom: "-30px", left: "22%", longe: true },
+		{ f: "anel", d: 150, cor: "var(--lj-areia)", top: "11%", right: "7%", deriva: true },
+		{ f: "cruz", d: 30, cor: "var(--lj-acao)", bottom: "8%", left: "7%", giro: -14 },
+		{ f: "capsula", d: 118, cor: "var(--lj-palco)", top: "38%", left: "7%", giro: 72 },
+		{ f: "disco", d: 20, cor: "var(--lj-navy-suave)", top: "13%", left: "38%", longe: true },
+		/* Era um arco; virou cápsula quando o arco saiu, para a seção não
+		   perder a peça que atravessa a emenda. */
+		{ f: "capsula", d: 86, cor: "var(--lj-areia)", bottom: "-12px", left: "22%", giro: -10, longe: true },
 	],
 	secaoB: [
-		{ f: "arco", d: 140, cor: "var(--lj-palco)", bottom: "10%", left: "5%", giro: 90, deriva: true },
-		{ f: "disco", d: 46, cor: "var(--lj-acao)", top: "14%", right: "6%", deriva: true },
-		{ f: "capsula", d: 126, cor: "var(--lj-areia)", top: "7%", right: "30%", giro: -22, longe: true },
-		{ f: "anel", d: 64, cor: "var(--lj-navy-suave)", bottom: "-28px", right: "45%" },
-		{ f: "cruz", d: 24, cor: "var(--lj-navy)", bottom: "10%", left: "28%", longe: true, giro: 20 },
+		{ f: "disco", d: 46, cor: "var(--lj-acao)", top: "14%", right: "7%", deriva: true },
+		{ f: "capsula", d: 126, cor: "var(--lj-areia)", top: "9%", right: "30%", giro: -22, longe: true },
+		{ f: "anel", d: 64, cor: "var(--lj-navy-suave)", bottom: "-28px", right: "43%", longe: true },
+		{ f: "cruz", d: 24, cor: "var(--lj-navy)", bottom: "10%", left: "36%", longe: true, giro: 20 },
 	],
 	/** O topo do catálogo: a grade já é densa, então as peças ficam nas bordas. */
 	catalogo: [
-		{ f: "anel", d: 128, cor: "var(--lj-areia)", top: "7%", left: "5%", deriva: true },
-		{ f: "capsula", d: 110, cor: "var(--lj-palco)", top: "26%", right: "6%", giro: 18 },
+		{ f: "anel", d: 128, cor: "var(--lj-areia)", top: "7%", left: "7%", deriva: true },
+		{ f: "capsula", d: 110, cor: "var(--lj-palco)", top: "26%", right: "7%", giro: 18 },
 		{ f: "cruz", d: 26, cor: "var(--lj-acao)", bottom: "16%", right: "9%", giro: -10, longe: true },
 		{ f: "disco", d: 34, cor: "var(--lj-navy-suave)", bottom: "8%", left: "28%", longe: true },
 	],
 	/** Páginas de texto: peças só nas margens, nunca atrás do parágrafo. */
 	leitura: [
-		{ f: "arco", d: 128, cor: "var(--lj-palco)", top: "8%", right: "6%", giro: 90, deriva: true },
-		{ f: "disco", d: 56, cor: "var(--lj-areia)", bottom: "16%", left: "6%" },
+		{ f: "disco", d: 56, cor: "var(--lj-areia)", bottom: "16%", left: "7%" },
 		{ f: "cruz", d: 26, cor: "var(--lj-acao)", top: "12%", left: "8%", giro: 16, longe: true },
 		{ f: "capsula", d: 96, cor: "var(--lj-areia)", bottom: "-24px", left: "26%", giro: -12, longe: true },
 	],
 	rodape: [
-		{ f: "arco", d: 160, cor: "var(--lj-navy-suave)", bottom: "10%", right: "5%", longe: true },
 		{ f: "anel", d: 96, cor: "var(--lj-acao)", top: "8%", left: "8%", deriva: true },
-		{ f: "capsula", d: 128, cor: "var(--lj-navy-realce)", top: "40%", right: "34%", giro: -18, longe: true },
-		{ f: "disco", d: 28, cor: "var(--lj-navy-suave)", bottom: "22%", left: "6%" },
+		{ f: "capsula", d: 128, cor: "var(--lj-navy-realce)", top: "40%", right: "37%", giro: -18, longe: true },
+		{ f: "disco", d: 28, cor: "var(--lj-navy-suave)", bottom: "22%", left: "7%" },
 	],
 } satisfies Record<string, readonly Peca[]>;
 
@@ -159,12 +156,55 @@ export type ArranjoFormas = keyof typeof ARRANJOS;
 /**
  * O quanto a peça anda sozinha, em px, para cada lado.
  *
- * É a amplitude da flutuação (`--lj-f-sobe` na folha) e o teto do ímã do
- * ponteiro. Entra na folga do teste: duas peças a 16px uma da outra, cada uma
- * flutuando 7px na direção da outra, se encostam — e peça encostada em peça é
- * o borrão que a regra 1 proíbe.
+ * É o raio do caminho que a flutuação percorre (`--lj-f-x1…y3` na folha).
+ * Entra na folga do teste: duas peças a 16px uma da outra, cada uma
+ * flutuando na direção da outra, se encostam — e peça encostada em peça é o
+ * borrão que a regra 1 proíbe.
+ *
+ * Era 7, e com 7 a flutuação não aparecia: o usuário olhou a página e disse
+ * que a animação estava faltando. Sete pixels numa peça de 120 é menos de 6%
+ * do tamanho dela, e o olho não separa isso de uma peça parada. Pediu mais,
+ * duas vezes ("ainda não está muito perceptível"), e 22 é onde a peça
+ * claramente sai do lugar e volta.
+ *
+ * O preço foi pago no arranjo, não no teste: com 22 de cada lado, duas peças
+ * precisam de 60px entre si (16 + 2 × 22), e a margem da borda subiu para
+ * 30px. Metade das peças saiu de 5% para 7% da lateral por isso.
+ *
+ * No celular o voo encolhe para 70%, junto com a peça (`--lj-f-escala` na
+ * folha) — o teste mede com a mesma escala.
  */
-export const ANDA_SOZINHA = 7;
+export const ANDA_SOZINHA = 22;
+
+/**
+ * As figuras que giram: a cruz e a cápsula — o "mais" e o "menos".
+ *
+ * Anel e disco ficam de fora porque círculo girando é círculo parado: a
+ * animação custaria uma camada de composição por peça e não mudaria um pixel
+ * (o usuário apontou o mesmo, em 2026-12-07).
+ *
+ * Girar muda a GEOMETRIA, não só o enfeite: uma cápsula de 150 × 51 que dá a
+ * volta varre um círculo de 158px de diâmetro. É por isso que `caixaDaPeca`
+ * pergunta isto antes de medir.
+ */
+export const GIRAM: readonly Figura[] = ["cruz", "capsula"];
+
+/**
+ * O diâmetro do círculo que cada figura varre ao girar, em múltiplos de `d`.
+ *
+ * NÃO É A DIAGONAL DA CAIXA, e a diferença decide se o arranjo cabe:
+ *
+ *   CRUZ — o que vai mais longe do centro é o canto da ponta da barra, em
+ *   (d/2, 0,12·d): as barras têm 24% de espessura (`inset 38%` na folha).
+ *   Dá 1,03·d. A diagonal daria 1,41·d — uma cruz de 34px ocupando 48.
+ *
+ *   CÁPSULA — as pontas são meio círculo, então o ponto mais longe é a
+ *   ponta, a d/2 do centro. Ela varre exatamente o próprio comprimento.
+ */
+const VARRE: Partial<Record<Figura, number>> = {
+	cruz: 2 * Math.hypot(0.5, 0.12),
+	capsula: 1,
+};
 
 /**
  * Margem que toda peça guarda da borda lateral da seção.
@@ -226,9 +266,13 @@ function medir(valor: string, referencia: number): number {
 /**
  * A caixa que a peça ocupa numa seção de `largura × altura`.
  *
- * O giro entra pela CAIXA ENVOLVENTE da peça girada, e não pelo retângulo
- * original: uma cápsula de 126px deitada a 22° ocupa bem mais altura do que os
- * 43px dela, e é essa altura a mais que encosta na peça de cima.
+ * QUEM GIRA OCUPA UM CÍRCULO. A cruz e a cápsula dão a volta inteira (ver
+ * `GIRAM`), então a caixa é o quadrado em volta do círculo que a peça varre
+ * (`VARRE`), centrado no centro dela. O ângulo inicial deixa
+ * de importar — em algum momento da volta ela passa por todos.
+ *
+ * Quem não gira (anel e disco) ocupa o próprio retângulo; o `giro` entra pela
+ * caixa envolvente, por via das dúvidas, mas hoje nenhuma peça redonda tem.
  *
  * `escala` é o encolhimento do celular (0.7 abaixo de 768px, na folha). A
  * MEDIDA encolhe, a ÂNCORA não: `left: "16%"` continua valendo 16% da largura
@@ -245,11 +289,17 @@ export function caixaDaPeca(
 	const w = p.d * escala;
 	const h = alturaDaPeca(p) * escala;
 
-	const rad = ((p.giro ?? 0) * Math.PI) / 180;
-	const cos = Math.abs(Math.cos(rad));
-	const sen = Math.abs(Math.sin(rad));
-	const wg = w * cos + h * sen;
-	const hg = h * cos + w * sen;
+	let wg: number;
+	let hg: number;
+	if (GIRAM.includes(p.f)) {
+		wg = hg = w * (VARRE[p.f] ?? Math.SQRT2);
+	} else {
+		const rad = ((p.giro ?? 0) * Math.PI) / 180;
+		const cos = Math.abs(Math.cos(rad));
+		const sen = Math.abs(Math.sin(rad));
+		wg = w * cos + h * sen;
+		hg = h * cos + w * sen;
+	}
 
 	// O giro é em torno do centro: a caixa cresce para os dois lados.
 	const dx = (wg - w) / 2;

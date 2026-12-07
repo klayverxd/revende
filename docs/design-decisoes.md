@@ -258,3 +258,50 @@ cursor. Com passo fixo o efeito ficava bruto bem no centro da peça (relato do
 usuário): ali a distância tende a zero, a direção vira do avesso a cada tremor
 do mouse, e a força era máxima justamente ali. Com fração, a atração morre
 sozinha no centro — com o cursor em cima da peça não há para onde puxar.
+
+### 2026-12-07 — As formas giram e flutuam de verdade, e as seções dividem o respiro
+
+**A primeira flutuação não aparecia.** Andava 7px e inclinava 4°, e o usuário
+olhou a página e disse que a animação estava faltando — duas vezes, porque o
+primeiro aumento (14px) também não bastou. Ficou em **22px** de raio, num
+caminho de quatro pontos sorteados em volta do lugar da peça, ciclo de 10 a
+16 s. No celular, 70%, junto com a peça.
+
+**O giro é um arranque, não uma roda.** Pedido do usuário: "a cruz dar um giro
+acelerado bem rápido e depois desacelerar, e depois de um pequeno tempo faz de
+novo". Uma volta com `cubic-bezier(0.4, 0, 0, 1)` nos primeiros 24% do ciclo
+(chega a ~800°/s e freia ao longo de 1,3 s), e o resto do ciclo parada na
+pose. Medido no navegador.
+
+**O ímã gira também.** No desktop a velocidade de giro sobe com o cubo da
+proximidade do cursor (0 a 260px, 87°/s a 140px, 433°/s a 40px) e, quando o
+cursor sai, a peça freia por atrito em vez de parar seco. No celular, um
+toque na peça dá perto de duas voltas que freiam sozinhas — `click`, não
+`pointerdown`, para rolar com o dedo em cima não contar.
+
+**Duas camadas por peça.** O navegador compõe `translate → rotate →
+transform`, cada um dentro do sistema do anterior. Numa camada só, a
+flutuação aconteceria depois do giro e o caminho inteiro rodaria junto com a
+cruz. Fora ficam o ímã e a flutuação; dentro, os dois giros, que somam.
+
+**Só a cruz e a cápsula giram, e o arco saiu** (pedido do usuário): círculo
+girando é círculo parado, e o meio círculo girava torto em volta de um centro
+que não é o dele. O arco da `secaoA` que atravessava a emenda virou cápsula,
+para a seção não perder a continuidade pedida antes.
+
+**O preço foi pago no arranjo, não no teste.** Girando, a peça ocupa o
+círculo que varre (`VARRE`: a cápsula varre o próprio comprimento, a cruz
+1,03× o lado — a diagonal da caixa superestimaria as duas). Com 22px de voo,
+duas peças precisam de 60px entre si e da borda 30px: metade das peças foi de
+5% para 7% da lateral, e uma dúzia mudou de lugar. O teste ganhou um limite
+novo: nenhuma peça passa mais de 40px do topo da própria seção girando e
+voando — menos que o menor respiro de seção.
+
+**Duas seções transparentes seguidas dividem o respiro.** Relato do usuário:
+"da segunda até a penúltima os espaços ficam grandes". Cada `.lj-secao` tem
+respiro em cima e embaixo, e empilhadas elas somavam 88 + 88 = 176px entre
+duas fileiras de produto. Agora `.lj-secao + .lj-secao` zera o de cima, e a
+faixa pintada (`.lj-navy`) fica de fora nos dois sentidos. Medido na home:
+88px entre todo par de seções em 1280px. Saíram dez `pt-0` postos à mão — e
+um deles era defeito: "Os que mais saem" encostava na faixa do Instagram,
+porque o `pt-0` era de quando a seção de cima era transparente.

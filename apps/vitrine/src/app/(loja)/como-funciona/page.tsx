@@ -40,7 +40,7 @@ export default function ComoFunciona() {
 				</div>
 			</section>
 
-			<section className="lj-secao pt-0">
+			<section className="lj-secao">
 				<div className="lj-faixa">
 					<h2 className="lj-h2 mb-3">Pronta entrega, em produção, sob encomenda</h2>
 					<p className="lj-corpo mb-6">
@@ -55,7 +55,7 @@ export default function ComoFunciona() {
 				</div>
 			</section>
 
-			<section className="lj-secao pt-0">
+			<section className="lj-secao">
 				<div className="lj-faixa">
 					<h2 className="lj-h2 mb-5">O que mais perguntam</h2>
 					<Duvidas />

@@ -4,6 +4,7 @@
  */
 export {
 	calcularCusto,
+	custoRepassado,
 	lucroPorHoraDeMaquina,
 	markupDoPreco,
 	normalizarQuantidade,

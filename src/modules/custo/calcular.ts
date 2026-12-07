@@ -71,9 +71,10 @@ export type BaseFalhas = "material" | "tudo";
  * O que fazer com o custo extra ao formar o preço.
  *
  * `repassado` entra depois da margem: R$10 de custo extra sobem R$10 no preço
- * do lote, e nada mais. `margem` entra antes, como qualquer custo — é o caso
- * de um insumo que faz parte da peça (argola, ímã, LED), que dá trabalho de
- * comprar, guardar e montar, e esse trabalho é o que a margem paga.
+ * do lote, e nada mais. `margem` entra antes, como qualquer custo.
+ *
+ * Os componentes da peça (argola, ímã, LED) são sempre repassados — ver
+ * `custoRepassado`.
  */
 export type ModoExtra = "repassado" | "margem";
 
@@ -256,12 +257,29 @@ export interface PrecoCalculado {
 }
 
 /**
- * Preço por peça para um markup, com o custo extra no lugar certo.
+ * O que entra no preço PELO CUSTO, por peça, sem markup em cima.
  *
- * O markup incide sobre o custo de IMPRESSÃO; o extra repassado entra depois.
+ * - **Os componentes da peça** (argola, ímã, embalagem, tag) — decisão do
+ *   usuário em 2026-12-07. Antes eles entravam na base do markup, com a
+ *   ideia de que comprar e montar a argola é trabalho que a margem paga; na
+ *   prática, uma argola de R$0,35 a 300% virava R$1,40 no preço e R$1,05 de
+ *   "lucro" que não saiu da impressora. O lucro é o da impressão.
+ * - **O custo extra do lote**, quando repassado (o padrão).
+ *
+ * Piso, preço e o caminho inverso (`markupDoPreco`) leem daqui, para os três
+ * concordarem sobre o que o markup multiplica.
+ */
+export function custoRepassado(custo: ResultadoCusto, modoExtra: ModoExtra = "repassado"): number {
+	return custo.unidade.insumos + (modoExtra === "repassado" ? custo.unidade.extra : 0);
+}
+
+/**
+ * Preço por peça para um markup, com componentes e custo extra no lugar certo.
+ *
+ * O markup incide sobre o custo de IMPRESSÃO; o que é repassado entra depois.
  * Sem essa ordem, R$10 de custo extra num lote de 10 peças somavam R$1 por
  * peça ANTES da margem e, com 300% de lucro, viravam R$4 de preço — você
- * pagava 10 e cobrava 40 sem ter decidido isso.
+ * pagava 10 e cobrava 40 sem ter decidido isso. O mesmo com a argola.
  *
  * O lucro continua sendo preço menos custo real: o repasse entra nos dois
  * lados e se cancela, que é o que "repassado" quer dizer.
@@ -271,7 +289,7 @@ export function precoPorPeca(
 	markupPct: number,
 	modoExtra: ModoExtra = "repassado",
 ): PrecoCalculado {
-	const repasse = modoExtra === "repassado" ? custo.unidade.extra : 0;
+	const repasse = custoRepassado(custo, modoExtra);
 	const base = custo.unidade.total - repasse;
 	const ganho = (base * markupPct) / 100;
 	const preco = base + ganho + repasse;
@@ -283,15 +301,18 @@ export function precoPorPeca(
 }
 
 /**
- * O markup que um preço representa — o caminho inverso.
+ * O markup que um preço representa — o caminho inverso de `precoPorPeca`.
  *
  * Serve ao consignado, onde o usuário informa o preço de prateleira e quer
- * saber quanto sobra, e à conferência de uma promoção contra o piso.
+ * saber quanto sobra, e à conferência de uma promoção contra o piso. O lucro
+ * é o preço menos o custo real inteiro; o markup é esse lucro sobre a mesma
+ * base que `precoPorPeca` multiplica — sem isso, o preço de 300% voltava
+ * dizendo menos de 300% em qualquer peça com argola.
  */
 export function markupDoPreco(custo: ResultadoCusto, preco: number): number {
-	const base = custo.unidade.total;
+	const base = custo.unidade.total - custoRepassado(custo);
 	if (base <= 0) return 0;
-	return ((preco - base) / base) * 100;
+	return ((preco - custo.unidade.total) / base) * 100;
 }
 
 /** Lucro por hora de máquina: o número que diz se vale ocupar a impressora. */

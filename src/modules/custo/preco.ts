@@ -16,7 +16,7 @@
  * anunciar, que é onde essa decisão pertence.
  */
 
-import type { ResultadoCusto } from "./calcular";
+import { custoRepassado, precoPorPeca, type ResultadoCusto } from "./calcular";
 
 /* ----------------------------------------------------------------- piso --- */
 
@@ -32,13 +32,15 @@ export interface Piso {
  * Existe porque promoção e negociação são onde o lucro escorre sem ninguém
  * ver: um desconto de 30% sobre um markup de 40% deixa a peça saindo abaixo
  * do custo, e nada na tela avisava.
+ *
+ * É o preço da tabela no markup mínimo — a mesma conta, com componentes e
+ * custo extra entrando pelo custo. Calculado à parte, com o markup sobre o
+ * custo inteiro, o piso ficava ACIMA da linha do próprio markup mínimo em
+ * qualquer peça com argola, e a tabela a marcava "abaixo do mínimo".
  */
 export function piso(custo: ResultadoCusto, markupMinimoPct: number): Piso {
-	const base = custo.unidade.total;
-	return {
-		preco: base * (1 + Math.max(0, markupMinimoPct) / 100),
-		markupPct: Math.max(0, markupMinimoPct),
-	};
+	const markupPct = Math.max(0, markupMinimoPct);
+	return { preco: precoPorPeca(custo, markupPct).preco, markupPct };
 }
 
 export function abaixoDoPiso(preco: number, p: Piso): boolean {
@@ -115,15 +117,23 @@ export interface PrecosDeCatalogo {
  * Devolve `null` sem custo: preço de catálogo sem custo atrás é chute, e
  * chute preenchido pelo sistema é pior do que campo vazio, porque parece
  * conta.
+ *
+ * `repassadoPorPeca` é a parte do custo que entra no preço sem markup — os
+ * componentes da peça, ver `custoRepassado`. Vindo da calculadora ela é
+ * conhecida, e o produto nasce com o mesmo preço da tabela; com o custo
+ * digitado à mão não há como separar, e o markup vai sobre tudo.
  */
 export function precosDeCatalogo(
 	custoUnitario: number,
 	markupVarejoPct: number,
 	markupAtacadoPct: number,
+	repassadoPorPeca = 0,
 ): PrecosDeCatalogo | null {
 	if (!Number.isFinite(custoUnitario) || custoUnitario <= 0) return null;
+	const repasse = Math.min(Math.max(0, repassadoPorPeca), custoUnitario);
+	const base = custoUnitario - repasse;
 	const comMarkup = (pct: number) =>
-		Math.round(custoUnitario * (1 + Math.max(0, pct) / 100) * 100) / 100;
+		Math.round((base * (1 + Math.max(0, pct) / 100) + repasse) * 100) / 100;
 	return {
 		varejo: comMarkup(markupVarejoPct),
 		atacado: comMarkup(markupAtacadoPct),
@@ -167,8 +177,10 @@ export function lucroNoConsignado(
 ): ResultadoConsignado {
 	const comissao = Math.max(0, precoPrateleira) * Math.min(1, Math.max(0, comissaoFrac));
 	const recebido = Math.max(0, precoPrateleira) - comissao;
-	const base = custo.unidade.total;
-	const lucro = recebido - base;
+	const lucro = recebido - custo.unidade.total;
+	// O markup é sobre a mesma base que a tabela multiplica: sem os
+	// componentes e o custo extra, que entram no preço pelo custo.
+	const base = custo.unidade.total - custoRepassado(custo);
 	return {
 		recebido,
 		comissao,

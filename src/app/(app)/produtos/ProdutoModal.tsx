@@ -54,6 +54,12 @@ export interface ProdutoParaEditar {
 export interface ProdutoInitialValues {
 	nome?: string;
 	custo_producao?: string;
+	/**
+	 * Quanto do custo por peça entra no preço sem markup (os componentes).
+	 * Só a calculadora sabe; o produto nasce com o preço que a tabela dela
+	 * mostrou.
+	 */
+	custo_repassado?: number;
 }
 
 /** Os markups da configuração, que decidem com que preço o produto nasce. */
@@ -117,7 +123,8 @@ export default function ProdutoModal({
 			const sugerido = precosDeCatalogo(
 				parseNum(initialValues?.custo_producao ?? ""),
 				varejoPct,
-				atacadoPct
+				atacadoPct,
+				initialValues?.custo_repassado ?? 0
 			);
 			reset(
 				produto
@@ -158,12 +165,28 @@ export default function ProdutoModal({
 	const custoDigitado = watch("custo_producao");
 	useEffect(() => {
 		if (!open || isEdit || precoTocado) return;
-		const p = precosDeCatalogo(parseNum(custoDigitado ?? ""), varejoPct, atacadoPct);
+		// Os componentes vindos da calculadora continuam fora do markup mesmo
+		// que o custo seja ajustado à mão: a argola não deixou de existir.
+		const p = precosDeCatalogo(
+			parseNum(custoDigitado ?? ""),
+			varejoPct,
+			atacadoPct,
+			initialValues?.custo_repassado ?? 0
+		);
 		if (!p) return;
 		setValue("preco_unitario", emCampo(p.varejo));
 		setValue("preco_atacado", emCampo(p.atacado));
 		setValue("qtd_minima_atacado", String(p.qtdMinimaAtacado));
-	}, [open, isEdit, precoTocado, custoDigitado, varejoPct, atacadoPct, setValue]);
+	}, [
+		open,
+		isEdit,
+		precoTocado,
+		custoDigitado,
+		varejoPct,
+		atacadoPct,
+		initialValues?.custo_repassado,
+		setValue,
+	]);
 
 	/** Registra um campo de preço e, no primeiro toque, cala a sugestão. */
 	function registrarPreco(

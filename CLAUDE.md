@@ -614,6 +614,13 @@ duas colunas diferentes.
   pelo produto um cálculo de dois materiais volta em placas diferentes, uma por
   material, com o tempo inteiro na primeira — o snapshot guarda o tempo total,
   não a divisão por placa.
+- **Componentes da peça não levam lucro** (usuário, 2026-12-07). Argola, ímã,
+  embalagem entram no custo e vão para o preço pelo que custam; o markup
+  multiplica só a impressão. Revoga a regra antiga ("entram antes da margem").
+  `custoRepassado` em `@/modules/custo/calcular` é a fonte: preço, piso,
+  `markupDoPreco`, consignado e o preço sugerido do produto salvo pela
+  calculadora usam a mesma base. Produto com custo digitado à mão continua com
+  markup sobre tudo — ali não há como separar o componente.
 - **Produto novo nasce precificado.** O cadastro tinha dois campos de preço em
   branco logo abaixo de um custo recém-calculado, e a conta que preenche os
   dois é sempre a mesma. Agora `precosDeCatalogo` (em `@/modules/custo/preco`,

@@ -94,12 +94,13 @@ describe("componentes da peça", () => {
 });
 
 /**
- * A razão de o componente entrar ANTES da margem.
+ * O componente entra no preço PELO CUSTO, sem lucro em cima.
  *
- * Caso de referência da calculadora: 11 peças, custo de impressão R$0,86 por
- * peça. Uma argola de R$0,35 é 40% de custo a mais — e com 300% de lucro ela
- * precisa subir R$1,40 no preço, não R$0,35. Entrando como repasse, a peça
- * sairia vendida por menos do que o trabalho de comprar e montar a argola.
+ * Decisão do usuário em 2026-12-07, que inverteu a anterior. Antes, com a
+ * ideia de que comprar e montar a argola é trabalho que a margem paga, uma
+ * argola de R$0,35 a 300% subia R$1,40 no preço — R$1,05 de "lucro" que não
+ * saiu da impressora. Agora ela sobe R$0,35, como o custo extra do lote, e o
+ * lucro é o da impressão.
  */
 describe("componente no motor de custo", () => {
 	const BASE: EntradaCusto = {
@@ -125,7 +126,7 @@ describe("componente no motor de custo", () => {
 		assert.equal(Math.round(comArgola.lote.insumos * 100) / 100, 3.5);
 	});
 
-	test("o markup incide sobre ele — não é repasse", () => {
+	test("o markup não incide sobre ele: sobe no preço só o que custou", () => {
 		const com = calcularCusto({
 			...BASE,
 			insumos: paraInsumos([comp({ qtd: "1", valor: "0,35" })]),
@@ -135,8 +136,20 @@ describe("componente no motor de custo", () => {
 		const precoCom = precoPorPeca(com, 300).preco;
 		const precoSem = precoPorPeca(sem, 300).preco;
 
-		// 0,35 de custo com 300% de lucro sobe 4 × 0,35 no preço.
-		assert.equal(Math.round((precoCom - precoSem) * 100) / 100, 1.4);
+		// 0,35 de custo sobe 0,35 no preço — e não 4 × 0,35, como era.
+		assert.equal(Math.round((precoCom - precoSem) * 100) / 100, 0.35);
+	});
+
+	test("o lucro é o mesmo com ou sem o componente", () => {
+		const com = calcularCusto({
+			...BASE,
+			insumos: paraInsumos([comp({ qtd: "2", valor: "0,40" })]),
+		});
+		const sem = calcularCusto(BASE);
+		const arred = (v: number) => Math.round(v * 10_000) / 10_000;
+		for (const pct of [100, 200, 300]) {
+			assert.equal(arred(precoPorPeca(com, pct).ganho), arred(precoPorPeca(sem, pct).ganho));
+		}
 	});
 
 	/**

@@ -1,6 +1,11 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { calcularCusto, type EntradaCusto } from "@/modules/custo/calcular";
+import {
+	calcularCusto,
+	markupDoPreco,
+	precoPorPeca,
+	type EntradaCusto,
+} from "@/modules/custo/calcular";
 import {
 	abaixoDoPiso,
 	lucroNoConsignado,
@@ -378,5 +383,72 @@ describe("preços de catálogo", () => {
 	test("o atacado fica abaixo do varejo com os markups de fábrica", () => {
 		const p = precosDeCatalogo(3.5, 300, 200)!;
 		assert.ok(p.atacado < p.varejo, `${p.atacado} / ${p.varejo}`);
+	});
+});
+
+/**
+ * Componentes entram no preço PELO CUSTO, sem markup (decisão do usuário,
+ * 2026-12-07) — e piso, caminho inverso, consignado e catálogo concordam com
+ * a tabela.
+ *
+ * BASE: 1h, 100 g a R$100/kg, 200 W a R$1/kWh, R$0,20/h, sem falhas, 10
+ * peças: a impressão dá (10 + 0,20 + 0,20) ÷ 10 = R$1,04 por peça. Com uma
+ * argola de R$0,36 por peça, o custo é R$1,40.
+ */
+describe("componentes fora do markup", () => {
+	const custo = calcularCusto({
+		...BASE,
+		insumos: [{ quantidadePorUnidade: 1, custoUnitario: 0.36 }],
+	});
+
+	test("o custo da peça inclui a argola", () => {
+		assert.equal(centavos(custo.unidade.total), 1.4);
+	});
+
+	test("300%: 1,04 × 4 + 0,36 = R$4,52 — e o ganho é só o da impressão", () => {
+		const p = precoPorPeca(custo, 300);
+		assert.equal(centavos(p.preco), 4.52);
+		assert.equal(centavos(p.ganho), 3.12);
+	});
+
+	/** Calculado sobre o custo inteiro, o piso dava 1,40 × 1,8 = R$2,52. */
+	test("o piso é o preço da tabela no markup mínimo: 1,04 × 1,8 + 0,36", () => {
+		assert.equal(centavos(piso(custo, 80).preco), 2.23);
+		assert.equal(piso(custo, 80).preco, precoPorPeca(custo, 80).preco);
+	});
+
+	test("a linha do markup mínimo não fura o próprio piso", () => {
+		assert.equal(abaixoDoPiso(precoPorPeca(custo, 80).preco, piso(custo, 80)), false);
+	});
+
+	test("do preço de volta para o markup, com argola", () => {
+		for (const pct of [100, 250, 300]) {
+			const p = precoPorPeca(custo, pct);
+			assert.equal(Math.round(markupDoPreco(custo, p.preco)), pct);
+		}
+	});
+
+	test("consignado: o lucro desconta a argola; o markup é sobre a impressão", () => {
+		const r = lucroNoConsignado(custo, 5, 0);
+		// 5 − 1,40 = 3,60 de lucro; 3,60 ÷ 1,04 = 346,15% — o mesmo markup que,
+		// na tabela, dá exatamente R$5.
+		assert.equal(centavos(r.lucro), 3.6);
+		assert.equal(Math.round(r.markupReal * 100) / 100, 346.15);
+	});
+
+	test("produto vindo da calculadora nasce com o preço da tabela", () => {
+		const p = precosDeCatalogo(1.4, 300, 200, 0.36)!;
+		assert.equal(p.varejo, 4.52);
+		// 1,04 × 3 + 0,36
+		assert.equal(p.atacado, 3.48);
+		assert.equal(p.varejo, centavos(precoPorPeca(custo, 300).preco));
+	});
+
+	test("sem o repassado, o catálogo continua com o markup sobre tudo", () => {
+		assert.equal(precosDeCatalogo(1.4, 300, 200)!.varejo, 5.6);
+	});
+
+	test("repassado maior que o custo não faz preço abaixo do custo", () => {
+		assert.equal(precosDeCatalogo(1, 300, 200, 5)!.varejo, 1);
 	});
 });

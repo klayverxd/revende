@@ -63,8 +63,26 @@ O campo tem dois sentidos, e agora quem escolhe é o usuário:
 - **Entra na margem**: entra antes, como qualquer custo. É insumo que faz parte da
   peça (argola, ímã, LED), que dá trabalho de comprar, guardar e montar.
 
-Quando os insumos virarem campo próprio (requisitos 5.2), eles nascem em `margem` e
-esta escolha some do caminho.
+~~Quando os insumos virarem campo próprio (requisitos 5.2), eles nascem em `margem`.~~
+**Revogado pelo usuário em 2026-12-07** — ver abaixo.
+
+### Componentes da peça — repassados pelo custo (2026-12-07)
+
+Os componentes ("Componentes da peça" na calculadora: argola, ímã, embalagem, tag)
+entram no **custo** da peça, mas **não no lucro**: vão para o preço pelo que custam,
+como o custo extra repassado. O markup multiplica só o custo de impressão.
+
+```
+base_markup = custo_unitario − componentes − extra_repassado
+preco       = base_markup × (1 + markup) + componentes + extra_repassado
+lucro       = base_markup × markup
+```
+
+Antes, uma argola de R$0,35 a 300% subia R$1,40 no preço e R$1,05 de "lucro" que não
+saiu da impressora. A parte repassada vem de `custoRepassado()` em
+`src/modules/custo/calcular.ts`, e piso, `markupDoPreco`, `lucroNoConsignado` e
+`precosDeCatalogo` usam a mesma base — se um deles multiplicar o custo inteiro, a
+tabela marca a linha do markup mínimo como "abaixo do mínimo".
 
 ## ~~Bug: placas duplicadas~~ — corrigido
 

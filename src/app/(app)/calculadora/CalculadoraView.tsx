@@ -46,6 +46,7 @@ import {
 import {
 	BASE_FALHAS,
 	calcularCusto,
+	custoRepassado,
 	lucroPorHoraDeMaquina,
 	normalizarQuantidade,
 	precoPorPeca,
@@ -655,6 +656,9 @@ export default function CalculadoraView({
 		setModalInitialValues({
 			nome: novoNome.trim() || undefined,
 			custo_producao: custoUnitario > 0 ? String(arredondar(custoUnitario, 4)) : undefined,
+			// Componentes e custo extra nascem no preço do produto sem markup,
+			// como na tabela — o produto sai com o preço que se acabou de ver.
+			custo_repassado: custoRepassado(custo),
 		});
 		setModalCriarAberto(true);
 	}
@@ -1004,10 +1008,12 @@ export default function CalculadoraView({
 				  * Os componentes da peça — e por que eles ficam em outro card.
 				  *
 				  * O card de cima é o que sai da impressora: tempo, peso, placas. Este
-				  * é o que entra na peça depois dela. São duas contas diferentes e com
-				  * lugares diferentes no preço: estes entram ANTES da margem, porque
-				  * comprar, guardar e montar cada argola é trabalho, e é a margem que
-				  * paga trabalho. O custo extra do lote, ali em cima, é repasse.
+				  * é o que entra na peça depois dela. Os dois entram no CUSTO, mas só
+				  * a impressão leva lucro: os componentes vão para o preço pelo que
+				  * custam (decisão do usuário, 2026-12-07 — ver `custoRepassado`).
+				  * Antes eles entravam na base do markup, e uma argola de R$0,35 a
+				  * 300% virava R$1,40 no preço e R$1,05 de lucro que não saiu da
+				  * impressora.
 				  */}
 				<Card
 					title="Componentes da peça"
@@ -1098,7 +1104,7 @@ export default function CalculadoraView({
 									{fmtBRL(totalComponentes)}
 								</strong>{" "}
 								por peça, em {plural(quantosValem(componentes), "item", "itens")} — entra
-								antes da margem.
+								no preço pelo custo, sem lucro em cima.
 							</p>
 						)}
 					</div>

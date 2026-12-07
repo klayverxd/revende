@@ -4724,8 +4724,11 @@ video.lj-foto {
 /*
  * Uma camada fixa com flocos caindo (`neve.tsx`). LEVE de propósito, que foi
  * o pedido: 30 flocos no desktop, 16 no celular, de 2 a 6px, e meio
- * transparentes. Fica entre a página e o cabeçalho (`z-index` 25 contra 30):
- * a neve cai por cima dos cartões e nasce de baixo da guirlanda.
+ * transparentes. Cai POR CIMA do cabeçalho (`z-index` 35 contra 30) — por
+ * baixo dele, o topo era a única parte da tela onde não nevava, e o usuário
+ * notou na hora. Fica abaixo da barra do carrinho (40), do aviso (45) e das
+ * gavetas (50): ali a pessoa está decidindo, e neve não é para atrapalhar.
+ * Não recebe toque, então não rouba clique do menu nem da busca.
  *
  * Dois movimentos em duas propriedades do mesmo elemento: `translate` desce,
  * `transform` balança para os lados. Só composição — nenhum floco repinta.
@@ -4739,7 +4742,7 @@ video.lj-foto {
 	.loja[data-tema="natal"] .lj-neve {
 		position: fixed;
 		inset: 0;
-		z-index: 25;
+		z-index: 35;
 		display: block;
 		overflow: hidden;
 		pointer-events: none;

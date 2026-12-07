@@ -52,9 +52,8 @@ export default function Contato() {
 				<div className="lj-faixa">
 					<h1 className="lj-h1">Fala com a gente</h1>
 					<p className="lj-corpo mt-5">
-						Somos nós dois: quem responde é quem imprime. Atendemos de segunda a sábado,
-						das 9h às 19h — fora desse horário a mensagem fica lá e respondemos assim que
-						ligamos as impressoras.
+						Ficou com alguma dúvida — sobre uma peça, um prazo ou uma ideia sua? É só
+						chamar. A gente responde e ajuda a resolver.
 					</p>
 				</div>
 			</section>
@@ -91,7 +90,7 @@ export default function Contato() {
 						<div>
 							<h2 className="lj-h3">Veja o que acabou de sair da impressora</h2>
 							<p className="lj-corpo mt-1 text-[0.9375rem]">
-								As peças novas aparecem lá primeiro, geralmente ainda na mesa.
+								As peças novas aparecem lá primeiro, recém-saídas e ainda sem embalar.
 							</p>
 						</div>
 						<a

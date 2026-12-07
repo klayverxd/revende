@@ -755,56 +755,40 @@ body:has(.loja[data-tema="natal"]) {
 }
 
 /**
- * A ASSINATURA: Kanit em caixa alta, com o pingo sobre o I maiúsculo.
+ * A ASSINATURA: o logotipo desenhado e o "3D" em texto, na mesma linha.
  *
- * O pingo é o detalhe do logotipo da Imprimimos, e nenhuma fonte entrega
- * isso sozinha — não existe variante OpenType para "I com pingo". Desenhar
- * a palavra inteira em SVG resolveria, e custaria o texto: nada de
- * selecionar, de achar pela busca da página, de refluir quando a fonte não
- * chega. Então o pingo é um `::after` por cima de cada I, medido em `em`: a
- * mesma regra serve a 18px no cabeçalho e a 28px no rodapé.
+ * Até 2026-12-07 a palavra era Kanit em caixa alta com o pingo desenhado em
+ * CSS sobre cada I, uma imitação medida na arte. Agora é o logotipo de
+ * verdade (`LOGOTIPO`, em `logotipo-dados.ts`), e a imitação saiu.
  *
- * Caixa alta pede tracking POSITIVO. O negativo é para minúscula, onde as
- * letras já se encaixam; em caixa alta ele empasta as hastes — e a Kanit,
- * que é condensada, empasta antes das outras.
+ * O TAMANHO sai da caixa alta, para a palavra ficar do tamanho que tinha: as
+ * letras do desenho ocupam 67 das 115 unidades de altura (em cima fica o
+ * pingo, embaixo 9 de folga), e a caixa alta da Kanit 700 mede 0,65em. O
+ * desenho inteiro mede então 0,65 × 115 / 67 = 1,116em, e a largura vem da
+ * proporção. Tudo em `em`: a mesma regra serve ao cabeçalho e ao rodapé.
+ *
+ * A LINHA DE BASE: num flex alinhado pela base, o SVG assenta pela borda de
+ * baixo, e o pé das letras fica 9 unidades acima dela — 1,5px acima do pé do
+ * "3D" no cabeçalho, medido. O `top` de 9 / 115 × 1,116em = 0,087em desce o
+ * desenho até os dois encostarem. Margem negativa não serve: o flex calcula
+ * a base de quem não tem texto pela borda, não pela margem.
  */
 .lj-wordmark {
 	display: inline-flex;
 	align-items: baseline;
 	font-family: var(--fonte-display), ui-sans-serif, system-ui, sans-serif;
-	font-weight: 700;
 	font-size: inherit;
 	line-height: 1;
-	letter-spacing: 0.015em;
-	text-transform: uppercase;
 }
 
-/**
- * O pingo, nas proporções do logotipo.
- *
- * Medido na arte da marca: o pingo tem 34,5% da altura de caixa alta e flutua
- * a 5% dela acima do I. A caixa alta da Kanit 700 mede 0,65em — conferido no
- * canvas, com `actualBoundingBoxAscent`, porque chutar isso é como a versão
- * anterior ficou com o pingo alto demais. O resto é multiplicação:
- * 0,345 × 0,65 = 0,22em de diâmetro, e 0,65 + 0,034 = 0,69em de altura.
- *
- * `bottom` conta da linha de base para cima, e tudo em `em`: a mesma regra
- * serve a 18px no cabeçalho e a 22px no rodapé.
- */
-.lj-pingo {
+.lj-logotipo {
+	display: block;
+	flex: none;
+	width: auto;
+	height: 1.116em;
+	aspect-ratio: 618 / 115;
 	position: relative;
-}
-
-.lj-pingo::after {
-	content: "";
-	position: absolute;
-	left: 50%;
-	bottom: 0.69em;
-	width: 0.22em;
-	height: 0.22em;
-	border-radius: 999px;
-	background-color: currentColor;
-	transform: translateX(-50%);
+	top: 0.087em;
 }
 
 /** O "3D" é do nome, não do desenho: entra mais leve, para não competir. */

@@ -593,3 +593,16 @@ vitrine". Uma seção que promete o que está na prateleira só é verdade se
 alguém mantiver o estoque do site em dia, e ninguém vai. A frase também se
 contradizia: peça já impressa já tem cor.
 
+## O logotipo e os ícones de verdade (2026-12-07)
+
+O usuário mandou o logotipo horizontal e os ícones do WhatsApp e do
+Instagram. O horizontal é só a palavra "IMPRIMIMOS" com os três pingos, em
+`#0700DD`, de uma cor só. Ele substituiu a imitação da palavra (Kanit com o
+pingo em CSS, a decisão de 2026-11-30 na tabela acima, que fica revogada);
+o selo redondo e o "3D" em texto continuam ao lado.
+
+O desenho entra no HTML em vez de `<img>` para pintar com a cor de cada
+superfície, e um teste compara o código com o arquivo. Os ícones do WhatsApp e
+do Instagram são cheios, diferentes do traço de 2px do resto: são marcas de
+outras empresas, e se reconhecem pelo desenho delas.
+

@@ -775,8 +775,9 @@ duas colunas diferentes.
   de categorias e o carrossel de categorias apareciam os dois.
 - **Vitrine: a fonte da marca entrou e o acabamento apertou.** A display agora é
   a **Kanit** — a do logotipo — nos títulos, na assinatura, no nome do produto e
-  no preço, com o **pingo sobre o I maiúsculo** desenhado em CSS
-  (`.lj-pingo::after`, proporções medidas na arte); a Fraunces saiu e ficou só
+  no preço. A palavra da assinatura é o **logotipo de verdade** desde
+  2026-12-07 (SVG pintado com `currentColor`, com teste que o compara ao
+  arquivo em `public/marca/`); a Fraunces saiu e ficou só
   na amostra Orgânica. A escala de cantos foi de 12/18/24/32px para
   6/8/12/14/20px e a cápsula vale só para disco ou barra. Corrigido junto o
   "cartões de tamanhos diferentes": no carrossel o invólucro esticava e o cartão

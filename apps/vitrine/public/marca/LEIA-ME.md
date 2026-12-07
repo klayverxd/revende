@@ -7,44 +7,37 @@ o banco vai guardar é o *caminho* da imagem, nunca a imagem.
 
 ## O que está em uso (2026-12-07)
 
-- `logo-claro.svg` é o **selo no cabeçalho e no rodapé**, os dois navy, ao lado
-  do nome escrito em texto (`Marca`, em `src/componentes/loja/marca.tsx`).
-- `logo.svg` (navy, para fundo claro) e `logo.png` estão guardados, sem uso por
-  enquanto.
-- O favicon é o "I3D" que estava em `src/app/icon.svg` na raiz do repositório.
-  Ele foi para `apps/vitrine/src/app/icon.svg`, sobre uma placa navy: branco
-  sobre transparente, sumia na barra de abas clara.
+- `logo-claro.svg` é o **selo redondo** no cabeçalho e no rodapé.
+- `logo-horizontal.svg` é a **palavra IMPRIMIMOS** com os pingos, logo depois
+  do selo. O site não carrega esse arquivo: o desenho foi copiado para
+  `src/componentes/loja/logotipo-dados.ts`, porque só dentro do HTML ele
+  pinta com a cor de cada lugar (branco vela no cabeçalho, creme no Natal).
+  **A cor do arquivo não importa**, desde que seja uma só.
+- `logo.svg` (navy, para fundo claro) e `logo.png` estão guardados, sem uso.
+- O favicon é o "I3D" em `apps/vitrine/src/app/icon.svg`, sobre uma placa navy.
 
 Os caminhos deste arquivo contam a partir de `apps/vitrine/`. Na raiz do
 repositório, `src/` e `public/` são do **sistema**.
 
-## Os arquivos que estão para chegar (pedido de 2026-12-07)
+## Para trocar o logotipo
 
-Os ícones do WhatsApp e do Instagram e a assinatura do topo ainda são
-desenhados no código (`Whats` e `Insta` em `src/componentes/loja/arte.tsx`,
-`Marca` em `src/componentes/loja/marca.tsx`). Vão ser trocados pelos seus
-arquivos. Coloque-os assim:
+Substitua `logo-horizontal.svg` por outro de **uma cor só**. O
+`npm run verify` vai falhar em `logotipo.test.ts`, avisando que o código
+ficou com o desenho antigo — é só copiar o novo para `logotipo-dados.ts`
+(as letras no `path`, os pingos nos `circle`).
 
-| Coloque aqui | Formato | Para quê |
-|---|---|---|
-| `marca/icones/whatsapp.svg` | SVG de **uma cor só**, quadrado | os 9 botões e links de WhatsApp |
-| `marca/icones/instagram.svg` | SVG de **uma cor só**, quadrado | rodapé, contato e a faixa do Instagram |
-| `marca/logo-horizontal-claro.svg` | SVG | o cabeçalho e o rodapé, que são escuros (navy; verde no Natal) |
-| `marca/logo-horizontal.svg` | SVG | a versão escura, para fundo claro, se um dia precisar |
+## Os ícones do WhatsApp e do Instagram
 
-**Por que uma cor só nos ícones:** o site pinta o ícone pela cor do botão em
-que ele está — navy no botão claro, branco na gota escura, coral no toque.
-Um ícone de uma cor vira máscara e aceita qualquer cor; um colorido (o verde
-oficial do WhatsApp, o degradê do Instagram) fica igual em todo lugar e briga
-com o coral do botão. Se só houver a versão colorida, mande mesmo assim.
+Entraram em 2026-12-07, copiados para `Whats` e `Insta` em
+`src/componentes/loja/arte.tsx`. Pelo mesmo motivo do logotipo, estão no
+código e não aqui: o site pinta o ícone pela cor do botão (navy no botão
+claro, claro na gota escura). Para trocar, mande o SVG novo, de **uma cor
+só**: um colorido (o verde do WhatsApp, o degradê do Instagram) ficaria igual
+em todo lugar e brigaria com o botão.
 
-**O logotipo horizontal** substitui o selo e o nome escrito ao lado, juntos.
-Uma coisa a saber: hoje o nome é texto, e texto o navegador acha na busca e
-lê em voz alta para quem usa leitor de tela. Com a imagem, o nome continua
-escondido na página para esses dois casos, sem diferença para quem vê.
-
-PNG serve se não houver SVG: fundo transparente e 3× o tamanho de uso (o
-logotipo do topo aparece com 40px de altura, então 120px).
+PNG não serve para o logotipo nem para os ícones: é a forma vetorial que
+deixa o site pintar a cor. Para o selo e o favicon, PNG serve, com fundo
+transparente e 3× o tamanho de uso (o selo aparece com 40px, então 120px).
 
 ## A imagem do herói
 

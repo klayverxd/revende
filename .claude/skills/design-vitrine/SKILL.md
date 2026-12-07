@@ -248,7 +248,7 @@ celular e, nos tamanhos grandes, tem precisão em vez de calor.
 - **Hanken Grotesk** no corpo, nos botões e em toda a interface densa.
 - **Dois pesos da display, quatro do corpo.** Cada peso é um arquivo a mais no
   4G, e a hierarquia aqui se faz por tamanho e espaço.
-- **Caixa alta pede tracking POSITIVO** (`.lj-wordmark`, `.lj-olho`). O
+- **Caixa alta pede tracking POSITIVO** (`.lj-olho`). O
   negativo é para minúscula, onde as letras já se encaixam; em caixa alta ele
   empasta as hastes, e a Kanit empasta antes das outras por ser condensada.
 
@@ -258,24 +258,31 @@ menos arredondado ela virou a peça que puxava para o outro lado — e, ao lado
 da Kanit, seria uma terceira família. A amostra `/amostras/organica` continua
 com ela, porque amostra é registro e não evolui.
 
-### A assinatura e o pingo no I
+### A assinatura: selo, logotipo e "3D"
 
-O logotipo tem **pingo sobre o I maiúsculo**, e nenhuma fonte entrega isso:
-não existe variante OpenType para "I com pingo". Desenhar a palavra em SVG
-custaria o texto (selecionar, achar pela busca do navegador, refluir sem a
-fonte), então o pingo é um `::after` sobre cada I — `src/componentes/loja/
-marca.tsx` com `.lj-pingo` em `loja.css`.
+Desde 2026-12-07 a palavra **IMPRIMIMOS é o logotipo de verdade**, o
+horizontal que o usuário mandou (`public/marca/logo-horizontal.svg`). Até ali
+ela era Kanit com o pingo desenhado em CSS sobre cada I, uma imitação medida
+na arte — que saiu.
 
-As proporções saíram da arte da marca, não do olho: o pingo tem **34,5% da
-altura de caixa alta** e flutua a **5% dela** acima do I. A caixa alta da
-Kanit 700 mede 0,65em (conferida no canvas com `actualBoundingBoxAscent`), o
-que dá 0,22em de diâmetro e 0,69em de altura. Tudo em `em`, para a mesma
-regra servir a 18px no cabeçalho e a 22px no rodapé.
+- **O desenho entra no HTML** (`LOGOTIPO`, em `logotipo-dados.ts`), não por
+  `<img>`: só assim ele pinta com `currentColor` — branco vela no cabeçalho,
+  creme no Natal, translúcido no rodapé. O arquivo é azul `#0700DD`.
+- **`logotipo.test.ts` compara o código com o arquivo.** Trocou o logo em
+  `public/marca/` e esqueceu o código, o `verify` quebra.
+- **Tamanho pela caixa alta**: as letras ocupam 67 das 115 unidades, então o
+  desenho mede 1,116em para a palavra ter a altura da Kanit 700 (0,65em).
+- **Linha de base com `top`, não com margem**: o flex alinha pela borda de
+  baixo de quem não tem texto, e a margem não muda isso. `top: 0.087em` desce
+  o pé das letras até o pé do "3D" — medido, 0px de diferença.
+- O **selo** redondo (`logo-claro.svg`) continua ao lado, e o **"3D"** é
+  texto, porque é do nome de exibição, não do desenho.
+- O nome inteiro entra uma vez em `sr-only`; o desenho é `aria-hidden`.
 
-O componente quebra o nome isolando só os "I" (`split(/(I)/)`): letra a letra
-em `span` separado o navegador perde o kerning. E o nome inteiro entra uma vez
-em `sr-only`, com o desenho em `aria-hidden` — alguns leitores de tela
-soletram letras em `span`.
+**Os ícones do WhatsApp e do Instagram** também são os desenhos do usuário,
+cheios, e não o traço de 2px dos outros ícones: marca de terceiro se
+reconhece pelo desenho dela. A caixa deles tem folga (o desenho ocupa 78%)
+para um ícone cheio não pesar o dobro dos de traço ao lado.
 
 ## Estrutura do site
 

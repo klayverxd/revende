@@ -257,27 +257,20 @@
 	overflow-x: clip;
 }
 
-/**
- * A folga da barra do polegar.
+/*
+ * O OVERSCROLL É NAVY.
  *
- * ERA `padding-bottom` fixo em `.loja`, e isso reservava 80px no fim de TODA
- * página do celular — inclusive com o carrinho vazio, quando a barra não
- * existe. O resultado era uma faixa vazia depois do rodapé, que foi o que o
- * usuário viu.
+ * Puxar a página além do fim (o elástico do iPhone e do Mac) mostra a cor do
+ * `body`, não a da página. Ela era o papel, e aparecia como uma faixa bege
+ * embaixo do rodapé navy — o "espaço embaixo do footer" que o usuário viu.
+ * Navy é a cor das duas pontas da página (o cabeçalho em cima, o rodapé
+ * embaixo), então o elástico some nos dois sentidos.
  *
- * Agora quem reserva é este espaçador, irmão da barra e renderizado pela
- * mesma condição (`BarraCarrinho` devolve `null` com o carrinho vazio). Sem
- * barra, sem folga — que é a mesma regra que a própria barra já segue, e por
- * escrito na skill: "barra vazia é 60px roubados de quem está olhando
- * produto".
+ * Dentro da página nada muda: `.loja` pinta o próprio papel (o gradiente
+ * acima) e cobre a tela inteira, no mínimo `100dvh`.
  */
-.lj-barra-folga {
-	height: calc(80px + env(safe-area-inset-bottom));
-}
-
-/* A cor precisa chegar na área de overscroll do celular. */
 body:has(.loja) {
-	background-color: #f4f2ef;
+	background-color: #002941;
 }
 
 /**
@@ -1124,9 +1117,10 @@ html:has(.loja) {
  * também no "Falar no WhatsApp" põe duas chamadas diferentes com o mesmo
  * peso na mesma página.
  *
- * Navy FIXO, e não `--tema-capa` como o rodapé: a capa segue a época (em
- * dezembro o rodapé é verde), e a chamada principal mudando de cor conforme
- * o mês é identidade piscando. O azul é o da marca o ano todo.
+ * Navy FIXO, e não `--tema-capa`: a capa segue a época (em dezembro ela é
+ * verde), e a chamada principal mudando de cor conforme o mês é identidade
+ * piscando. O azul é o da marca o ano todo — e o rodapé, pelo mesmo motivo,
+ * também passou a ser.
  */
 .lj-btn-navy {
 	background-color: var(--lj-navy);
@@ -2210,9 +2204,10 @@ html:has(.loja) {
  * O rodapé é a última coisa que se vê, e era mais um retângulo claro num site
  * todo claro. Na cor cheia ele fecha a página e dá peso ao fim da rolagem.
  *
- * Usa `--tema-capa`, não um azul fixo: no ano todo é o azul da marca, e em
- * dezembro vira verde junto com o resto. É aqui que a troca de pele fica
- * impossível de não ver.
+ * NAVY FIXO, o ano todo. Ele já seguiu a época (`--tema-capa`) e em dezembro
+ * ficava verde; o usuário pediu azul com branco em 2026-12-07. A época
+ * continua sendo pele — nas capas das seções, que é onde ela diz alguma
+ * coisa. No rodapé ela só trocava a cor da assinatura da loja.
  */
 .lj-rodape {
 	/* `relative` + `clip` são o que permite `<Formas>` morar aqui. */
@@ -2221,8 +2216,28 @@ html:has(.loja) {
 	overflow: clip;
 	margin-top: 32px;
 	padding-block: 40px calc(32px + env(safe-area-inset-bottom));
-	background-color: var(--tema-capa);
+	background-color: var(--lj-navy);
 	color: rgb(244 239 230 / 0.82);
+}
+
+/*
+ * A BARRA DO CARRINHO E O FIM DA PÁGINA.
+ *
+ * A barra é fixa e cobriria o fim do rodapé. Quem reservava o espaço era um
+ * espaçador DEPOIS do rodapé — transparente, então mostrava o papel da
+ * página: uma faixa bege entre o navy e a barra, em toda página do celular
+ * com item no carrinho. Agora o próprio rodapé cresce por baixo da barra, e
+ * o navy vai até a borda da tela.
+ *
+ * `:has(.lj-barra)` porque a barra só existe com item no carrinho
+ * (`BarraCarrinho` devolve `null` vazio): sem barra, sem folga — "barra
+ * vazia é 60px roubados de quem está olhando produto". E só abaixo de 768px,
+ * onde a barra aparece (`md:hidden` no JSX).
+ */
+@media (max-width: 767.98px) {
+	.loja:has(.lj-barra) .lj-rodape {
+		padding-bottom: calc(32px + 80px + env(safe-area-inset-bottom));
+	}
 }
 
 .lj-rodape-grade {
@@ -2243,7 +2258,7 @@ html:has(.loja) {
 	font-weight: 600;
 	letter-spacing: 0.14em;
 	text-transform: uppercase;
-	color: var(--tema-capa-traco);
+	color: var(--lj-navy-suave);
 	margin-bottom: 12px;
 }
 
@@ -2268,7 +2283,7 @@ html:has(.loja) {
 }
 
 .lj-rodape .lj-fio-marca {
-	background-color: var(--tema-capa-traco);
+	background-color: var(--lj-navy-suave);
 }
 
 .lj-rodape .lj-btn-fantasma {

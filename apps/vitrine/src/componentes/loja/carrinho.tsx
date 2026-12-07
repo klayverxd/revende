@@ -128,40 +128,37 @@ export function BarraCarrinho() {
 	const { quantidade, total, abrir, itens, dados } = useCarrinho();
 	if (quantidade === 0) return null;
 	return (
-		<>
-			{/*
-			 * O espaçador vem ANTES da barra e no fluxo: a barra é fixa e
-			 * cobriria o fim da página sem ele. Mora aqui, e não num
-			 * `padding-bottom` da loja, para sumir junto com a barra — ver
-			 * `.lj-barra-folga` na folha.
-			 */}
-			<div className="lj-barra-folga md:hidden" aria-hidden="true" />
-			<div className="lj-barra md:hidden">
-				<div className="lj-barra-interno">
-					<button type="button" className="lj-barra-resumo" onClick={abrir}>
-						<span className="relative inline-grid place-items-center">
-							<Sacola tamanho={24} />
-							<span className="lj-contador">{quantidade}</span>
+		/*
+		 * A barra é fixa e cobriria o fim da página. Quem abre espaço para ela
+		 * é o rodapé, que cresce por baixo enquanto ela existe — ver
+		 * `.loja:has(.lj-barra) .lj-rodape` na folha. Um espaçador aqui
+		 * mostrava o papel da página entre o rodapé e a barra.
+		 */
+		<div className="lj-barra md:hidden">
+			<div className="lj-barra-interno">
+				<button type="button" className="lj-barra-resumo" onClick={abrir}>
+					<span className="relative inline-grid place-items-center">
+						<Sacola tamanho={24} />
+						<span className="lj-contador">{quantidade}</span>
+					</span>
+					<span className="min-w-0">
+						<span className="block text-[13px] leading-tight lj-suave">
+							{quantidade === 1 ? "1 item" : `${quantidade} itens`}
 						</span>
-						<span className="min-w-0">
-							<span className="block text-[13px] leading-tight lj-suave">
-								{quantidade === 1 ? "1 item" : `${quantidade} itens`}
-							</span>
-							<span className="block font-semibold leading-tight">{preco(total)}</span>
-						</span>
-					</button>
-					<a
-						className="lj-btn lj-btn-navy"
-						href={linkCarrinho(itens, dados)}
-						target="_blank"
-						rel="noopener noreferrer"
-					>
-						<Whats tamanho={18} />
-						Pedir
-					</a>
-				</div>
+						<span className="block font-semibold leading-tight">{preco(total)}</span>
+					</span>
+				</button>
+				<a
+					className="lj-btn lj-btn-navy"
+					href={linkCarrinho(itens, dados)}
+					target="_blank"
+					rel="noopener noreferrer"
+				>
+					<Whats tamanho={18} />
+					Pedir
+				</a>
 			</div>
-		</>
+		</div>
 	);
 }
 

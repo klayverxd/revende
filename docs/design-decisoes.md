@@ -532,10 +532,18 @@ paradas, ou tirar e não pôr nada — e o usuário escolheu o primeiro.
 
 **O que entrou:** o fio da tese ("a linha vira objeto") pendurado entre três
 gotas marinho, as mesmas do herói. *Você escolhe → Imprimimos → Chega até
-você*, cada uma com o fato que a faixa já dizia (nome, cor e tamanho; depois
-do seu pedido; em todo o Brasil, com rastreio). Nada de promessa nova. A
-parada do meio era "A gente imprime" e quebrava em duas linhas no celular;
-virou o nome da marca, que já é o verbo.
+você*, com o fato que a faixa já dizia embaixo da primeira e da última
+(nome, cor e tamanho; em todo o Brasil). Nada de promessa nova. A parada do
+meio era "A gente imprime" e quebrava em duas linhas no celular; virou o nome
+da marca, que já é o verbo. No mesmo dia o usuário cortou mais dois pedaços,
+"depois do seu pedido" e "com rastreio": a do meio ficou só com o título.
+
+**O vão de baixo imita o de cima.** O caminho não é `.lj-secao`, então as
+categorias abriam com o respiro inteiro de seção (88px no desktop) somado aos
+24 do caminho — 112px, o dobro do vão entre o herói e o fio. O usuário viu.
+`.lj-caminho + .lj-secao` reduz o topo para 24px (32 do 640 em diante): o fio
+fica a 56px do herói e a 56px das categorias, uma costura e não uma seção.
+O aviso de rolagem, que é fixo na tela, saiu do meio dos dois no HTML.
 
 **Movimento:** o fio se desenha uma vez, em velocidade constante — o bico
 empurrando filamento —, e cada gota estoura quando a ponta chega nela. Só

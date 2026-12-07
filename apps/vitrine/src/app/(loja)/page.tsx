@@ -116,9 +116,15 @@ export default function Home() {
 				</div>
 			</section>
 
+			{/*
+			 * O aviso de rolagem é fixo na tela, então o lugar dele no HTML só
+			 * vale para o teclado — e para a folha: entre o caminho e as
+			 * categorias ele quebrava o `.lj-caminho + .lj-secao`.
+			 */}
+			<AvisoRolagem />
+
 			{/* O caminho da peça: o fio pendurado entre três gotas. */}
 			<CaminhoDaPeca />
-			<AvisoRolagem />
 
 			{/* ------------------------------------------------------ categorias --- */}
 			<Categorias />

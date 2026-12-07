@@ -306,8 +306,9 @@ soletram letras em `span`.
   ou somem juntos numa faixa de larguras.
 - **Caminho da peça** (`.lj-caminho`, `CaminhoDaPeca`) logo abaixo do herói:
   o FIO pendurado entre três gotas marinho — *Você escolhe* (nome, cor e
-  tamanho) → *Imprimimos* (depois do seu pedido) → *Chega até você* (em todo
-  o Brasil, com rastreio). O fio se desenha uma vez, em velocidade constante,
+  tamanho) → *Imprimimos* → *Chega até você* (em todo o Brasil). As
+  categorias logo abaixo abrem com respiro curto (`.lj-caminho + .lj-secao`),
+  para o fio ficar à mesma distância do herói e delas. O fio se desenha uma vez, em velocidade constante,
   quando 85% do caminho está à vista, e cada gota estoura quando a linha
   chega nela; depois tudo fica parado. Substituiu, em 2026-12-07, a régua de
   promessas correndo, que o usuário achou fora da identidade: letreiro

@@ -24,7 +24,9 @@ import { useAoEntrar } from "./movimento";
  * quando a linha chega nela. Depois fica parado: um loop a menos no site.
  *
  * O conteúdo é o mesmo da faixa (os fatos que ela dizia, revisados pelo
- * usuário em 2026-12-06), não promessa nova.
+ * usuário em 2026-12-06), não promessa nova — e ainda mais curto: em
+ * 2026-12-07 ele cortou "depois do seu pedido" e "com rastreio". A parada do
+ * meio ficou só com o título, e o detalhe passou a ser opcional.
  *
  * A LINHA É SVG ESTICADO (`preserveAspectRatio="none"`): a curva acompanha
  * qualquer largura. O fio continua com 2px SEM `non-scaling-stroke`, porque
@@ -41,13 +43,13 @@ import { useAoEntrar } from "./movimento";
 interface Parada {
 	readonly icone: ReactNode;
 	readonly titulo: string;
-	readonly detalhe: string;
+	readonly detalhe?: string;
 }
 
 const PARADAS: readonly Parada[] = [
 	{ icone: <Lapis tamanho={20} />, titulo: "Você escolhe", detalhe: "nome, cor e tamanho" },
-	{ icone: <Bico tamanho={20} />, titulo: "Imprimimos", detalhe: "depois do seu pedido" },
-	{ icone: <Caixa tamanho={20} />, titulo: "Chega até você", detalhe: "em todo o Brasil, com rastreio" },
+	{ icone: <Bico tamanho={20} />, titulo: "Imprimimos" },
+	{ icone: <Caixa tamanho={20} />, titulo: "Chega até você", detalhe: "em todo o Brasil" },
 ];
 
 /*
@@ -103,7 +105,7 @@ export function CaminhoDaPeca() {
 									{p.icone}
 								</span>
 								<span className="lj-caminho-titulo">{p.titulo}</span>
-								<span className="lj-caminho-detalhe">{p.detalhe}</span>
+								{p.detalhe && <span className="lj-caminho-detalhe">{p.detalhe}</span>}
 							</li>
 						))}
 					</ol>

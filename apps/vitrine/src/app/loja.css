@@ -2793,6 +2793,27 @@ body:has(.loja[data-tema="natal"]) {
 	}
 }
 
+/*
+ * A SEÇÃO DE BAIXO ABRE MÃO DO RESPIRO CHEIO.
+ *
+ * O caminho não é `.lj-secao`, então a regra das duas seções transparentes
+ * não chega nele, e as categorias abriam com os 88px inteiros no desktop:
+ * 24 + 88 = 112px de vazio entre o fio e "O que você procura?", o dobro do
+ * vão entre o herói e o fio. O usuário viu (2026-12-07). O caminho é uma
+ * costura, não uma seção: o vão embaixo dele imita o de cima (32 + 4 no
+ * celular, 56 do 640 em diante). Especificidade 0-2-0 vence o `.lj-secao`
+ * de todos os pontos de quebra, então não precisa repetir no de 1024.
+ */
+.lj-caminho + .lj-secao {
+	padding-top: 24px;
+}
+
+@media (min-width: 640px) {
+	.lj-caminho + .lj-secao {
+		padding-top: 32px;
+	}
+}
+
 .lj-caminho-trilho {
 	position: relative;
 	max-width: 880px;

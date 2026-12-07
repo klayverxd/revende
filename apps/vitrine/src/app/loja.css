@@ -95,6 +95,14 @@
 	 * um anel navy sobre o cabeçalho navy seria um anel invisível.
 	 */
 	--lj-foco: var(--lj-navy);
+	/*
+	 * O anel de foco em volta de campo e seletor.
+	 *
+	 * Existe porque três regras da folha liam `--color-marca-anel`, que é token
+	 * do SISTEMA (`globals.css`) e nunca foi definido aqui: o anel simplesmente
+	 * não desenhava, e campo focado ficava sem sinal nenhum além da borda.
+	 */
+	--lj-foco-anel: rgb(0 41 65 / 0.28);
 
 	--lj-acao: #ff5c35;
 	--lj-acao-forte: #e8431c;
@@ -247,14 +255,24 @@
 	line-height: 1.55;
 	min-height: 100dvh;
 	overflow-x: clip;
-	/* A barra do polegar nunca pode cobrir o fim da página. */
-	padding-bottom: calc(80px + env(safe-area-inset-bottom));
 }
 
-@media (min-width: 768px) {
-	.loja {
-		padding-bottom: 0;
-	}
+/**
+ * A folga da barra do polegar.
+ *
+ * ERA `padding-bottom` fixo em `.loja`, e isso reservava 80px no fim de TODA
+ * página do celular — inclusive com o carrinho vazio, quando a barra não
+ * existe. O resultado era uma faixa vazia depois do rodapé, que foi o que o
+ * usuário viu.
+ *
+ * Agora quem reserva é este espaçador, irmão da barra e renderizado pela
+ * mesma condição (`BarraCarrinho` devolve `null` com o carrinho vazio). Sem
+ * barra, sem folga — que é a mesma regra que a própria barra já segue, e por
+ * escrito na skill: "barra vazia é 60px roubados de quem está olhando
+ * produto".
+ */
+.lj-barra-folga {
+	height: calc(80px + env(safe-area-inset-bottom));
 }
 
 /* A cor precisa chegar na área de overscroll do celular. */
@@ -338,6 +356,7 @@ html:has(.loja) {
 .lj-capa,
 .lj-rodape {
 	--lj-foco: var(--lj-navy-tinta);
+	--lj-foco-anel: rgb(255 255 255 / 0.4);
 }
 
 /*
@@ -879,7 +898,7 @@ html:has(.loja) {
 
 .lj-busca:focus-within {
 	border-color: var(--lj-navy);
-	box-shadow: var(--lj-brilho), 0 0 0 3px var(--color-marca-anel);
+	box-shadow: var(--lj-brilho), 0 0 0 3px var(--lj-foco-anel);
 }
 
 /*
@@ -946,7 +965,37 @@ html:has(.loja) {
 .lj-select:focus-visible {
 	outline: none;
 	border-color: var(--lj-navy);
-	box-shadow: var(--lj-brilho), 0 0 0 3px var(--color-marca-anel);
+	box-shadow: var(--lj-brilho), 0 0 0 3px var(--lj-foco-anel);
+}
+
+/**
+ * A LISTA ABERTA do seletor, vestida com o tema.
+ *
+ * O controle fechado sempre foi da folha; a lista que abre era a do sistema
+ * operacional — branco de caixa de diálogo, azul de seleção do Windows,
+ * cantos retos — e aparecia bem no meio da página, no "Ordenar por". Isto é
+ * o que dá para estilizar de verdade hoje: `option` aceita cor em todos os
+ * navegadores de desktop, e `accent-color` tinge a marca de seleção.
+ *
+ * `color-scheme: light` é o que impede o Windows no modo escuro de abrir uma
+ * lista preta sobre um site claro.
+ *
+ * A linha escolhida usa a cor da ÉPOCA (`--tema-capa`): é a mesma regra das
+ * capas de seção, e é a única parte do controle onde a pele aparece.
+ */
+.lj-select {
+	accent-color: var(--tema-capa);
+	color-scheme: light;
+}
+
+.lj-select option {
+	background-color: var(--lj-papel);
+	color: var(--lj-tinta);
+}
+
+.lj-select option:checked {
+	background-color: var(--tema-capa);
+	color: var(--tema-capa-tinta);
 }
 
 /* --------------------------------------------------------------- campos --- */
@@ -978,7 +1027,7 @@ html:has(.loja) {
 
 .lj-campo:focus {
 	border-color: var(--lj-navy);
-	box-shadow: 0 0 0 3px var(--color-marca-anel);
+	box-shadow: 0 0 0 3px var(--lj-foco-anel);
 }
 
 .lj-campo-area {
@@ -1038,6 +1087,34 @@ html:has(.loja) {
 	.lj-btn-claro:hover,
 	.lj-btn-fantasma:hover {
 		transform: translateY(-1px);
+	}
+}
+
+/**
+ * O botão navy: azul da marca com texto branco.
+ *
+ * É o do WhatsApp nas chamadas de fim de página. O coral de `--lj-acao` é a
+ * cor de AÇÃO DE COMPRA — o `+` do cartão, o "pedir" do carrinho —, e usá-lo
+ * também no "Falar no WhatsApp" põe duas chamadas diferentes com o mesmo
+ * peso na mesma página.
+ *
+ * Navy FIXO, e não `--tema-capa` como o rodapé: a capa segue a época (em
+ * dezembro o rodapé é verde), e a chamada principal mudando de cor conforme
+ * o mês é identidade piscando. O azul é o da marca o ano todo.
+ */
+.lj-btn-navy {
+	background-color: var(--lj-navy);
+	color: var(--lj-navy-tinta);
+}
+
+.lj-btn-navy:active,
+.lj-btn-navy[data-press="1"] {
+	background-color: #013a5c;
+}
+
+@media (hover: hover) {
+	.lj-btn-navy:hover {
+		background-color: #013a5c;
 	}
 }
 
@@ -2825,27 +2902,53 @@ html:has(.loja) {
 }
 
 /*
- * As formas derivam ao rolar — `transform` e nada mais, amarrado à rolagem
- * da própria seção. Sem biblioteca e sem JavaScript: `animation-timeline`
- * onde o navegador tem, nada onde não tem. É o movimento mais barato que
- * existe, porque roda fora da thread principal.
+ * AS FORMAS FLUTUAM.
+ *
+ * Esta é a exceção número dois à regra "nenhuma animação em loop" — a
+ * primeira é a régua de promessas. Foi pedida pelo usuário em 2026-12-07
+ * ("como se estivesse flutuando no ar"), e é o fundo, não o conteúdo:
+ * nenhum preço, nome ou botão se mexe.
+ *
+ * Substituiu a deriva ligada à rolagem (`animation-timeline: view()`), que
+ * tinha dois problemas: só existia em parte dos navegadores, e o `transform`
+ * dela APAGAVA o giro da peça — o arco de 90° entrava na tela deitado.
+ *
+ * Só `transform`, que roda no compositor, fora da thread principal. A
+ * variação (duração, atraso, amplitude, giro) vem por variável, peça a peça,
+ * de `formas.tsx`: no mesmo ritmo, 68 peças não parecem soltas no ar,
+ * parecem uma camada só subindo e descendo.
+ *
+ * O `rotate` do giro fica INTACTO: a folha gira aqui em `transform`, que o
+ * navegador aplica DEPOIS de `rotate`, somando em vez de substituir. Ver o
+ * quadro das três propriedades em `ima.tsx`.
  */
 @media (prefers-reduced-motion: no-preference) {
-	@supports (animation-timeline: view()) {
-		.lj-forma[data-deriva="1"] {
-			animation: lj-deriva linear both;
-			animation-timeline: view();
-			animation-range: entry 0% exit 100%;
-		}
+	.lj-forma {
+		animation: lj-flutua var(--lj-f-dur, 9s) ease-in-out var(--lj-f-atraso, 0s)
+			infinite;
 	}
 }
 
-@keyframes lj-deriva {
-	from {
-		transform: translate3d(0, 20px, 0);
+@keyframes lj-flutua {
+	0%,
+	100% {
+		transform: translate3d(0, 0, 0) rotate(0deg);
 	}
-	to {
-		transform: translate3d(0, -20px, 0);
+	33% {
+		transform: translate3d(
+				calc(var(--lj-f-sobe, 6px) * 0.5),
+				calc(var(--lj-f-sobe, 6px) * -1),
+				0
+			)
+			rotate(var(--lj-f-vira, 3deg));
+	}
+	66% {
+		transform: translate3d(
+				calc(var(--lj-f-sobe, 6px) * -0.5),
+				calc(var(--lj-f-sobe, 6px) * -0.4),
+				0
+			)
+			rotate(calc(var(--lj-f-vira, 3deg) * -0.6));
 	}
 }
 

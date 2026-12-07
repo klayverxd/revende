@@ -128,10 +128,6 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
 								<dt>Personalizável</dt>
 								<dd>{produto.personalizavel ? "Sim, com o seu nome" : "Não"}</dd>
 							</div>
-							<div className="lj-dado">
-								<dt>Material</dt>
-								<dd>Rígido, de origem vegetal</dd>
-							</div>
 						</dl>
 
 						{(produto.ocasioes.length > 0 || produto.temas.length > 0) && (
@@ -151,11 +147,6 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
 								</div>
 							</div>
 						)}
-
-						<p className="lj-mini mt-6">
-							Feita para o uso do dia a dia. Só não gosta de calor forte: evite deixar
-							no carro fechado ou batendo sol direto.
-						</p>
 					</div>
 				</div>
 			</article>

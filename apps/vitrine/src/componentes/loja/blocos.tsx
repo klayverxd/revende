@@ -224,7 +224,7 @@ export function ChamadaWhatsApp({
 				<h2 className="lj-h2">{titulo}</h2>
 				<p className="lj-corpo mx-auto mt-3">{texto}</p>
 				<a
-					className="lj-btn mt-6"
+					className="lj-btn lj-btn-navy mt-6"
 					href={linkAssunto(assunto)}
 					target="_blank"
 					rel="noopener noreferrer"

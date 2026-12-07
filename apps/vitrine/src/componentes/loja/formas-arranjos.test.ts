@@ -1,8 +1,10 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import {
+	ANDA_SOZINHA,
 	ARRANJOS,
 	caixaDaPeca,
+	MARGEM_LATERAL,
 	PODE_VAZAR_NA_VERTICAL,
 	VIZINHOS,
 	type ArranjoFormas,
@@ -28,23 +30,32 @@ import {
 const ALTURAS = [320, 520, 820];
 
 /**
- * As duas larguras que importam.
+ * As larguras que importam, com o encolhimento que a folha aplica em cada uma.
  *
- * 1280 é o desktop. **768 é o pior caso**, e não é o celular: abaixo de 768px
- * as peças encolhem para 70% (`--lj-f-l`/`--lj-f-a`) e passam a sobrar espaço,
- * enquanto a posição em porcentagem continua apertando. Em 768px a peça ainda
- * tem o tamanho cheio e `right: 26%` já saiu de 333px para 200px da borda —
- * é ali que duas peças se encontram primeiro.
+ * 375 é o celular, onde a peça encolhe para 70%. 1280 é o desktop. **768 é o
+ * pior caso dos três**: é o último ponto em que a peça ainda tem o tamanho
+ * CHEIO, e a posição em porcentagem já apertou — `right: 26%` saiu de 333px
+ * para 200px da borda. É ali que duas peças se encontram primeiro.
  */
-const LARGURAS = [768, 1280];
+const LARGURAS: readonly (readonly [largura: number, escala: number])[] = [
+	[375, 0.7],
+	[768, 1],
+	[1280, 1],
+];
 
 /**
  * Folga mínima entre duas peças, em px.
  *
- * Não é zero de propósito: duas peças separadas por três pixels também leem
- * como uma só, e numa tela de alta densidade o antisserrilhado fecha o vão.
+ * 16 é o vão que o olho precisa para ler duas peças como duas: separadas por
+ * três pixels elas leem como uma só, e numa tela de alta densidade o
+ * antisserrilhado fecha o vão.
+ *
+ * Os outros `2 × ANDA_SOZINHA` são o movimento: cada peça flutua sozinha, e
+ * duas vizinhas podem flutuar UMA CONTRA A OUTRA. Sem somar isso, o teste
+ * aprovaria um par que se encosta meio segundo depois de a página abrir — e
+ * encostar é justamente o defeito que ele existe para pegar.
  */
-const FOLGA = 16;
+const FOLGA = 16 + 2 * ANDA_SOZINHA;
 
 function encostam(a: Caixa, b: Caixa): boolean {
 	return (
@@ -57,19 +68,31 @@ function encostam(a: Caixa, b: Caixa): boolean {
 
 const nome = (p: Peca) => `${p.f} de ${p.d}px`;
 
+/**
+ * As peças que existem numa dada largura.
+ *
+ * `longe` não encolhe: SOME. É `display: none` abaixo de 768px, para o punhado
+ * de peças que atravessariam a coluna de texto em tela estreita. Medi-las no
+ * celular seria apertar o arranjo por causa de peças que ninguém vê ali — e
+ * foi o que o teste fez na primeira versão, reprovando posições corretas.
+ */
+const naTela = (pecas: readonly Peca[], escala: number) =>
+	escala < 1 ? pecas.filter(p => !p.longe) : pecas;
+
 describe("os arranjos das formas do fundo", () => {
 	for (const [arranjo, pecas] of Object.entries(ARRANJOS) as [ArranjoFormas, Peca[]][]) {
 		describe(arranjo, () => {
 			test("nenhuma peça encosta na outra", () => {
-				for (const largura of LARGURAS) {
+				for (const [largura, escala] of LARGURAS) {
 					for (const altura of ALTURAS) {
-						const caixas = pecas.map(p => caixaDaPeca(p, largura, altura));
+						const vistas = naTela(pecas, escala);
+						const caixas = vistas.map(p => caixaDaPeca(p, largura, altura, escala));
 						for (let i = 0; i < caixas.length; i++) {
 							for (let j = i + 1; j < caixas.length; j++) {
 								assert.ok(
 									!encostam(caixas[i]!, caixas[j]!),
-									`em ${largura}×${altura}px, ${nome(pecas[i]!)} encosta ` +
-										`em ${nome(pecas[j]!)} — chapadas e da mesma família ` +
+									`em ${largura}×${altura}px, ${nome(vistas[i]!)} encosta ` +
+										`em ${nome(vistas[j]!)} — chapadas e da mesma família ` +
 										`de cor, as duas fundem numa terceira forma que não ` +
 										`existe no vocabulário`,
 								);
@@ -101,6 +124,45 @@ describe("os arranjos das formas do fundo", () => {
 	}
 
 	/**
+	 * NINGUÉM É CORTADO PELOS LADOS.
+	 *
+	 * Do lado da seção não existe nada, então vazar ali parecia de graça — era
+	 * assim de propósito, para o fundo parecer maior que a tela. O que aparece
+	 * de verdade, porém, não é uma peça saindo: é MEIA PEÇA encostada numa
+	 * borda reta, que o olho lê como recorte errado. O usuário pediu o fim
+	 * disso em 2026-12-07, junto com o fim do corte na emenda.
+	 *
+	 * A margem precisa sobrar depois do movimento: a peça flutua sozinha e o
+	 * ponteiro ainda a puxa, e os dois somados são `ANDA_SOZINHA` para cada
+	 * lado.
+	 */
+	describe("nenhuma peça é cortada pelos lados", () => {
+		for (const [arranjo, pecas] of Object.entries(ARRANJOS) as [ArranjoFormas, Peca[]][]) {
+			test(arranjo, () => {
+				for (const [largura, escala] of LARGURAS) {
+					for (const altura of ALTURAS) {
+						for (const p of naTela(pecas, escala)) {
+							const c = caixaDaPeca(p, largura, altura, escala);
+							const folga = MARGEM_LATERAL + ANDA_SOZINHA;
+							assert.ok(
+								c.x >= folga,
+								`em ${largura}px, ${nome(p)} começa em ${c.x.toFixed(0)}px — ` +
+									`passa da margem esquerda e a borda da seção corta a peça`,
+							);
+							assert.ok(
+								c.x + c.w <= largura - folga,
+								`em ${largura}px, ${nome(p)} termina em ` +
+									`${(c.x + c.w).toFixed(0)}px de ${largura} — passa da margem ` +
+									`direita e a borda da seção corta a peça`,
+							);
+						}
+					}
+				}
+			});
+		}
+	});
+
+	/**
 	 * A EMENDA. Este é o teste que o defeito da tela pediu.
 	 *
 	 * Lendo um arranjo por vez, as peças pareciam longe umas das outras — elas
@@ -112,13 +174,15 @@ describe("os arranjos das formas do fundo", () => {
 	describe("a emenda entre dois arranjos vizinhos", () => {
 		for (const [acima, abaixo] of VIZINHOS) {
 			test(`${acima} em cima de ${abaixo}`, () => {
-				for (const largura of LARGURAS) {
+				for (const [largura, escala] of LARGURAS) {
 					for (const hA of ALTURAS) {
 						for (const hB of ALTURAS) {
 							// A seção de baixo começa onde a de cima termina.
-							const cima = ARRANJOS[acima].map(p => caixaDaPeca(p, largura, hA));
-							const baixo = ARRANJOS[abaixo].map(p => {
-								const c = caixaDaPeca(p, largura, hB);
+							const vA = naTela(ARRANJOS[acima], escala);
+							const vB = naTela(ARRANJOS[abaixo], escala);
+							const cima = vA.map(p => caixaDaPeca(p, largura, hA, escala));
+							const baixo = vB.map(p => {
+								const c = caixaDaPeca(p, largura, hB, escala);
 								return { ...c, y: c.y + hA };
 							});
 							for (let i = 0; i < cima.length; i++) {
@@ -126,8 +190,8 @@ describe("os arranjos das formas do fundo", () => {
 									assert.ok(
 										!encostam(cima[i]!, baixo[j]!),
 										`em ${largura}px, com ${acima} de ${hA}px sobre ` +
-											`${abaixo} de ${hB}px, ${nome(ARRANJOS[acima][i]!)} ` +
-											`encosta em ${nome(ARRANJOS[abaixo][j]!)} na emenda — ` +
+											`${abaixo} de ${hB}px, ${nome(vA[i]!)} ` +
+											`encosta em ${nome(vB[j]!)} na emenda — ` +
 											`é o borrão que apareceu na tela`,
 									);
 								}

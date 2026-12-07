@@ -27,6 +27,7 @@ import type { CSSProperties } from "react";
  */
 
 import {
+	ANDA_SOZINHA,
 	ARRANJOS,
 	alturaDaPeca,
 	type ArranjoFormas,
@@ -51,6 +52,32 @@ export type { ArranjoFormas };
  * ficavam DEITADOS assim que entravam na tela, e nada acusava — a animação
  * simplesmente vencia o `style`, que é o comportamento normal dela.
  */
+/**
+ * A VARIAÇÃO DA FLUTUAÇÃO, peça por peça.
+ *
+ * Todas flutuando no mesmo ritmo não parecem soltas no ar: parecem uma camada
+ * só subindo e descendo, que é efeito de slide, não de peça boiando. A
+ * diferença vem do índice — determinística, para o servidor e o navegador
+ * renderizarem igual (um `Math.random()` aqui daria erro de hidratação a cada
+ * carga).
+ *
+ * O ATRASO É NEGATIVO de propósito: a animação já começa no meio do ciclo, e
+ * cada peça num ponto diferente. Com atraso positivo elas ficariam todas
+ * paradas esperando a vez, e a página abriria com o fundo congelado.
+ *
+ * A amplitude vem de `ANDA_SOZINHA`, a MESMA constante que o teste de
+ * colisão soma na folga. Aumentar aqui sem aumentar lá deixaria duas peças se
+ * encostando no meio do voo, com o teste verde.
+ */
+function flutuacao(i: number): CSSProperties {
+	return {
+		"--lj-f-dur": `${7 + ((i * 17) % 50) / 10}s`,
+		"--lj-f-atraso": `-${((i * 23) % 60) / 10}s`,
+		"--lj-f-vira": `${((i * 37) % 9) - 4}deg`,
+		"--lj-f-sobe": `${ANDA_SOZINHA - (i % 3)}px`,
+	} as CSSProperties;
+}
+
 function medidas(p: Peca): CSSProperties {
 	return {
 		"--lj-f-l": `${p.d}px`,
@@ -83,7 +110,7 @@ export function Formas({ arranjo }: { readonly arranjo: ArranjoFormas }) {
 					data-f={p.f}
 					data-longe={p.longe ? "1" : undefined}
 					data-deriva={p.deriva ? "1" : undefined}
-					style={medidas(p)}
+					style={{ ...medidas(p), ...flutuacao(i) }}
 				/>
 			))}
 		</div>

@@ -128,31 +128,40 @@ export function BarraCarrinho() {
 	const { quantidade, total, abrir, itens, dados } = useCarrinho();
 	if (quantidade === 0) return null;
 	return (
-		<div className="lj-barra md:hidden">
-			<div className="lj-barra-interno">
-				<button type="button" className="lj-barra-resumo" onClick={abrir}>
-					<span className="relative inline-grid place-items-center">
-						<Sacola tamanho={24} />
-						<span className="lj-contador">{quantidade}</span>
-					</span>
-					<span className="min-w-0">
-						<span className="block text-[13px] leading-tight lj-suave">
-							{quantidade === 1 ? "1 item" : `${quantidade} itens`}
+		<>
+			{/*
+			 * O espaçador vem ANTES da barra e no fluxo: a barra é fixa e
+			 * cobriria o fim da página sem ele. Mora aqui, e não num
+			 * `padding-bottom` da loja, para sumir junto com a barra — ver
+			 * `.lj-barra-folga` na folha.
+			 */}
+			<div className="lj-barra-folga md:hidden" aria-hidden="true" />
+			<div className="lj-barra md:hidden">
+				<div className="lj-barra-interno">
+					<button type="button" className="lj-barra-resumo" onClick={abrir}>
+						<span className="relative inline-grid place-items-center">
+							<Sacola tamanho={24} />
+							<span className="lj-contador">{quantidade}</span>
 						</span>
-						<span className="block font-semibold leading-tight">{preco(total)}</span>
-					</span>
-				</button>
-				<a
-					className="lj-btn"
-					href={linkCarrinho(itens, dados)}
-					target="_blank"
-					rel="noopener noreferrer"
-				>
-					<Whats tamanho={18} />
-					Pedir
-				</a>
+						<span className="min-w-0">
+							<span className="block text-[13px] leading-tight lj-suave">
+								{quantidade === 1 ? "1 item" : `${quantidade} itens`}
+							</span>
+							<span className="block font-semibold leading-tight">{preco(total)}</span>
+						</span>
+					</button>
+					<a
+						className="lj-btn lj-btn-navy"
+						href={linkCarrinho(itens, dados)}
+						target="_blank"
+						rel="noopener noreferrer"
+					>
+						<Whats tamanho={18} />
+						Pedir
+					</a>
+				</div>
 			</div>
-		</div>
+		</>
 	);
 }
 
@@ -259,7 +268,7 @@ export function GavetaCarrinho() {
 						</div>
 
 						<a
-							className="lj-btn lj-btn-largo"
+							className="lj-btn lj-btn-navy lj-btn-largo"
 							href={linkCarrinho(itens, dados)}
 							target="_blank"
 							rel="noopener noreferrer"

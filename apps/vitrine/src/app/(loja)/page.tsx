@@ -52,7 +52,7 @@ export default function Home() {
 								Impresso aqui, uma peça por vez
 							</p>
 							<h1 className="lj-h1 lj-entra mt-3 max-w-[14ch]" style={passo(1)}>
-								O presente com o nome de quem vai receber.
+								Carinho impresso em 3D.
 							</h1>
 							<p className="lj-abertura lj-entra mt-5" style={passo(2)}>
 								Explore nossos produtos em impressão 3D para presentear, decorar e

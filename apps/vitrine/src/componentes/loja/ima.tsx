@@ -51,8 +51,14 @@ import { useEffect } from "react";
  * ────────────────────────────────────────────────────────────────────────────
  */
 
-/** Até onde o ponteiro puxa, em px a partir do centro da peça. */
-const RAIO = 190;
+/**
+ * Até onde o ponteiro puxa, em px a partir do centro da peça.
+ *
+ * Começou em 190 e o usuário pediu mais alcance. 280 é generoso sem virar
+ * "a tela inteira reage": acima disso meia página se move de uma vez, e
+ * movimento que responde a tudo deixa de parecer resposta.
+ */
+const RAIO = 280;
 
 /**
  * O quanto a peça mais leve anda, no máximo. Acima de ~34px ela se descola do

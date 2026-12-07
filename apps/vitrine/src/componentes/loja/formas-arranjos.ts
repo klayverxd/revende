@@ -97,64 +97,88 @@ export function alturaDaPeca(p: Peca): number {
  */
 export const ARRANJOS = {
 	heroi: [
-		{ f: "anel", d: 180, cor: "var(--lj-acao)", top: "-70px", right: "-60px", deriva: true },
-		{ f: "disco", d: 88, cor: "var(--lj-navy)", bottom: "-28px", left: "-30px" },
-		{ f: "arco", d: 120, cor: "var(--lj-areia)", top: "30%", left: "-56px", giro: 90 },
-		{ f: "cruz", d: 34, cor: "var(--lj-acao)", bottom: "8%", right: "3%", giro: 14 },
-		{ f: "capsula", d: 132, cor: "var(--lj-palco)", top: "4%", right: "30%", giro: -16, longe: true },
-		{ f: "anel", d: 54, cor: "var(--lj-areia)", bottom: "4%", left: "38%", longe: true },
+		{ f: "anel", d: 180, cor: "var(--lj-acao)", top: "5%", right: "6%", deriva: true },
+		{ f: "disco", d: 88, cor: "var(--lj-navy)", bottom: "7%", left: "5%" },
+		{ f: "arco", d: 120, cor: "var(--lj-areia)", top: "24%", left: "4%", giro: 90 },
+		{ f: "cruz", d: 34, cor: "var(--lj-acao)", bottom: "9%", right: "8%", giro: 14 },
+		{ f: "capsula", d: 132, cor: "var(--lj-palco)", top: "6%", right: "38%", giro: -16, longe: true },
+		{ f: "anel", d: 54, cor: "var(--lj-areia)", bottom: "6%", left: "38%", longe: true },
 	],
 	navy: [
-		{ f: "anel", d: 200, cor: "var(--lj-navy-suave)", bottom: "-96px", left: "-72px", deriva: true },
+		{ f: "anel", d: 200, cor: "var(--lj-navy-suave)", bottom: "8%", left: "4%", deriva: true },
 		{ f: "disco", d: 64, cor: "var(--lj-acao)", top: "10%", right: "6%", deriva: true },
-		{ f: "cruz", d: 40, cor: "var(--lj-navy-tinta)", top: "64%", right: "18%", giro: -12, longe: true },
-		{ f: "arco", d: 96, cor: "var(--lj-navy-fio)", top: "-18px", left: "26%", giro: 180, longe: true },
-		{ f: "capsula", d: 150, cor: "var(--lj-navy-realce)", bottom: "10%", right: "-46px", giro: 24 },
+		{ f: "cruz", d: 40, cor: "var(--lj-navy-tinta)", top: "50%", right: "40%", giro: -12, longe: true },
+		{ f: "arco", d: 96, cor: "var(--lj-navy-fio)", top: "8%", left: "34%", giro: 180, longe: true },
+		{ f: "capsula", d: 150, cor: "var(--lj-navy-realce)", bottom: "12%", right: "5%", giro: 24 },
 	],
 	/* Daqui para baixo: `top` negativo nunca; `bottom` negativo atravessa. */
 	calma: [
-		{ f: "disco", d: 120, cor: "var(--lj-palco)", top: "6px", right: "-44px", deriva: true },
-		{ f: "cruz", d: 28, cor: "var(--lj-acao)", bottom: "14%", left: "3%", giro: 18 },
-		{ f: "capsula", d: 104, cor: "var(--lj-areia)", bottom: "8%", right: "16%", giro: -8, longe: true },
-		{ f: "anel", d: 44, cor: "var(--lj-navy-suave)", top: "22%", left: "-16px" },
+		{ f: "disco", d: 120, cor: "var(--lj-palco)", top: "6%", right: "5%", deriva: true },
+		{ f: "cruz", d: 28, cor: "var(--lj-acao)", bottom: "16%", left: "5%", giro: 18 },
+		{ f: "capsula", d: 104, cor: "var(--lj-areia)", bottom: "10%", right: "30%", giro: -8, longe: true },
+		{ f: "anel", d: 44, cor: "var(--lj-navy-suave)", top: "26%", left: "6%" },
 	],
 	secaoA: [
-		{ f: "anel", d: 150, cor: "var(--lj-areia)", top: "10px", right: "-52px", deriva: true },
-		{ f: "cruz", d: 30, cor: "var(--lj-acao)", bottom: "16%", left: "4%", giro: -14 },
-		{ f: "capsula", d: 118, cor: "var(--lj-palco)", top: "34%", left: "-54px", giro: 72 },
-		{ f: "disco", d: 20, cor: "var(--lj-navy-suave)", top: "8%", left: "28%", longe: true },
-		{ f: "arco", d: 86, cor: "var(--lj-areia)", bottom: "-30px", left: "16%", longe: true },
+		{ f: "anel", d: 150, cor: "var(--lj-areia)", top: "6%", right: "5%", deriva: true },
+		{ f: "cruz", d: 30, cor: "var(--lj-acao)", bottom: "10%", left: "6%", giro: -14 },
+		{ f: "capsula", d: 118, cor: "var(--lj-palco)", top: "38%", left: "5%", giro: 72 },
+		{ f: "disco", d: 20, cor: "var(--lj-navy-suave)", top: "8%", left: "34%", longe: true },
+		{ f: "arco", d: 86, cor: "var(--lj-areia)", bottom: "-30px", left: "22%", longe: true },
 	],
 	secaoB: [
-		{ f: "arco", d: 140, cor: "var(--lj-palco)", bottom: "6px", left: "-50px", giro: 90, deriva: true },
-		{ f: "disco", d: 46, cor: "var(--lj-acao)", top: "14%", right: "5%", deriva: true },
-		{ f: "capsula", d: 126, cor: "var(--lj-areia)", top: "8px", right: "26%", giro: -22, longe: true },
-		{ f: "anel", d: 64, cor: "var(--lj-navy-suave)", bottom: "-28px", right: "24%" },
-		{ f: "cruz", d: 24, cor: "var(--lj-navy)", bottom: "8%", left: "34%", longe: true, giro: 20 },
+		{ f: "arco", d: 140, cor: "var(--lj-palco)", bottom: "10%", left: "5%", giro: 90, deriva: true },
+		{ f: "disco", d: 46, cor: "var(--lj-acao)", top: "14%", right: "6%", deriva: true },
+		{ f: "capsula", d: 126, cor: "var(--lj-areia)", top: "7%", right: "30%", giro: -22, longe: true },
+		{ f: "anel", d: 64, cor: "var(--lj-navy-suave)", bottom: "-28px", right: "45%" },
+		{ f: "cruz", d: 24, cor: "var(--lj-navy)", bottom: "10%", left: "28%", longe: true, giro: 20 },
 	],
 	/** O topo do catálogo: a grade já é densa, então as peças ficam nas bordas. */
 	catalogo: [
-		{ f: "anel", d: 128, cor: "var(--lj-areia)", top: "8px", left: "-44px", deriva: true },
-		{ f: "capsula", d: 110, cor: "var(--lj-palco)", top: "22%", right: "-40px", giro: 18 },
-		{ f: "cruz", d: 26, cor: "var(--lj-acao)", bottom: "14%", right: "7%", giro: -10, longe: true },
-		{ f: "disco", d: 34, cor: "var(--lj-navy-suave)", bottom: "10px", left: "22%", longe: true },
+		{ f: "anel", d: 128, cor: "var(--lj-areia)", top: "7%", left: "5%", deriva: true },
+		{ f: "capsula", d: 110, cor: "var(--lj-palco)", top: "26%", right: "6%", giro: 18 },
+		{ f: "cruz", d: 26, cor: "var(--lj-acao)", bottom: "16%", right: "9%", giro: -10, longe: true },
+		{ f: "disco", d: 34, cor: "var(--lj-navy-suave)", bottom: "8%", left: "28%", longe: true },
 	],
 	/** Páginas de texto: peças só nas margens, nunca atrás do parágrafo. */
 	leitura: [
-		{ f: "arco", d: 128, cor: "var(--lj-palco)", top: "10px", right: "-48px", giro: 90, deriva: true },
-		{ f: "disco", d: 56, cor: "var(--lj-areia)", bottom: "14%", left: "-24px" },
-		{ f: "cruz", d: 26, cor: "var(--lj-acao)", top: "12%", left: "4%", giro: 16, longe: true },
-		{ f: "capsula", d: 96, cor: "var(--lj-areia)", bottom: "-24px", left: "8%", giro: -12, longe: true },
+		{ f: "arco", d: 128, cor: "var(--lj-palco)", top: "8%", right: "6%", giro: 90, deriva: true },
+		{ f: "disco", d: 56, cor: "var(--lj-areia)", bottom: "16%", left: "6%" },
+		{ f: "cruz", d: 26, cor: "var(--lj-acao)", top: "12%", left: "8%", giro: 16, longe: true },
+		{ f: "capsula", d: 96, cor: "var(--lj-areia)", bottom: "-24px", left: "26%", giro: -12, longe: true },
 	],
 	rodape: [
-		{ f: "arco", d: 160, cor: "var(--lj-navy-suave)", bottom: "-40px", right: "-40px", longe: true },
-		{ f: "anel", d: 96, cor: "var(--lj-acao)", top: "-36px", left: "10%", deriva: true },
-		{ f: "capsula", d: 128, cor: "var(--lj-navy-realce)", top: "38%", right: "12%", giro: -18, longe: true },
-		{ f: "disco", d: 28, cor: "var(--lj-navy-suave)", bottom: "20%", left: "4%" },
+		{ f: "arco", d: 160, cor: "var(--lj-navy-suave)", bottom: "10%", right: "5%", longe: true },
+		{ f: "anel", d: 96, cor: "var(--lj-acao)", top: "8%", left: "8%", deriva: true },
+		{ f: "capsula", d: 128, cor: "var(--lj-navy-realce)", top: "40%", right: "34%", giro: -18, longe: true },
+		{ f: "disco", d: 28, cor: "var(--lj-navy-suave)", bottom: "22%", left: "6%" },
 	],
 } satisfies Record<string, readonly Peca[]>;
 
 export type ArranjoFormas = keyof typeof ARRANJOS;
+
+/**
+ * O quanto a peça anda sozinha, em px, para cada lado.
+ *
+ * É a amplitude da flutuação (`--lj-f-sobe` na folha) e o teto do ímã do
+ * ponteiro. Entra na folga do teste: duas peças a 16px uma da outra, cada uma
+ * flutuando 7px na direção da outra, se encostam — e peça encostada em peça é
+ * o borrão que a regra 1 proíbe.
+ */
+export const ANDA_SOZINHA = 7;
+
+/**
+ * Margem que toda peça guarda da borda lateral da seção.
+ *
+ * NENHUMA PEÇA É CORTADA PELOS LADOS (pedido do usuário, 2026-12-07). Era o
+ * contrário: metade delas nascia com `left`/`right` negativo, de propósito,
+ * para o fundo parecer maior que a tela. Só que o que aparecia não era uma
+ * peça saindo da tela — era meia peça, encostada na borda, lida como erro de
+ * recorte.
+ *
+ * `overflow-x: clip` continua na folha, mas vira rede de segurança: o que
+ * garante a margem é esta conta, conferida no teste nas três larguras.
+ */
+export const MARGEM_LATERAL = 8;
 
 /** Os arranjos de superfície pintada, livres nos dois sentidos. Ver a regra 2. */
 export const PODE_VAZAR_NA_VERTICAL: readonly ArranjoFormas[] = ["heroi", "navy", "rodape"];
@@ -205,10 +229,21 @@ function medir(valor: string, referencia: number): number {
  * O giro entra pela CAIXA ENVOLVENTE da peça girada, e não pelo retângulo
  * original: uma cápsula de 126px deitada a 22° ocupa bem mais altura do que os
  * 43px dela, e é essa altura a mais que encosta na peça de cima.
+ *
+ * `escala` é o encolhimento do celular (0.7 abaixo de 768px, na folha). A
+ * MEDIDA encolhe, a ÂNCORA não: `left: "16%"` continua valendo 16% da largura
+ * nova. Por isso a conta precisa dos dois separados — e por isso uma peça
+ * pode caber no desktop e estourar a margem no celular, que foi exatamente o
+ * que este parâmetro passou a pegar.
  */
-export function caixaDaPeca(p: Peca, largura: number, altura: number): Caixa {
-	const w = p.d;
-	const h = alturaDaPeca(p);
+export function caixaDaPeca(
+	p: Peca,
+	largura: number,
+	altura: number,
+	escala = 1,
+): Caixa {
+	const w = p.d * escala;
+	const h = alturaDaPeca(p) * escala;
 
 	const rad = ((p.giro ?? 0) * Math.PI) / 180;
 	const cos = Math.abs(Math.cos(rad));

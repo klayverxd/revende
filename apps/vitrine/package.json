@@ -8,6 +8,8 @@
 		"build": "next build",
 		"start": "next start",
 		"lint": "eslint",
+		"reels": "node scripts/baixar-reels.mjs",
+		"reels:renovar": "node scripts/baixar-reels.mjs --renovar",
 		"typecheck": "tsc --noEmit",
 		"test": "node --experimental-strip-types --import ../../tests/alias-hook.mjs --test src/**/*.test.ts",
 		"verify": "npm run typecheck && npm run lint && npm run test && npm run build"

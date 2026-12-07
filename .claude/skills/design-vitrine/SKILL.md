@@ -56,6 +56,22 @@ e é ele que assina o rodapé. Frase inventada no lugar dele já custou uma
 correção: "Impresso, conferido e embalado por nós dois" descrevia o processo,
 não a marca.
 
+**NADA DE VOCABULÁRIO TÉCNICO DE IMPRESSÃO 3D** (usuário, 2026-12-06). Saem
+"filamento", "PLA", "plástico", "1,75 mm", "camada de 0,2 mm" e o resto do
+jargão. Dois motivos, e o segundo é o que pesa:
+
+1. Quem compra um presente não sabe o que é filamento, e não vai pesquisar.
+2. Nomear a matéria-prima pelo termo técnico empurra a leitura exatamente para
+   a desconfiança que a impressão 3D já carrega de fábrica — "isso é de
+   plástico, deve quebrar". Quem vende peça pronta fala da peça pronta.
+
+A informação de cuidado (calor, micro-ondas, lava-louças) FICA: ela é útil e
+honesta. O que muda é a ordem — a confiança na frente ("rígidas e feitas para
+o uso do dia a dia"), a ressalva depois. "Material" na ficha é "Rígido, de
+origem vegetal", que é verdade e é um argumento.
+
+"Impressora", "impresso" e "impressão 3D" continuam: é o nome do negócio.
+
 Texto curto. Uma frase diz uma coisa. Onde couber cortar metade sem perder
 informação, corte: o cliente está no celular, vindo do Instagram, decidindo em
 segundos.
@@ -124,12 +140,28 @@ conta — só que aqui o erro é mais fácil de cometer, porque coral sobre crem
 Ênfase não é trocar a cor do texto: é o navy com **sublinhado coral**, ou um
 ponto coral ao lado. É o que Ravlo e Fotaro fazem.
 
-**O selo de promoção é navy** (era `#b42318`). Com o coral na ação, o cartão
-teria duas coisas quentes brigando — o "−20%" num canto e o "+" no outro.
-Uma cor alta por tela; desconto é informação, não ação.
+**O selo de promoção é CORAL** — e esta regra já foi ao contrário. Ele chegou
+a ser navy, pelo argumento de que o cartão teria duas coisas quentes brigando
+(o "−20%" num canto e o "+" no outro). Visto na tela, não se sustentou: num
+cartão que escreve tudo em navy, o selo navy vira mais um retângulo escuro e
+some. Desconto é a informação que mais muda uma decisão na grade. A briga com
+o `+` se resolve por posição e tamanho — selo pequeno em cima à esquerda,
+disco de 44px embaixo à direita —, não por cor. A tinta por cima é
+`--lj-promo-tinta` (= `--lj-acao-tinta`): creme sobre coral dá 2,9:1.
 
 **Cartão de produto NUNCA ganha fundo colorido.** A peça é o assunto, e cor
-atrás dela briga com a cor do filamento.
+atrás dela briga com a cor da peça.
+
+**O anel de foco tem cor própria** (`--lj-foco`), navy sobre papel e vela
+dentro de superfície cheia. O `globals.css` desenha `:focus-visible` com
+`--tema-destaque`, que é a cor da ÉPOCA — em dezembro o campo de busca acendia
+verde. Foco é sinal de interface: muda com o calendário e a pessoa reaprende a
+reconhecê-lo a cada estação.
+
+**O item do menu do topo se marca com um fio, não com um bloco.** Ele precisa
+de 44px de alvo e a faixa de navegação tem 44px de altura — então o retângulo
+de hover ia de borda a borda, sem folga. O sublinhado coral que cresce mantém
+o alvo e fala a mesma língua do `.lj-elo` do corpo da página.
 
 Tema sazonal é **pele**: `data-tema="natal|professores|religioso|neutro"`.
 Tipografia, grade e componentes nunca mudam com a época. **Nunca** faça
@@ -332,6 +364,54 @@ junto.
 A cápsula vale para **disco ou barra** — e o botão principal é uma barra: nas
 seis referências a chamada é cápsula em todas, sem exceção. Num bloco de
 cantos de 14px, a cápsula é a única forma que não lê como retângulo pintado.
+
+## O trilho avisa que tem mais
+
+O carrossel (`<Trilho>`, `src/componentes/loja/trilho.tsx`) tinha uma pista só:
+o último cartão cortado na borda. No celular basta — arrastar é o reflexo de
+quem está ali. No desktop não: ninguém arrasta por reflexo com um mouse na
+mão, o corte pode passar por erro de layout, e a barra de rolagem está
+escondida de propósito.
+
+**A resposta é diferente por aparelho, porque o gesto é diferente:** setas onde
+há ponteiro (`hover: hover` e ≥1024px), barra de progresso onde há dedo, e nos
+dois a borda desbotando em vez de cortar reto. **Seta que não leva a lugar
+nenhum não aparece** — no começo some a da esquerda, no fim a da direita, e com
+tudo à vista não há nenhuma. Sem JavaScript o trilho continua rolando no dedo e
+na roda; tudo isto é adorno ligado por estado.
+
+## A troca de tela tem entrada
+
+Navegação de App Router não recarrega a página: o miolo trocava de um quadro
+para o outro, sem nada no meio, e no celular não há nem barra de endereço
+mudando para confirmar o toque. `<Pagina>` (`pagina.tsx`) põe `key={pathname}`
+no `<main>`, e a folha anima `.lj-pagina`: 240 ms, sobe 10px. Filtro na mesma
+rota **não** re-anima, que é o certo — ali a pessoa compara produto, não troca
+de tela.
+
+Sem `animation-fill-mode`: um `transform` que sobra vira bloco de contenção e
+quebraria qualquer `position: fixed` dentro da página.
+
+## A chamada do Instagram
+
+`<ChamadaInstagram />` na home: faixa navy com os últimos Reels em 9:16, cada
+um linkando para o post. É a maior chamada da página depois do herói, e isso é
+proposital — quase todo o tráfego vem do perfil e o site devolvia um ícone de
+20px no rodapé.
+
+**As capas são nossas**, em `public/reels/`, com a lista em
+`src/dados/instagram.json`. Nada de widget de terceiro (Elfsight, SnapWidget e
+afins): são 80–200 kB de JavaScript alheio num site que inteiro tem 121 kB,
+trazem o visual deles no meio do nosso, e são mais um serviço que pode cair.
+Quem preenche é `npm run reels -w apps/vitrine` (API do Instagram, token de
+longa duração em `IG_TOKEN`, renovável com `npm run reels:renovar`).
+
+**Com a lista vazia o bloco não some** — vira a versão curta, só convite e
+botão. Bloco que desaparece sozinho é bloco que ninguém percebe que falta.
+
+**A fileira não anda sozinha**, ao contrário da referência (lag3d.com.br): são
+links, e alvo que se move é alvo que escapa do dedo. Usa o mesmo `<Trilho>` do
+resto do site.
 
 ## Microinterações
 

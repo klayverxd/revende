@@ -11,6 +11,7 @@ import {
 } from "@/componentes/loja/blocos";
 import { CartaoTrilho } from "@/componentes/loja/cartao";
 import { FaixaPromessas } from "@/componentes/loja/faixa-promessas";
+import { ChamadaInstagram } from "@/componentes/loja/instagram";
 import { Formas } from "@/componentes/loja/formas";
 import { Revelar } from "@/componentes/loja/movimento";
 import { Trilho } from "@/componentes/loja/trilho";
@@ -174,6 +175,9 @@ export default function Home() {
 					</p>
 				</div>
 			</Revelar>
+
+			{/* ------------------------------------------------------ instagram --- */}
+			<ChamadaInstagram />
 
 			{/* Um último empurrão para o catálogo, com o que mais sai. */}
 			<section className="lj-secao lj-com-formas pt-0">

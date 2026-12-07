@@ -3098,4 +3098,92 @@ html:has(.loja) {
 	}
 }
 
+/* ------------------------------------------------------- reel do insta --- */
+
+/**
+ * O CARTÃO DE REEL é um retrato 9:16, porque é essa a forma do conteúdo.
+ *
+ * Qualquer outro recorte ou cortaria a peça ou deixaria barra preta, e os dois
+ * entregam na hora que aquilo é uma imagem espremida num espaço que não é
+ * dela. 9:16 num trilho também tem um efeito colateral útil: o cartão alto faz
+ * caber menos por tela, então o terceiro espia na borda mesmo no desktop — que
+ * é o convite para arrastar.
+ *
+ * Ele mora dentro da faixa navy, então a moldura é o fio claro e não a linha
+ * da bancada.
+ */
+.lj-reel {
+	position: relative;
+	display: block;
+	flex: none;
+	width: 150px;
+	aspect-ratio: 9 / 16;
+	border-radius: var(--lj-r-medio);
+	overflow: hidden;
+	background-color: var(--lj-navy-realce);
+	box-shadow: 0 0 0 1px var(--lj-navy-fio);
+	transition: transform 180ms var(--lj-mola);
+}
+
+.lj-reel img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+/*
+ * O selo do canto. Ele responde a uma pergunta que a capa sozinha não
+ * responde: isto é um link para fora, não mais um produto do catálogo. Sem
+ * ele, uma fileira de retratos no meio de uma loja lê como vitrine, e o
+ * toque leva a pessoa para outro aplicativo sem aviso.
+ */
+.lj-reel-selo {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 999px;
+	background-color: rgb(0 0 0 / 0.42);
+	color: #fff;
+}
+
+@media (hover: hover) {
+	.lj-reel:hover {
+		transform: translateY(-4px);
+	}
+}
+
+.lj-reel:active {
+	transform: translateY(2px) scale(0.985);
+}
+
+@media (min-width: 640px) {
+	.lj-reel {
+		width: 200px;
+	}
+}
+
+/*
+ * Dentro do navy, o desbotado da borda do trilho é o navy, não a bancada —
+ * senão aparece uma faixa clara em cima da faixa escura.
+ */
+.lj-navy .lj-trilho-caixa::before {
+	background: linear-gradient(to right, var(--lj-navy), transparent);
+}
+
+.lj-navy .lj-trilho-caixa::after {
+	background: linear-gradient(to left, var(--lj-navy), transparent);
+}
+
+.lj-navy .lj-trilho-barra {
+	background-color: var(--lj-navy-realce);
+}
+
+.lj-navy .lj-trilho-barra span {
+	background-color: var(--lj-acao);
+}
+
 } /* @layer components */

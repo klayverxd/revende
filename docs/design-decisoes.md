@@ -124,3 +124,47 @@ Consequências que não eram óbvias:
 - **Em dezembro o site está verde**, e isso é o esperado: a época continua
   sendo pele (`--tema-capa`), e o rodapé e as capas a vestem. `?tema=neutro`
   mostra a cara do ano todo.
+
+## 2026-12-06 — Vitrine: aviso do trilho, troca de tela, fim do jargão e o Instagram
+
+Uma leva vinda de ver o site rodando, quase toda ela do usuário.
+
+**O selo de desconto voltou ao coral**, revertendo a decisão de quatro dias
+antes. O argumento original (duas cores quentes brigando no cartão) era
+plausível no papel e errado na tela: num cartão que escreve tudo em navy, o
+selo navy some. A lição é a de sempre — contraste de cor se decide olhando, não
+raciocinando. A tinta por cima virou `--lj-promo-tinta`, porque creme sobre
+coral dá 2,9:1.
+
+**O foco deixou de ser sazonal.** `globals.css` desenhava `:focus-visible` com
+`--tema-destaque`, a cor da época — em dezembro o campo de busca acendia verde.
+Foi um defeito desde sempre e ninguém tinha visto porque o site passou a maior
+parte do tempo no tema neutro. Agora é `--lj-foco`, navy, e vela dentro de
+superfície cheia (um anel navy sobre o cabeçalho navy seria invisível).
+
+**O menu do topo troca o bloco pelo fio.** Com 44px de alvo numa faixa de 44px,
+o retângulo de hover ocupava a altura inteira. Sublinhado coral que cresce — e
+coral sobre navy dá 5:1, um dos poucos lugares em que o coral desenha em vez de
+preencher.
+
+**As formas flutuantes encolhem no celular em vez de sumirem.** A primeira
+versão escondia toda peça marcada `longe`, e o efeito foi que metade da página
+voltava a ser lisa justamente onde vem quase todo o tráfego. Agora vão a 62%, e
+`longe` ficou só para as poucas que atravessam a coluna de texto. Mais dois
+arranjos (`secaoA`/`secaoB`, espelhados) porque com um só a terceira fileira de
+produto denunciava a cópia.
+
+**O site parou de falar de filamento, PLA e plástico** (decisão do usuário). Não
+é só vocabulário: nomear a matéria-prima pelo termo técnico ativa a objeção que
+a impressão 3D já carrega — "isso é de plástico, deve quebrar". A informação de
+cuidado ficou; o que mudou foi a ordem, com a confiança na frente. Os três
+passos de "como a peça é feita" foram reescritos de fio/camada/mão para
+desenho/impressão/mão.
+
+**A chamada do Instagram** entrou como faixa navy com os Reels em 9:16, a partir
+de uma referência que o usuário trouxe (lag3d.com.br). Duas divergências dela,
+as duas deliberadas: as capas são **nossas** (nada de widget de terceiro, que
+custaria mais JavaScript do que o site inteiro tem) e a fileira **não anda
+sozinha** (são links, e alvo que se move escapa do dedo). Enquanto o feed não
+estiver configurado, o bloco vira a versão curta em vez de sumir.
+

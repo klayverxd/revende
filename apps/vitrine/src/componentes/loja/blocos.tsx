@@ -107,12 +107,23 @@ export function ComoChega() {
 			{DISPONIBILIDADES.map(d => (
 				<div key={d} className="lj-bloco">
 					<SeloEntrega estado={d} />
-					<p className="lj-corpo mt-3 text-[0.9375rem]">{ROTULO_DISPONIBILIDADE[d].explica}</p>
+					<p className="lj-corpo mt-3 text-[0.9375rem]">
+						{ROTULO_DISPONIBILIDADE[d].explica ?? SOB_ENCOMENDA_NO_BLOCO}
+					</p>
 				</div>
 			))}
 		</div>
 	);
 }
+
+/**
+ * Na ficha, "sob encomenda" não leva frase: o selo diz. Aqui, ao lado dos
+ * outros dois estados, o cartão vazio parecia quebrado — então vai a mesma
+ * resposta da dúvida frequente. "Feito depois do seu pedido, do jeito que
+ * você pedir" saiu a pedido do usuário (2026-12-07).
+ */
+const SOB_ENCOMENDA_NO_BLOCO =
+	"Leva mais tempo, e é onde entram o nome, a cor e o tamanho que você escolher.";
 
 /* ----------------------------------------------------------- como funciona --- */
 
@@ -166,7 +177,7 @@ const DUVIDAS = [
 	},
 	{
 		p: "Qual é a diferença entre pronta entrega, em produção e sob encomenda?",
-		r: "Pronta entrega já está impresso e embalado aqui: sai no mesmo dia. Em produção está na impressora agora, e são poucos dias. Sob encomenda é feito depois do seu pedido, do jeito que você pedir — leva mais tempo e é onde entram o nome, a cor e o tamanho que você escolher.",
+		r: "Pronta entrega já está impresso e embalado aqui: sai no mesmo dia. Em produção está na impressora agora, e são poucos dias. Sob encomenda leva mais tempo, e é onde entram o nome, a cor e o tamanho que você escolher.",
 	},
 	{
 		p: "Dá para pedir algo que não está no site?",

@@ -60,7 +60,7 @@ function dobras(produto: Produto): Dobra[] {
 			titulo: "Prazo e envio",
 			corpo: (
 				<>
-					{entrega.explica} A produção leva {produto.prazo.toLowerCase()}. O frete
+					{entrega.explica && `${entrega.explica} `}A produção leva {produto.prazo.toLowerCase()}. O frete
 					depende do seu endereço e a gente combina no WhatsApp antes de postar —
 					nada é enviado sem você saber quando chega. Enviamos para todo o Brasil.
 				</>

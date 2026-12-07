@@ -35,9 +35,10 @@ export function AcoesProduto({ produto }: { produto: Produto }) {
 							/>
 						))}
 					</div>
-					{cor && <p className="lj-mini mt-2">Escolhida: {cor.nome}</p>}
+					{/* "Outras cores sob consulta" vai na mesma linha da escolhida:
+					    sozinha, ocupava uma linha inteira por meia frase. */}
 					<p className="lj-mini mt-2">
-						Outras cores sob consulta — temos mais rolos do que cabe aqui.
+						{cor && <>Escolhida: {cor.nome} · </>}Outras cores sob consulta
 					</p>
 				</div>
 			)}

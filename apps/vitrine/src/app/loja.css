@@ -473,6 +473,29 @@ body:has(.loja[data-tema="natal"]) {
 	background-color: #123d2e;
 }
 
+/*
+ * A MÃOZINHA EM TUDO QUE SE CLICA. O Tailwind 4 deixou de dar `cursor:
+ * pointer` aos botões (o navegador mostra a seta), e cada componente que
+ * lembrou de pôr a sua ficou com ela: "Esvaziar o carrinho", que é um botão
+ * de texto, ficou com a seta (usuário, 2026-12-07). A regra vai na camada
+ * BASE, então qualquer componente que queira outro cursor (o `grab` do leque)
+ * continua vencendo.
+ */
+@layer base {
+	.loja
+		:where(
+			button:not(:disabled),
+			[role="button"]:not([aria-disabled="true"]),
+			summary,
+			select:not(:disabled),
+			label:has(> input:not(:disabled)),
+			input[type="checkbox"]:not(:disabled),
+			input[type="radio"]:not(:disabled)
+		) {
+		cursor: pointer;
+	}
+}
+
 @layer components {
 
 /* ------------------------------------------- o que o navegador desenha --- */

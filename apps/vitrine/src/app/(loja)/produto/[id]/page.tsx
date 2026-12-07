@@ -109,7 +109,7 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
 						</div>
 
 						<p className="lj-corpo mt-4">{produto.descricao}</p>
-						<p className="lj-mini mt-3">{entrega.explica}</p>
+						{entrega.explica && <p className="lj-mini mt-3">{entrega.explica}</p>}
 
 						<AcoesProduto produto={produto} />
 

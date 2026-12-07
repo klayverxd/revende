@@ -27,7 +27,8 @@ export const DISPONIBILIDADES: Disponibilidade[] = [
 
 export const ROTULO_DISPONIBILIDADE: Record<
 	Disponibilidade,
-	{ curto: string; longo: string; explica: string }
+	/** `null` quando o estado não precisa de frase: o selo já diz. */
+	{ curto: string; longo: string; explica: string | null }
 > = {
 	PRONTA_ENTREGA: {
 		curto: "Pronta entrega",
@@ -42,7 +43,9 @@ export const ROTULO_DISPONIBILIDADE: Record<
 	SOB_ENCOMENDA: {
 		curto: "Sob encomenda",
 		longo: "Sob encomenda",
-		explica: "Feito depois do seu pedido, do jeito que você pedir.",
+		// "Feito depois do seu pedido, do jeito que você pedir" saiu a pedido
+		// do usuário (2026-12-07).
+		explica: null,
 	},
 };
 

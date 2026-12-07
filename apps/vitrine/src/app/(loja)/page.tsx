@@ -115,7 +115,7 @@ export default function Home() {
 
 			{/* --------------------------------------------------------- seções --- */}
 			{secoes.map((s, i) => (
-				<SecaoProdutos key={s.id} secao={s} elo={i > 0} />
+				<SecaoProdutos key={s.id} secao={s} elo={i > 0} ordem={i} />
 			))}
 
 			{/* ------------------------------------------------ como chega / passos --- */}

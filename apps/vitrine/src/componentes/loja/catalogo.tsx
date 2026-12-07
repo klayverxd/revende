@@ -13,6 +13,7 @@ import {
 } from "@/dados/loja";
 import { CarretelVazio, Filtro as IconeFiltro, Fechar, Lupa } from "./arte";
 import { Cartao } from "./cartao";
+import { Formas } from "./formas";
 import { PainelFiltros } from "./filtros";
 import { useTravaRolagem } from "./trava-rolagem";
 
@@ -99,7 +100,8 @@ export function Catalogo({ inicial, ordemInicial }: { inicial: Filtro; ordemInic
 	const marcados = contarFiltros(filtro);
 
 	return (
-		<div className="lj-faixa lj-secao">
+		<div className="lj-faixa lj-secao lj-com-formas">
+			<Formas arranjo="catalogo" />
 			<h1 className="lj-h2">Produtos</h1>
 			<p className="lj-corpo mt-2">
 				Filtre por categoria, ocasião ou por quando você precisa.

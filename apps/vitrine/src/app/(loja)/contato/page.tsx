@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { linkAssunto } from "@/dados/loja";
 import { Bico, Insta, Seta, Whats } from "@/componentes/loja/arte";
+import { Formas } from "@/componentes/loja/formas";
 import { Duvidas } from "@/componentes/loja/blocos";
 
 export const metadata: Metadata = {
@@ -46,13 +47,16 @@ const ASSUNTOS = [
 export default function Contato() {
 	return (
 		<>
-			<section className="lj-faixa pb-2 pt-8 sm:pt-14">
-				<h1 className="lj-h1">Fala com a gente</h1>
-				<p className="lj-corpo mt-5">
-					Somos nós dois: quem responde é quem imprime. Atendemos de segunda a sábado,
-					das 9h às 19h — fora desse horário a mensagem fica lá e respondemos assim que
-					ligamos as impressoras.
-				</p>
+			<section className="lj-com-formas pb-2 pt-8 sm:pt-14">
+				<Formas arranjo="leitura" />
+				<div className="lj-faixa">
+					<h1 className="lj-h1">Fala com a gente</h1>
+					<p className="lj-corpo mt-5">
+						Somos nós dois: quem responde é quem imprime. Atendemos de segunda a sábado,
+						das 9h às 19h — fora desse horário a mensagem fica lá e respondemos assim que
+						ligamos as impressoras.
+					</p>
+				</div>
 			</section>
 
 			<section className="lj-secao">

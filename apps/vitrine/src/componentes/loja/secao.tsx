@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { produtosPorIds, type FiltroLink, type Secao } from "@/dados/loja";
 import { CapaCurva, FioElo, FioFigura, Seta } from "./arte";
 import { CartaoTrilho } from "./cartao";
+import { Formas } from "./formas";
 import { Revelar } from "./movimento";
 import { Trilho } from "./trilho";
 
@@ -71,12 +72,30 @@ export function Capa({ secao }: { secao: Secao }) {
  * cartão cortado na direita é o que diz "tem mais, arrasta" sem precisar de
  * seta nem de texto.
  */
-export function SecaoProdutos({ secao, elo = true }: { secao: Secao; elo?: boolean }) {
+export function SecaoProdutos({
+	secao,
+	elo = true,
+	ordem = 0,
+}: {
+	secao: Secao;
+	elo?: boolean;
+	/** Posição na home. Só serve para alternar o arranjo do fundo. */
+	ordem?: number;
+}) {
 	const lista = produtosPorIds(secao.produtos);
 	if (lista.length === 0) return null;
 
+	/*
+	 * As fileiras de produto se repetem descendo a página, e com um
+	 * arranjo só a terceira denunciava a cópia: a mesma peça, no mesmo
+	 * canto, três vezes. Espelhar de uma para a outra basta — o olho lê
+	 * como variação, não como repetição.
+	 */
+	const arranjo = ordem % 2 === 0 ? "secaoB" : "secaoA";
+
 	return (
-		<section className="lj-secao" data-tema={secao.tema}>
+		<section className="lj-secao lj-com-formas" data-tema={secao.tema}>
+			<Formas arranjo={arranjo} />
 			{elo && <FioElo className="lj-fio-tema mb-6" />}
 			<div className="lj-faixa">
 				<Capa secao={secao} />

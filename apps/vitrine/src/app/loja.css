@@ -2736,6 +2736,16 @@ html:has(.loja) {
 }
 
 /*
+ * A cápsula é a forma do botão principal, emprestada ao fundo. É por isso que
+ * ela cabe sem pedir licença: o olho já viu essa silhueta três vezes antes de
+ * chegar aqui.
+ */
+.lj-forma[data-f="capsula"] {
+	border-radius: 999px;
+	background-color: currentColor;
+}
+
+/*
  * A cruz é duas barras, não um caractere.
  *
  * Com um `+` de texto, espessura e proporção viram problema da fonte — a
@@ -2778,8 +2788,8 @@ html:has(.loja) {
 	 * texto em tela estreita, onde nenhum tamanho resolve.
 	 */
 	.lj-forma {
-		width: calc(var(--lj-f-l) * 0.62);
-		height: calc(var(--lj-f-a) * 0.62);
+		width: calc(var(--lj-f-l) * 0.7);
+		height: calc(var(--lj-f-a) * 0.7);
 	}
 	.lj-forma[data-longe="1"] {
 		display: none;

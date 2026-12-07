@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArteHeroi, Bico, Seta } from "@/componentes/loja/arte";
+import { Formas } from "@/componentes/loja/formas";
 import { ChamadaWhatsApp, ComoChega, Duvidas, Passos } from "@/componentes/loja/blocos";
 
 export const metadata: Metadata = {
@@ -44,19 +45,22 @@ const ETAPAS_DA_PECA = [
 export default function ComoFunciona() {
 	return (
 		<>
-			<section className="lj-faixa pb-2 pt-8 sm:pt-14">
-				<div className="lg:grid lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-12">
-					<div>
-						<h1 className="lj-h1">Do carrinho até a sua casa</h1>
-						<p className="lj-corpo mt-5">
-							Não tem cadastro, não tem checkout e não tem boleto. O carrinho vira uma
-							mensagem pronta no WhatsApp, e dali em diante é conversa com a gente —
-							as mesmas duas pessoas que vão imprimir a sua peça.
-						</p>
-					</div>
-					<div className="lj-moldura mt-8 lg:mt-0">
-						<div className="lj-palco camadas aspect-[4/3] lg:aspect-[5/4]">
-							<ArteHeroi />
+			<section className="lj-com-formas pb-2 pt-8 sm:pt-14">
+				<Formas arranjo="leitura" />
+				<div className="lj-faixa">
+					<div className="lg:grid lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-12">
+						<div>
+							<h1 className="lj-h1">Do carrinho até a sua casa</h1>
+							<p className="lj-corpo mt-5">
+								Não tem cadastro, não tem checkout e não tem boleto. O carrinho vira uma
+								mensagem pronta no WhatsApp, e dali em diante é conversa com a gente —
+								as mesmas duas pessoas que vão imprimir a sua peça.
+							</p>
+						</div>
+						<div className="lj-moldura mt-8 lg:mt-0">
+							<div className="lj-palco camadas aspect-[4/3] lg:aspect-[5/4]">
+								<ArteHeroi />
+							</div>
 						</div>
 					</div>
 				</div>

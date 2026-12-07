@@ -324,19 +324,41 @@ O site não pode ser liso. São três camadas que nunca se cruzam:
    Nenhuma imagem, zero byte de rede. **Nunca** `background-attachment: fixed`:
    no iOS promove a página a uma camada de composição e a rolagem engasga.
 2. **Formas flutuantes.** `<Formas arranjo="…" />`
-   (`src/componentes/loja/formas.tsx`), com quatro arranjos nomeados —
-   `heroi`, `navy`, `calma`, `rodape` — e quatro figuras e só quatro: **anel,
-   disco, cruz e arco**. Arranjo novo entra no mesmo arquivo, ao lado dos
-   outros, onde a comparação é inevitável. Nada de estrela, onda ou triângulo:
-   a disciplina é o que separa marca de banco de clip-art.
+   (`src/componentes/loja/formas.tsx`), com arranjos nomeados — `heroi`,
+   `navy`, `calma`, `secaoA`, `secaoB`, `catalogo`, `leitura`, `rodape` — e
+   **cinco figuras e só cinco: anel, disco, cruz, arco e cápsula**. Arranjo
+   novo entra no mesmo arquivo, ao lado dos outros, onde a comparação é
+   inevitável. Nada de estrela, onda ou triângulo: a disciplina é o que separa
+   marca de banco de clip-art.
+
+   **A cápsula** entrou em 2026-12-06 e não é figura nova de verdade: é a
+   forma do botão principal e do chip, que a folha já reserva em
+   `--lj-r-pilula`. Trazê-la para o fundo faz o enfeite citar a interface em
+   vez de inventar um repertório paralelo — a diferença entre fundo com
+   assinatura e papel de parede. Ela é uma BARRA: 34% de altura sobre a
+   largura, no `PROPORCAO` do componente. Mais alta que isso vira comprimido.
+
+   **Densidade: 4 a 7 peças por seção, e o fundo tem de aparecer em TODA a
+   página** — não em duas seções. A home passou de 2 arranjos para 72 peças
+   em 2026-12-06, a pedido do usuário. Cada seção que recebe formas precisa de
+   `.lj-com-formas` (relative + isolation + overflow clip). Uma fileira de
+   produto usa `secaoA`/`secaoB` ALTERNADOS pela ordem: com um arranjo só, a
+   terceira fileira denuncia a cópia.
 3. **Conteúdo**, sempre por cima e sempre legível.
 
 **O pai de `<Formas>` precisa de `position: relative` e `overflow: clip`.** As
 peças são posicionadas para fora da margem de propósito — é o que faz o fundo
 parecer maior que a tela — e sem o corte isso vira rolagem horizontal.
-`.lj-navy` e `.lj-rodape` já trazem os dois. A peça com `data-longe` some
-abaixo de 768px: a densidade das referências foi desenhada para 1440px, e a
-mesma quantidade em 390px vira sujeira atrás do texto.
+`.lj-navy` e `.lj-rodape` já trazem os dois; qualquer outra seção usa
+`.lj-com-formas`.
+
+**No celular as peças ENCOLHEM para 70%, não somem.** A primeira versão
+escondia toda peça marcada `data-longe`, e o efeito foi metade da página
+voltar a ser lisa justamente onde vem quase todo o tráfego. `data-longe`
+ficou só para as poucas que atravessam a coluna de texto em tela estreita,
+onde nenhum tamanho resolve. O encolhimento é por variável
+(`--lj-f-l`/`--lj-f-a`) e não por `scale`, porque o `transform` já carrega o
+giro da cruz, do arco e da cápsula.
 
 O movimento delas é `animation-timeline: view()` dentro de `@supports`, só
 `transform`: roda fora da thread principal e não existe onde o navegador não

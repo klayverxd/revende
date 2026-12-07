@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { linkAssunto, produtos } from "@/dados/loja";
 import { Certo, IconeCategoria, Seta, Whats } from "@/componentes/loja/arte";
+import { Formas } from "@/componentes/loja/formas";
 import { CartaoTrilho } from "@/componentes/loja/cartao";
 import { Trilho } from "@/componentes/loja/trilho";
 
@@ -55,32 +56,35 @@ export default function Revendedores() {
 
 	return (
 		<>
-			<section className="lj-faixa pb-2 pt-8 sm:pt-14">
-				<h1 className="lj-h1">
-					Você expõe.
-					<br />A gente imprime.
-				</h1>
-				<p className="lj-corpo mt-5">
-					Trabalhamos com lojas de presente, papelarias, bazares, floriculturas e com quem
-					vende em feira ou pela internet. Duas formas de começar, e nenhuma delas exige
-					comprar um estoque grande de uma vez.
-				</p>
-				<div className="mt-7 flex flex-wrap gap-3">
-					<a
-						className="lj-btn"
-						href={linkAssunto(
-							"Oi! Quero revender as peças de vocês. Minha loja é em ___ e vende ___.",
-						)}
-						target="_blank"
-						rel="noopener noreferrer"
-					>
-						<Whats tamanho={18} />
-						Quero as condições
-					</a>
-					<a className="lj-btn lj-btn-claro" href="#como-comecar">
-						Como começar
-						<Seta />
-					</a>
+			<section className="lj-com-formas pb-2 pt-8 sm:pt-14">
+				<Formas arranjo="leitura" />
+				<div className="lj-faixa">
+					<h1 className="lj-h1">
+						Você expõe.
+						<br />A gente imprime.
+					</h1>
+					<p className="lj-corpo mt-5">
+						Trabalhamos com lojas de presente, papelarias, bazares, floriculturas e com quem
+						vende em feira ou pela internet. Duas formas de começar, e nenhuma delas exige
+						comprar um estoque grande de uma vez.
+					</p>
+					<div className="mt-7 flex flex-wrap gap-3">
+						<a
+							className="lj-btn"
+							href={linkAssunto(
+								"Oi! Quero revender as peças de vocês. Minha loja é em ___ e vende ___.",
+							)}
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							<Whats tamanho={18} />
+							Quero as condições
+						</a>
+						<a className="lj-btn lj-btn-claro" href="#como-comecar">
+							Como começar
+							<Seta />
+						</a>
+					</div>
 				</div>
 			</section>
 

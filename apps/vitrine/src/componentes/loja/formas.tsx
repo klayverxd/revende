@@ -15,9 +15,15 @@ import type { CSSProperties } from "react";
  * inevitável.
  *
  * O vocabulário é o das referências escolhidas pelo usuário (Kvarto, Ravlo,
- * Repalo): anel, disco, cruz e arco. Quatro peças, nada de estrela, onda ou
- * triângulo — a disciplina é o que faz parecer uma marca em vez de um banco
- * de clip-art.
+ * Repalo): anel, disco, cruz, arco e cápsula. CINCO peças, nada de estrela,
+ * onda ou triângulo — a disciplina é o que faz parecer uma marca em vez de um
+ * banco de clip-art.
+ *
+ * A cápsula entrou em 2026-12-06, com a referência Ravlo na mão. Ela não é
+ * figura nova de verdade: é a forma do botão principal e do chip, que a folha
+ * já reserva em `--lj-r-pilula`. Trazê-la para o fundo faz o enfeite citar a
+ * interface em vez de inventar um repertório paralelo — que é exatamente a
+ * diferença entre fundo com assinatura e papel de parede.
  *
  * REGRAS QUE O COMPONENTE SOZINHO NÃO GARANTE:
  *
@@ -31,11 +37,11 @@ import type { CSSProperties } from "react";
  * ────────────────────────────────────────────────────────────────────────────
  */
 
-type Figura = "anel" | "disco" | "cruz" | "arco";
+type Figura = "anel" | "disco" | "cruz" | "arco" | "capsula";
 
 interface Peca {
 	readonly f: Figura;
-	/** Lado do quadrado que a contém, em px. O arco usa metade da altura. */
+	/** Lado do quadrado que a contém, em px. Arco e cápsula são mais baixos. */
 	readonly d: number;
 	/** Um token de cor; a peça é desenhada com `currentColor`. */
 	readonly cor: string;
@@ -43,7 +49,7 @@ interface Peca {
 	readonly bottom?: string;
 	readonly left?: string;
 	readonly right?: string;
-	/** Gira o arco e a cruz. A cruz torta é o que ela tem de brincalhão. */
+	/** Gira o arco, a cruz e a cápsula. A cruz torta é o que ela tem de brincalhão. */
 	readonly giro?: number;
 	/**
 	 * Some no celular. Vale para a peça que só existe para preencher canto
@@ -73,39 +79,76 @@ const ARRANJOS = {
 		{ f: "disco", d: 88, cor: "var(--lj-navy)", bottom: "-28px", left: "-30px" },
 		{ f: "arco", d: 120, cor: "var(--lj-areia)", top: "22%", left: "-56px", giro: 90 },
 		{ f: "cruz", d: 34, cor: "var(--lj-acao)", bottom: "14%", right: "4%", giro: 14 },
+		{ f: "capsula", d: 132, cor: "var(--lj-palco)", top: "6%", right: "26%", giro: -16, longe: true },
+		{ f: "disco", d: 22, cor: "var(--lj-navy-suave)", top: "52%", right: "3%" },
+		{ f: "anel", d: 58, cor: "var(--lj-areia)", bottom: "6%", left: "34%", longe: true },
 	],
 	navy: [
 		{ f: "anel", d: 200, cor: "var(--lj-navy-suave)", bottom: "-96px", left: "-72px", deriva: true },
 		{ f: "disco", d: 64, cor: "var(--lj-acao)", top: "12%", right: "7%", deriva: true },
 		{ f: "cruz", d: 40, cor: "var(--lj-navy-tinta)", top: "62%", right: "16%", giro: -12, longe: true },
 		{ f: "arco", d: 96, cor: "var(--lj-navy-fio)", top: "-18px", left: "22%", giro: 180, longe: true },
+		{ f: "capsula", d: 150, cor: "var(--lj-navy-realce)", bottom: "14%", right: "-46px", giro: 24 },
+		{ f: "disco", d: 26, cor: "var(--lj-navy-suave)", top: "28%", left: "12%", longe: true },
 	],
 	calma: [
 		{ f: "disco", d: 120, cor: "var(--lj-palco)", top: "-44px", right: "-44px", deriva: true },
 		{ f: "cruz", d: 28, cor: "var(--lj-acao)", bottom: "12%", left: "3%", giro: 18 },
+		{ f: "capsula", d: 104, cor: "var(--lj-areia)", bottom: "-18px", right: "18%", giro: -8, longe: true },
+		{ f: "anel", d: 44, cor: "var(--lj-navy-suave)", top: "18%", left: "-16px" },
 	],
 	secaoA: [
 		{ f: "anel", d: 150, cor: "var(--lj-areia)", top: "-54px", right: "-52px", deriva: true },
 		{ f: "cruz", d: 30, cor: "var(--lj-acao)", bottom: "18%", left: "3%", giro: -14 },
+		{ f: "capsula", d: 118, cor: "var(--lj-palco)", top: "26%", left: "-54px", giro: 72 },
+		{ f: "disco", d: 20, cor: "var(--lj-navy-suave)", top: "9%", left: "26%", longe: true },
+		{ f: "arco", d: 86, cor: "var(--lj-areia)", bottom: "-4px", right: "22%", longe: true },
 	],
 	secaoB: [
 		{ f: "arco", d: 140, cor: "var(--lj-palco)", bottom: "-6px", left: "-50px", giro: 90, deriva: true },
 		{ f: "disco", d: 46, cor: "var(--lj-acao)", top: "16%", right: "5%", deriva: true },
+		{ f: "capsula", d: 126, cor: "var(--lj-areia)", top: "-20px", right: "24%", giro: -22, longe: true },
+		{ f: "anel", d: 64, cor: "var(--lj-navy-suave)", bottom: "20%", right: "-22px" },
+		{ f: "cruz", d: 24, cor: "var(--lj-navy)", bottom: "8%", left: "30%", giro: 20, longe: true },
+	],
+	/** O topo do catálogo: a grade já é densa, então as peças ficam nas bordas. */
+	catalogo: [
+		{ f: "anel", d: 128, cor: "var(--lj-areia)", top: "-46px", left: "-44px", deriva: true },
+		{ f: "capsula", d: 110, cor: "var(--lj-palco)", top: "18%", right: "-40px", giro: 18 },
+		{ f: "cruz", d: 26, cor: "var(--lj-acao)", bottom: "16%", right: "8%", giro: -10, longe: true },
+		{ f: "disco", d: 34, cor: "var(--lj-navy-suave)", bottom: "-12px", left: "18%", longe: true },
+	],
+	/** Páginas de texto: peças só nas margens, nunca atrás do parágrafo. */
+	leitura: [
+		{ f: "arco", d: 128, cor: "var(--lj-palco)", top: "-10px", right: "-48px", giro: 90, deriva: true },
+		{ f: "disco", d: 56, cor: "var(--lj-areia)", bottom: "12%", left: "-24px" },
+		{ f: "cruz", d: 26, cor: "var(--lj-acao)", top: "14%", left: "4%", giro: 16, longe: true },
+		{ f: "capsula", d: 96, cor: "var(--lj-areia)", bottom: "-22px", right: "26%", giro: -12, longe: true },
 	],
 	rodape: [
 		{ f: "arco", d: 160, cor: "var(--lj-navy-suave)", bottom: "-40px", right: "-40px", longe: true },
 		{ f: "anel", d: 96, cor: "var(--lj-acao)", top: "-36px", left: "12%", deriva: true },
+		{ f: "capsula", d: 128, cor: "var(--lj-navy-realce)", top: "32%", right: "14%", giro: -18, longe: true },
+		{ f: "disco", d: 28, cor: "var(--lj-navy-suave)", bottom: "22%", left: "4%" },
 	],
 } satisfies Record<string, readonly Peca[]>;
 
 export type ArranjoFormas = keyof typeof ARRANJOS;
 
 /**
- * O arco é meia cápsula: a caixa tem metade da altura da largura, senão a
- * curva do topo vira um ovo em vez do semicírculo que a referência tem.
+ * Cada figura tem a sua proporção, e as duas que não são quadradas precisam
+ * dela na medida, não no `transform`:
+ *
+ *   ARCO — metade da altura da largura. Com a caixa quadrada, a curva do topo
+ *   vira um ovo em vez do semicírculo que a referência tem.
+ *
+ *   CÁPSULA — 34% da largura. É o que dá a barra do botão; mais alta que isso
+ *   ela vira um comprimido gordo, e no limite um disco esticado.
  */
+const PROPORCAO: Partial<Record<Figura, number>> = { arco: 0.5, capsula: 0.34 };
+
 function medidas(p: Peca): CSSProperties {
-	const altura = p.f === "arco" ? p.d / 2 : p.d;
+	const altura = p.d * (PROPORCAO[p.f] ?? 1);
 	return {
 		// Em variável, não em `width`: o celular encolhe a peça pela folha,
 		// e um `scale` no `transform` apagaria o giro que mora aqui.

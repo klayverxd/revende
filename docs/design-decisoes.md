@@ -702,4 +702,27 @@ leque de amostras.
 - **Falhou, some.** Sem as variáveis de ambiente, sem a migration ou sem
   resposta em 5s, a seção não aparece. O resto da home fica igual. Em
   `next dev` sem variáveis, entra uma amostra tirada da planilha
-  (`cores-desenvolvimento.json`). A lista é renovada a cada hora.
+  (`cores-desenvolvimento.json`). A lista é renovada a cada 10 minutos.
+
+## O cartão do link no WhatsApp: o logo (2026-12-07)
+
+O link da loja colado no WhatsApp chegava sem figura, porque o site não tinha
+imagem de compartilhamento. O usuário pediu o logo. Entrou
+`app/opengraph-image.tsx`, com 1200×630: o logo redondo em creme sobre o navy,
+o mesmo par do rodapé, lido do mesmo `public/marca/logo.svg`.
+
+- **Centralizado.** O WhatsApp mostra o cartão pequeno recortado no quadrado
+  do meio, e o logo precisa caber inteiro no grande e no pequeno.
+- **Sem texto.** O logo já diz "IMPRIMIMOS", e o título e a descrição vêm
+  escritos embaixo da imagem.
+- **Gerado no build**, uma vez. Não custa nada por acesso.
+- **A ficha do produto repassa a imagem à mão.** O `openGraph` dela, com nome
+  e preço, substitui o do layout inteiro, e sem a linha `images` o link do
+  produto continuava sem figura. Uma foto do produto no cartão seria melhor,
+  mas as fotos são `.webp`, que o WhatsApp não mostra com garantia.
+- **O WhatsApp guarda a prévia de cada endereço.** Um link que já foi colado
+  antes pode continuar sem figura por um tempo. Um link novo, ou com `?v=1`
+  no fim, mostra na hora.
+- De passagem: o título dizia "carinho impresso em 3d". Agora só a primeira
+  letra do lema vira minúscula.
+

@@ -13,10 +13,11 @@ o banco vai guardar é o *caminho* da imagem, nunca a imagem.
   `src/componentes/loja/logotipo-dados.ts`, porque só dentro do HTML ele
   pinta com a cor de cada lugar (branco vela no cabeçalho, creme no Natal).
   **A cor do arquivo não importa**, desde que seja uma só.
-- `logo.svg` é o **logo redondo no alto do rodapé**. Este o site lê direto
-  do arquivo, como máscara pintada no creme do rodapé: **trocar o arquivo
-  troca o site**, sem mexer em código, desde que o novo continue de uma cor
-  só.
+- `logo.svg` é o **logo redondo no alto do rodapé** e também a **imagem do
+  link colado no WhatsApp** (`src/app/opengraph-image.tsx`, creme sobre o
+  navy). Os dois leem direto do arquivo: **trocar o arquivo troca o site e o
+  cartão**, sem mexer em código, desde que o novo continue de uma cor só. O
+  cartão só muda no próximo deploy.
 - `logo-m2.svg` (a variação empilhada), `logo-claro.svg` (o redondo em
   branco, com as listras do bico pintadas de navy) e `logo.png` estão
   guardados, sem uso.

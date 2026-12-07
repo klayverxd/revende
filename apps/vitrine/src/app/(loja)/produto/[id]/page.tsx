@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import {
 	nomeCategoria,
 	nomeOcasiao,
@@ -28,21 +28,31 @@ export function generateStaticParams() {
  * A prévia de compartilhamento. Metade das visitas chega de um link colado no
  * WhatsApp ou no Instagram, e um link sem nome nem preço é um link que ninguém
  * abre — por isso título e descrição trazem os dois.
+ *
+ * A imagem vem de cima (o logo, de `app/opengraph-image.tsx`). Ela precisa ser
+ * repassada à mão: o `openGraph` daqui SUBSTITUI o do layout inteiro, e sem a
+ * linha das imagens o link do produto chegava no WhatsApp sem figura.
  */
-export async function generateMetadata({
-	params,
-}: {
-	params: Promise<{ id: string }>;
-}): Promise<Metadata> {
+export async function generateMetadata(
+	{ params }: { params: Promise<{ id: string }> },
+	pai: ResolvingMetadata,
+): Promise<Metadata> {
 	const { id } = await params;
 	const produto = produtoPorId(id);
 	if (!produto) return { title: "Produto não encontrado" };
 
 	const titulo = `${produto.nome} — ${preco(produto.preco)}`;
+	const { openGraph, twitter } = await pai;
 	return {
 		title: `${titulo} | Imprimimos 3D`,
 		description: produto.descricao,
-		openGraph: { title: titulo, description: produto.descricao, type: "website" },
+		openGraph: {
+			title: titulo,
+			description: produto.descricao,
+			type: "website",
+			images: openGraph?.images,
+		},
+		twitter: { card: "summary_large_image", images: twitter?.images },
 	};
 }
 

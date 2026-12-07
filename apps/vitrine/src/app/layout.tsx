@@ -19,16 +19,22 @@ const DESCRICAO =
  * que não é verdade — é impresso —, e gastava as primeiras palavras em tipos
  * de peça em vez de dizer o que o cliente procura (nome, cor, entrega).
  */
+/**
+ * "Imprimimos 3D — carinho impresso em 3D". Só a primeira letra do lema cai:
+ * `toLowerCase()` no lema inteiro escrevia "em 3d" no título do cartão.
+ */
+const TITULO = `${MARCA.nome} — ${MARCA.lema.charAt(0).toLowerCase()}${MARCA.lema.slice(1)}`;
+
 export const metadata: Metadata = {
 	metadataBase: SITE_URL,
-	title: `${MARCA.nome} — ${MARCA.lema.toLowerCase()}`,
+	title: TITULO,
 	description: DESCRICAO,
 	alternates: { canonical: "/" },
 	openGraph: {
 		type: "website",
 		locale: "pt_BR",
 		siteName: MARCA.nome,
-		title: `${MARCA.nome} — ${MARCA.lema.toLowerCase()}`,
+		title: TITULO,
 		description: DESCRICAO,
 		url: "/",
 	},

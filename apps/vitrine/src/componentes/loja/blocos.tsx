@@ -29,6 +29,14 @@ import { Trilho } from "./trilho";
  * no desktop.
  */
 export function Categorias() {
+	/*
+	 * Duas cápsulas por coluna no trilho. Coluna, e não fileira, porque é a
+	 * coluna que o trilho rola e encaixa: com duas fileiras independentes o
+	 * `scroll-snap` só teria um ponto de parada.
+	 */
+	const pares: (typeof categorias)[] = [];
+	for (let i = 0; i < categorias.length; i += 2) pares.push(categorias.slice(i, i + 2));
+
 	return (
 		<section className="lj-secao lj-com-formas">
 			<Formas arranjo="secaoA" />
@@ -36,39 +44,44 @@ export function Categorias() {
 				<h2 className="lj-h2">O que você procura?</h2>
 			</Revelar>
 
-			<Revelar className="mt-6 sm:hidden">
+			<Revelar className="mt-5 lg:hidden">
 				<Trilho rotulo="categorias">
-					{categorias.map(c => (
-						<Link key={c.id} href={`/produtos?categoria=${c.id}`} className="lj-categoria">
-							<span className="lj-categoria-palco">
-								<IconeCategoria forma={FORMA_DA_CATEGORIA[c.id] ?? "cubo"} />
-							</span>
-							<span className="lj-categoria-nome">{c.nome}</span>
-						</Link>
+					{pares.map(par => (
+						<div key={par[0].id} className="lj-categoria-par">
+							{par.map(c => (
+								<AtalhoCategoria key={c.id} id={c.id} nome={c.nome} />
+							))}
+						</div>
 					))}
 				</Trilho>
 			</Revelar>
 
 			{/*
-			 * Só no desktop a cascata faz sentido: a grade inteira cabe na
-			 * tela, e os ícones acendem da esquerda para a direita. No celular
-			 * isto é um trilho que rola, e metade ficaria fora da vista.
+			 * Só na tela larga a cascata faz sentido: as dez cabem em duas
+			 * fileiras de cinco, e acendem da esquerda para a direita. Abaixo
+			 * disso é o trilho, e metade ficaria fora da vista.
 			 */}
-			<div className="lj-faixa mt-6 hidden sm:block">
-				<RevelarCascata className="grid grid-cols-4 gap-6 lg:grid-cols-5">
+			<div className="lj-faixa mt-6 hidden lg:block">
+				<RevelarCascata className="grid grid-cols-5 gap-3">
 					{categorias.map((c, i) => (
 						<ItemCascata key={c.id} indice={i}>
-							<Link href={`/produtos?categoria=${c.id}`} className="lj-categoria">
-								<span className="lj-categoria-palco">
-									<IconeCategoria forma={FORMA_DA_CATEGORIA[c.id] ?? "cubo"} />
-								</span>
-								<span className="lj-categoria-nome">{c.nome}</span>
-							</Link>
+							<AtalhoCategoria id={c.id} nome={c.nome} />
 						</ItemCascata>
 					))}
 				</RevelarCascata>
 			</div>
 		</section>
+	);
+}
+
+function AtalhoCategoria({ id, nome }: { id: string; nome: string }) {
+	return (
+		<Link href={`/produtos?categoria=${id}`} className="lj-categoria">
+			<span className="lj-categoria-palco">
+				<IconeCategoria forma={FORMA_DA_CATEGORIA[id] ?? "cubo"} />
+			</span>
+			<span className="lj-categoria-nome">{nome}</span>
+		</Link>
 	);
 }
 
@@ -200,7 +213,9 @@ export function ChamadaRevendedores() {
 					</div>
 					<Link href="/revendedores" className="lj-btn lj-btn-claro mt-5 flex-none sm:mt-0">
 						Ver as condições
-						<Seta />
+						<span className="lj-btn-gota">
+							<Seta />
+						</span>
 					</Link>
 				</div>
 			</div>

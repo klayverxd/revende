@@ -82,7 +82,9 @@ export default function Revendedores() {
 						</a>
 						<a className="lj-btn lj-btn-claro" href="#como-comecar">
 							Como começar
-							<Seta />
+							<span className="lj-btn-gota">
+								<Seta />
+							</span>
 						</a>
 					</div>
 				</div>

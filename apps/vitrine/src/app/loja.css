@@ -1063,7 +1063,8 @@ html:has(.loja) {
 	justify-content: center;
 	gap: 8px;
 	min-height: 48px;
-	padding-inline: 26px;
+	--lj-btn-respiro: 26px;
+	padding-inline: var(--lj-btn-respiro);
 	border: 0;
 	/*
 	 * CÁPSULA. A escala reserva 999px para "disco ou barra", e o botão
@@ -1074,6 +1075,29 @@ html:has(.loja) {
 	 */
 	border-radius: var(--lj-r-pilula);
 	background-color: var(--lj-acao);
+	/*
+	 * O BOTÃO É FEITO DO MESMO MATERIAL QUE O "CARINHO" (2026-12-07).
+	 *
+	 * Era uma cápsula lisa com sombra macia — o botão de qualquer site —, e
+	 * ao lado do herói líquido, com aro marinho e gotas, o usuário sentiu os
+	 * dois "fora do padrão". Agora ele leva as três marcas do herói:
+	 *
+	 *   o ARO marinho de 2px — o fio que fecha a forma, o mesmo da foto;
+	 *   as LINHAS DE CAMADA — a textura da placa do "Carinho", que é o
+	 *     plástico impresso (a cor das linhas muda por variante, em
+	 *     `--lj-btn-camada`: branco no coral, marinho no papel);
+	 *   a GOTA — quando há seta ou ícone, ele mora num disco marinho
+	 *     encostado na ponta (`.lj-btn-gota`).
+	 *
+	 * O realce de cima mudou de lugar: fica logo DENTRO do aro (o segundo
+	 * inset, sob o primeiro), senão o aro o cobriria.
+	 */
+	--lj-btn-camada: rgb(255 255 255 / 0.14);
+	background-image: repeating-linear-gradient(
+		to bottom,
+		var(--lj-btn-camada) 0 1px,
+		transparent 1px 5px
+	);
 	color: var(--lj-acao-tinta);
 	font: inherit;
 	font-size: 0.9375rem;
@@ -1082,8 +1106,74 @@ html:has(.loja) {
 	text-align: center;
 	cursor: pointer;
 	touch-action: manipulation;
-	box-shadow: var(--lj-relevo), var(--lj-brilho);
+	box-shadow:
+		inset 0 0 0 2px var(--lj-navy),
+		inset 0 3px 0 rgb(255 255 255 / 0.3),
+		var(--lj-relevo);
 	transition: transform 150ms var(--lj-mola), background-color 140ms linear;
+}
+
+/*
+ * A gota do botão: a seta (ou o ícone) num disco marinho ENCOSTADO NA PONTA
+ * da cápsula, por dentro — tangente ao aro, que é da mesma cor, então os dois
+ * se fundem num ponto. É a gota do herói tocando a foto grande, em 36px.
+ *
+ * A margem negativa come o respiro daquele lado: a gota fica a 0px da borda,
+ * e o texto continua com o respiro inteiro do outro.
+ */
+.lj-btn-gota {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	/* A 2px da borda: encosta no aro por dentro. */
+	margin-inline-end: calc(2px - var(--lj-btn-respiro));
+	border-radius: 999px;
+	background-color: var(--lj-navy);
+	color: var(--lj-navy-tinta);
+	transition: transform 180ms var(--lj-mola), background-color 140ms linear,
+		color 140ms linear;
+}
+
+/*
+ * Ícone ANTES do texto: a gota vai para a outra ponta. Classe, e não
+ * `:first-child` — esse seletor ignora o texto solto, e num botão em que a
+ * gota é o único ELEMENTO ela casava com as duas pontas e ia parar em cima
+ * da palavra.
+ */
+.lj-btn-gota-antes {
+	margin-inline: calc(2px - var(--lj-btn-respiro)) 0;
+}
+
+.lj-btn-gota svg {
+	width: 18px;
+	height: 18px;
+}
+
+/*
+ * Botão esticado (o par do herói no celular, meia linha cada): o texto
+ * ocupa o que sobra e se centra ali, e a gota fica presa na ponta. Sem
+ * isto o `justify-content: center` juntava texto e gota no meio, e a gota
+ * descolava do aro.
+ */
+.lj-btn-texto {
+	flex: 1 1 auto;
+	min-width: 0;
+	text-align: center;
+}
+
+/*
+ * No hover a gota escorrega 2px para fora, puxada — a mesma atração das
+ * gotas do herói. Só `transform`.
+ */
+@media (hover: hover) {
+	.lj-btn:hover .lj-btn-gota {
+		transform: translateX(2px);
+	}
+	.lj-btn:hover .lj-btn-gota-antes {
+		transform: translateX(-2px);
+	}
 }
 
 /* A peça afunda na bancada: é o volume respondendo ao dedo. */
@@ -1123,8 +1213,19 @@ html:has(.loja) {
  * também passou a ser.
  */
 .lj-btn-navy {
+	--lj-btn-camada: rgb(255 255 255 / 0.06);
 	background-color: var(--lj-navy);
 	color: var(--lj-navy-tinta);
+	box-shadow:
+		inset 0 0 0 2px var(--lj-navy),
+		inset 0 3px 0 rgb(255 255 255 / 0.12),
+		var(--lj-relevo);
+}
+
+/* Gota marinha em botão marinho sumiria: aqui ela é coral. */
+.lj-btn-navy .lj-btn-gota {
+	background-color: var(--lj-acao);
+	color: var(--lj-acao-tinta);
 }
 
 .lj-btn-navy:active,
@@ -1139,9 +1240,10 @@ html:has(.loja) {
 }
 
 .lj-btn-claro {
+	--lj-btn-camada: rgb(0 41 65 / 0.045);
 	background-color: var(--lj-papel);
 	color: var(--lj-tinta);
-	box-shadow: var(--lj-relevo), var(--lj-contorno);
+	box-shadow: inset 0 0 0 2px var(--lj-navy), var(--lj-relevo);
 }
 
 .lj-btn-claro:active,
@@ -1157,6 +1259,7 @@ html:has(.loja) {
 
 .lj-btn-fantasma {
 	background-color: transparent;
+	background-image: none;
 	color: var(--lj-tinta);
 	box-shadow: inset 0 0 0 2px var(--lj-linha-forte);
 }
@@ -1321,16 +1424,44 @@ html:has(.loja) {
 	}
 }
 
+/*
+ * O CARTÃO DEIXOU DE SER CAIXA (2026-12-07).
+ *
+ * Era a caixa branca com sombra de qualquer loja, e o usuário a achou
+ * "ultrapassada" depois do herói. Agora o cartão é o herói em miniatura: a
+ * FOTO é o objeto, com o aro marinho de 3px em volta, e o `+` é uma GOTA
+ * marinha que escorre do canto de baixo — da mesma cor do aro, então os
+ * dois se fundem sem filtro nenhum. Nome e preço ficam soltos no papel,
+ * embaixo, como legenda.
+ *
+ * Sem a caixa, a página respira: numa grade de 26 produtos eram 26
+ * retângulos brancos disputando com as fotos.
+ */
 .lj-cartao {
 	position: relative;
 	display: flex;
 	flex-direction: column;
 	min-width: 0;
-	border-radius: var(--lj-r-medio);
-	background-color: var(--lj-papel);
-	box-shadow: var(--lj-relevo), var(--lj-contorno);
-	overflow: hidden;
 	transition: transform 180ms var(--lj-mola);
+}
+
+.lj-cartao .lj-palco {
+	border-radius: var(--lj-r-medio);
+	box-shadow: var(--lj-relevo);
+}
+
+/*
+ * O aro por CIMA da foto: um `inset` no próprio palco ficaria embaixo da
+ * imagem, que é filha dele. O pseudo vem depois da foto e a cobre.
+ */
+.lj-cartao .lj-palco::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	border-radius: inherit;
+	box-shadow: inset 0 0 0 3px var(--lj-navy);
+	pointer-events: none;
 }
 
 .lj-cartao:active,
@@ -1381,7 +1512,23 @@ html:has(.loja) {
 	flex: 1 1 auto;
 	flex-direction: column;
 	gap: 4px;
-	padding: 12px 12px 16px;
+	/* 2px dos lados: o texto alinha com o aro, não com a sombra dele. */
+	padding: 12px 2px 4px;
+	/*
+	 * UM HALO DA COR DO PAPEL em volta das letras. Sem a caixa branca, as
+	 * formas que flutuam no fundo da seção passam por trás do nome e do
+	 * preço — a cruz coral chegou a cortar um "R$ 39,90". Sobre o papel o
+	 * halo é invisível; sobre uma forma, ele abre um recorte só em volta das
+	 * letras. É o truque do rótulo de mapa, e não custa nada parado.
+	 */
+	text-shadow:
+		0 0 3px var(--lj-bancada),
+		0 0 8px var(--lj-bancada);
+}
+
+/* O selo tem fundo próprio: o halo ali viraria borrão dentro da pílula. */
+.lj-cartao-texto .lj-entrega {
+	text-shadow: none;
 }
 
 /**
@@ -1465,23 +1612,27 @@ html:has(.loja) {
 	box-shadow: var(--lj-relevo);
 }
 
-/** Adicionar: 44px no canto da peça, e o único ponto azul do cartão. */
+/**
+ * Adicionar: a GOTA do canto. 44px de alvo, marinha como o aro, e 4px para
+ * fora da foto nas duas direções — o círculo engole o canto arredondado e a
+ * moldura parece ter pingado. Ao toque ela vira coral (a cor de compra) e
+ * se descola, que é o retorno de "foi".
+ */
 .lj-mais {
 	position: absolute;
-	right: 8px;
-	bottom: 8px;
-	z-index: 1;
+	right: -4px;
+	bottom: -4px;
+	z-index: 2;
 	display: grid;
 	place-items: center;
 	width: 44px;
 	height: 44px;
 	border: 0;
 	border-radius: 999px;
-	background-color: var(--lj-papel);
-	color: var(--lj-tinta);
+	background-color: var(--lj-navy);
+	color: var(--lj-navy-tinta);
 	cursor: pointer;
 	touch-action: manipulation;
-	box-shadow: var(--lj-relevo), var(--lj-contorno);
 	transition: transform 150ms var(--lj-mola), background-color 140ms linear,
 		color 140ms linear;
 }
@@ -1695,33 +1846,55 @@ html:has(.loja) {
 /* ------------------------------------------------------------- categoria --- */
 
 /**
- * O atalho de categoria: a peça em volume sobre o palco, com o nome embaixo.
- * É a porta de entrada de quem chega sem saber o que quer.
+ * O atalho de categoria: uma CÁPSULA com o ícone numa gota encostada na
+ * ponta (2026-12-07) — o mesmo desenho do botão, porque é a mesma coisa: um
+ * lugar para tocar.
+ *
+ * Era um disco marinho de 84px com o ícone dentro e o nome embaixo, e o
+ * usuário leu o disco como ESPAÇO DE FOTO esperando conteúdo ("não tenho
+ * ideia do que colocar"). Disco grande com nome embaixo é o desenho de
+ * avatar e de destaque do Instagram, e lá ele sempre carrega foto. Na
+ * cápsula o nome vem primeiro e o ícone é sinal, não moldura: nada fica
+ * parecendo vazio, e não há foto para escolher.
+ *
+ * No celular são DUAS fileiras no trilho (`.lj-categoria-par` é uma coluna
+ * com duas): cabem quatro ou cinco categorias na tela, e o trilho fica com
+ * 128px de altura, menos que os discos.
  */
 .lj-categoria {
+	position: relative;
 	display: flex;
-	flex-direction: column;
 	align-items: center;
-	gap: 8px;
+	gap: 12px;
 	min-width: 0;
-	text-align: center;
+	min-height: 56px;
+	padding: 4px 18px 4px 2px;
+	border-radius: var(--lj-r-pilula);
+	background-color: var(--lj-papel);
+	color: var(--lj-tinta);
+	box-shadow: inset 0 0 0 2px var(--lj-navy), var(--lj-relevo);
+	text-align: left;
+	transition: transform 180ms var(--lj-mola);
+}
+
+.lj-categoria:active {
+	transform: translateY(2px) scale(0.985);
+}
+
+@media (hover: hover) {
+	.lj-categoria:hover {
+		transform: translateY(-2px);
+	}
 }
 
 /*
- * O palco da categoria virou DISCO NAVY.
- *
- * Era um quadrado de cantos médios, branco, com o ícone escuro dentro: oito
- * caixas claras sobre papel claro, que é a definição de liso. Em disco cheio
- * de navy a linha de categorias passa a ser a fileira de cor da home — foi o
- * pedido do usuário ("gostaria de mais presença do azul", 2026-12-04), e é
- * também o que Kvarto e Ravlo fazem com os seus marcadores.
- *
- * O disco entra na exceção da escala de cantos: 999px vale para "disco ou
- * barra", e isto é literalmente um disco.
+ * O disco marinho do ícone. Sozinho (a página de revendedores usa assim) é
+ * um disco de 84px; dentro da cápsula vira a gota de 48px (abaixo).
  */
 .lj-categoria-palco {
 	position: relative;
 	display: grid;
+	flex: none;
 	place-items: center;
 	width: 84px;
 	height: 84px;
@@ -1733,31 +1906,78 @@ html:has(.loja) {
 		color 160ms linear;
 }
 
+.lj-categoria-palco svg {
+	width: 44px;
+	height: 44px;
+}
+
+/*
+ * A gota: 48px numa cápsula de 56, a 2px da borda — encosta no aro por
+ * dentro, num ponto só, como a seta no botão. No toque e no hover ela vira
+ * coral.
+ */
+.lj-categoria .lj-categoria-palco {
+	width: 48px;
+	height: 48px;
+	box-shadow: none;
+}
+
+.lj-categoria .lj-categoria-palco svg {
+	width: 28px;
+	height: 28px;
+}
+
 .lj-categoria:active .lj-categoria-palco {
-	transform: translateY(2px) scale(0.95);
 	background-color: var(--lj-acao);
 	color: var(--lj-acao-tinta);
 }
 
 @media (hover: hover) {
 	.lj-categoria:hover .lj-categoria-palco {
-		transform: translateY(-3px);
 		background-color: var(--lj-acao);
 		color: var(--lj-acao-tinta);
 	}
 }
 
-.lj-categoria-palco svg {
-	width: 44px;
-	height: 44px;
+/*
+ * O nome na Kanit, como o do produto. Até duas linhas: "Miniaturas e
+ * colecionáveis" quebra em duas e a cápsula não vira uma régua.
+ */
+.lj-categoria-nome {
+	font-family: var(--fonte-display), ui-sans-serif, system-ui, sans-serif;
+	font-size: 0.9375rem;
+	font-weight: 500;
+	line-height: 1.15;
+	letter-spacing: -0.01em;
+	max-width: 13ch;
 }
 
-.lj-categoria-nome {
-	font-size: 0.8125rem;
-	font-weight: 600;
-	line-height: 1.25;
-	letter-spacing: -0.005em;
-	max-width: 11ch;
+/*
+ * Na tela larga a grade de 5×2 tem 200px por cápsula, e a de 56px ficava
+ * com cara de barra de filtro. Sobe um degrau: 64px, gota de 56.
+ */
+@media (min-width: 1024px) {
+	.lj-categoria {
+		min-height: 64px;
+		gap: 14px;
+	}
+	.lj-categoria .lj-categoria-palco {
+		width: 56px;
+		height: 56px;
+	}
+	.lj-categoria .lj-categoria-palco svg {
+		width: 32px;
+		height: 32px;
+	}
+	.lj-categoria-nome {
+		font-size: 1rem;
+	}
+}
+
+/* A coluna de duas cápsulas do trilho; as duas ficam com a largura da maior. */
+.lj-categoria-par {
+	display: grid;
+	gap: 8px;
 }
 
 /* --------------------------------------------------------------- blocos --- */
@@ -2354,17 +2574,25 @@ html:has(.loja) {
 	position: sticky;
 }
 
-/** A vinheta: fecha os cantos e empurra o olho para o centro, onde a peça está. */
+/**
+ * A vinheta: fecha os cantos e empurra o olho para o centro, onde a peça está.
+ *
+ * E o ARO marinho de 4px (2026-12-07), o mesmo da foto do herói e do cartão:
+ * a foto grande da ficha é a do herói vista de perto, e sem ele era a única
+ * foto do site sem moldura.
+ */
 .lj-moldura::after {
 	content: "";
 	position: absolute;
 	inset: 0;
 	pointer-events: none;
+	border-radius: inherit;
 	background: radial-gradient(
 		100% 86% at 28% 8%,
 		transparent 52%,
 		rgb(21 23 28 / 0.07) 100%
 	);
+	box-shadow: inset 0 0 0 4px var(--lj-navy);
 }
 
 /* ------------------------------------------------------ entrada do herói --- */
@@ -3215,10 +3443,11 @@ html:has(.loja) {
 	height: 44px;
 	border: 0;
 	border-radius: 999px;
-	background-color: var(--lj-papel);
-	color: var(--lj-tinta);
+	/* Uma gota marinha, como o `+` do cartão e a seta do botão (2026-12-07). */
+	background-color: var(--lj-navy);
+	color: var(--lj-navy-tinta);
 	cursor: pointer;
-	box-shadow: var(--lj-relevo-alto), var(--lj-contorno);
+	box-shadow: var(--lj-relevo-alto);
 	transition: transform 150ms var(--lj-mola), background-color 140ms linear,
 		color 140ms linear;
 }
@@ -4156,9 +4385,24 @@ video.lj-foto {
 @media (max-width: 639.98px) {
 	.lj-heroi-acoes > .lj-btn {
 		min-width: 0;
-		padding-inline: 12px;
+		--lj-btn-respiro: 12px;
 		gap: 6px;
 		white-space: nowrap;
+	}
+}
+
+/*
+ * Em 360px cada botão tem 160px, e texto (109) + gota (36) + respiros não
+ * cabiam por 5px. A gota encolhe para 32 e o respiro para 10 — o texto
+ * continua em 15px, que é o que importa ler.
+ */
+@media (max-width: 374.98px) {
+	.lj-heroi-acoes > .lj-btn {
+		--lj-btn-respiro: 10px;
+	}
+	.lj-heroi-acoes .lj-btn-gota {
+		width: 32px;
+		height: 32px;
 	}
 }
 

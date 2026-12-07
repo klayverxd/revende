@@ -79,8 +79,10 @@ export default function Home() {
 								style={passo(2)}
 							>
 								<Link href="/produtos" className="lj-btn">
-									Ver os produtos
-									<Seta />
+									<span className="lj-btn-texto">Ver os produtos</span>
+									<span className="lj-btn-gota">
+										<Seta />
+									</span>
 								</Link>
 								<a
 									className="lj-btn lj-btn-claro"
@@ -88,8 +90,14 @@ export default function Home() {
 									target="_blank"
 									rel="noopener noreferrer"
 								>
-									<Whats tamanho={18} />
-									Tenho uma ideia
+									{/*
+									 * A gota na ponta de DENTRO, de frente para a seta do
+									 * vizinho: no celular as duas se olham no meio do par.
+									 */}
+									<span className="lj-btn-gota lj-btn-gota-antes">
+										<Whats tamanho={18} />
+									</span>
+									<span className="lj-btn-texto">Tenho uma ideia</span>
 								</a>
 							</div>
 						</div>
@@ -190,7 +198,9 @@ export default function Home() {
 				<div className="lj-faixa mt-5">
 					<Link href="/produtos" className="lj-btn lj-btn-claro">
 						Ver todos os {produtos.length} produtos
-						<Seta />
+						<span className="lj-btn-gota">
+							<Seta />
+						</span>
 					</Link>
 				</div>
 			</section>

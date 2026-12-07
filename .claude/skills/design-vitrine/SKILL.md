@@ -548,6 +548,42 @@ um fio de luz em cima e à esquerda. O bloco de vidro do navy (`.lj-navy
 .lj-bloco`) também desfoca o que passa por trás. No papel claro as formas
 continuam chapadas.
 
+### Aro e gota: o herói em todo lugar
+
+O herói estabeleceu duas marcas, e elas valem para o resto do site
+(2026-12-07, quando o usuário sentiu os botões, as categorias e os cartões
+"fora do padrão"):
+
+- **Aro marinho** (`--lj-navy`): o fio que fecha a forma. 5px na foto do
+  herói, 4px na foto grande da ficha (`.lj-moldura::after`), 3px na foto do
+  cartão (`.lj-cartao .lj-palco::after`), 2px no botão e na cápsula de
+  categoria. Em foto ele vai num pseudo POR CIMA, porque um `inset` no palco
+  fica embaixo da imagem.
+- **Gota**: um disco marinho, encostado no aro por dentro, num ponto só. É a
+  seta e o ícone do botão (`.lj-btn-gota`; `.lj-btn-gota-antes` quando vem
+  antes do texto — classe, não `:first-child`, que ignora texto solto), o
+  ícone da categoria, o `+` do cartão e a seta do trilho. No hover e no
+  toque ela vira coral.
+
+**O botão** tem o material do "Carinho": coral com linhas de camada
+(`--lj-btn-camada` muda a cor delas por variante), aro de 2px e o realce de
+cima logo dentro do aro. No herói os dois botões põem as gotas **na ponta de
+dentro**, uma de frente para a outra: no celular elas se olham no meio do
+par. O respiro é `--lj-btn-respiro`, e a margem da gota sai dele.
+
+**O cartão não é mais caixa.** A foto com aro é o objeto, e o `+` é uma gota
+4px para fora do canto, que engole o canto arredondado: a moldura parece ter
+pingado. Nome e preço ficam soltos no papel, com um **halo da cor do papel**
+(`text-shadow`) — sem a caixa branca, as formas do fundo passavam atrás do
+preço. Sobre o papel o halo é invisível.
+
+**A categoria é uma cápsula**, não um disco com nome embaixo: disco grande é
+o desenho de avatar e de destaque do Instagram, e o usuário o leu como
+espaço de foto esperando conteúdo. No celular são duas fileiras no trilho
+(`.lj-categoria-par`, uma coluna com duas — coluna porque é ela que encaixa
+no `scroll-snap`); da tela larga em diante, grade de 5×2 com cápsula de
+64px. Não há foto para escolher.
+
 ### Cantos
 
 `--lj-r-micro` 6 · `--lj-r-mini` 10 · `--lj-r` 12 · `--lj-r-medio` 14 ·
@@ -556,6 +592,9 @@ continuam chapadas.
 A cápsula vale para **disco ou barra** — e o botão principal é uma barra: nas
 seis referências a chamada é cápsula em todas, sem exceção. Num bloco de
 cantos de 14px, a cápsula é a única forma que não lê como retângulo pintado.
+
+O atalho de categoria também é cápsula: é um lugar para tocar, como o botão,
+e leva a mesma gota na ponta.
 
 ## O trilho avisa que tem mais
 
@@ -611,7 +650,7 @@ resto do site.
 
 ## Microinterações
 
-- Adicionar: o `+` comprime e vira azul; o contador pula.
+- Adicionar: a gota do `+` comprime e vira coral; o contador pula.
 - Cartão: eleva no hover, afunda no toque (`translateY`), nunca os dois.
 - Capa: a figura se desenha **uma vez** ao entrar na tela (IntersectionObserver
   só liga a animação — sem JS a figura aparece pronta).

@@ -425,3 +425,32 @@ trás dele.
 **Na aba da home, só "Imprimimos 3D".** O lema já é a manchete; na aba ele só
 empurrava o nome para fora. O cartão de compartilhamento continua com o lema.
 
+### 2026-12-07 — Botões, categorias e cartões entram no padrão do herói
+
+O usuário sentiu os botões do herói, a seção "O que você procura?" e os
+cartões de produto "fora do padrão" depois do herói líquido, e disse não
+saber o que pôr nos espaços de foto de cada categoria.
+
+**Duas marcas do herói viraram regra: o aro marinho e a gota.** O aro é o fio
+que fecha a forma (5px no herói, 4 na ficha, 3 no cartão, 2 no botão); a
+gota é um disco marinho encostado no aro por dentro, e é onde mora o ícone.
+
+**Botões:** coral com as linhas de camada do "Carinho", aro de 2px e a seta
+numa gota na ponta. No herói, a gota do "Tenho uma ideia" fica na ponta de
+dentro, de frente para a seta do vizinho — no celular as duas se olham no
+meio do par. Em 360px a gota encolhe para 32px para o texto caber em 15px.
+
+**Categorias:** viraram cápsulas com o ícone numa gota, em duas fileiras no
+trilho do celular e numa grade de 5×2 no desktop. O disco grande com o nome
+embaixo é o desenho de avatar, e por isso parecia um espaço de foto vazio.
+Agora não há foto para escolher, e cabem quatro ou cinco categorias na tela.
+
+**Cartões:** saiu a caixa branca. A foto ganhou o aro, o `+` virou uma gota
+que escorre do canto, e nome e preço ficam soltos embaixo, com um halo da
+cor do papel para as formas do fundo não cortarem o preço. A foto grande da
+ficha também ganhou o aro, e a seta do trilho virou gota.
+
+**Bug pego no caminho:** a primeira versão posicionava a gota com
+`:first-child`, que não enxerga texto solto. Em "Ver as condições" a gota era
+o único elemento do botão, casava com as duas pontas e caía em cima da
+palavra. Virou a classe `.lj-btn-gota-antes`.

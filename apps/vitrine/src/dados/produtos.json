@@ -9,54 +9,40 @@
   ],
   "categorias": [
     {
-      "id": "chaveiros",
-      "nome": "Chaveiros",
-      "resumo": "Nome, time, bichinho — o presente que cabe no bolso."
-    },
-    {
-      "id": "lembrancinhas",
-      "nome": "Lembrancinhas",
-      "resumo": "Para a turma inteira, com o nome de cada um."
-    },
-    {
-      "id": "letreiros",
-      "nome": "Letreiros",
-      "resumo": "De mesa, de parede e de fachada. Nome ou frase curta."
-    },
-    {
       "id": "decoracao",
       "nome": "Decoração",
-      "resumo": "Para a estante, a mesa e a parede de casa."
+      "resumo": "Vasos, quadros, luminárias e letreiros para a casa."
     },
     {
-      "id": "luminarias",
-      "nome": "Luminárias",
-      "resumo": "Luz quente dentro de uma peça impressa."
+      "id": "geek",
+      "nome": "Geek",
+      "resumo": "Articulados, miniaturas e peças para o setup."
     },
     {
-      "id": "brinquedos",
-      "nome": "Brinquedos",
-      "resumo": "Articulados, sensoriais e de encaixe."
+      "id": "pet",
+      "nome": "Pet",
+      "resumo": "Para quem tem bicho em casa."
     },
     {
-      "id": "miniaturas",
-      "nome": "Miniaturas e colecionáveis",
-      "resumo": "Pintadas à mão, uma de cada vez."
+      "id": "confeitaria",
+      "nome": "Confeitaria",
+      "resumo": "Cortadores, carimbos e marcadores."
+    },
+    {
+      "id": "festa-e-lembrancinhas",
+      "nome": "Festa e lembrancinhas",
+      "resumo": "Lembrancinhas e peças para a mesa da festa.",
+      "capa": "lembrancinha-turma"
     },
     {
       "id": "religioso",
       "nome": "Religioso",
-      "resumo": "Batizado, primeira comunhão, crisma e devoção."
+      "resumo": "Presépio, terço e lembranças de batizado."
     },
     {
-      "id": "utilidades",
-      "nome": "Utilidades e organização",
-      "resumo": "Resolve uma coisa chata da casa ou do trabalho."
-    },
-    {
-      "id": "cozinha",
-      "nome": "Carimbos e cortadores",
-      "resumo": "Para confeitaria, artesanato e pequenos negócios."
+      "id": "brindes",
+      "nome": "Brindes",
+      "resumo": "Chaveiros e suportes, de um a cem."
     }
   ],
   "ocasioes": [
@@ -107,10 +93,6 @@
       "nome": "Infantil"
     },
     {
-      "id": "geek",
-      "nome": "Geek"
-    },
-    {
       "id": "games",
       "nome": "Games"
     },
@@ -135,7 +117,7 @@
     {
       "id": "chaveiro-nome",
       "nome": "Chaveiro com nome",
-      "categoria": "chaveiros",
+      "categoria": "brindes",
       "ocasioes": [
         "professores",
         "aniversario",
@@ -187,7 +169,7 @@
     {
       "id": "chaveiro-time",
       "nome": "Chaveiro do time",
-      "categoria": "chaveiros",
+      "categoria": "brindes",
       "ocasioes": [
         "pais",
         "aniversario"
@@ -227,7 +209,7 @@
     {
       "id": "chaveiro-bichinho",
       "nome": "Chaveiro bichinho articulado",
-      "categoria": "chaveiros",
+      "categoria": "brindes",
       "ocasioes": [
         "criancas",
         "aniversario"
@@ -267,7 +249,7 @@
     {
       "id": "lembrancinha-turma",
       "nome": "Lembrancinha da turma",
-      "categoria": "lembrancinhas",
+      "categoria": "festa-e-lembrancinhas",
       "ocasioes": [
         "professores",
         "criancas"
@@ -308,7 +290,7 @@
     {
       "id": "lembrancinha-batizado",
       "nome": "Lembrancinha de batizado",
-      "categoria": "lembrancinhas",
+      "categoria": "festa-e-lembrancinhas",
       "ocasioes": [
         "batizado",
         "comunhao"
@@ -344,7 +326,7 @@
     {
       "id": "letreiro-mesa",
       "nome": "Letreiro de mesa",
-      "categoria": "letreiros",
+      "categoria": "festa-e-lembrancinhas",
       "ocasioes": [
         "casamento",
         "aniversario"
@@ -385,7 +367,7 @@
     {
       "id": "letreiro-infantil",
       "nome": "Letreiro infantil de parede",
-      "categoria": "letreiros",
+      "categoria": "decoracao",
       "ocasioes": [
         "aniversario",
         "criancas"
@@ -467,13 +449,12 @@
     {
       "id": "porta-caneta-geek",
       "nome": "Porta-caneta geek",
-      "categoria": "decoracao",
+      "categoria": "geek",
       "ocasioes": [
         "professores",
         "pais"
       ],
       "temas": [
-        "geek",
         "games"
       ],
       "personalizavel": false,
@@ -538,7 +519,7 @@
     {
       "id": "luminaria-lua",
       "nome": "Luminária lua",
-      "categoria": "luminarias",
+      "categoria": "decoracao",
       "ocasioes": [
         "aniversario",
         "criancas"
@@ -566,7 +547,7 @@
     {
       "id": "luminaria-nome",
       "nome": "Luminária com nome",
-      "categoria": "luminarias",
+      "categoria": "decoracao",
       "ocasioes": [
         "aniversario",
         "criancas",
@@ -599,14 +580,13 @@
     {
       "id": "dragao-articulado",
       "nome": "Dragão articulado",
-      "categoria": "brinquedos",
+      "categoria": "geek",
       "ocasioes": [
         "criancas",
         "aniversario"
       ],
       "temas": [
-        "infantil",
-        "geek"
+        "infantil"
       ],
       "personalizavel": false,
       "disponibilidade": "PRONTA_ENTREGA",
@@ -644,7 +624,7 @@
     {
       "id": "cubo-infinito",
       "nome": "Cubo infinito",
-      "categoria": "brinquedos",
+      "categoria": "geek",
       "ocasioes": [
         "criancas",
         "professores"
@@ -684,7 +664,7 @@
     {
       "id": "polvo-humor",
       "nome": "Polvo de dois humores",
-      "categoria": "brinquedos",
+      "categoria": "geek",
       "ocasioes": [
         "criancas",
         "aniversario"
@@ -724,7 +704,7 @@
     {
       "id": "miniatura-casal",
       "nome": "Miniatura do casal",
-      "categoria": "miniaturas",
+      "categoria": "decoracao",
       "ocasioes": [
         "casamento"
       ],
@@ -749,7 +729,7 @@
     {
       "id": "miniatura-pet",
       "nome": "Miniatura do seu pet",
-      "categoria": "miniaturas",
+      "categoria": "pet",
       "ocasioes": [
         "aniversario",
         "maes"
@@ -853,7 +833,7 @@
     {
       "id": "organizador-gaveta",
       "nome": "Organizador de gaveta",
-      "categoria": "utilidades",
+      "categoria": "decoracao",
       "ocasioes": [],
       "temas": [
         "negocios"
@@ -886,7 +866,7 @@
     {
       "id": "suporte-celular",
       "nome": "Suporte de celular",
-      "categoria": "utilidades",
+      "categoria": "brindes",
       "ocasioes": [
         "pais",
         "professores"
@@ -926,7 +906,7 @@
     {
       "id": "carimbo-logo",
       "nome": "Carimbo com a sua logo",
-      "categoria": "cozinha",
+      "categoria": "confeitaria",
       "ocasioes": [],
       "temas": [
         "negocios"
@@ -955,7 +935,7 @@
     {
       "id": "cortador-estrela",
       "nome": "Cortador estrela",
-      "categoria": "cozinha",
+      "categoria": "confeitaria",
       "ocasioes": [
         "natal",
         "aniversario"
@@ -985,7 +965,7 @@
     {
       "id": "cortador-coelho",
       "nome": "Cortador de coelho",
-      "categoria": "cozinha",
+      "categoria": "confeitaria",
       "ocasioes": [
         "pascoa"
       ],
@@ -1084,7 +1064,7 @@
     {
       "id": "chaveiro-fe",
       "nome": "Chaveiro de fé",
-      "categoria": "chaveiros",
+      "categoria": "religioso",
       "ocasioes": [
         "batizado",
         "comunhao"
@@ -1124,7 +1104,7 @@
     {
       "id": "caixa-figurinhas",
       "nome": "Caixa de figurinhas",
-      "categoria": "utilidades",
+      "categoria": "geek",
       "ocasioes": [
         "criancas"
       ],
@@ -1163,7 +1143,7 @@
     {
       "id": "miniatura-carro",
       "nome": "Miniatura do seu carro",
-      "categoria": "miniaturas",
+      "categoria": "geek",
       "ocasioes": [
         "pais",
         "aniversario"
@@ -1200,7 +1180,7 @@
     {
       "id": "placa-logo",
       "nome": "Placa com a sua logo",
-      "categoria": "letreiros",
+      "categoria": "decoracao",
       "ocasioes": [],
       "temas": [
         "negocios"
@@ -1236,10 +1216,9 @@
     {
       "id": "grade-cooler",
       "nome": "Grade de cooler geek",
-      "categoria": "utilidades",
+      "categoria": "geek",
       "ocasioes": [],
       "temas": [
-        "geek",
         "games"
       ],
       "personalizavel": true,
@@ -1283,25 +1262,6 @@
         "enfeite-tricotado",
         "cortador-estrela",
         "luminaria-nome"
-      ]
-    },
-    {
-      "id": "pronta-entrega",
-      "tema": "neutro",
-      "titulo": "Sai hoje",
-      "subtitulo": "Está impresso, conferido e embalado. É só escolher a cor.",
-      "chamada": "Ver tudo que sai hoje",
-      "filtro": {
-        "disponibilidade": "PRONTA_ENTREGA"
-      },
-      "produtos": [
-        "caixa-figurinhas",
-        "dragao-articulado",
-        "polvo-humor",
-        "vaso-ondas",
-        "chaveiro-bichinho",
-        "suporte-celular",
-        "porta-caneta-geek"
       ]
     },
     {

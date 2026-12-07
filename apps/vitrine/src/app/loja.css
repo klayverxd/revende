@@ -1893,53 +1893,96 @@ body:has(.loja[data-tema="natal"]) {
 	}
 }
 
-/* ------------------------------------------------------------- categoria --- */
+/* ----------------------------------------------------------------- nicho --- */
 
 /**
- * O atalho de categoria: uma CÁPSULA com o ícone numa gota encostada na
- * ponta (2026-12-07) — o mesmo desenho do botão, porque é a mesma coisa: um
- * lugar para tocar.
+ * O CARTÃO DE NICHO de "O que você procura?" (2026-12-07): a foto de uma
+ * peça do nicho numa janela, e o nome embaixo. É o cartão de produto sem
+ * preço nem botão — o mesmo papel, o mesmo aro marinho de 2px, a mesma
+ * janela a 6px da borda —, porque é o mesmo gesto: tocar numa peça.
  *
- * Era um disco marinho de 84px com o ícone dentro e o nome embaixo, e o
- * usuário leu o disco como ESPAÇO DE FOTO esperando conteúdo ("não tenho
- * ideia do que colocar"). Disco grande com nome embaixo é o desenho de
- * avatar e de destaque do Instagram, e lá ele sempre carrega foto. Na
- * cápsula o nome vem primeiro e o ícone é sinal, não moldura: nada fica
- * parecendo vazio, e não há foto para escolher.
- *
- * No celular são DUAS fileiras no trilho (`.lj-categoria-par` é uma coluna
- * com duas): cabem quatro ou cinco categorias na tela, e o trilho fica com
- * 128px de altura, menos que os discos.
+ * A seção já foi disco de 84px com ícone (o usuário leu como espaço de foto
+ * esperando conteúdo) e depois cápsula com ícone (lia como menu e não
+ * mostrava nada à venda). A foto resolve os dois, e quem a escolhe é
+ * `capaDoNicho`: ninguém precisa decidir a imagem de cada nicho.
  */
-.lj-categoria {
+.lj-nicho {
 	position: relative;
 	display: flex;
-	align-items: center;
-	gap: 12px;
+	flex-direction: column;
+	gap: 8px;
 	min-width: 0;
-	min-height: 56px;
-	padding: 6px 18px 6px 6px;
-	border-radius: var(--lj-r-pilula);
+	padding: 6px 6px 12px;
+	border-radius: var(--lj-r-medio);
 	background-color: var(--lj-papel);
 	color: var(--lj-tinta);
 	box-shadow: inset 0 0 0 2px var(--lj-navy), var(--lj-relevo);
-	text-align: left;
 	transition: transform 180ms var(--lj-mola);
 }
 
-.lj-categoria:active {
+/* Raio concêntrico, como no cartão: 14 de fora menos os 6 de respiro. */
+.lj-nicho .lj-palco {
+	border-radius: calc(var(--lj-r-medio) - 6px);
+}
+
+.lj-nicho .lj-foto {
+	transition: transform 500ms var(--lj-saida);
+}
+
+.lj-nicho:active {
 	transform: translateY(2px) scale(0.985);
 }
 
 @media (hover: hover) {
-	.lj-categoria:hover {
-		transform: translateY(-2px);
+	.lj-nicho:hover {
+		transform: translateY(-3px);
+	}
+	.lj-nicho:hover .lj-foto {
+		transform: scale(1.04);
 	}
 }
 
 /*
- * O disco marinho do ícone. Sozinho (a página de revendedores usa assim) é
- * um disco de 84px; dentro da cápsula vira a gota de 48px (abaixo).
+ * O nome na Kanit, como o do produto. "Festa e lembrancinhas" quebra em duas
+ * no celular; os cartões continuam do mesmo tamanho porque o invólucro é
+ * grade (abaixo) e estica o cartão até a altura do vizinho.
+ */
+.lj-nicho-nome {
+	padding-inline: 6px;
+	font-family: var(--fonte-display), ui-sans-serif, system-ui, sans-serif;
+	font-size: 0.9375rem;
+	font-weight: 500;
+	line-height: 1.2;
+	letter-spacing: -0.01em;
+	text-wrap: balance;
+}
+
+@media (min-width: 640px) {
+	.lj-nicho-nome {
+		font-size: 1rem;
+	}
+}
+
+/*
+ * 148px no trilho: em 390px cabem dois e o terceiro espia uns 50px na borda,
+ * que é o convite para arrastar. Menor que os 170 do produto porque aqui não
+ * há preço para ler, só a foto e uma palavra.
+ */
+.lj-item-nicho {
+	display: grid;
+	width: 148px;
+}
+
+@media (min-width: 640px) {
+	.lj-item-nicho {
+		width: 176px;
+	}
+}
+
+/*
+ * O disco marinho do ícone, que a página de revendedores usa ao lado de cada
+ * modalidade. Sobrou da cápsula de categoria e mora aqui porque é o mesmo
+ * desenho.
  */
 .lj-categoria-palco {
 	position: relative;
@@ -1952,81 +1995,11 @@ body:has(.loja[data-tema="natal"]) {
 	background-color: var(--lj-navy);
 	color: var(--lj-navy-tinta);
 	box-shadow: var(--lj-relevo);
-	transition: transform 180ms var(--lj-mola), background-color 160ms linear,
-		color 160ms linear;
 }
 
 .lj-categoria-palco svg {
 	width: 44px;
 	height: 44px;
-}
-
-/*
- * A gota: 44px numa cápsula de 56, com 6px de folga em volta — a mesma
- * regra da gota do botão. No toque e no hover ela vira coral.
- */
-.lj-categoria .lj-categoria-palco {
-	width: 44px;
-	height: 44px;
-	box-shadow: none;
-}
-
-.lj-categoria .lj-categoria-palco svg {
-	width: 28px;
-	height: 28px;
-}
-
-.lj-categoria:active .lj-categoria-palco {
-	background-color: var(--lj-acao);
-	color: var(--lj-acao-tinta);
-}
-
-@media (hover: hover) {
-	.lj-categoria:hover .lj-categoria-palco {
-		background-color: var(--lj-acao);
-		color: var(--lj-acao-tinta);
-	}
-}
-
-/*
- * O nome na Kanit, como o do produto. Até duas linhas: "Miniaturas e
- * colecionáveis" quebra em duas e a cápsula não vira uma régua.
- */
-.lj-categoria-nome {
-	font-family: var(--fonte-display), ui-sans-serif, system-ui, sans-serif;
-	font-size: 0.9375rem;
-	font-weight: 500;
-	line-height: 1.15;
-	letter-spacing: -0.01em;
-	max-width: 13ch;
-}
-
-/*
- * Na tela larga a grade de 5×2 tem 200px por cápsula, e a de 56px ficava
- * com cara de barra de filtro. Sobe um degrau: 64px, gota de 52.
- */
-@media (min-width: 1024px) {
-	.lj-categoria {
-		min-height: 64px;
-		gap: 14px;
-	}
-	.lj-categoria .lj-categoria-palco {
-		width: 52px;
-		height: 52px;
-	}
-	.lj-categoria .lj-categoria-palco svg {
-		width: 32px;
-		height: 32px;
-	}
-	.lj-categoria-nome {
-		font-size: 1rem;
-	}
-}
-
-/* A coluna de duas cápsulas do trilho; as duas ficam com a largura da maior. */
-.lj-categoria-par {
-	display: grid;
-	gap: 8px;
 }
 
 /* --------------------------------------------------------------- blocos --- */

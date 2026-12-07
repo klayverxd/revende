@@ -280,8 +280,8 @@ soletram letras em `span`.
 ## Estrutura do site
 
 ```
-/                    home: herói, categorias, seções sazonais, como funciona,
-                     revendedores, dúvidas, favoritos
+/                    home: herói, caminho da peça, nichos, seções da época,
+                     como funciona, revendedores, dúvidas, favoritos
 /produtos            catálogo com busca, filtros e ordem (estado espelhado na URL)
 /produto/[id]        ficha: peça, selo de entrega, cor, carrinho, ficha técnica
 /como-funciona       os 4 passos, os 3 estados de entrega, como a peça é feita
@@ -327,6 +327,12 @@ soletram letras em `span`.
   da seção sazonal: é a prova visual de que a época é pele.
 
 ## Disponibilidade — a regra de negócio que virou design
+
+**Nada na Vitrine pode depender de estoque que alguém precise atualizar à
+mão.** A home tinha uma seção "Sai hoje" com os produtos de pronta entrega, e
+o usuário a tirou em 2026-12-07: vendendo, ele não quer ficar dando baixa no
+site. Seção, filtro ou selo que promete "tem aqui agora" só é honesto se o
+dado se mantiver sozinho.
 
 Três estados, e **não existe "esgotado"**: numa oficina sob demanda o que
 acabou volta a ser feito; muda o prazo, não a existência do produto.
@@ -635,13 +641,13 @@ O herói estabeleceu duas marcas, e elas valem para o resto do site
 
 - **Aro marinho** (`--lj-navy`): o fio que fecha a forma. 5px na foto do
   herói, 4px na foto grande da ficha (`.lj-moldura::after`), 3px na foto do
-  cartão (`.lj-cartao .lj-palco::after`), 2px no botão e na cápsula de
-  categoria. Em foto ele vai num pseudo POR CIMA, porque um `inset` no palco
+  cartão (`.lj-cartao .lj-palco::after`), 2px no botão, no cartão e no
+  cartão de nicho. Em foto ele vai num pseudo POR CIMA, porque um `inset` no palco
   fica embaixo da imagem.
 - **Gota**: um disco marinho dentro do aro, com folga dos dois lados. É a
   seta e o ícone do botão (`.lj-btn-gota`; `.lj-btn-gota-antes` quando vem
   antes do texto — classe, não `:first-child`, que ignora texto solto), o
-  ícone da categoria, o `+` do cartão e a seta do trilho. No hover e no
+  `+` do cartão e a seta do trilho. No hover e no
   toque ela vira coral.
 
 **O botão** tem o material do "Carinho": coral com linhas de camada
@@ -658,12 +664,17 @@ preço soltos embaixo, e o usuário pediu a caixa de volta: o texto solto
 precisa de chão próprio** — nenhum halo resolve isso tão bem quanto um fundo.
 O `+` é uma gota navy no canto de baixo, dentro da caixa.
 
-**A categoria é uma cápsula**, não um disco com nome embaixo: disco grande é
-o desenho de avatar e de destaque do Instagram, e o usuário o leu como
-espaço de foto esperando conteúdo. No celular são duas fileiras no trilho
-(`.lj-categoria-par`, uma coluna com duas — coluna porque é ela que encaixa
-no `scroll-snap`); da tela larga em diante, grade de 5×2 com cápsula de
-64px. Não há foto para escolher.
+**"O que você procura?" são os 7 NICHOS, com foto** (`.lj-nicho`,
+2026-12-07): o cartão de produto sem preço nem botão — papel, aro de 2px,
+foto 6px para dentro — e o nome do nicho embaixo. Trilho de 148px no celular
+(176 do 640 em diante), fileira de sete da tela larga em diante. A seção já
+foi disco com ícone (lido como espaço de foto vazio) e cápsula com ícone
+(lida como menu, sem nada à venda). **A foto é escolhida sozinha**
+(`capaDoNicho`, em `src/dados/nichos.ts`: destaque com foto → qualquer um
+com foto → destaque → o primeiro); `Categoria.capa` fixa uma, só quando a
+automática passa a mensagem errada. Nicho sem produto não aparece. Os nichos
+são os do sistema: Decoração, Geek, Pet, Confeitaria, Festa e
+lembrancinhas, Religioso e Brindes.
 
 ### Cantos
 
@@ -673,9 +684,6 @@ no `scroll-snap`); da tela larga em diante, grade de 5×2 com cápsula de
 A cápsula vale para **disco ou barra** — e o botão principal é uma barra: nas
 seis referências a chamada é cápsula em todas, sem exceção. Num bloco de
 cantos de 14px, a cápsula é a única forma que não lê como retângulo pintado.
-
-O atalho de categoria também é cápsula: é um lugar para tocar, como o botão,
-e leva a mesma gota na ponta.
 
 ## O trilho avisa que tem mais
 

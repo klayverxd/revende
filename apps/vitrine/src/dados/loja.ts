@@ -50,6 +50,12 @@ export interface Categoria {
 	id: string;
 	nome: string;
 	resumo: string;
+	/**
+	 * O produto cuja foto representa o nicho em "O que você procura?", quando
+	 * a escolha automática (`capaDoNicho`) passa a mensagem errada. Opcional:
+	 * sem ele, a regra escolhe sozinha.
+	 */
+	capa?: string;
 }
 
 export interface Rotulo {

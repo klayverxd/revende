@@ -28,7 +28,7 @@ import { Seta } from "./arte";
  *   terço. Setas de 44px no celular comeriam a largura de meio cartão.
  *
  * E em ambos, o DESBOTADO na borda: o cartão não termina num corte reto, ele
- * se desfaz. É o mesmo recurso da régua de promessas.
+ * se desfaz.
  *
  * SEM JAVASCRIPT A PÁGINA NÃO PERDE NADA: o trilho continua rolando no dedo
  * e na roda do mouse, só sem setas nem barra. Por isso tudo aqui é adorno

@@ -319,20 +319,6 @@ export function IconeCategoria({ forma }: { forma: string }) {
 	);
 }
 
-/** A peça de cada categoria do catálogo — a porta de entrada visual. */
-export const FORMA_DA_CATEGORIA: Record<string, string> = {
-	chaveiros: "chaveiro",
-	lembrancinhas: "medalha",
-	letreiros: "letreiro",
-	decoracao: "vaso",
-	luminarias: "lua",
-	brinquedos: "bicho",
-	miniaturas: "miniatura",
-	religioso: "anjo",
-	utilidades: "caixa",
-	cozinha: "carimbo",
-};
-
 /* ================================================================ herói === */
 
 /**

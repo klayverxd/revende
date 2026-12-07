@@ -557,3 +557,39 @@ terços. Como a altura é fixa, o traço fica em 2px sem esse recurso.
 A seção "Do carrinho até a sua casa", mais abaixo na home, continua contando
 o mesmo caminho em quatro passos, com detalhe. O fio é o resumo, ela é a
 explicação.
+
+## "O que você procura?" virou os nichos, com foto (2026-12-07)
+
+O usuário perguntou se devia manter a seção. Ela fica: no celular é o primeiro
+atalho para o catálogo depois do herói. O que mudou foi o formato e o
+conteúdo.
+
+**Formato.** Dez cápsulas com ícone liam como menu e não mostravam nada à
+venda (e antes delas o disco com ícone foi lido como espaço de foto vazio). O
+cartão de nicho é o cartão de produto sem preço nem botão, com a foto de uma
+peça do nicho. A foto é escolhida sozinha por `capaDoNicho`
+(`src/dados/nichos.ts`, com testes), então ninguém precisa decidir a imagem
+de cada nicho. `Categoria.capa` fixa uma quando a automática passa a mensagem
+errada: em Festa e lembrancinhas ela pegou o letreiro de mesa, cuja foto é um
+"Deus é fiel", e o nicho lia como Religioso. Está fixada a lembrancinha da
+turma.
+
+**Conteúdo.** A Vitrine ainda tinha as dez categorias por tipo de objeto, e a
+taxonomia do sistema é por nicho desde 2026-12-02. `produtos.json` passou a
+usar os sete nichos (Decoração, Geek, Pet, Confeitaria, Festa e
+lembrancinhas, Religioso, Brindes), com ids gerados pela mesma regra do
+`paraSlug` do sistema, e cada produto foi para o nicho de quem compra. O tema
+"Geek" saiu: os três produtos dele já estavam no nicho Geek, e o filtro
+mostrava "Geek" duas vezes. **O seed da `025` no banco ainda cria as dez
+categorias antigas e o tema Geek**; isso é do sistema e fica para quando a
+Vitrine ligar no banco.
+
+## Sem seção de pronta entrega (2026-12-07)
+
+A home tinha "Sai hoje — Está impresso, conferido e embalado. É só escolher a
+cor." O usuário não gostou das frases e, em seguida, tirou a seção inteira:
+"quando eu tiver fazendo as vendas não quero ficar dando baixa aqui pra
+vitrine". Uma seção que promete o que está na prateleira só é verdade se
+alguém mantiver o estoque do site em dia, e ninguém vai. A frase também se
+contradizia: peça já impressa já tem cor.
+

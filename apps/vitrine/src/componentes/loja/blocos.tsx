@@ -5,11 +5,15 @@ import {
 	categorias,
 	DISPONIBILIDADES,
 	linkAssunto,
+	produtos,
 	ROTULO_DISPONIBILIDADE,
+	type Produto,
 } from "@/dados/loja";
-import { FORMA_DA_CATEGORIA, IconeCategoria, Mais, Seta, Whats } from "./arte";
+import { capaDoNicho } from "@/dados/nichos";
+import { Mais, Seta, Whats } from "./arte";
 import { SeloEntrega } from "./cartao";
 import { Formas } from "./formas";
+import { FotoPeca } from "./foto";
 import { ItemCascata, Revelar, RevelarCascata } from "./movimento";
 import { Trilho } from "./trilho";
 
@@ -25,17 +29,24 @@ import { Trilho } from "./trilho";
 
 /**
  * A porta de entrada de quem chega sem saber o que quer — que, vindo do
- * Instagram, é quase todo mundo. Rola na horizontal no celular e vira grade
- * no desktop.
+ * Instagram, é quase todo mundo.
+ *
+ * Um cartão por NICHO, com a foto de uma peça dele (2026-12-07). Eram dez
+ * cápsulas com ícone, e o usuário perguntou se a seção valia a pena: uma
+ * lista de nomes com desenhinho lê como menu, e não mostra nada à venda. A
+ * foto mostra, e quem escolhe é `capaDoNicho` — ninguém precisa decidir a
+ * imagem de cada nicho, e ela acompanha o catálogo.
+ *
+ * Os nichos são os do sistema (decididos em 2026-12-02): categoria é para
+ * quem a peça é, não o formato dela.
+ *
+ * Trilho até 1023px, com o terceiro cartão espiando na borda; da tela larga
+ * em diante os sete cabem numa fileira e acendem em cascata.
  */
 export function Categorias() {
-	/*
-	 * Duas cápsulas por coluna no trilho. Coluna, e não fileira, porque é a
-	 * coluna que o trilho rola e encaixa: com duas fileiras independentes o
-	 * `scroll-snap` só teria um ponto de parada.
-	 */
-	const pares: (typeof categorias)[] = [];
-	for (let i = 0; i < categorias.length; i += 2) pares.push(categorias.slice(i, i + 2));
+	const nichos = categorias
+		.map(c => ({ ...c, capa: capaDoNicho(produtos.filter(p => p.categoria === c.id), c.capa) }))
+		.filter((n): n is typeof n & { capa: Produto } => n.capa !== undefined);
 
 	return (
 		<section className="lj-secao lj-com-formas">
@@ -46,26 +57,19 @@ export function Categorias() {
 
 			<Revelar className="mt-5 lg:hidden">
 				<Trilho rotulo="categorias">
-					{pares.map(par => (
-						<div key={par[0].id} className="lj-categoria-par">
-							{par.map(c => (
-								<AtalhoCategoria key={c.id} id={c.id} nome={c.nome} />
-							))}
+					{nichos.map(n => (
+						<div key={n.id} className="lj-item-nicho">
+							<AtalhoNicho id={n.id} nome={n.nome} capa={n.capa} />
 						</div>
 					))}
 				</Trilho>
 			</Revelar>
 
-			{/*
-			 * Só na tela larga a cascata faz sentido: as dez cabem em duas
-			 * fileiras de cinco, e acendem da esquerda para a direita. Abaixo
-			 * disso é o trilho, e metade ficaria fora da vista.
-			 */}
 			<div className="lj-faixa mt-6 hidden lg:block">
-				<RevelarCascata className="grid grid-cols-5 gap-3">
-					{categorias.map((c, i) => (
-						<ItemCascata key={c.id} indice={i}>
-							<AtalhoCategoria id={c.id} nome={c.nome} />
+				<RevelarCascata className="grid grid-cols-7 gap-4">
+					{nichos.map((n, i) => (
+						<ItemCascata key={n.id} indice={i} className="grid">
+							<AtalhoNicho id={n.id} nome={n.nome} capa={n.capa} />
 						</ItemCascata>
 					))}
 				</RevelarCascata>
@@ -74,13 +78,18 @@ export function Categorias() {
 	);
 }
 
-function AtalhoCategoria({ id, nome }: { id: string; nome: string }) {
+/*
+ * A foto fica escondida do leitor de tela: o link se chama pelo nicho, e
+ * ouvir "Letreiro infantil de parede, Decoração" faria a foto parecer o
+ * destino do toque.
+ */
+function AtalhoNicho({ id, nome, capa }: { id: string; nome: string; capa: Produto }) {
 	return (
-		<Link href={`/produtos?categoria=${id}`} className="lj-categoria">
-			<span className="lj-categoria-palco">
-				<IconeCategoria forma={FORMA_DA_CATEGORIA[id] ?? "cubo"} />
+		<Link href={`/produtos?categoria=${id}`} className="lj-nicho">
+			<span className="lj-palco camadas" aria-hidden="true">
+				<FotoPeca produto={capa} sizes="(max-width: 640px) 148px, (max-width: 1024px) 176px, 160px" />
 			</span>
-			<span className="lj-categoria-nome">{nome}</span>
+			<span className="lj-nicho-nome">{nome}</span>
 		</Link>
 	);
 }

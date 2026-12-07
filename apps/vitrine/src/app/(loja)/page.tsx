@@ -63,10 +63,10 @@ export default function Home() {
 							<h1 className="lj-h1 lj-entra max-w-[14ch]" style={passo(0)}>
 								<span className="lj-carinho">Carinho</span> impresso em 3D.
 							</h1>
-							<p className="lj-abertura lj-entra mt-3 sm:mt-5" style={passo(1)}>
+							<p className="lj-abertura lj-entra mt-3 max-sm:text-base sm:mt-5" style={passo(1)}>
 								<span className="sm:hidden">
-									Para presentear, decorar e personalizar: chaveiros, letreiros e
-									muito mais.
+									Para presentear, decorar e personalizar: chaveiros, letreiros,
+									personalizados e muito mais.
 								</span>
 								<span className="hidden sm:inline">
 									Explore nossos produtos em impressão 3D para presentear, decorar e

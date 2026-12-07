@@ -11,7 +11,9 @@ import desenvolvimento from "./cores-desenvolvimento.json";
  * Variáveis, no projeto da Vitrine na Vercel:
  *
  *   SUPABASE_URL         o endereço do projeto (o mesmo do sistema)
- *   SUPABASE_ANON_KEY    a chave anônima — a pública, NUNCA a service_role
+ *   SUPABASE_ANON_KEY    a chave pública: a "anon" antiga (eyJ…) ou a
+ *                        "publishable" nova (sb_publishable_…). NUNCA a
+ *                        service_role nem a secret
  *   VITRINE_LOJA_SLUG    o `loja_slug` de Vitrine → Configuração (opcional
  *                        enquanto só uma loja estiver publicada)
  *
@@ -28,9 +30,12 @@ import desenvolvimento from "./cores-desenvolvimento.json";
  * trabalhar na tela sem banco. No build de produção a amostra nunca entra.
  */
 export async function carregarCores(): Promise<CorFilamento[]> {
-	const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-	const chave = process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-	const loja = process.env.VITRINE_LOJA_SLUG;
+	const endereco = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "").trim();
+	// Colado sem o "https://", o `new URL` lá embaixo falhava e a seção sumia
+	// sem dizer nada.
+	const url = endereco && !/^https?:\/\//.test(endereco) ? `https://${endereco}` : endereco;
+	const chave = (process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "").trim();
+	const loja = process.env.VITRINE_LOJA_SLUG?.trim();
 
 	if (!url || !chave) {
 		return process.env.NODE_ENV === "development" ? deLinhas(desenvolvimento) : [];
@@ -46,7 +51,7 @@ export async function carregarCores(): Promise<CorFilamento[]> {
 
 	try {
 		const resposta = await fetch(consulta, {
-			headers: { apikey: chave, Authorization: `Bearer ${chave}` },
+			headers: cabecalhos(chave),
 			// Dez minutos. Só a resposta 200 entra no cache do Next, e a lista
 			// vazia também é 200: com uma hora, a loja posta no ar depois do
 			// deploy ficava uma hora sem cores (2026-12-07). Seis leituras por
@@ -78,4 +83,16 @@ export async function carregarCores(): Promise<CorFilamento[]> {
 		console.error("[cores] a leitura de cores_publicas falhou:", erro);
 		return [];
 	}
+}
+
+/**
+ * A chave vai sempre no `apikey`. No `Authorization` só a chave antiga, que é
+ * um JWT (começa com "eyJ"). A nova chave pública do Supabase
+ * (`sb_publishable_…`) não é JWT, e mandada como `Bearer` a leitura é
+ * recusada.
+ */
+function cabecalhos(chave: string): Record<string, string> {
+	return chave.startsWith("eyJ")
+		? { apikey: chave, Authorization: `Bearer ${chave}` }
+		: { apikey: chave };
 }

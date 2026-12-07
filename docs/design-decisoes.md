@@ -168,3 +168,39 @@ custaria mais JavaScript do que o site inteiro tem) e a fileira **não anda
 sozinha** (são links, e alvo que se move escapa do dedo). Enquanto o feed não
 estiver configurado, o bloco vira a versão curta em vez de sumir.
 
+
+---
+
+### 2026-12-07 — Duas peças de fundo nunca se encostam, e isso virou teste
+
+O usuário mandou um print com um borrão no encontro de duas seções: não era
+uma figura do vocabulário, era **duas se fundindo**. As peças são chapadas e
+quase todas saem da mesma família de areia, então sobrepostas elas não leem
+como duas peças — leem como defeito de renderização.
+
+O par exato: o **arco de `secaoA`** (`bottom: -4px`, `right: 22%`) com a
+**cápsula de `secaoB`** (`top: -20px`, `right: 24%`). Seções adjacentes, mesma
+cor, quase a mesma posição horizontal. `calma` tinha o mesmo conflito com
+`secaoB`.
+
+**A regra que saiu disso:** em seção que se repete, a peça só vaza **pelos
+lados**. Do lado da seção não existe nada; em cima e embaixo existe a outra
+seção. Continuam podendo vazar na vertical `heroi`, `navy` e `rodape`
+(`PODE_VAZAR_NA_VERTICAL`): as duas últimas têm fundo pintado próprio, onde a
+peça cortada na borda lê como recorte de propósito, e o herói é o primeiro
+bloco da página.
+
+**Por que virou módulo e teste.** Os dados saíram de `formas.tsx` para
+`formas-arranjos.ts`, que é puro, e `formas-arranjos.test.ts` confere as duas
+regras em **três alturas de seção** — 320, 520 e 820px. A mesma lista de
+percentuais se comporta diferente numa seção curta e numa longa, e ninguém
+enxerga isso lendo a lista. A conta usa a **caixa envolvente da peça girada**:
+uma cápsula de 126px deitada a 22° ocupa bem mais altura que os 43px dela, e é
+essa altura a mais que encosta na peça de cima. O teste foi sabotado com os
+valores antigos antes de valer — falhou em `secaoA` e `secaoB`, que é a prova
+de que pega o defeito real.
+
+**Pegadinha ao conferir na tela:** `overflow: clip` corta a peça na borda da
+seção, mas `getBoundingClientRect()` devolve o retângulo inteiro. Sem
+intersectar com o retângulo da seção, a peça do `navy` que vaza 96px aparece
+como colisão com a seção de baixo, e não é — ela está cortada 96px antes.

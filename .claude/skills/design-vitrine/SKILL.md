@@ -344,6 +344,40 @@ O site não pode ser liso. São três camadas que nunca se cruzam:
    `.lj-com-formas` (relative + isolation + overflow clip). Uma fileira de
    produto usa `secaoA`/`secaoB` ALTERNADOS pela ordem: com um arranjo só, a
    terceira fileira denuncia a cópia.
+   **Duas regras de geometria, e as duas moram em
+   `formas-arranjos.ts` com teste ao lado (`formas-arranjos.test.ts`).**
+   Não são preferência: a segunda nasceu de um defeito que o usuário viu na
+   tela em 2026-12-07.
+
+   - **Duas peças nunca se encostam.** As figuras são chapadas e quase todas
+     saem da mesma família de areia: sobrepostas, elas não parecem duas peças
+     — FUNDEM numa terceira forma, torta, que não está no vocabulário e que o
+     olho lê como defeito de renderização.
+   - **Em seção que se repete, a peça só vaza pelos lados.** Vazar na
+     horizontal é seguro: do lado da seção não há nada. Vazar em cima ou
+     embaixo é exatamente onde duas seções se encostam, e aí a peça que desce
+     de uma encontra a que sobe da outra — a colisão da primeira regra, só que
+     entre arranjos diferentes, onde ninguém a vê escrevendo um deles. Foi o
+     caso real: o arco de `secaoA` (vazava 4px para baixo) com a cápsula de
+     `secaoB` (vazava 20px para cima), os dois em areia e quase na mesma
+     posição horizontal. A exceção é `PODE_VAZAR_NA_VERTICAL` — `heroi`,
+     `navy` e `rodape` —, porque as duas últimas têm fundo pintado próprio (a
+     peça cortada na borda lê como recorte de propósito) e o herói é o
+     primeiro bloco da página.
+
+   O teste confere a não-colisão em **três alturas de seção**, porque a mesma
+   lista de percentuais se comporta diferente numa seção de 320px e numa de
+   820px — ler a lista não revela isso. `caixaDaPeca` usa a **caixa
+   envolvente da peça girada**, não o retângulo original: uma cápsula de 126px
+   deitada a 22° ocupa bem mais altura que os 43px dela, e é essa altura a
+   mais que encosta na peça de cima.
+
+   **Conferir na tela é diferente de conferir no DOM.** `overflow: clip`
+   corta a peça na borda da seção, então `getBoundingClientRect()`
+   superestima: o retângulo precisa ser intersectado com o da própria seção
+   antes de comparar, senão uma peça do `navy` que vaza 96px (e é cortada)
+   aparece como colisão com a seção de baixo.
+
 3. **Conteúdo**, sempre por cima e sempre legível.
 
 **O pai de `<Formas>` precisa de `position: relative` e `overflow: clip`.** As

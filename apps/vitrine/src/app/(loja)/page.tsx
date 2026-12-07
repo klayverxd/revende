@@ -140,8 +140,14 @@ export default async function Home() {
 			))}
 
 			{/* ---------------------------------------------------------- cores --- */}
+			{/*
+			 * `relative` não é enfeite: a peça de baixo da seção anterior desce
+			 * até aqui de propósito e precisa passar POR BAIXO deste título. Sem
+			 * posição, esta seção pinta antes das posicionadas, e a cápsula
+			 * cobria o "Nossas cores".
+			 */}
 			{cores.length > 0 && (
-				<Revelar como="section" className="lj-secao">
+				<Revelar como="section" className="lj-secao relative">
 					<div className="lj-faixa">
 						<h2 className="lj-h2">Nossas cores</h2>
 						<div className="mt-4">

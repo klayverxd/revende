@@ -245,15 +245,12 @@ entrou na `026` depois de ela já ter rodado. Conserta com
 `supabase/consultas/alinhar_filamentos.sql`, que é idempotente e seguro de rodar
 sempre.
 
-**Pendente: a `036`** (view `cores_publicas`, o leque "Nossas cores" da
-Vitrine). Sem ela nada quebra: a seção da home só não aparece. **Antes dela,
-`alinhar_filamentos.sql`**: a view lê `filamento_tom.cor_hex*`, que uma 026
-antiga não tem. Para as cores
-irem ao ar, além da migration, a loja precisa estar publicada em
-*Vitrine → Configuração* e o projeto da Vitrine na Vercel precisa de
-`SUPABASE_URL`, `SUPABASE_ANON_KEY` (a anon, **nunca** a service_role) e
-`VITRINE_LOJA_SLUG` — criadas em 2026-12-07, só em Production. Os nomes com
-`NEXT_PUBLIC_` também valem. Ver `docs/migrations-pendentes.md`.
+**A `036` está aplicada** (2026-12-07, junto com o `alinhar_filamentos.sql`, que
+fechou o buraco do `limite_compra`). É a view `cores_publicas`, do leque
+"Nossas cores" da Vitrine, no ar com 46 cores. A loja está publicada
+(`vitrine_config`: `imprimimos-3d`). O projeto da Vitrine na Vercel tem
+`SUPABASE_URL`, `SUPABASE_ANON_KEY` e `VITRINE_LOJA_SLUG`, só em Production.
+Quando a leitura falha, o motivo fica no log com o prefixo `[cores]`.
 
 **Este parágrafo já esteve errado duas vezes**, nos dois sentidos: deu a `025`
 como aplicada quando não estava, e deu a `028` e a `035` como pendentes quando já

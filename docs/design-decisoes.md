@@ -699,6 +699,10 @@ leque de amostras.
   o WhatsApp com o nome da cor, e o usuário tirou. A seção mostra as cores,
   não vende. Saiu também a frase "As 39 cores que temos aqui agora…" embaixo
   do título: "Nossas cores" vai direto para o leque.
+- **A seção é `relative`.** As peças decorativas do fim da seção de cima
+  descem de propósito até a seguinte, para passar *por baixo* dela. Esta era
+  a única seção sem posicionamento, então pintava antes, e a cápsula (com
+  listras de bengala no Natal) aparecia *por cima* do "Nossas cores".
 - **Falhou, some.** Sem as variáveis de ambiente, sem a migration ou sem
   resposta em 5s, a seção não aparece. O resto da home fica igual. Em
   `next dev` sem variáveis, entra uma amostra tirada da planilha

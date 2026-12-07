@@ -1,6 +1,12 @@
 # Migrations: como aplicar
 
-## Pendente: a 036
+## A 036 (aplicada — 2026-12-07)
+
+Aplicada junto com o `alinhar_filamentos.sql`, com a loja posta no ar. O leque
+está no ar com 46 cores. Dois tropeços na subida, para a próxima view pública:
+a configuração da loja nunca tinha sido salva (`vitrine_config` vazia, e a view
+só mostra loja publicada), e a chave colada na Vercel estava cortada (401
+"Invalid API key"). O que segue é o procedimento como foi escrito.
 
 `036_cores_publicas.sql` cria a view `cores_publicas`: as cores de filamento
 com rolo ATIVO, para o leque "Nossas cores" da home da Vitrine. Só nome,

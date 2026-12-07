@@ -204,3 +204,57 @@ de que pega o defeito real.
 seção, mas `getBoundingClientRect()` devolve o retângulo inteiro. Sem
 intersectar com o retângulo da seção, a peça do `navy` que vaza 96px aparece
 como colisão com a seção de baixo, e não é — ela está cortada 96px antes.
+
+---
+
+### 2026-12-07 — As formas atravessam a emenda, e o ponteiro as atrai
+
+Três pedidos do usuário no mesmo assunto: movimento nas formas do fundo,
+continuidade entre uma seção e outra ("nesse encontro eles ficam cortados") e
+uma gravidade do mouse com volta elástica.
+
+**A continuidade.** `.lj-com-formas` passou de `overflow: clip` para
+`overflow-x: clip` + `overflow-y: visible`. O corte horizontal continua
+obrigatório — sem ele a peça posicionada para fora da margem vira rolagem
+horizontal. O vertical saiu: a emenda de duas seções não é borda da página, é
+o meio dela, e a peça cortada ali vira meia-lua encostada numa linha
+invisível. O par `clip` + `visible` é legal e **não vira `auto`** (a regra que
+promove `visible` a `auto` abre exceção para `clip`); com `hidden` no lugar de
+`clip`, cada seção ganharia barra de rolagem interna.
+
+**Atravessa quem desce, e só quem desce.** Uma seção pinta depois da anterior:
+o que vaza para baixo passa por baixo do conteúdo da seguinte, e o que vazasse
+para cima apareceria por cima do texto de quem está acima. A regra escrita no
+dia anterior ("só vaza pelos lados") virou assimétrica: `bottom` negativo
+pode, `top` negativo não.
+
+**O teste mudou junto** e ganhou a emenda: duas seções empilhadas de verdade,
+a de baixo desenhada a partir do fim da de cima, em três alturas e duas
+larguras. Ele pegou dois defeitos antes de chegarem à tela — a cápsula da
+`leitura` a 16px da cápsula da `secaoB` em 768px, e a repetição abaixo.
+
+**`secaoB` aparecia duas vezes seguidas.** A chamada de revendedores usava o
+mesmo arranjo das dúvidas, logo abaixo dela: a mesma cápsula no mesmo lugar,
+duas vezes, com o anel que atravessa caindo bem em cima. Só apareceu porque
+`<Formas>` passou a marcar `data-arranjo` no DOM e a sequência da home pôde
+ser **medida no navegador** em vez de lida no JSX. A chamada virou `leitura`.
+
+**As três propriedades de movimento.** `rotate` para o giro, `translate` para
+o ímã, `transform` para a deriva da rolagem. Separadas porque o navegador
+compõe as três; juntas em `transform`, a última apagaria as outras — que era
+exatamente o que já acontecia sem ninguém ver: a deriva zerava o giro, e o
+arco de 90° da `secaoB` e o da `leitura` ficavam deitados ao entrar na tela.
+Animação vence `style`, e não acusa erro nenhum.
+
+**O ímã, sem biblioteca.** É o caso em que a skill manda considerar Motion ou
+GSAP — gesto e mola interrompível. Só que o que eles trazem aqui são quarenta
+linhas, e a medição anterior foi dura: `motion/react` custou 53 kB de primeira
+carga em todas as páginas. `ima.tsx` tem menos de 2 kB, não roda sem cursor
+(`pointer: fine`), não roda com `prefers-reduced-motion` e dorme quando tudo
+está em repouso.
+
+A força é **fração do deslocamento**, não passo de tamanho fixo na direção do
+cursor. Com passo fixo o efeito ficava bruto bem no centro da peça (relato do
+usuário): ali a distância tende a zero, a direção vira do avesso a cada tremor
+do mouse, e a força era máxima justamente ali. Com fração, a atração morre
+sozinha no centro — com o cursor em cima da peça não há para onde puxar.

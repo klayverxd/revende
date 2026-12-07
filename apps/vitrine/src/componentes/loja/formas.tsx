@@ -37,8 +37,19 @@ export type { ArranjoFormas };
 
 /**
  * A medida vai em VARIÁVEL, e não em `width` direto, para o celular poder
- * encolher a peça pela folha sem mexer no `transform` — que aqui já carrega o
- * giro da cruz, do arco e da cápsula, e seria sobrescrito por um `scale`.
+ * encolher a peça pela folha sem mexer nas propriedades de movimento.
+ *
+ * O GIRO VAI EM `rotate`, NÃO EM `transform`. Três coisas movem a mesma peça,
+ * e cada uma tem a sua propriedade justamente para não se apagarem:
+ *
+ *   rotate     o giro, daqui, fixo
+ *   translate  o ímã do ponteiro (`ima.tsx`), a cada quadro
+ *   transform  a deriva da rolagem (`animation-timeline: view()`), na folha
+ *
+ * O navegador compõe as três na ordem acima. Enquanto o giro morava em
+ * `transform`, a deriva o apagava: o arco de 90° da `secaoB` e o da `leitura`
+ * ficavam DEITADOS assim que entravam na tela, e nada acusava — a animação
+ * simplesmente vencia o `style`, que é o comportamento normal dela.
  */
 function medidas(p: Peca): CSSProperties {
 	return {
@@ -49,7 +60,7 @@ function medidas(p: Peca): CSSProperties {
 		left: p.left,
 		right: p.right,
 		color: p.cor,
-		transform: p.giro ? `rotate(${p.giro}deg)` : undefined,
+		rotate: p.giro ? `${p.giro}deg` : undefined,
 	} as CSSProperties;
 }
 
@@ -62,7 +73,9 @@ export function Formas({ arranjo }: { readonly arranjo: ArranjoFormas }) {
 	 */
 	const pecas: readonly Peca[] = ARRANJOS[arranjo];
 	return (
-		<div className="lj-formas" aria-hidden="true">
+		/* `data-arranjo` é para quem depura: sem ele, descobrir qual seção usa
+		   qual arranjo exige contar peças na tela. */
+		<div className="lj-formas" data-arranjo={arranjo} aria-hidden="true">
 			{pecas.map((p, i) => (
 				<span
 					key={i}

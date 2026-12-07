@@ -181,7 +181,14 @@ export function Duvidas() {
 export function ChamadaRevendedores() {
 	return (
 		<section className="lj-secao lj-com-formas">
-			<Formas arranjo="secaoB" />
+			{/*
+			 * `leitura`, não `secaoB`: na home esta chamada cai logo ACIMA das
+			 * dúvidas, que são `secaoB`. Com as duas iguais, a mesma cápsula
+			 * aparecia no mesmo lugar em duas seções coladas — e o anel que
+			 * atravessa a emenda vinha cair bem em cima dela. `leitura` é o
+			 * arranjo esparso, que é o certo para um bloco de texto curto.
+			 */}
+			<Formas arranjo="leitura" />
 			<div className="lj-faixa">
 				<div className="lj-bloco lj-bloco-cheio sm:flex sm:items-center sm:justify-between sm:gap-8">
 					<div>

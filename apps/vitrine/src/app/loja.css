@@ -2690,14 +2690,39 @@ html:has(.loja) {
  * figuras antes do produto é pior do que não ter nada.
  */
 /**
- * O pai de `<Formas>`. Sem os três, a peça posicionada para fora da margem
- * vira rolagem horizontal — o defeito mais caro que existe no celular.
- * `.lj-navy` e `.lj-rodape` já trazem os três por conta própria.
+ * O pai de `<Formas>`.
+ *
+ * CORTA NA HORIZONTAL, DEIXA PASSAR NA VERTICAL — e os dois lados disso são
+ * deliberados:
+ *
+ *   `overflow-x: clip` porque a peça é posicionada para fora da margem de
+ *   propósito (é o que faz o fundo parecer maior que a tela) e sem o corte
+ *   isso vira rolagem horizontal, o defeito mais caro que existe no celular.
+ *
+ *   `overflow-y: visible` porque a emenda de duas seções não é uma borda da
+ *   página — é o meio dela. Cortada ali, a peça vira meia-lua encostada numa
+ *   linha invisível, e o olho lê a linha. Passando, ela atravessa e as duas
+ *   seções leem como uma folha só.
+ *
+ * O par `clip` + `visible` é legal e NÃO vira `auto`: a regra que transforma
+ * `visible` em `auto` quando o outro eixo é diferente abre exceção para
+ * `clip`, justamente para este caso. Com `hidden` no lugar de `clip` a página
+ * ganharia uma barra de rolagem vertical interna em cada seção.
+ *
+ * Quem atravessa é sempre a peça de BAIXO de uma seção, nunca a de cima — ver
+ * `formas-arranjos.ts`. Uma seção pinta depois da anterior: o que desce passa
+ * POR BAIXO do conteúdo da seguinte, e o que subisse passaria POR CIMA do
+ * texto da anterior.
+ *
+ * `.lj-navy` e `.lj-rodape` trazem `overflow: clip` nos dois eixos por conta
+ * própria: as duas têm fundo pintado, e ali a peça cortada na borda é o
+ * recorte de propósito.
  */
 .lj-com-formas {
 	position: relative;
 	isolation: isolate;
-	overflow: clip;
+	overflow-x: clip;
+	overflow-y: visible;
 }
 
 .lj-formas {

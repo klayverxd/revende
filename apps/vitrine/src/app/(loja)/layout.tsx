@@ -1,6 +1,7 @@
 import { Hanken_Grotesk, Kanit } from "next/font/google";
 import { AvisoTopo } from "@/componentes/loja/aviso-topo";
 import { Cabecalho } from "@/componentes/loja/cabecalho";
+import { ImaDasFormas } from "@/componentes/loja/ima";
 import {
 	AvisoCarrinho,
 	BarraCarrinho,
@@ -96,6 +97,7 @@ export default function LayoutLoja({ children }: { children: React.ReactNode }) 
 				<Cabecalho />
 				<Pagina>{children}</Pagina>
 				<Rodape />
+				<ImaDasFormas />
 				<BarraCarrinho />
 				<GavetaCarrinho />
 				<AvisoCarrinho />

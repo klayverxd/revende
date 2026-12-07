@@ -4,6 +4,7 @@ import {
 	ARRANJOS,
 	caixaDaPeca,
 	PODE_VAZAR_NA_VERTICAL,
+	VIZINHOS,
 	type ArranjoFormas,
 	type Caixa,
 	type Peca,
@@ -79,26 +80,64 @@ describe("os arranjos das formas do fundo", () => {
 			});
 
 			/**
-			 * Vazar pelos lados é seguro — não há nada ao lado de uma seção.
-			 * Vazar em cima ou embaixo é a emenda com a seção vizinha, e é lá
-			 * que a peça que desce de uma encontra a que sobe da outra.
+			 * Para baixo pode: é a peça atravessando a emenda, que é o efeito
+			 * procurado. Para cima não: a seção pinta depois da anterior, e a
+			 * peça que subisse apareceria POR CIMA do texto de quem está em
+			 * cima — fundo tapando parágrafo.
 			 */
 			if (!PODE_VAZAR_NA_VERTICAL.includes(arranjo)) {
-				test("não vaza em cima nem embaixo", () => {
+				test("não vaza para cima", () => {
 					for (const p of pecas) {
-						const vertical = [p.top, p.bottom].filter(v => v !== undefined);
-						for (const v of vertical) {
-							assert.ok(
-								!v.trimStart().startsWith("-"),
-								`${nome(p)} usa ${v}: numa seção ` +
-									`que se repete, a peça só pode vazar pelos lados`,
-							);
-						}
+						assert.ok(
+							!(p.top ?? "").trimStart().startsWith("-"),
+							`${nome(p)} usa top ${p.top}: numa seção que se repete a peça ` +
+								`atravessa para baixo, nunca para cima — para cima ela passa ` +
+								`por cima do texto da seção anterior`,
+						);
 					}
 				});
 			}
 		});
 	}
+
+	/**
+	 * A EMENDA. Este é o teste que o defeito da tela pediu.
+	 *
+	 * Lendo um arranjo por vez, as peças pareciam longe umas das outras — elas
+	 * estavam em SEÇÕES DIFERENTES. O arco que descia de uma encontrava a
+	 * cápsula que subia da outra, as duas em areia, e o par fundia num borrão
+	 * que não é figura nenhuma. Aqui as duas seções são empilhadas de verdade:
+	 * a de baixo desenhada a partir do fim da de cima.
+	 */
+	describe("a emenda entre dois arranjos vizinhos", () => {
+		for (const [acima, abaixo] of VIZINHOS) {
+			test(`${acima} em cima de ${abaixo}`, () => {
+				for (const largura of LARGURAS) {
+					for (const hA of ALTURAS) {
+						for (const hB of ALTURAS) {
+							// A seção de baixo começa onde a de cima termina.
+							const cima = ARRANJOS[acima].map(p => caixaDaPeca(p, largura, hA));
+							const baixo = ARRANJOS[abaixo].map(p => {
+								const c = caixaDaPeca(p, largura, hB);
+								return { ...c, y: c.y + hA };
+							});
+							for (let i = 0; i < cima.length; i++) {
+								for (let j = 0; j < baixo.length; j++) {
+									assert.ok(
+										!encostam(cima[i]!, baixo[j]!),
+										`em ${largura}px, com ${acima} de ${hA}px sobre ` +
+											`${abaixo} de ${hB}px, ${nome(ARRANJOS[acima][i]!)} ` +
+											`encosta em ${nome(ARRANJOS[abaixo][j]!)} na emenda — ` +
+											`é o borrão que apareceu na tela`,
+									);
+								}
+							}
+						}
+					}
+				}
+			});
+		}
+	});
 
 	test("toda peça se ancora num eixo horizontal e num vertical", () => {
 		for (const [arranjo, pecas] of Object.entries(ARRANJOS) as [ArranjoFormas, Peca[]][]) {

@@ -353,17 +353,23 @@ O site não pode ser liso. São três camadas que nunca se cruzam:
      saem da mesma família de areia: sobrepostas, elas não parecem duas peças
      — FUNDEM numa terceira forma, torta, que não está no vocabulário e que o
      olho lê como defeito de renderização.
-   - **Em seção que se repete, a peça só vaza pelos lados.** Vazar na
-     horizontal é seguro: do lado da seção não há nada. Vazar em cima ou
-     embaixo é exatamente onde duas seções se encostam, e aí a peça que desce
-     de uma encontra a que sobe da outra — a colisão da primeira regra, só que
-     entre arranjos diferentes, onde ninguém a vê escrevendo um deles. Foi o
-     caso real: o arco de `secaoA` (vazava 4px para baixo) com a cápsula de
-     `secaoB` (vazava 20px para cima), os dois em areia e quase na mesma
-     posição horizontal. A exceção é `PODE_VAZAR_NA_VERTICAL` — `heroi`,
-     `navy` e `rodape` —, porque as duas últimas têm fundo pintado próprio (a
-     peça cortada na borda lê como recorte de propósito) e o herói é o
-     primeiro bloco da página.
+   - **Para cima nunca; para baixo de propósito.** A emenda de duas seções
+     não é borda da página, é o meio dela: cortada ali, a peça vira meia-lua
+     encostada numa linha invisível e o olho lê a linha. Por isso
+     `.lj-com-formas` é `overflow-x: clip` + `overflow-y: visible` e a peça
+     ATRAVESSA — a mesma figura nas duas seções, que passam a ler como uma
+     folha só. Atravessa quem desce, e só quem desce: uma seção pinta depois
+     da anterior, então o que vaza para baixo passa por baixo do conteúdo da
+     seguinte, e o que vazasse para cima apareceria POR CIMA do texto de quem
+     está acima. `heroi`, `navy` e `rodape` seguem livres nos dois sentidos
+     (`PODE_VAZAR_NA_VERTICAL`): as duas últimas têm fundo pintado, onde a
+     peça cortada na borda lê como recorte de propósito.
+   - **Arranjo não se repete em seções coladas,** e `VIZINHOS` é quem prova.
+     A chamada de revendedores usava `secaoB` e caía logo acima das dúvidas,
+     que também são `secaoB`: a mesma cápsula no mesmo lugar, duas vezes
+     seguidas, com o anel que atravessa caindo bem em cima dela. A lista de
+     `VIZINHOS` saiu da home MEDIDA NO NAVEGADOR (`data-arranjo` no DOM), não
+     de leitura do JSX — foi a medição que revelou a repetição.
 
    O teste confere a não-colisão em **três alturas de seção**, porque a mesma
    lista de percentuais se comporta diferente numa seção de 320px e numa de
@@ -372,11 +378,45 @@ O site não pode ser liso. São três camadas que nunca se cruzam:
    deitada a 22° ocupa bem mais altura que os 43px dela, e é essa altura a
    mais que encosta na peça de cima.
 
-   **Conferir na tela é diferente de conferir no DOM.** `overflow: clip`
-   corta a peça na borda da seção, então `getBoundingClientRect()`
-   superestima: o retângulo precisa ser intersectado com o da própria seção
-   antes de comparar, senão uma peça do `navy` que vaza 96px (e é cortada)
-   aparece como colisão com a seção de baixo.
+   **Conferir na tela é diferente de conferir no DOM.** Onde a seção corta
+   (`navy`, `rodape`, e o eixo X de todas), `getBoundingClientRect()`
+   superestima: o retângulo precisa ser intersectado com o da seção antes de
+   comparar, senão uma peça do `navy` que vaza 96px e é cortada aparece como
+   colisão com a seção de baixo. Onde ela não corta (o eixo Y de
+   `.lj-com-formas`), o retângulo cheio é que vale.
+
+   **As TRÊS propriedades de movimento, e por que não são uma só.** Cada peça
+   carrega três movimentos de origens diferentes, e se os três escrevessem
+   `transform` o último apagaria os outros:
+
+   | Propriedade | Movimento | Vem de |
+   |---|---|---|
+   | `rotate` | o giro da peça, fixo | `formas.tsx`, no `style` |
+   | `translate` | o ímã do ponteiro | `ima.tsx`, a cada quadro |
+   | `transform` | a deriva da rolagem | `loja.css`, `animation-timeline: view()` |
+
+   O navegador compõe nessa ordem. **Isto já estava quebrado e ninguém via:**
+   o giro morava em `transform` e a animação de deriva o apagava, então o arco
+   de 90° da `secaoB` e o da `leitura` ficavam DEITADOS assim que entravam na
+   tela. Animação vence `style` — é o comportamento normal dela, e não acusa
+   erro nenhum.
+
+   **O ímã** (`ima.tsx`, sem biblioteca): o ponteiro atrai a peça dentro de um
+   raio de 190px e ela volta com elástico. Só com `pointer: fine` (sem cursor
+   não há de que fugir, e laço de quadro em celular é bateria por nada), nunca
+   com `prefers-reduced-motion`, e o laço DORME quando tudo está em repouso —
+   parado custa zero, não "pouco". Um `IntersectionObserver` mantém só as
+   peças que estão na tela: a home tem 68.
+
+   A força é **fração do deslocamento** (`dx * k`), não passo de tamanho fixo
+   na direção do cursor. A primeira versão era assim e ficava bruta bem no
+   meio da peça: ali a distância tende a zero, a direção `(dx/d, dy/d)` vira
+   do avesso a cada tremor do mouse, e a força era MÁXIMA justamente no
+   centro. Com fração do deslocamento a atração morre sozinha no centro — com
+   o cursor em cima da peça não há para onde puxar, que é o certo. A queda é
+   quadrática, o que também apaga o degrau na borda do raio. Peça grande anda
+   menos (massa pelo tamanho): sem isso um anel de 200px reage como uma cruz
+   de 24px e não há física nenhuma.
 
 3. **Conteúdo**, sempre por cima e sempre legível.
 

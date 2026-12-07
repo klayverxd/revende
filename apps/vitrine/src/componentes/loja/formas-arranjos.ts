@@ -70,18 +70,30 @@ export function alturaDaPeca(p: Peca): number {
  * Foi exatamente o que apareceu na tela — um arco grudado numa cápsula virando
  * um borrão.
  *
- * ── 2. EM SEÇÃO QUE SE REPETE, A PEÇA SÓ VAZA PELOS LADOS ───────────────────
+ * ── 2. PARA CIMA, NUNCA. PARA BAIXO, DE PROPÓSITO ──────────────────────────
  *
- * Vazar na horizontal é seguro: do lado da seção não existe nada. Vazar em
- * cima ou embaixo é justamente onde DUAS SEÇÕES SE ENCOSTAM, e aí a peça que
- * desce de uma encontra a que sobe da outra — a colisão que a regra 1 proíbe,
- * só que entre arranjos diferentes, onde ninguém a vê escrevendo um deles.
+ * A emenda de duas seções não é borda da página: é o meio dela. Uma peça
+ * cortada ali vira meia-lua encostada numa linha invisível, e o olho lê a
+ * linha em vez da peça. Por isso `.lj-com-formas` corta só na horizontal
+ * (`overflow-x: clip; overflow-y: visible`) e a peça ATRAVESSA — a mesma
+ * figura aparece nas duas seções, que passam a ler como uma folha só.
  *
- * A exceção são `heroi`, `navy` e `rodape`: as duas últimas têm fundo pintado
- * próprio, então a peça cortada na borda lê como recorte de propósito, e o
- * herói é o primeiro bloco da página.
+ * Atravessa quem DESCE, e só quem desce. Uma seção pinta depois da anterior:
+ * o que vaza para baixo passa por baixo do conteúdo da seguinte, e o que
+ * vazasse para cima passaria POR CIMA do texto da anterior — peça de fundo em
+ * cima de parágrafo. Daí a regra ser assimétrica: `bottom` negativo pode,
+ * `top` negativo não, fora dos arranjos de superfície pintada.
  *
- * O teste ao lado confere as duas coisas em três alturas de seção.
+ * O que a regra 1 proibia aqui continua proibido, só que agora medido ENTRE
+ * ARRANJOS VIZINHOS: a peça que desce de um não pode encontrar a que mora no
+ * topo do outro. É a colisão que ninguém enxerga escrevendo um arranjo só, e
+ * é a que apareceu na tela — um arco grudado numa cápsula virando borrão.
+ *
+ * `heroi`, `navy` e `rodape` seguem livres nos dois sentidos: as duas últimas
+ * têm fundo pintado próprio, onde a peça cortada na borda lê como recorte de
+ * propósito, e o herói é o primeiro bloco da página.
+ *
+ * O teste ao lado confere tudo isso em três alturas e duas larguras.
  */
 export const ARRANJOS = {
 	heroi: [
@@ -99,7 +111,7 @@ export const ARRANJOS = {
 		{ f: "arco", d: 96, cor: "var(--lj-navy-fio)", top: "-18px", left: "26%", giro: 180, longe: true },
 		{ f: "capsula", d: 150, cor: "var(--lj-navy-realce)", bottom: "10%", right: "-46px", giro: 24 },
 	],
-	/* Daqui para baixo: nada de `top`/`bottom` negativo — ver a regra 2. */
+	/* Daqui para baixo: `top` negativo nunca; `bottom` negativo atravessa. */
 	calma: [
 		{ f: "disco", d: 120, cor: "var(--lj-palco)", top: "6px", right: "-44px", deriva: true },
 		{ f: "cruz", d: 28, cor: "var(--lj-acao)", bottom: "14%", left: "3%", giro: 18 },
@@ -111,13 +123,13 @@ export const ARRANJOS = {
 		{ f: "cruz", d: 30, cor: "var(--lj-acao)", bottom: "16%", left: "4%", giro: -14 },
 		{ f: "capsula", d: 118, cor: "var(--lj-palco)", top: "34%", left: "-54px", giro: 72 },
 		{ f: "disco", d: 20, cor: "var(--lj-navy-suave)", top: "8%", left: "28%", longe: true },
-		{ f: "arco", d: 86, cor: "var(--lj-areia)", bottom: "6px", right: "16%", longe: true },
+		{ f: "arco", d: 86, cor: "var(--lj-areia)", bottom: "-30px", left: "16%", longe: true },
 	],
 	secaoB: [
 		{ f: "arco", d: 140, cor: "var(--lj-palco)", bottom: "6px", left: "-50px", giro: 90, deriva: true },
 		{ f: "disco", d: 46, cor: "var(--lj-acao)", top: "14%", right: "5%", deriva: true },
 		{ f: "capsula", d: 126, cor: "var(--lj-areia)", top: "8px", right: "26%", giro: -22, longe: true },
-		{ f: "anel", d: 64, cor: "var(--lj-navy-suave)", bottom: "22%", right: "-22px" },
+		{ f: "anel", d: 64, cor: "var(--lj-navy-suave)", bottom: "-28px", right: "24%" },
 		{ f: "cruz", d: 24, cor: "var(--lj-navy)", bottom: "8%", left: "34%", longe: true, giro: 20 },
 	],
 	/** O topo do catálogo: a grade já é densa, então as peças ficam nas bordas. */
@@ -132,7 +144,7 @@ export const ARRANJOS = {
 		{ f: "arco", d: 128, cor: "var(--lj-palco)", top: "10px", right: "-48px", giro: 90, deriva: true },
 		{ f: "disco", d: 56, cor: "var(--lj-areia)", bottom: "14%", left: "-24px" },
 		{ f: "cruz", d: 26, cor: "var(--lj-acao)", top: "12%", left: "4%", giro: 16, longe: true },
-		{ f: "capsula", d: 96, cor: "var(--lj-areia)", bottom: "8px", right: "30%", giro: -12, longe: true },
+		{ f: "capsula", d: 96, cor: "var(--lj-areia)", bottom: "-24px", left: "8%", giro: -12, longe: true },
 	],
 	rodape: [
 		{ f: "arco", d: 160, cor: "var(--lj-navy-suave)", bottom: "-40px", right: "-40px", longe: true },
@@ -144,8 +156,33 @@ export const ARRANJOS = {
 
 export type ArranjoFormas = keyof typeof ARRANJOS;
 
-/** Os arranjos que podem vazar na vertical. Ver a regra 2. */
+/** Os arranjos de superfície pintada, livres nos dois sentidos. Ver a regra 2. */
 export const PODE_VAZAR_NA_VERTICAL: readonly ArranjoFormas[] = ["heroi", "navy", "rodape"];
+
+/**
+ * Quem encosta em quem, na ordem em que a página empilha.
+ *
+ * SÓ ENTRAM OS PARES EM QUE A TRAVESSIA APARECE. A peça que desce para dentro
+ * de `navy` ou de `rodape` não encosta em nada: as duas têm fundo pintado e
+ * pintam depois, então o fundo delas cobre o que veio de cima. O par só
+ * importa quando a seção de baixo é transparente.
+ *
+ * A lista veio da home medida no navegador, não de leitura do JSX:
+ *
+ *   heroi → secaoA → (secaoB ⇄ secaoA, uma vez por fileira de produto) →
+ *   navy → calma → leitura → secaoB → navy → secaoA → rodape
+ *
+ * Foi essa medição que revelou `secaoB` duas vezes seguidas — a chamada de
+ * revendedores repetia o arranjo das dúvidas, logo abaixo dela. Hoje ela é
+ * `leitura`.
+ */
+export const VIZINHOS: readonly (readonly [ArranjoFormas, ArranjoFormas])[] = [
+	["heroi", "secaoA"],
+	["secaoB", "secaoA"],
+	["secaoA", "secaoB"],
+	["calma", "leitura"],
+	["leitura", "secaoB"],
+];
 
 /* ───────────────────────────────────────────────────── geometria, para o teste */
 

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Imprimimos 3D">
+  <!--
+    O ícone da aba: o "I" com o pingo, que é o detalhe do logotipo.
+
+    É O MESMO DESENHO de `.lj-pingo::after` na folha, em geometria em vez de
+    pseudo-elemento: barra vertical com um disco por cima, na proporção medida
+    da arte (o pingo tem 0,22em de lado e fica a 0,69em da base da letra).
+
+    Desenhado em CAMINHOS, não em texto: um favicon com <text> depende da
+    fonte do sistema de quem abre a página, e a Kanit não está lá. Em SVG, o
+    navegador também redimensiona isto sozinho para 16, 32 e 180px, então um
+    arquivo serve de aba a atalho de celular.
+
+    Este é um ícone de partida, tirado da marca que o site já desenha. Para
+    trocar pelo arquivo do logotipo: ver `public/marca/LEIA-ME.md`.
+  -->
+  <rect width="64" height="64" rx="14" fill="#002941" />
+  <!-- o pingo -->
+  <circle cx="32" cy="18" r="5.5" fill="#f4efe6" />
+  <!-- a haste do I -->
+  <rect x="27.5" y="27" width="9" height="23" rx="2" fill="#f4efe6" />
+</svg>

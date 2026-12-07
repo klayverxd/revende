@@ -258,26 +258,25 @@ menos arredondado ela virou a peça que puxava para o outro lado — e, ao lado
 da Kanit, seria uma terceira família. A amostra `/amostras/organica` continua
 com ela, porque amostra é registro e não evolui.
 
-### A assinatura: selo, logotipo e "3D"
+### A assinatura: só o logotipo horizontal
 
-Desde 2026-12-07 a palavra **IMPRIMIMOS é o logotipo de verdade**, o
-horizontal que o usuário mandou (`public/marca/logo-horizontal.svg`). Até ali
-ela era Kanit com o pingo desenhado em CSS sobre cada I, uma imitação medida
-na arte — que saiu.
+Desde 2026-12-07 a assinatura do cabeçalho e do rodapé é **só o logotipo
+horizontal** que o usuário mandou (`public/marca/logo-horizontal.svg`): sem o
+selo redondo e sem o "3D" em texto, que ele pediu para tirar. Antes disso a
+palavra era Kanit com o pingo desenhado em CSS, uma imitação — que saiu.
 
 - **O desenho entra no HTML** (`LOGOTIPO`, em `logotipo-dados.ts`), não por
   `<img>`: só assim ele pinta com `currentColor` — branco vela no cabeçalho,
   creme no Natal, translúcido no rodapé. O arquivo é azul `#0700DD`.
 - **`logotipo.test.ts` compara o código com o arquivo.** Trocou o logo em
   `public/marca/` e esqueceu o código, o `verify` quebra.
-- **Tamanho pela caixa alta**: as letras ocupam 67 das 115 unidades, então o
-  desenho mede 1,116em para a palavra ter a altura da Kanit 700 (0,65em).
-- **Linha de base com `top`, não com margem**: o flex alinha pela borda de
-  baixo de quem não tem texto, e a margem não muda isso. `top: 0.087em` desce
-  o pé das letras até o pé do "3D" — medido, 0px de diferença.
-- O **selo** redondo (`logo-claro.svg`) continua ao lado, e o **"3D"** é
-  texto, porque é do nome de exibição, não do desenho.
+- **1,5em de altura**: 27px no cabeçalho, 33px no rodapé. A caixa inclui os
+  pingos, e a linha centraliza a caixa inteira, não só as letras.
 - O nome inteiro entra uma vez em `sr-only`; o desenho é `aria-hidden`.
+- **O fecho do rodapé leva a variação empilhada** (`logo-m2.svg`, 80px), ao
+  lado da última linha e abaixo de um fio. Essa vai por **máscara CSS** com
+  `currentColor`: mora no fim da página, então não precisa estar no HTML, e
+  trocar o arquivo troca o site.
 
 **Os ícones do WhatsApp e do Instagram** também são os desenhos do usuário,
 cheios, e não o traço de 2px dos outros ícones: marca de terceiro se

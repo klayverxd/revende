@@ -606,3 +606,10 @@ superfície, e um teste compara o código com o arquivo. Os ícones do WhatsApp 
 do Instagram são cheios, diferentes do traço de 2px do resto: são marcas de
 outras empresas, e se reconhecem pelo desenho delas.
 
+**No mesmo dia, o usuário simplificou a assinatura:** só o logotipo
+horizontal no cabeçalho e no rodapé, sem o selo redondo e sem o "3D". E
+mandou uma variação empilhada (`logo-m2`: o bico soltando o fio sobre
+IMPRI/MIMOS), que fecha o rodapé ao lado da última linha, no lugar do ícone
+do bico. Ela vai por máscara CSS, lida direto do arquivo, porque fica no fim
+da página e não precisa estar no HTML para não piscar.
+

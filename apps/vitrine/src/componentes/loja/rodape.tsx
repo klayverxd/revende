@@ -2,7 +2,7 @@ import Link from "next/link";
 import { MARCA } from "@imprimimos/tokens";
 import { categorias, linkAssunto } from "@/dados/loja";
 import { INSTAGRAM } from "@/dados/instagram";
-import { Bico, Insta, Whats } from "./arte";
+import { Insta, Whats } from "./arte";
 import { Formas } from "./formas";
 import { Marca } from "./marca";
 
@@ -84,10 +84,18 @@ export function Rodape() {
 					</nav>
 				</div>
 
-				<p className="lj-mini mt-10 flex items-center gap-2">
-					<Bico tamanho={18} />
-					{MARCA.lema}. © {new Date().getFullYear()} {MARCA.nome}.
-				</p>
+				{/*
+				 * O fecho: a variação empilhada do logotipo (`logo-m2`, o bico
+				 * soltando o fio sobre IMPRI/MIMOS) ao lado da última linha.
+				 * Ela entrou no lugar do ícone do bico, que era o mesmo desenho
+				 * em versão genérica.
+				 */}
+				<div className="lj-rodape-fim">
+					<span className="lj-logo-m2" aria-hidden="true" />
+					<p className="lj-mini">
+						{MARCA.lema}. © {new Date().getFullYear()} {MARCA.nome}.
+					</p>
+				</div>
 			</div>
 		</footer>
 	);

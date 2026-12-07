@@ -755,57 +755,22 @@ body:has(.loja[data-tema="natal"]) {
 }
 
 /**
- * A ASSINATURA: o logotipo desenhado e o "3D" em texto, na mesma linha.
+ * A ASSINATURA: só o logotipo horizontal (2026-12-07). O selo redondo e o
+ * "3D" em texto saíram a pedido do usuário, e a palavra cresceu para ocupar
+ * o lugar deles: 1,5em de altura dá 27px no cabeçalho (18px) e 33px no
+ * rodapé (22px), com a largura vindo da proporção do desenho.
  *
- * Até 2026-12-07 a palavra era Kanit em caixa alta com o pingo desenhado em
- * CSS sobre cada I, uma imitação medida na arte. Agora é o logotipo de
- * verdade (`LOGOTIPO`, em `logotipo-dados.ts`), e a imitação saiu.
- *
- * O TAMANHO sai da caixa alta, para a palavra ficar do tamanho que tinha: as
- * letras do desenho ocupam 67 das 115 unidades de altura (em cima fica o
- * pingo, embaixo 9 de folga), e a caixa alta da Kanit 700 mede 0,65em. O
- * desenho inteiro mede então 0,65 × 115 / 67 = 1,116em, e a largura vem da
- * proporção. Tudo em `em`: a mesma regra serve ao cabeçalho e ao rodapé.
- *
- * A LINHA DE BASE: num flex alinhado pela base, o SVG assenta pela borda de
- * baixo, e o pé das letras fica 9 unidades acima dela — 1,5px acima do pé do
- * "3D" no cabeçalho, medido. O `top` de 9 / 115 × 1,116em = 0,087em desce o
- * desenho até os dois encostarem. Margem negativa não serve: o flex calcula
- * a base de quem não tem texto pela borda, não pela margem.
+ * A caixa inclui os pingos em cima, e o `align-items: center` da linha
+ * centraliza a caixa inteira, não as letras. É de propósito: os pingos são
+ * parte do desenho, e centralizar só as letras deixaria o logotipo subindo
+ * para fora da faixa.
  */
-.lj-wordmark {
-	display: inline-flex;
-	align-items: baseline;
-	font-family: var(--fonte-display), ui-sans-serif, system-ui, sans-serif;
-	font-size: inherit;
-	line-height: 1;
-}
-
 .lj-logotipo {
 	display: block;
 	flex: none;
 	width: auto;
-	height: 1.116em;
+	height: 1.5em;
 	aspect-ratio: 618 / 115;
-	position: relative;
-	top: 0.087em;
-}
-
-/** O "3D" é do nome, não do desenho: entra mais leve, para não competir. */
-.lj-wordmark-3d {
-	margin-inline-start: 0.3em;
-	font-weight: 500;
-	letter-spacing: 0.02em;
-}
-
-/**
- * O selo do logotipo, medido em `em` como o pingo: 2,25 vezes a letra dá
- * 40px no cabeçalho (18px) e 50px no rodapé (22px) com uma regra só.
- */
-.lj-selo-marca {
-	flex: none;
-	width: 2.25em;
-	height: 2.25em;
 }
 
 /**
@@ -2464,6 +2429,36 @@ body:has(.loja[data-tema="natal"]) {
 	.loja:has(.lj-barra) .lj-rodape {
 		padding-bottom: calc(32px + 80px + env(safe-area-inset-bottom));
 	}
+}
+
+/*
+ * O FECHO DO RODAPÉ: a variação empilhada do logotipo (`logo-m2`) ao lado da
+ * última linha, separada do resto por um fio.
+ *
+ * O desenho é pintado por MÁSCARA: o arquivo é azul, e a máscara usa só a
+ * forma dele, com a cor vinda de `currentColor` — o mesmo creme translúcido
+ * do texto do rodapé. Diferente do logotipo do topo, ele não precisa estar no
+ * HTML: mora no fim da página, e o arquivo chega bem antes de alguém rolar
+ * até lá. Assim, trocar `public/marca/logo-m2.svg` troca o site sem mexer em
+ * código — desde que o arquivo novo continue de uma cor só.
+ */
+.lj-rodape-fim {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	margin-top: 40px;
+	padding-top: 24px;
+	border-top: 1px solid var(--lj-navy-fio);
+}
+
+/* 80px: com menos, as letras de IMPRI/MIMOS ficavam abaixo de 10px. */
+.lj-logo-m2 {
+	flex: none;
+	width: 80px;
+	aspect-ratio: 434 / 329;
+	background-color: currentColor;
+	-webkit-mask: url("/marca/logo-m2.svg") center / contain no-repeat;
+	mask: url("/marca/logo-m2.svg") center / contain no-repeat;
 }
 
 .lj-rodape-grade {

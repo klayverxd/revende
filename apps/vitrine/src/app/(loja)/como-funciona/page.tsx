@@ -1,6 +1,7 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArteHeroi, Seta } from "@/componentes/loja/arte";
+import { Seta } from "@/componentes/loja/arte";
 import { Formas } from "@/componentes/loja/formas";
 import { ChamadaWhatsApp, ComoChega, Duvidas, Passos } from "@/componentes/loja/blocos";
 
@@ -25,9 +26,22 @@ export default function ComoFunciona() {
 								a peça chegar na sua casa.
 							</p>
 						</div>
+						{/*
+						 * Uma peça de verdade, aberta como quem acabou de receber (o
+						 * usuário trocou o desenho do bico imprimindo em 2026-12-07).
+						 * Quadrada nas duas larguras: a foto é 3:4 e a caixa ocupa
+						 * quase toda a altura dela — em 4:3 a tampa ficava cortada.
+						 */}
 						<div className="lj-moldura mt-8 lg:mt-0">
-							<div className="lj-palco camadas aspect-[4/3] lg:aspect-[5/4]">
-								<ArteHeroi />
+							<div className="lj-palco relative aspect-square">
+								<Image
+									src="/produtos/caixa-figurinhas.webp"
+									alt="Caixa de figurinhas impressa em 3D, aberta, com as figurinhas dentro"
+									fill
+									priority
+									sizes="(max-width: 1024px) 100vw, 520px"
+									className="lj-foto object-[50%_72%]"
+								/>
 							</div>
 						</div>
 					</div>

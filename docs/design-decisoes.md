@@ -638,3 +638,12 @@ constante só, `REVENDA_ABERTA` em `apps/vitrine/src/dados/revenda.ts`:
 A primeira versão do aviso usava a metáfora "Ainda na impressora", com o
 desenho do bico; o usuário recusou no mesmo dia. O aviso diz o que é.
 Para abrir, troque a constante para `true`.
+
+## Como funciona: foto de verdade no herói (2026-12-07)
+
+O usuário não gostou do desenho do bico imprimindo o domo no herói do
+"Como funciona". No lugar entrou a foto da caixa de figurinhas aberta, que é
+uma peça de verdade e lê como "chegou em casa", o assunto da página. A
+moldura ficou quadrada nas duas larguras, porque a foto é 3:4 e em 4:3 a
+tampa da caixa ficava cortada. O desenho (`ArteHeroi`) saiu do código da
+loja, porque não tinha outro uso.

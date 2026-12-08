@@ -202,6 +202,7 @@ merge na `main`, senão o deploy de produção quebra.
 | Canais e markups configurados | `@/lib/queries/calculadora` | ler `config_canal` na página |
 | Frase do histórico do card | `@/modules/pedido/atividade` | montar o texto no componente |
 | Ver uma imagem em tamanho grande | `VisualizadorImagem` (`@/components/ui`) | mandar o usuário abrir a URL assinada numa aba |
+| Fotos do produto: teto, ordem, capa, caminho no bucket | `@/modules/produto/fotos` + `fotos-actions.ts` | gravar `modelo.foto_url` à mão |
 | Rótulo de prioridade e de pagamento | `@/modules/pedido/status` | copiar o mapa na tela |
 | Placas da calculadora → motor, material de cada placa, materiais do lote | `@/modules/calculadora/placas` | montar `materiais` na tela |
 
@@ -251,6 +252,15 @@ fechou o buraco do `limite_compra`). É a view `cores_publicas`, do leque
 (`vitrine_config`: `imprimimos-3d`). O projeto da Vitrine na Vercel tem
 `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `VITRINE_LOJA_SLUG`, só em Production.
 Quando a leitura falha, o motivo fica no log com o prefixo `[cores]`.
+
+**A `037` está PENDENTE** (escrita em 2026-12-08): várias fotos por produto
+(`modelo_foto`), a view pública `fotos_publicas` com a galeria e o bucket
+`produto-fotos` fechado por workspace. Procedimento e conferência em
+`docs/migrations-pendentes.md`. Vai antes do código, mas sem ela nada
+quebra: o sistema mostra a foto única com um aviso, e a Vitrine, só a capa.
+A galeria é uma view à parte, não coluna na `catalogo_publico`, porque
+**toda migration da 025 em diante precisa rodar de novo** (há teste) e
+`CREATE OR REPLACE VIEW` não tira coluna.
 
 **Este parágrafo já esteve errado duas vezes**, nos dois sentidos: deu a `025`
 como aplicada quando não estava, e deu a `028` e a `035` como pendentes quando já
@@ -361,6 +371,14 @@ modelo.vitrine_visivel, disponibilidade, categoria_id, slug, descricao_site,
        prazo_producao, medidas, personalizavel, destaque, atacado, forma
 -- views públicas (anon): catalogo_publico, secoes_publicas,
 --                        categorias_publicas, tags_publicas
+
+-- Fotos do produto (migration 037 — PENDENTE)
+modelo_foto (modelo_id, url, caminho no bucket, ordem; soft delete) — até 8,
+            a primeira é a capa. modelo.foto_url virou DERIVADA: um gatilho
+            copia a capa para ela. Nunca grave foto_url direto.
+-- view fotos_publicas (loja_slug, slug, fotos): a galeria em ordem, só de
+--   produto que está na catalogo_publico; a Vitrine lê sem exigir
+-- bucket produto-fotos: só se escreve em <modelo_id>/ de produto do workspace
 
 -- Filamentos (migration 026 — aplicada, menos `filamento_config.limite_compra`:
 --             rode supabase/consultas/alinhar_filamentos.sql)
@@ -804,8 +822,9 @@ duas colunas diferentes.
   Diferente das cores, **a falha quebra**: no build o deploy falha e o site
   anterior fica; na renovação o Next mantém a última página boa. O catálogo
   desce por props — `loja.ts` não guarda mais dado nenhum, e as funções de
-  busca recebem os nomes do catálogo. Do banco: uma foto por produto (sem
-  galeria nem vídeo), sem cores por produto, herói = destaques com foto, e
+  busca recebem os nomes do catálogo. Do banco: a galeria de fotos
+  (`fotos_publicas`, migration 037, lida sem exigir — sem ela, a capa;
+  sem vídeo), sem cores por produto, herói = destaques com foto, e
   **seção sem peça escolhida à mão puxa as do filtro dela**.
   `tests/integration/catalogo-publico.test.ts` prova que as colunas que a
   Vitrine pede existem nas views.

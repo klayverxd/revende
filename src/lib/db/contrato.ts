@@ -183,6 +183,18 @@ export type _AcertoInsertConfere = Assert<
 	PayloadConfere<PayloadAcerto, Insert<"acerto">>
 >;
 
+/** O que `adicionarFotos` grava (037). A capa ninguém grava: é o gatilho. */
+export type PayloadFoto = {
+	modelo_id: string;
+	url: string;
+	caminho: string;
+	ordem: number;
+};
+
+export type _FotoInsertConfere = Assert<
+	PayloadConfere<PayloadFoto, Insert<"modelo_foto">>
+>;
+
 // ─── Colunas que já faltaram em migration ─────────────────────────────────
 
 export type _AcertoTemDataConferencia = Assert<

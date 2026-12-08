@@ -63,6 +63,23 @@ describe("um produto do banco", () => {
 		assert.deepEqual(p?.cores, []);
 	});
 
+	test("a galeria vem em ordem, sem vazio nem repetida", () => {
+		const p = produtoDaLinha(linha("kit", { foto_url: "https://a/capa.webp" }), [
+			"https://a/capa.webp",
+			" ",
+			null,
+			"https://a/lado.webp",
+			"https://a/capa.webp",
+		]);
+		assert.deepEqual(p?.fotos, ["https://a/capa.webp", "https://a/lado.webp"]);
+	});
+
+	test("sem galeria, a capa sozinha", () => {
+		assert.deepEqual(produtoDaLinha(linha("a", { foto_url: "https://a/capa.webp" }), [])?.fotos, [
+			"https://a/capa.webp",
+		]);
+	});
+
 	test("sem foto, não há lista de fotos — o cartão desenha a peça", () => {
 		assert.equal(produtoDaLinha(linha("a"))?.fotos, undefined);
 		assert.equal(produtoDaLinha(linha("a", { foto_url: "  " }))?.fotos, undefined);
@@ -207,5 +224,35 @@ describe("a busca usa os nomes do catálogo que chegou", () => {
 
 	test("acha pelo nome da categoria", () => {
 		assert.deepEqual(filtrar(c.produtos, { ...FILTRO_VAZIO, termo: "pet" }, c).map(p => p.id), ["bola"]);
+	});
+});
+
+describe("a galeria (fotos_publicas, migration 037)", () => {
+	test("junta pelo slug, e cada produto fica com a sua", () => {
+		const c = montarCatalogo({
+			...VAZIO,
+			produtos: [
+				linha("kit", { foto_url: "https://a/kit-capa.webp" }),
+				linha("terco", { foto_url: "https://a/terco.webp" }),
+			],
+			fotos: [{ slug: "kit", fotos: ["https://a/kit-capa.webp", "https://a/kit-lado.webp"] }],
+		});
+		const porId = new Map(c.produtos.map(p => [p.id, p.fotos]));
+		assert.deepEqual(porId.get("kit"), ["https://a/kit-capa.webp", "https://a/kit-lado.webp"]);
+		assert.deepEqual(porId.get("terco"), ["https://a/terco.webp"]);
+	});
+
+	test("sem a view (antes da 037), o catálogo sai igual, só com a capa", () => {
+		const c = montarCatalogo({ ...VAZIO, produtos: [linha("kit", { foto_url: "https://a/kit-capa.webp" })] });
+		assert.deepEqual(c.produtos[0]?.fotos, ["https://a/kit-capa.webp"]);
+	});
+
+	test("galeria com fotos nulas não apaga a capa", () => {
+		const c = montarCatalogo({
+			...VAZIO,
+			produtos: [linha("kit", { foto_url: "https://a/kit-capa.webp" })],
+			fotos: [{ slug: "kit", fotos: null }],
+		});
+		assert.deepEqual(c.produtos[0]?.fotos, ["https://a/kit-capa.webp"]);
 	});
 });

@@ -835,3 +835,36 @@ padrão `Nome base — variação`, e o fim da ficha passou a usar isso.
 - **O título antigo dizia "Quem viu esta também olhou"**, e a Vitrine não
   registra o que ninguém viu. Virou "Veja também", que não promete nada.
 - A conta mora em `src/dados/parentes.ts`, pura e com testes.
+
+## Várias fotos por produto (2026-12-08)
+
+O usuário pediu mais de uma foto no mesmo produto. O caso que puxou o pedido
+é o kit com a árvore à escolha: um produto só, com uma foto para cada árvore,
+e o cliente diz qual quer na observação do carrinho.
+
+- **No sistema, a galeria fica no lugar da foto única**, na página do
+  produto. Cada miniatura tem quatro botões embaixo: andar para a esquerda,
+  virar capa, andar para a direita e remover. Cada toque grava na hora, sem
+  botão de salvar, e a tela muda antes de o servidor responder. Clicar na
+  foto abre o `VisualizadorImagem`.
+- **O limite é de 8 fotos.** A galeria da Vitrine mostra as miniaturas numa
+  fileira, e oito já rolam no celular. Um kit com três ou quatro opções cabe
+  com folga.
+- **A foto é reduzida no navegador** (lado maior em 1200px, WebP) antes de
+  subir. O Safari não gera WebP, então nele a foto sai em JPEG. O fundo é
+  pintado de branco, para um PNG transparente não virar JPEG de fundo preto.
+- **Cada arquivo ganha um nome único.** O upload antigo regravava sempre
+  `<produto>/foto.<ext>`, e a foto trocada podia continuar aparecendo pelo
+  cache.
+- **Remover apaga o arquivo do bucket.** A linha fica (soft delete), o
+  arquivo não: foto removida que continua no ar pelo endereço não está
+  removida.
+- **A capa é derivada.** `modelo.foto_url` é copiada da primeira foto por um
+  gatilho (037), então esteira, portal e aviso de produto incompleto
+  continuam lendo a mesma coluna.
+- Sem a 037, a página do produto abre com a foto única de antes e um aviso.
+- **No site, a galeria vem de uma view à parte**, a `fotos_publicas`, e não
+  de uma coluna nova na `catalogo_publico`. Coluna nova quebraria rodar a
+  025 de novo (`CREATE OR REPLACE VIEW` não tira coluna), e a Vitrine lê a
+  galeria sem exigir: se a view falhar, cada produto fica com a capa e a
+  loja continua no ar.

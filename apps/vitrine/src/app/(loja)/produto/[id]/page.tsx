@@ -9,7 +9,9 @@ import {
 	preco,
 	produtoPorId,
 	ROTULO_DISPONIBILIDADE,
+	type Produto,
 } from "@/dados/loja";
+import { parentes } from "@/dados/parentes";
 import { carregarCatalogo, idsDosProdutos } from "@/dados/catalogo-servidor";
 import { REVENDA_ABERTA } from "@/dados/revenda";
 import { Seta } from "@/componentes/loja/arte";
@@ -69,13 +71,9 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
 
 	const off = percentualOff(produto);
 	const entrega = ROTULO_DISPONIBILIDADE[produto.disponibilidade];
-	// Produto sem categoria (o cadastro deixa) não tem "parentes" nem migalha.
+	// Produto sem categoria (o cadastro deixa) não tem migalha nem "ver tudo".
 	const categoria = produto.categoria ? nomeCategoria(catalogo, produto.categoria) : null;
-	const relacionados = categoria
-		? catalogo.produtos
-				.filter(p => p.id !== produto.id && p.categoria === produto.categoria)
-				.slice(0, 4)
-		: [];
+	const { modelos, combinam } = parentes(catalogo.produtos, produto);
 
 	return (
 		<>
@@ -186,18 +184,10 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
 
 			<DetalhesProduto produto={produto} />
 
-			{relacionados.length > 0 && (
-				<section className="lj-secao">
-					<div className="lj-faixa">
-						<h2 className="lj-h3">Quem viu esta também olhou</h2>
-					</div>
-					<Trilho className="mt-4">
-						{relacionados.map(p => (
-							<div key={p.id} className="lj-item-trilho">
-								<Cartao produto={p} />
-							</div>
-						))}
-					</Trilho>
+			<Parentes titulo="Outros modelos" lista={modelos} />
+
+			<Parentes titulo="Veja também" lista={combinam}>
+				{categoria && (
 					<div className="lj-faixa mt-5">
 						<Link
 							href={`/produtos?categoria=${produto.categoria}`}
@@ -207,8 +197,39 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
 							<Seta />
 						</Link>
 					</div>
-				</section>
-			)}
+				)}
+			</Parentes>
 		</>
+	);
+}
+
+/**
+ * Um trilho de cartões no fim da ficha. Os modelos vêm à parte, e primeiro:
+ * quem abre um presépio está escolhendo presépio, e o resto é sugestão.
+ */
+function Parentes({
+	titulo,
+	lista,
+	children,
+}: {
+	titulo: string;
+	lista: Produto[];
+	children?: React.ReactNode;
+}) {
+	if (lista.length === 0) return null;
+	return (
+		<section className="lj-secao">
+			<div className="lj-faixa">
+				<h2 className="lj-h3">{titulo}</h2>
+			</div>
+			<Trilho className="mt-4">
+				{lista.map(p => (
+					<div key={p.id} className="lj-item-trilho">
+						<Cartao produto={p} />
+					</div>
+				))}
+			</Trilho>
+			{children}
+		</section>
 	);
 }

@@ -812,3 +812,26 @@ botão "Ver N produtos" por onde se via o fundo.
   gaveta ele agora usa a tinta do texto.
 - O arrasto é de toque. No mouse, o X, o véu e o Esc fecham.
 
+
+## Fim da ficha: "Outros modelos" e "Veja também" (2026-12-08)
+
+O usuário tem vários modelos do mesmo produto (presépios) e kits cujas peças
+também saem avulsas. Sem variação no sistema, cada modelo é um cadastro no
+padrão `Nome base — variação`, e o fim da ficha passou a usar isso.
+
+- **"Outros modelos" vem primeiro.** São os produtos com o mesmo nome base
+  ("Presépio — …"), até 8. Quem abre um presépio está escolhendo presépio.
+  O separador vale com travessão, meia-risca ou hífen, desde que tenha
+  espaço dos dois lados: no celular o travessão vira hífen, e sem a exigência
+  do espaço "Porta-retrato" viraria o produto "Porta".
+- **"Veja também" é por afinidade, não por categoria.** Mesma categoria e
+  mesma ocasião valem 2 pontos cada; mesmo tema, 1. Entram os 4 de mais
+  pontos, e no empate vale a ordem do catálogo. A ocasião pesa igual à
+  categoria porque é ela que junta o kit às peças avulsas, que costumam
+  morar em categorias diferentes.
+- **Antes**, o bloco mostrava os 4 primeiros da mesma categoria em ordem
+  alfabética. Num nicho grande, quem abria um presépio via "Anjo" e "Bíblia",
+  e os outros presépios nunca apareciam.
+- **O título antigo dizia "Quem viu esta também olhou"**, e a Vitrine não
+  registra o que ninguém viu. Virou "Veja também", que não promete nada.
+- A conta mora em `src/dados/parentes.ts`, pura e com testes.

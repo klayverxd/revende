@@ -117,15 +117,26 @@ se encaixa num que já existe.
 
 ## Duas coisas que vale saber antes de gravar
 
-**Variações viram produtos separados, por enquanto.** "Árvore de Natal modelo
-1, 2 e 3" são três blocos. O sistema vai ganhar variações de produto mais
-para a frente; para que dê para juntar depois sem retrabalho, **nomeie sempre
-no mesmo padrão**: `Nome base — variação`, com o travessão.
+**Variações viram produtos separados, por enquanto.** Três presépios são
+três blocos. O sistema vai ganhar variações de produto mais para a frente;
+para que dê para juntar depois sem retrabalho, **nomeie sempre no mesmo
+padrão**: `Nome base — variação`, com o travessão.
 
 ```
-nome: Árvore de Natal — modelo 1
-nome: Árvore de Natal — modelo 2
+nome: Presépio — Sagrada Família
+nome: Presépio — completo com 11 peças
+nome: Presépio — de parede
 ```
+
+O padrão já trabalha hoje: na ficha do site, os produtos com o mesmo nome
+base aparecem juntos em **"Outros modelos"**. A variação diz o que o cliente
+vê (tamanho, quantas peças, estilo) — "modelo 2" não diz nada a ele nem à
+busca. Cor não é variação: é escolhida no pedido.
+
+**Kit é um produto próprio**, com o preço do kit e uma foto das peças
+juntas: `Kit de Natal — bandeja, árvore e Sagrada Família`. As peças que
+também saem avulsas continuam sendo produtos delas. Na ficha, o kit e as
+peças se encontram pela ocasião (Natal) em "Veja também".
 
 **Nenhum produto vai ao ar sozinho.** Todos entram com o site desligado, mesmo
 os marcados para a vitrine — porque nenhum vai ter foto no momento da carga, e

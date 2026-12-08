@@ -821,7 +821,8 @@ duas colunas diferentes.
   "a linha vira objeto"). O site existe em `apps/vitrine/src/app/(loja)/` com home,
   catálogo com busca e filtros, ficha de produto, como funciona, revendedores e
   contato. Falta: cadastrar os produtos no sistema e virar a chave
-  `CATALOGO_DO_BANCO`, número de WhatsApp real.
+  `CATALOGO_DO_BANCO`. O WhatsApp e o Instagram já são os reais (2026-12-08):
+  `WHATSAPP` em `apps/vitrine/src/dados/loja.ts` e `perfil` em `instagram.json`.
   **O catálogo já sabe ler o banco** (2026-12-07), atrás da variável
   `CATALOGO_DO_BANCO=1` no projeto da Vitrine na Vercel. Sem ela, o site
   continua no `produtos.json` de demonstração — a chave existe para o código ir

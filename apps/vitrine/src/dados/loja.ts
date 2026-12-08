@@ -360,8 +360,15 @@ export function percentualOff(p: Produto): number | null {
 
 /* ------------------------------------------------------------- whatsapp --- */
 
-/** O número do WhatsApp. Troque por um `.env` quando a Vitrine for ao ar. */
-export const WHATSAPP = "5527999999999";
+/**
+ * O WhatsApp da loja, como o wa.me pede: só dígitos, com o 55 na frente.
+ *
+ * São 8 dígitos depois do DDD, sem o nono, porque foi assim que o número
+ * chegou (2026-12-08) — é a forma que o próprio WhatsApp mostra para contas
+ * registradas antes do nono dígito. Se o link abrir a conversa errada, a
+ * troca é só aqui: todo link de pedido, produto e assunto passa por esta linha.
+ */
+export const WHATSAPP = "558893085731";
 
 export interface ItemCarrinho {
 	produto: Produto;

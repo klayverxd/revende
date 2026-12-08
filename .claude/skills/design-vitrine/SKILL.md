@@ -934,6 +934,4 @@ frase é a única exceção aceita na lista de alvos.
 - Fotos reais no lugar das temporárias. O caminho já existe: `fotos` e
   `video` no produto, `FotoPeca` nos cartões e a galeria na ficha; produto
   sem foto continua desenhado (`Peca`).
-- Número real do WhatsApp (hoje `WHATSAPP` em `loja.ts` é placeholder) e o
-  link do Instagram.
 - Visualizador 3D, sitemap e estatísticas de visita (requisitos 5.14).

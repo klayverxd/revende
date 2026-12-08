@@ -764,6 +764,10 @@ resto do site.
 - Capa: a figura se desenha **uma vez** ao entrar na tela (IntersectionObserver
   só liga a animação — sem JS a figura aparece pronta).
 - Herói: a troca é líquida — ver "O herói líquido".
+- Gaveta (filtros e carrinho): **um só componente**, `Gaveta`. Sobe da borda
+  e assenta, segue o dedo quando puxada para baixo (pelo topo, ou pelo
+  conteúdo já no começo), fecha longe ou num peteleco, volta perto. Topo e pé
+  ficam fora da rolagem — pé `sticky` dentro de caixa com margem deixa vão.
 - **Herói entra em cascata** (`.lj-entra` + `--i`, 80 ms por passo):
   manchete, abertura, botões, peça — e "Carinho" é impresso logo depois. É CSS, e é CSS **de propósito** — ver
   abaixo.

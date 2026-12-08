@@ -13,10 +13,10 @@ import {
 	type Produto,
 } from "@/dados/loja";
 import { CarretelVazio, Filtro as IconeFiltro, Fechar, Lupa } from "./arte";
+import { Gaveta } from "./gaveta";
 import { Cartao } from "./cartao";
 import { Formas } from "./formas";
 import { PainelFiltros } from "./filtros";
-import { useTravaRolagem } from "./trava-rolagem";
 
 /**
  * O catálogo: busca, filtros, ordem e grade.
@@ -68,7 +68,6 @@ export function Catalogo({
 	const [filtro, setFiltro] = useState<Filtro>(inicial);
 	const [ordem, setOrdem] = useState<Ordem>(ordemInicial);
 	const [gaveta, setGaveta] = useState(false);
-	useTravaRolagem(gaveta);
 
 	/*
 	 * A gaveta só existe abaixo de `lg` — acima dela os filtros são uma coluna
@@ -248,61 +247,31 @@ export function Catalogo({
 				</div>
 			</div>
 
-			{gaveta && (
-				<>
-					<button
-						type="button"
-						className="lj-fundo lg:hidden"
-						onClick={() => setGaveta(false)}
-						aria-label="Fechar os filtros"
-					/>
-					<div
-						className="lj-gaveta lg:hidden"
-						role="dialog"
-						aria-modal="true"
-						aria-label="Filtros"
-					>
-						<div className="lj-puxador" aria-hidden="true" />
-						<div className="flex items-center justify-between gap-3">
-							<h2 className="lj-h3">Filtros</h2>
+			<Gaveta
+				aberta={gaveta}
+				aoFechar={() => setGaveta(false)}
+				titulo="Filtros"
+				rotuloFechar="Fechar os filtros"
+				className="lg:hidden"
+				pe={
+					<>
+						{marcados > 0 && (
 							<button
 								type="button"
-								className="lj-icone-botao"
-								onClick={() => setGaveta(false)}
-								aria-label="Fechar"
+								className="lj-btn lj-btn-fantasma flex-none"
+								onClick={() => setFiltro({ ...FILTRO_VAZIO, termo: filtro.termo })}
 							>
-								<Fechar />
+								Limpar
 							</button>
-						</div>
-
-						<div className="mt-3">
-							<PainelFiltros base={produtos} nomes={nomes} filtro={filtro} mudar={setFiltro} />
-						</div>
-
-						{/* A barra fica colada embaixo: de 10 filtros em diante o botão
-						    de aplicar sairia da tela e ninguém o acharia. */}
-						<div className="sticky bottom-0 flex gap-2 bg-[var(--lj-bancada)] pb-4 pt-3">
-							{marcados > 0 && (
-								<button
-									type="button"
-									className="lj-btn lj-btn-fantasma flex-none"
-									onClick={() => setFiltro({ ...FILTRO_VAZIO, termo: filtro.termo })}
-								>
-									Limpar
-								</button>
-							)}
-							<button
-								type="button"
-								className="lj-btn flex-1"
-								onClick={() => setGaveta(false)}
-							>
-								Ver {resultado.length}{" "}
-								{resultado.length === 1 ? "produto" : "produtos"}
-							</button>
-						</div>
-					</div>
-				</>
-			)}
+						)}
+						<button type="button" className="lj-btn flex-1" onClick={() => setGaveta(false)}>
+							Ver {resultado.length} {resultado.length === 1 ? "produto" : "produtos"}
+						</button>
+					</>
+				}
+			>
+				<PainelFiltros base={produtos} nomes={nomes} filtro={filtro} mudar={setFiltro} />
+			</Gaveta>
 		</div>
 	);
 }

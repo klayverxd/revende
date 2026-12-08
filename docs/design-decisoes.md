@@ -782,3 +782,33 @@ uma loja sem nada à venda.
   de `loja.ts`, que ia inteira para o JavaScript do navegador em toda
   página. Agora cada página carrega no servidor e passa só o que usa.
 
+## A gaveta segue o dedo, e o pé saiu da rolagem (2026-12-08)
+
+O usuário pediu duas coisas na gaveta dos filtros: uma abertura melhor, e
+que ela descesse junto ao ser puxada para baixo. E apontou um vão atrás do
+botão "Ver N produtos" por onde se via o fundo.
+
+- **O vão vinha do `sticky`.** O pé era `sticky` dentro da própria caixa que
+  rolava, e a caixa tinha margem interna embaixo. O `sticky` gruda na borda
+  da margem, não na da caixa, e os chips passavam rolando pela faixa abaixo
+  do botão. Agora a gaveta tem três partes, e **só a do meio rola**. O topo
+  (puxador, título, X) e o pé (o botão que conclui) ficam fora da rolagem.
+  Um fio separa o pé do que passa por baixo.
+- **Ela segue o dedo.** Puxar pelo topo sempre arrasta. Puxar pelo conteúdo
+  arrasta quando a lista já está no começo, como as folhas do iPhone. O véu
+  clareia na mesma medida. Ao soltar, ela fecha se passou de 30% da altura
+  (no máximo 140px) ou se o gesto foi um peteleco; perto disso, volta.
+  Começar puxando para cima é rolar a lista. Campo de texto fica com o gesto
+  dele.
+- **Sobe e desce animada.** Ela sobe em 300ms na curva da página (arranca
+  rápido e assenta devagar) e desce em 240ms. Antes ela sumia de uma vez ao
+  fechar. A descida parte de onde o dedo soltou, sem salto.
+- **Uma gaveta só, `Gaveta`, para os filtros e o carrinho.** Ela também
+  fecha no Esc e devolve o foco a quem a abriu. Mora no `.loja` por portal:
+  a dos filtros nascia dentro de uma seção com `isolation`, e o véu ficava
+  por baixo do cabeçalho fixo, que continuava clicável.
+- **De passagem: o X das duas gavetas estava quase invisível.**
+  `.lj-icone-botao` pinta com a tinta clara do cabeçalho escuro; dentro da
+  gaveta ele agora usa a tinta do texto.
+- O arrasto é de toque. No mouse, o X, o véu e o Esc fecham.
+

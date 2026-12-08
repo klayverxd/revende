@@ -2322,24 +2322,77 @@ body:has(.loja[data-tema="natal"]) {
 	z-index: 50;
 	border: 0;
 	background-color: rgb(21 23 28 / 0.4);
-	animation: lj-surgir 180ms linear both;
+	/* `backwards`, não `both`: com o preenchimento até o fim, a animação
+	   venceria a opacidade do arrasto e a da saída. */
+	animation: lj-surgir 300ms linear backwards;
+	transition: opacity 300ms linear;
 }
 
+/*
+ * A gaveta (`componentes/loja/gaveta.tsx`). Sobe da borda de baixo e assenta
+ * devagar, na mesma curva da página; desce na mesma curva, mais curta —
+ * quem fecha já decidiu. Durante o arrasto o JavaScript escreve o
+ * `transform` em linha e desliga a transição; ao soltar, devolve a esta
+ * folha, e a gaveta volta (ou sai) a partir de onde estava.
+ *
+ * Só a parte do meio rola: o topo e o pé ficam de fora, e por isso o pé não
+ * deixa vão embaixo do botão.
+ */
 .lj-gaveta {
 	position: fixed;
 	left: 0;
 	right: 0;
 	bottom: 0;
 	z-index: 51;
+	display: flex;
+	flex-direction: column;
 	max-height: 86dvh;
-	overflow: auto;
-	/* Rolar até o fim da gaveta não pode continuar na página atrás dela:
-	   o catálogo escorrega por baixo e a pessoa perde o lugar onde estava. */
-	overscroll-behavior: contain;
-	padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+	overflow: clip;
 	border-radius: var(--lj-r-grande) var(--lj-r-grande) 0 0;
 	background-color: var(--lj-bancada);
-	animation: lj-subir 240ms var(--lj-mola) both;
+	box-shadow: 0 -12px 32px -20px rgb(21 23 28 / 0.35);
+	transition: transform 300ms var(--lj-saida);
+	animation: lj-gaveta-sobe 300ms var(--lj-saida) backwards;
+}
+
+.lj-gaveta:focus {
+	outline: none;
+}
+
+/*
+ * O X da gaveta. `.lj-icone-botao` nasceu no cabeçalho escuro e pinta com a
+ * tinta clara dele — sobre o creme da gaveta o X sumia (estava assim nas
+ * duas gavetas até 2026-12-08).
+ */
+.lj-gaveta .lj-icone-botao {
+	color: var(--lj-tinta);
+}
+
+.lj-gaveta .lj-icone-botao:active {
+	background-color: var(--lj-linha);
+}
+
+@media (hover: hover) {
+	.lj-gaveta .lj-icone-botao:hover {
+		background-color: var(--lj-linha);
+	}
+}
+
+/* +32px: no tablet ela flutua 24px acima da borda e precisa sumir inteira. */
+[data-saindo] > .lj-gaveta {
+	transform: translate3d(0, calc(100% + 32px), 0);
+	transition-duration: 240ms;
+}
+
+[data-saindo] > .lj-fundo {
+	opacity: 0;
+	transition-duration: 240ms;
+}
+
+@keyframes lj-gaveta-sobe {
+	from {
+		transform: translate3d(0, calc(100% + 32px), 0);
+	}
 }
 
 @media (min-width: 768px) {
@@ -2352,23 +2405,50 @@ body:has(.loja[data-tema="natal"]) {
 	}
 }
 
+@media (prefers-reduced-motion: reduce) {
+	.lj-gaveta,
+	.lj-fundo {
+		animation: none;
+		transition: none;
+	}
+}
+
+/* O topo é a alça: puxar por ele sempre arrasta, mesmo com o conteúdo rolado. */
+.lj-gaveta-topo {
+	flex: none;
+	padding: 12px 16px 0;
+}
+
+.lj-gaveta-corpo {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	/* Rolar até o fim da gaveta não pode continuar na página atrás dela:
+	   o catálogo escorrega por baixo e a pessoa perde o lugar onde estava. */
+	overscroll-behavior: contain;
+	padding: 12px 16px 16px;
+}
+
+.lj-gaveta-corpo:last-child {
+	padding-bottom: calc(16px + env(safe-area-inset-bottom));
+}
+
+/* O pé fica fora da rolagem; o fio em cima separa o que passa por baixo. */
+.lj-gaveta-pe {
+	flex: none;
+	display: flex;
+	gap: 8px;
+	padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+	border-top: 1px solid var(--lj-linha);
+	background-color: var(--lj-bancada);
+}
+
 .lj-puxador {
 	width: 40px;
 	height: 4px;
-	margin: 0 auto 16px;
+	margin: 0 auto 12px;
 	border-radius: 999px;
 	background-color: var(--lj-linha-forte);
-}
-
-@keyframes lj-subir {
-	from {
-		opacity: 0;
-		transform: translateY(18px);
-	}
-	to {
-		opacity: 1;
-		transform: none;
-	}
 }
 
 @keyframes lj-surgir {

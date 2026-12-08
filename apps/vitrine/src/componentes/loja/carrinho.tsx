@@ -10,9 +10,9 @@ import {
 	type ItemCarrinho,
 	type Produto,
 } from "@/dados/loja";
-import { Certo, Fechar, Mais, Menos, Sacola, Whats } from "./arte";
+import { Certo, Mais, Menos, Sacola, Whats } from "./arte";
 import { FotoPeca } from "./foto";
-import { useTravaRolagem } from "./trava-rolagem";
+import { Gaveta } from "./gaveta";
 
 /**
  * O carrinho da Vitrine.
@@ -167,128 +167,118 @@ export function BarraCarrinho() {
 export function GavetaCarrinho() {
 	const { aberto, fechar, itens, total, mudarQtd, remover, dados, mudarDados } =
 		useCarrinho();
-	// Antes do `return null`: hook não pode ficar atrás de uma saída cedo.
-	useTravaRolagem(aberto);
-	if (!aberto) return null;
 
 	return (
-		<>
-			<button type="button" className="lj-fundo" onClick={fechar} aria-label="Fechar o carrinho" />
-			<div className="lj-gaveta" role="dialog" aria-modal="true" aria-label="Seu carrinho">
-				<div className="lj-puxador" aria-hidden="true" />
+		<Gaveta
+			aberta={aberto}
+			aoFechar={fechar}
+			titulo="Seu carrinho"
+			rotuloFechar="Fechar o carrinho"
+		>
+			{itens.length === 0 ? (
+				<p className="lj-suave py-8 text-center">Ainda não tem nada aqui.</p>
+			) : (
+				<>
+					<ul className="mt-2">
+						{itens.map(item => (
+							<li
+								key={`${item.produto.id}-${item.cor?.hex ?? ""}`}
+								className="lj-linha-item"
+							>
+								<span className="lj-mini-palco">
+									<FotoPeca produto={item.produto} sizes="56px" />
+								</span>
+								<span className="min-w-0 flex-1">
+									<span className="block truncate font-semibold">{item.produto.nome}</span>
+									<span className="lj-mini block">
+										{preco(item.produto.preco)} cada
+										{item.cor && ` · ${item.cor.nome}`}
+									</span>
+								</span>
+								<span className="flex items-center gap-1.5">
+									<button
+										type="button"
+										className="lj-qtd"
+										onClick={() => mudarQtd(item.produto.id, -1)}
+										aria-label={`Tirar um ${item.produto.nome}`}
+									>
+										<Menos tamanho={16} />
+									</button>
+									<span className="w-5 text-center font-semibold tabular-nums">{item.qtd}</span>
+									<button
+										type="button"
+										className="lj-qtd"
+										onClick={() => mudarQtd(item.produto.id, 1)}
+										aria-label={`Somar um ${item.produto.nome}`}
+									>
+										<Mais tamanho={16} />
+									</button>
+								</span>
+							</li>
+						))}
+					</ul>
 
-				<div className="flex items-center justify-between gap-3">
-					<h2 className="lj-h3">Seu carrinho</h2>
-					<button type="button" className="lj-icone-botao" onClick={fechar} aria-label="Fechar">
-						<Fechar />
+					<div className="flex items-baseline justify-between gap-3 py-4">
+						<span className="lj-suave">Total</span>
+						<span className="text-xl font-bold tabular-nums">{preco(total)}</span>
+					</div>
+
+					{/*
+					 * Os dois campos existem para o cliente não ter de repetir no
+					 * WhatsApp o que já decidiu aqui. Os dois são opcionais e dizem
+					 * isso no rótulo: campo obrigatório antes de falar com a gente é
+					 * exatamente o atrito que o WhatsApp evita.
+					 */}
+					<div className="flex flex-col gap-3 pb-4">
+						<label className="flex flex-col gap-1.5">
+							<span className="text-sm font-medium">Seu nome (opcional)</span>
+							<input
+								type="text"
+								name="nome"
+								autoComplete="given-name"
+								value={dados.nome ?? ""}
+								onChange={e => mudarDados({ nome: e.target.value })}
+								placeholder="Para a gente já te chamar pelo nome"
+								className="lj-campo"
+							/>
+						</label>
+
+						<label className="flex flex-col gap-1.5">
+							<span className="text-sm font-medium">Observações (opcional)</span>
+							<textarea
+								name="observacao"
+								rows={3}
+								value={dados.observacao ?? ""}
+								onChange={e => mudarDados({ observacao: e.target.value })}
+								placeholder="Cor, tamanho, nome na peça, data que precisa…"
+								className="lj-campo lj-campo-area"
+							/>
+						</label>
+					</div>
+
+					<a
+						className="lj-btn lj-btn-navy lj-btn-largo"
+						href={linkCarrinho(itens, dados)}
+						target="_blank"
+						rel="noopener noreferrer"
+					>
+						<Whats tamanho={18} />
+						Conversar sobre o pedido
+					</a>
+					<p className="lj-mini mt-3 text-center">
+						A mensagem abre pronta no WhatsApp e só é enviada depois que você
+						confirmar. A gente responde com cor, prazo e frete.
+					</p>
+					<button
+						type="button"
+						className="lj-mini mt-1 block w-full py-3 underline"
+						onClick={() => itens.forEach(i => remover(i.produto.id))}
+					>
+						Esvaziar o carrinho
 					</button>
-				</div>
-
-				{itens.length === 0 ? (
-					<p className="lj-suave py-8 text-center">Ainda não tem nada aqui.</p>
-				) : (
-					<>
-						<ul className="mt-2">
-							{itens.map(item => (
-								<li
-									key={`${item.produto.id}-${item.cor?.hex ?? ""}`}
-									className="lj-linha-item"
-								>
-									<span className="lj-mini-palco">
-										<FotoPeca produto={item.produto} sizes="56px" />
-									</span>
-									<span className="min-w-0 flex-1">
-										<span className="block truncate font-semibold">{item.produto.nome}</span>
-										<span className="lj-mini block">
-											{preco(item.produto.preco)} cada
-											{item.cor && ` · ${item.cor.nome}`}
-										</span>
-									</span>
-									<span className="flex items-center gap-1.5">
-										<button
-											type="button"
-											className="lj-qtd"
-											onClick={() => mudarQtd(item.produto.id, -1)}
-											aria-label={`Tirar um ${item.produto.nome}`}
-										>
-											<Menos tamanho={16} />
-										</button>
-										<span className="w-5 text-center font-semibold tabular-nums">{item.qtd}</span>
-										<button
-											type="button"
-											className="lj-qtd"
-											onClick={() => mudarQtd(item.produto.id, 1)}
-											aria-label={`Somar um ${item.produto.nome}`}
-										>
-											<Mais tamanho={16} />
-										</button>
-									</span>
-								</li>
-							))}
-						</ul>
-
-						<div className="flex items-baseline justify-between gap-3 py-4">
-							<span className="lj-suave">Total</span>
-							<span className="text-xl font-bold tabular-nums">{preco(total)}</span>
-						</div>
-
-						{/*
-						 * Os dois campos existem para o cliente não ter de repetir no
-						 * WhatsApp o que já decidiu aqui. Os dois são opcionais e dizem
-						 * isso no rótulo: campo obrigatório antes de falar com a gente é
-						 * exatamente o atrito que o WhatsApp evita.
-						 */}
-						<div className="flex flex-col gap-3 pb-4">
-							<label className="flex flex-col gap-1.5">
-								<span className="text-sm font-medium">Seu nome (opcional)</span>
-								<input
-									type="text"
-									name="nome"
-									autoComplete="given-name"
-									value={dados.nome ?? ""}
-									onChange={e => mudarDados({ nome: e.target.value })}
-									placeholder="Para a gente já te chamar pelo nome"
-									className="lj-campo"
-								/>
-							</label>
-
-							<label className="flex flex-col gap-1.5">
-								<span className="text-sm font-medium">Observações (opcional)</span>
-								<textarea
-									name="observacao"
-									rows={3}
-									value={dados.observacao ?? ""}
-									onChange={e => mudarDados({ observacao: e.target.value })}
-									placeholder="Cor, tamanho, nome na peça, data que precisa…"
-									className="lj-campo lj-campo-area"
-								/>
-							</label>
-						</div>
-
-						<a
-							className="lj-btn lj-btn-navy lj-btn-largo"
-							href={linkCarrinho(itens, dados)}
-							target="_blank"
-							rel="noopener noreferrer"
-						>
-							<Whats tamanho={18} />
-							Conversar sobre o pedido
-						</a>
-						<p className="lj-mini mt-3 text-center">
-							A mensagem abre pronta no WhatsApp e só é enviada depois que você
-							confirmar. A gente responde com cor, prazo e frete.
-						</p>
-						<button
-							type="button"
-							className="lj-mini mt-1 block w-full py-3 underline"
-							onClick={() => itens.forEach(i => remover(i.produto.id))}
-						>
-							Esvaziar o carrinho
-						</button>
-					</>
-				)}
-			</div>
-		</>
+				</>
+			)}
+		</Gaveta>
 	);
 }
 

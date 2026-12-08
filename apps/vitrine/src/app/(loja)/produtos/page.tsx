@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Catalogo } from "@/componentes/loja/catalogo";
 import { ChamadaWhatsApp } from "@/componentes/loja/blocos";
 import type { Filtro, Ordem } from "@/dados/loja";
+import { carregarCatalogo } from "@/dados/catalogo-servidor";
 
 export const metadata: Metadata = {
 	title: "Produtos — Imprimimos 3D",
@@ -29,7 +30,8 @@ export default async function PaginaProdutos({
 }: {
 	searchParams: Promise<Params>;
 }) {
-	const params = await searchParams;
+	const [params, catalogo] = await Promise.all([searchParams, carregarCatalogo()]);
+	const { produtos, categorias, ocasioes, temasProduto } = catalogo;
 	const q = params.q;
 
 	const inicial: Filtro = {
@@ -46,7 +48,12 @@ export default async function PaginaProdutos({
 
 	return (
 		<>
-			<Catalogo inicial={inicial} ordemInicial={ordem} />
+			<Catalogo
+				inicial={inicial}
+				ordemInicial={ordem}
+				produtos={produtos}
+				nomes={{ categorias, ocasioes, temasProduto }}
+			/>
 			<ChamadaWhatsApp />
 		</>
 	);

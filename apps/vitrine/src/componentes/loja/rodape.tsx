@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { MARCA } from "@imprimimos/tokens";
-import { categorias, linkAssunto } from "@/dados/loja";
+import { linkAssunto } from "@/dados/loja";
+import { carregarCatalogo } from "@/dados/catalogo-servidor";
 import { INSTAGRAM } from "@/dados/instagram";
 import { REVENDA_ABERTA } from "@/dados/revenda";
 import { Insta, Whats } from "./arte";
@@ -14,7 +15,8 @@ import { Formas } from "./formas";
  * inteiro sem achar o que queria — e porque é o que o Google lê para
  * entender que o site tem mais do que a home.
  */
-export function Rodape() {
+export async function Rodape() {
+	const { categorias } = await carregarCatalogo();
 	return (
 		<footer className="lj-rodape">
 			{/* O fecho da página também é superfície cheia: ganha formas. */}

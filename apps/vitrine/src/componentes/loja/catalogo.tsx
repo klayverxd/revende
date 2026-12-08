@@ -7,9 +7,10 @@ import {
 	filtrar,
 	ordenar,
 	ORDENS,
-	produtos,
 	type Filtro,
+	type Nomes,
 	type Ordem,
+	type Produto,
 } from "@/dados/loja";
 import { CarretelVazio, Filtro as IconeFiltro, Fechar, Lupa } from "./arte";
 import { Cartao } from "./cartao";
@@ -53,7 +54,17 @@ function escreverFiltro(f: Filtro, ordem: Ordem): string {
 	return texto ? `?${texto}` : "";
 }
 
-export function Catalogo({ inicial, ordemInicial }: { inicial: Filtro; ordemInicial: Ordem }) {
+export function Catalogo({
+	inicial,
+	ordemInicial,
+	produtos,
+	nomes,
+}: {
+	inicial: Filtro;
+	ordemInicial: Ordem;
+	produtos: Produto[];
+	nomes: Nomes;
+}) {
 	const [filtro, setFiltro] = useState<Filtro>(inicial);
 	const [ordem, setOrdem] = useState<Ordem>(ordemInicial);
 	const [gaveta, setGaveta] = useState(false);
@@ -96,7 +107,10 @@ export function Catalogo({ inicial, ordemInicial }: { inicial: Filtro; ordemInic
 		return () => window.removeEventListener("popstate", aoVoltar);
 	}, []);
 
-	const resultado = useMemo(() => ordenar(filtrar(produtos, filtro), ordem), [filtro, ordem]);
+	const resultado = useMemo(
+		() => ordenar(filtrar(produtos, filtro, nomes), ordem),
+		[produtos, nomes, filtro, ordem],
+	);
 	const marcados = contarFiltros(filtro);
 
 	return (
@@ -177,7 +191,7 @@ export function Catalogo({ inicial, ordemInicial }: { inicial: Filtro; ordemInic
 						)}
 					</div>
 					<div className="mt-4">
-						<PainelFiltros base={produtos} filtro={filtro} mudar={setFiltro} />
+						<PainelFiltros base={produtos} nomes={nomes} filtro={filtro} mudar={setFiltro} />
 					</div>
 				</aside>
 
@@ -262,7 +276,7 @@ export function Catalogo({ inicial, ordemInicial }: { inicial: Filtro; ordemInic
 						</div>
 
 						<div className="mt-3">
-							<PainelFiltros base={produtos} filtro={filtro} mudar={setFiltro} />
+							<PainelFiltros base={produtos} nomes={nomes} filtro={filtro} mudar={setFiltro} />
 						</div>
 
 						{/* A barra fica colada embaixo: de 10 filtros em diante o botão

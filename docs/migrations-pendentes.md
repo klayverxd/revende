@@ -60,6 +60,20 @@ Sem elas o leque não aparece. A home lê a view a cada 10 minutos. Quando
 algo falha, o motivo fica no log da Vercel com o prefixo `[cores]`: 401 é a
 chave errada, 404 é a 036 que não rodou, e "veio vazia" quer dizer loja fora do ar.
 
+**O catálogo usa as mesmas três, e mais uma** (sem migration nova — são as
+views da `025`):
+
+| Variável | Valor |
+|---|---|
+| `CATALOGO_DO_BANCO` | `1` — **só depois de cadastrar os produtos** |
+
+Sem ela o site continua no catálogo de demonstração. Com ela, os produtos,
+as seções, as categorias e as ocasiões passam a vir do sistema. O produto
+só aparece se estiver **marcado para o site**, com **endereço (slug)** e
+**preço de varejo**. Aqui a falha **quebra o deploy** de propósito (um site
+sem produto é pior que o anterior no ar): o motivo fica no log com o prefixo
+`[catalogo]`.
+
 ## A 035 (aplicada — conferido em 2026-12-02)
 
 `035_pedido_atividade.sql` cria a tabela `pedido_atividade` e **três

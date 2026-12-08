@@ -1,16 +1,18 @@
 /**
- * Catálogo da loja — dados e as regras puras de busca e filtro.
+ * Catálogo da loja — os tipos e as regras puras de busca e filtro.
  *
- * Fonte fictícia local (`produtos.json`). Quando a Vitrine ligar no banco, só
- * `carregarCatalogo()` muda: lê a view pública `catalogo_publico` e devolve as
- * mesmas estruturas. Tudo abaixo disso (busca, filtro, contagem, ordenação) é
- * função pura e continua igual — e é por isso que mora aqui, e não dentro de
- * um componente.
+ * Aqui não mora DADO nenhum, só a forma dele. O catálogo chega por
+ * `carregarCatalogo()` (`catalogo-servidor.ts`), que lê o banco ou, com a
+ * chave desligada, o `produtos.json` — e desce para os componentes por
+ * props. Por isso toda função que precisa de um nome de categoria recebe o
+ * catálogo: não existe lista global para consultar escondido.
+ *
+ * Tudo abaixo (busca, filtro, contagem, ordenação) é função pura — e é por
+ * isso que mora aqui, e não dentro de um componente.
  *
  * As amostras de direção visual (`/amostras/*`) usam o catálogo antigo e
  * congelado em `catalogo.ts`; não misture os dois.
  */
-import dados from "./produtos.json";
 
 /**
  * As três respostas para "quando chega?", que é a primeira pergunta de quem
@@ -128,40 +130,48 @@ export interface FiltroLink {
 
 export type TemaId = "neutro" | "natal" | "professores" | "religioso";
 
-export const categorias = dados.categorias as Categoria[];
-export const ocasioes = dados.ocasioes as Rotulo[];
-export const temasProduto = dados.temasProduto as Rotulo[];
-export const produtos = dados.produtos as Produto[];
-export const secoes = dados.secoes as Secao[];
-export const temas = dados.temas as Rotulo[];
-
 /**
- * As peças que passam no herói, na ordem. É uma escolha editorial, não uma
- * regra — por isso é uma lista no arquivo, e não "os destaques com foto".
- * Produto sem foto fica de fora: o herói é feito de fotografia.
+ * O catálogo inteiro, como a loja o enxerga — venha do banco ou do JSON.
  */
-export const produtosDoHeroi: Produto[] = (dados.heroi as string[])
-	.map(id => produtos.find(p => p.id === id))
-	.filter((p): p is Produto => p !== undefined && (p.fotos?.length ?? 0) > 0);
-
-export function produtoPorId(id: string): Produto | undefined {
-	return produtos.find(p => p.id === id);
+export interface Catalogo {
+	produtos: Produto[];
+	categorias: Categoria[];
+	ocasioes: Rotulo[];
+	temasProduto: Rotulo[];
+	secoes: Secao[];
+	/**
+	 * As peças que passam no herói, na ordem. No JSON é uma escolha
+	 * editorial; no banco são os destaques com foto.
+	 */
+	heroi: string[];
 }
 
-export function produtosPorIds(ids: string[]): Produto[] {
-	return ids.map(produtoPorId).filter((p): p is Produto => p !== undefined);
+/** O pedaço do catálogo que traduz um id em nome. A busca precisa dele. */
+export type Nomes = Pick<Catalogo, "categorias" | "ocasioes" | "temasProduto">;
+
+/** Produto sem foto fica de fora: o herói é feito de fotografia. */
+export function produtosDoHeroi(c: Catalogo): Produto[] {
+	return produtosPorIds(c, c.heroi).filter(p => (p.fotos?.length ?? 0) > 0);
 }
 
-export function nomeCategoria(id: string): string {
-	return categorias.find(c => c.id === id)?.nome ?? id;
+export function produtoPorId(c: Pick<Catalogo, "produtos">, id: string): Produto | undefined {
+	return c.produtos.find(p => p.id === id);
 }
 
-export function nomeOcasiao(id: string): string {
-	return ocasioes.find(o => o.id === id)?.nome ?? id;
+export function produtosPorIds(c: Pick<Catalogo, "produtos">, ids: string[]): Produto[] {
+	return ids.map(id => produtoPorId(c, id)).filter((p): p is Produto => p !== undefined);
 }
 
-export function nomeTema(id: string): string {
-	return temasProduto.find(t => t.id === id)?.nome ?? id;
+export function nomeCategoria(n: Nomes, id: string): string {
+	return n.categorias.find(c => c.id === id)?.nome ?? id;
+}
+
+export function nomeOcasiao(n: Nomes, id: string): string {
+	return n.ocasioes.find(o => o.id === id)?.nome ?? id;
+}
+
+export function nomeTema(n: Nomes, id: string): string {
+	return n.temasProduto.find(t => t.id === id)?.nome ?? id;
 }
 
 /* ------------------------------------------------------------------ busca --- */
@@ -186,13 +196,13 @@ export function normalizar(texto: string): string {
  * Buscar só no nome deixa "natal" sem resposta, porque nenhum produto se chama
  * "Natal" — mas cinco são de Natal.
  */
-function textoDeBusca(p: Produto): string {
+function textoDeBusca(p: Produto, n: Nomes): string {
 	return normalizar(
 		[
 			p.nome,
-			nomeCategoria(p.categoria),
-			...p.ocasioes.map(nomeOcasiao),
-			...p.temas.map(nomeTema),
+			nomeCategoria(n, p.categoria),
+			...p.ocasioes.map(o => nomeOcasiao(n, o)),
+			...p.temas.map(t => nomeTema(n, t)),
 			p.personalizavel ? "personalizado personalizavel com nome" : "",
 			ROTULO_DISPONIBILIDADE[p.disponibilidade].curto,
 			p.descricao,
@@ -201,11 +211,11 @@ function textoDeBusca(p: Produto): string {
 }
 
 /** Toda palavra digitada precisa aparecer em algum lugar do produto. */
-export function buscar(lista: Produto[], termo: string): Produto[] {
+export function buscar(lista: Produto[], termo: string, n: Nomes): Produto[] {
 	const palavras = normalizar(termo).split(/\s+/).filter(Boolean);
 	if (palavras.length === 0) return lista;
 	return lista.filter(p => {
-		const alvo = textoDeBusca(p);
+		const alvo = textoDeBusca(p, n);
 		return palavras.every(palavra => alvo.includes(palavra));
 	});
 }
@@ -238,7 +248,7 @@ export const FILTRO_VAZIO: Filtro = {
  * É o que o cliente espera: marcar "Chaveiros" e "Brinquedos" mostra os dois,
  * mas marcar "Chaveiros" e "Natal" mostra só chaveiro de Natal.
  */
-export function filtrar(lista: Produto[], f: Filtro): Produto[] {
+export function filtrar(lista: Produto[], f: Filtro, n: Nomes): Produto[] {
 	let saida = lista;
 	if (f.categorias.length > 0) saida = saida.filter(p => f.categorias.includes(p.categoria));
 	if (f.ocasioes.length > 0)
@@ -248,7 +258,22 @@ export function filtrar(lista: Produto[], f: Filtro): Produto[] {
 		saida = saida.filter(p => f.disponibilidades.includes(p.disponibilidade));
 	if (f.personalizavel) saida = saida.filter(p => p.personalizavel);
 	if (f.promocao) saida = saida.filter(p => p.precoDe !== null);
-	return buscar(saida, f.termo);
+	return buscar(saida, f.termo, n);
+}
+
+/**
+ * O filtro que a chamada de uma seção abre no catálogo. Serve também para
+ * encher uma seção do banco que ninguém povoou à mão.
+ */
+export function filtroDoLink(f: FiltroLink): Filtro {
+	return {
+		...FILTRO_VAZIO,
+		categorias: f.categoria ? [f.categoria] : [],
+		ocasioes: f.ocasiao ? [f.ocasiao] : [],
+		temas: f.tema ? [f.tema] : [],
+		disponibilidades: f.disponibilidade ? [f.disponibilidade] : [],
+		personalizavel: f.personalizavel === true,
+	};
 }
 
 export function contarFiltros(f: Filtro): number {
@@ -310,11 +335,12 @@ export function contagemPorOpcao<K extends keyof Filtro>(
 	f: Filtro,
 	campo: K,
 	valores: string[],
+	n: Nomes,
 ): Record<string, number> {
 	const saida: Record<string, number> = {};
 	for (const valor of valores) {
 		const hipotese = { ...f, [campo]: [valor] } as Filtro;
-		saida[valor] = filtrar(lista, hipotese).length;
+		saida[valor] = filtrar(lista, hipotese, n).length;
 	}
 	return saida;
 }

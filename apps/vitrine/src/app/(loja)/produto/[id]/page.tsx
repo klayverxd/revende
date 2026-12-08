@@ -8,9 +8,9 @@ import {
 	percentualOff,
 	preco,
 	produtoPorId,
-	produtos,
 	ROTULO_DISPONIBILIDADE,
 } from "@/dados/loja";
+import { carregarCatalogo, idsDosProdutos } from "@/dados/catalogo-servidor";
 import { REVENDA_ABERTA } from "@/dados/revenda";
 import { Seta } from "@/componentes/loja/arte";
 import { Cartao, SeloEntrega } from "@/componentes/loja/cartao";
@@ -19,9 +19,14 @@ import { AcoesProduto } from "@/componentes/loja/detalhe";
 import { DetalhesProduto } from "@/componentes/loja/detalhes-produto";
 import { GaleriaProduto } from "@/componentes/loja/galeria";
 
-/** Catálogo fixo: todas as fichas saem estáticas, e a página abre instantânea. */
-export function generateStaticParams() {
-	return produtos.map(p => ({ id: p.id }));
+/**
+ * As fichas que existem no build saem estáticas, e a página abre instantânea.
+ * Produto cadastrado depois do deploy não precisa de deploy novo: a ficha é
+ * gerada na primeira visita (`dynamicParams`, o padrão) e guardada. A que
+ * saiu do site vira 404 na renovação seguinte.
+ */
+export async function generateStaticParams() {
+	return (await idsDosProdutos()).map(id => ({ id }));
 }
 
 /**
@@ -38,7 +43,7 @@ export async function generateMetadata(
 	pai: ResolvingMetadata,
 ): Promise<Metadata> {
 	const { id } = await params;
-	const produto = produtoPorId(id);
+	const produto = produtoPorId(await carregarCatalogo(), id);
 	if (!produto) return { title: "Produto não encontrado" };
 
 	const titulo = `${produto.nome} — ${preco(produto.preco)}`;
@@ -58,14 +63,19 @@ export async function generateMetadata(
 
 export default async function PaginaProduto({ params }: { params: Promise<{ id: string }> }) {
 	const { id } = await params;
-	const produto = produtoPorId(id);
+	const catalogo = await carregarCatalogo();
+	const produto = produtoPorId(catalogo, id);
 	if (!produto) notFound();
 
 	const off = percentualOff(produto);
 	const entrega = ROTULO_DISPONIBILIDADE[produto.disponibilidade];
-	const relacionados = produtos
-		.filter(p => p.id !== produto.id && p.categoria === produto.categoria)
-		.slice(0, 4);
+	// Produto sem categoria (o cadastro deixa) não tem "parentes" nem migalha.
+	const categoria = produto.categoria ? nomeCategoria(catalogo, produto.categoria) : null;
+	const relacionados = categoria
+		? catalogo.produtos
+				.filter(p => p.id !== produto.id && p.categoria === produto.categoria)
+				.slice(0, 4)
+		: [];
 
 	return (
 		<>
@@ -74,10 +84,14 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
 					<Link href="/produtos" className="underline">
 						Produtos
 					</Link>
-					<span aria-hidden="true">/</span>
-					<Link href={`/produtos?categoria=${produto.categoria}`} className="underline">
-						{nomeCategoria(produto.categoria)}
-					</Link>
+					{categoria && (
+						<>
+							<span aria-hidden="true">/</span>
+							<Link href={`/produtos?categoria=${produto.categoria}`} className="underline">
+								{categoria}
+							</Link>
+						</>
+					)}
 				</nav>
 			</div>
 
@@ -108,7 +122,7 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
 							)}
 						</div>
 
-						<p className="lj-corpo mt-4">{produto.descricao}</p>
+						{produto.descricao && <p className="lj-corpo mt-4">{produto.descricao}</p>}
 						{entrega.explica && <p className="lj-mini mt-3">{entrega.explica}</p>}
 
 						<AcoesProduto produto={produto} />
@@ -123,19 +137,26 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
 							</p>
 						)}
 
+						{/* Do banco, prazo, medidas e categoria podem vir vazios: some a linha. */}
 						<dl className="mt-8">
-							<div className="lj-dado">
-								<dt>Prazo de produção</dt>
-								<dd>{produto.prazo}</dd>
-							</div>
-							<div className="lj-dado">
-								<dt>Medidas</dt>
-								<dd>{produto.medidas}</dd>
-							</div>
-							<div className="lj-dado">
-								<dt>Categoria</dt>
-								<dd>{nomeCategoria(produto.categoria)}</dd>
-							</div>
+							{produto.prazo && (
+								<div className="lj-dado">
+									<dt>Prazo de produção</dt>
+									<dd>{produto.prazo}</dd>
+								</div>
+							)}
+							{produto.medidas && (
+								<div className="lj-dado">
+									<dt>Medidas</dt>
+									<dd>{produto.medidas}</dd>
+								</div>
+							)}
+							{categoria && (
+								<div className="lj-dado">
+									<dt>Categoria</dt>
+									<dd>{categoria}</dd>
+								</div>
+							)}
 							<div className="lj-dado">
 								<dt>Personalizável</dt>
 								<dd>{produto.personalizavel ? "Sim, com o seu nome" : "Não"}</dd>
@@ -148,12 +169,12 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
 								<div className="flex flex-wrap gap-2">
 									{produto.ocasioes.map(o => (
 										<Link key={o} href={`/produtos?ocasiao=${o}`} className="lj-chip">
-											{nomeOcasiao(o)}
+											{nomeOcasiao(catalogo, o)}
 										</Link>
 									))}
 									{produto.temas.map(t => (
 										<Link key={t} href={`/produtos?tema=${t}`} className="lj-chip">
-											{nomeTema(t)}
+											{nomeTema(catalogo, t)}
 										</Link>
 									))}
 								</div>
@@ -182,7 +203,7 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
 							href={`/produtos?categoria=${produto.categoria}`}
 							className="lj-link"
 						>
-							Ver tudo em {nomeCategoria(produto.categoria)}
+							Ver tudo em {categoria}
 							<Seta />
 						</Link>
 					</div>

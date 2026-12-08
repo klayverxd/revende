@@ -36,7 +36,7 @@ function dobras(produto: Produto): Dobra[] {
 		</>
 	) : (
 		<>
-			Esta peça sai como está na foto, em {produto.medidas}
+			Esta peça sai como está na foto{produto.medidas && `, em ${produto.medidas}`}
 			{temCor ? ", na cor que você escolher aqui em cima" : ""}. Se você precisa de
 			uma versão diferente — outro tamanho, um nome gravado, outra cor — manda uma
 			mensagem: a gente faz sob medida e diz o preço antes.
@@ -60,7 +60,8 @@ function dobras(produto: Produto): Dobra[] {
 			titulo: "Prazo e envio",
 			corpo: (
 				<>
-					{entrega.explica && `${entrega.explica} `}A produção leva {produto.prazo.toLowerCase()}. O frete
+					{entrega.explica && `${entrega.explica} `}
+					{produto.prazo && `A produção leva ${produto.prazo.toLowerCase()}. `}O frete
 					depende do seu endereço e a gente combina no WhatsApp antes de postar —
 					nada é enviado sem você saber quando chega. Enviamos para todo o Brasil.
 				</>

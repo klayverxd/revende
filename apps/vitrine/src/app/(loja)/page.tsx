@@ -1,7 +1,9 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { MARCA } from "@imprimimos/tokens";
-import { linkAssunto, produtos, produtosDoHeroi, secoes } from "@/dados/loja";
+import { linkAssunto, produtosDoHeroi, produtosPorIds } from "@/dados/loja";
+import { carregarCatalogo } from "@/dados/catalogo-servidor";
+import { nichosComCapa } from "@/dados/nichos";
 import { Seta, Whats } from "@/componentes/loja/arte";
 import {
 	Categorias,
@@ -43,10 +45,11 @@ function passo(i: number) {
 }
 
 export default async function Home() {
-	const destaques = produtos.filter(p => p.destaque);
 	// Do cadastro de filamentos do sistema, ao vivo. Vazio quando algo falta
 	// (variável, migration 036, loja publicada) — e aí a seção não aparece.
-	const cores = await carregarCores();
+	const [catalogo, cores] = await Promise.all([carregarCatalogo(), carregarCores()]);
+	const { produtos, secoes } = catalogo;
+	const destaques = produtos.filter(p => p.destaque);
 
 	return (
 		<>
@@ -115,7 +118,7 @@ export default async function Home() {
 						 * (`.lj-liq-caixa`), para o cacho de gotas caber nela.
 						 */}
 						<div className="lj-entra lj-liq-caixa mt-6 sm:mt-10 lg:mt-0" style={passo(3)}>
-							<HeroiLiquido itens={produtosDoHeroi} />
+							<HeroiLiquido itens={produtosDoHeroi(catalogo)} />
 						</div>
 					</div>
 				</div>
@@ -132,11 +135,17 @@ export default async function Home() {
 			<CaminhoDaPeca />
 
 			{/* ------------------------------------------------------ categorias --- */}
-			<Categorias />
+			<Categorias nichos={nichosComCapa(catalogo)} />
 
 			{/* --------------------------------------------------------- seções --- */}
 			{secoes.map((s, i) => (
-				<SecaoProdutos key={s.id} secao={s} elo={i > 0} ordem={i} />
+				<SecaoProdutos
+					key={s.id}
+					secao={s}
+					lista={produtosPorIds(catalogo, s.produtos)}
+					elo={i > 0}
+					ordem={i}
+				/>
 			))}
 
 			{/* ---------------------------------------------------------- cores --- */}

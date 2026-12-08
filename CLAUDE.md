@@ -793,8 +793,22 @@ duas colunas diferentes.
 - **Vitrine: direção escolhida** (junção de Minimalista + Orgânica + Playful 3D, tese
   "a linha vira objeto"). O site existe em `apps/vitrine/src/app/(loja)/` com home,
   catálogo com busca e filtros, ficha de produto, como funciona, revendedores e
-  contato — **lendo `produtos.json`, ainda não o banco**. Falta: ligar na view
-  `catalogo_publico`, fotos reais, número de WhatsApp real.
+  contato. Falta: cadastrar os produtos no sistema e virar a chave
+  `CATALOGO_DO_BANCO`, número de WhatsApp real.
+  **O catálogo já sabe ler o banco** (2026-12-07), atrás da variável
+  `CATALOGO_DO_BANCO=1` no projeto da Vitrine na Vercel. Sem ela, o site
+  continua no `produtos.json` de demonstração — a chave existe para o código ir
+  ao ar antes dos produtos. `carregarCatalogo()` (`src/dados/catalogo-servidor.ts`)
+  lê as quatro views da `025` com a anon key e renova a cada 10 minutos;
+  `montarCatalogo` (`catalogo-banco.ts`, puro e testado) converte as linhas.
+  Diferente das cores, **a falha quebra**: no build o deploy falha e o site
+  anterior fica; na renovação o Next mantém a última página boa. O catálogo
+  desce por props — `loja.ts` não guarda mais dado nenhum, e as funções de
+  busca recebem os nomes do catálogo. Do banco: uma foto por produto (sem
+  galeria nem vídeo), sem cores por produto, herói = destaques com foto, e
+  **seção sem peça escolhida à mão puxa as do filtro dela**.
+  `tests/integration/catalogo-publico.test.ts` prova que as colunas que a
+  Vitrine pede existem nas views.
   **A primeira leitura do banco já existe: as cores** (2026-12-07). O leque
   "Nossas cores" da home lê `cores_publicas` (migration `036`) por `fetch`
   com a anon key, renovado a cada 10 minutos (`src/dados/cores-servidor.ts`). Só

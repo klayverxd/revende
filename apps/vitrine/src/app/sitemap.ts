@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { produtos } from "@/dados/loja";
+import { idsDosProdutos } from "@/dados/catalogo-servidor";
 import { urlDoSite } from "@/dados/site";
 import { REVENDA_ABERTA } from "@/dados/revenda";
 
@@ -23,12 +23,13 @@ const INSTITUCIONAIS = [
 	"/contato",
 ];
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+	const ids = await idsDosProdutos();
 	return [
 		{ url: urlDoSite("/"), changeFrequency: "weekly", priority: 1 },
 		{ url: urlDoSite("/produtos"), changeFrequency: "weekly", priority: 0.9 },
-		...produtos.map(p => ({
-			url: urlDoSite(`/produto/${p.id}`),
+		...ids.map(id => ({
+			url: urlDoSite(`/produto/${id}`),
 			changeFrequency: "monthly" as const,
 			priority: 0.7,
 		})),

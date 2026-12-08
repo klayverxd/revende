@@ -923,8 +923,10 @@ frase é a única exceção aceita na lista de alvos.
 
 ## O que ainda falta na Vitrine
 
-- Ligar no banco: `loja.ts` lê `produtos.json`; trocar por uma leitura da view
-  pública `catalogo_publico` (só anon key, só campos de cliente).
+- Virar a chave `CATALOGO_DO_BANCO=1` depois de cadastrar os produtos. A
+  leitura já existe (`dados/catalogo-servidor.ts`); o catálogo chega aos
+  componentes **por props** — nunca importe lista de produto de `loja.ts`,
+  que agora só tem tipos e funções puras.
 - Fotos reais no lugar das temporárias. O caminho já existe: `fotos` e
   `video` no produto, `FotoPeca` nos cartões e a galeria na ficha; produto
   sem foto continua desenhado (`Peca`).

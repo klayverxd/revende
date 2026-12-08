@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { linkAssunto, produtos } from "@/dados/loja";
+import { linkAssunto } from "@/dados/loja";
+import { carregarCatalogo } from "@/dados/catalogo-servidor";
 import { REVENDA_ABERTA } from "@/dados/revenda";
 import { Certo, IconeCategoria, Seta, Whats } from "@/componentes/loja/arte";
 import { Formas } from "@/componentes/loja/formas";
@@ -98,7 +99,8 @@ function EmConstrucao() {
 }
 
 /** A página completa, guardada para quando a revenda abrir. */
-function RevendaAberta() {
+async function RevendaAberta() {
+	const { produtos } = await carregarCatalogo();
 	const paraAtacado = produtos.filter(p => p.atacado).slice(0, 8);
 
 	return (

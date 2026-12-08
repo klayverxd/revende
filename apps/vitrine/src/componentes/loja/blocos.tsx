@@ -2,14 +2,12 @@
 
 import Link from "next/link";
 import {
-	categorias,
 	DISPONIBILIDADES,
 	linkAssunto,
-	produtos,
 	ROTULO_DISPONIBILIDADE,
+	type Categoria,
 	type Produto,
 } from "@/dados/loja";
-import { capaDoNicho } from "@/dados/nichos";
 import { REVENDA_ABERTA } from "@/dados/revenda";
 import { Mais, Seta, Whats } from "./arte";
 import { SeloEntrega } from "./cartao";
@@ -43,11 +41,13 @@ import { Trilho } from "./trilho";
  *
  * Trilho até 1023px, com o terceiro cartão espiando na borda; da tela larga
  * em diante os sete cabem numa fileira e acendem em cascata.
+ *
+ * Os nichos chegam prontos do servidor (`nichosComCapa`): calcular aqui
+ * obrigaria a mandar o catálogo inteiro para o navegador só para escolher
+ * sete fotos.
  */
-export function Categorias() {
-	const nichos = categorias
-		.map(c => ({ ...c, capa: capaDoNicho(produtos.filter(p => p.categoria === c.id), c.capa) }))
-		.filter((n): n is typeof n & { capa: Produto } => n.capa !== undefined);
+export function Categorias({ nichos }: { nichos: (Categoria & { capa: Produto })[] }) {
+	if (nichos.length === 0) return null;
 
 	return (
 		<section className="lj-secao lj-com-formas">

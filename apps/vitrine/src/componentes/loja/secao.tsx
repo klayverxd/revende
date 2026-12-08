@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { produtosPorIds, type FiltroLink, type Secao } from "@/dados/loja";
+import type { FiltroLink, Produto, Secao } from "@/dados/loja";
 import { CapaCurva, FioElo, FioFigura, Seta } from "./arte";
 import { CartaoTrilho } from "./cartao";
 import { Formas } from "./formas";
@@ -74,15 +74,17 @@ export function Capa({ secao }: { secao: Secao }) {
  */
 export function SecaoProdutos({
 	secao,
+	lista,
 	elo = true,
 	ordem = 0,
 }: {
 	secao: Secao;
+	/** As peças da seção, já resolvidas no servidor (`produtosPorIds`). */
+	lista: Produto[];
 	elo?: boolean;
 	/** Posição na home. Só serve para alternar o arranjo do fundo. */
 	ordem?: number;
 }) {
-	const lista = produtosPorIds(secao.produtos);
 	if (lista.length === 0) return null;
 
 	/*

@@ -29,9 +29,24 @@ const SEGURANCA = [
 ];
 
 const nextConfig: NextConfig = {
-	// A Vitrine não fala com o Supabase por enquanto: as amostras usam dados
-	// fictícios locais. Quando a loja for real, ela lê só uma view pública.
+	// A Vitrine lê do Supabase só views públicas, com a chave anônima
+	// (`src/dados/supabase-publico.ts`). As amostras usam dados locais.
 	transpilePackages: ["@imprimimos/tokens"],
+	images: {
+		/*
+		 * As fotos do catálogo do banco moram no bucket PÚBLICO `produto-fotos`
+		 * (migration 009), e o `next/image` só otimiza endereço de fora que
+		 * estiver listado aqui. O caminho fecha no bucket: nenhum outro
+		 * arquivo do Storage passa pelo otimizador da Vitrine.
+		 */
+		remotePatterns: [
+			{
+				protocol: "https",
+				hostname: "*.supabase.co",
+				pathname: "/storage/v1/object/public/produto-fotos/**",
+			},
+		],
+	},
 	async headers() {
 		return [
 			{ source: "/:path*", headers: SEGURANCA },

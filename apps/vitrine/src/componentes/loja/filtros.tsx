@@ -1,14 +1,12 @@
 "use client";
 
 import {
-	categorias,
 	contagemPorOpcao,
 	DISPONIBILIDADES,
-	ocasioes,
 	ROTULO_DISPONIBILIDADE,
-	temasProduto,
 	type Disponibilidade,
 	type Filtro,
+	type Nomes,
 	type Produto,
 } from "@/dados/loja";
 
@@ -30,6 +28,8 @@ import {
 
 interface Props {
 	base: Produto[];
+	/** As categorias, ocasiões e temas — os chips, e os nomes da busca. */
+	nomes: Nomes;
 	filtro: Filtro;
 	mudar: (f: Filtro) => void;
 }
@@ -47,26 +47,30 @@ function Grupo({ titulo, children }: { titulo: string; children: React.ReactNode
 	);
 }
 
-export function PainelFiltros({ base, filtro, mudar }: Props) {
+export function PainelFiltros({ base, nomes, filtro, mudar }: Props) {
+	const { categorias, ocasioes, temasProduto } = nomes;
 	const contaCategoria = contagemPorOpcao(
 		base,
 		filtro,
 		"categorias",
 		categorias.map(c => c.id),
+		nomes,
 	);
 	const contaOcasiao = contagemPorOpcao(
 		base,
 		filtro,
 		"ocasioes",
 		ocasioes.map(o => o.id),
+		nomes,
 	);
 	const contaTema = contagemPorOpcao(
 		base,
 		filtro,
 		"temas",
 		temasProduto.map(t => t.id),
+		nomes,
 	);
-	const contaEntrega = contagemPorOpcao(base, filtro, "disponibilidades", DISPONIBILIDADES);
+	const contaEntrega = contagemPorOpcao(base, filtro, "disponibilidades", DISPONIBILIDADES, nomes);
 
 	return (
 		<div>

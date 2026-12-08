@@ -1,4 +1,4 @@
-import type { Produto } from "./loja";
+import type { Catalogo, Categoria, Produto } from "./loja";
 
 /**
  * A peça que representa um nicho em "O que você procura?".
@@ -32,4 +32,19 @@ export function capaDoNicho(lista: readonly Produto[], fixada?: string): Produto
 		lista.find(p => p.destaque) ??
 		lista[0]
 	);
+}
+
+/** Os nichos que têm o que mostrar, cada um com a sua capa — na ordem do catálogo. */
+export function nichosComCapa(
+	c: Pick<Catalogo, "categorias" | "produtos">,
+): (Categoria & { capa: Produto })[] {
+	return c.categorias
+		.map(cat => ({
+			...cat,
+			capa: capaDoNicho(
+				c.produtos.filter(p => p.categoria === cat.id),
+				cat.capa,
+			),
+		}))
+		.filter((n): n is Categoria & { capa: Produto } => n.capa !== undefined);
 }

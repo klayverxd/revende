@@ -750,3 +750,31 @@ duas bordas que tocam o aro ficam retas, e só a ponta solta arredonda.
   numa regra só, na camada base. O Tailwind 4 tirou o pointer dos botões, e
   só os componentes que lembraram de pôr o seu ficaram com ele.
 
+## O catálogo da Vitrine lê o banco, atrás de uma chave (2026-12-07)
+
+A Vitrine lê as quatro views públicas da `025` — produtos, seções,
+categorias e ocasiões — quando `CATALOGO_DO_BANCO=1`. Sem a variável, o
+site continua no `produtos.json`. A chave existe porque o código ficou
+pronto antes dos produtos: ligar o banco com o cadastro vazio poria no ar
+uma loja sem nada à venda.
+
+- **Uma foto por produto.** O cadastro guarda uma (`modelo.foto_url`, no
+  bucket público). A galeria e o vídeo continuam no código, para quando o
+  cadastro tiver mais de uma.
+- **Sem cor por produto.** A ficha mostra "Outras cores sob consulta" sem o
+  seletor; o leque "Nossas cores" da home é quem mostra o que há.
+- **O herói são os destaques com foto**, até seis. No JSON era uma lista
+  escolhida à mão; no sistema, marcar "destaque" já é essa escolha.
+- **Seção sem peça escolhida puxa as do filtro dela**, até doze. Criar
+  "Natal" com o filtro certo e esquecer de povoar daria uma seção que some da
+  home sem explicação.
+- **Campo vazio some, não aparece em branco.** Sem prazo, a ficha não
+  mostra a linha "Prazo de produção"; sem categoria, a migalha e os
+  "parentes" somem.
+- **A falha do catálogo quebra; a das cores não.** O leque é um enfeite, e
+  some sozinho. O catálogo é a loja: no build, o deploy falha e o site
+  anterior fica no ar; na renovação, o Next mantém a última página boa.
+- **O catálogo desce por props.** Antes os componentes importavam a lista
+  de `loja.ts`, que ia inteira para o JavaScript do navegador em toda
+  página. Agora cada página carrega no servidor e passa só o que usa.
+

@@ -12,7 +12,10 @@ o banco vai guardar é o *caminho* da imagem, nunca a imagem.
   foi copiado para
   `src/componentes/loja/logotipo-dados.ts`, porque só dentro do HTML ele
   pinta com a cor de cada lugar (branco vela no cabeçalho, creme no Natal).
-  **A cor do arquivo não importa**, desde que seja uma só.
+  **A cor do arquivo não importa**, desde que seja uma só. Desde 2026-12-08
+  o cabeçalho pinta IMPRI e MIMOS de cores diferentes (vela e azul-claro;
+  creme e dourado no Natal): a divisão é feita no código, pela posição das
+  letras, e não pelo arquivo.
 - `logo.svg` é o **logo redondo no alto do rodapé** e também a **imagem do
   link colado no WhatsApp** (`src/app/opengraph-image.tsx`, creme sobre o
   navy). Os dois leem direto do arquivo: **trocar o arquivo troca o site e o
@@ -31,7 +34,8 @@ repositório, `src/` e `public/` são do **sistema**.
 Substitua `logo-horizontal.svg` por outro de **uma cor só**. O
 `npm run verify` vai falhar em `logotipo.test.ts`, avisando que o código
 ficou com o desenho antigo — é só copiar o novo para `logotipo-dados.ts`
-(as letras no `path`, os pingos nos `circle`).
+(as letras no `path`, os pingos nos `circle`). Se as letras mudarem de
+lugar, confira também o `CORTE` (onde IMPRI acaba), que o mesmo teste vigia.
 
 ## Os ícones do WhatsApp e do Instagram
 

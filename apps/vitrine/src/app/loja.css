@@ -754,8 +754,14 @@ body:has(.loja[data-tema="natal"]) {
 	border-bottom: 1px solid var(--lj-topo-fio);
 }
 
+/*
+ * No cabeçalho o logotipo tem duas cores (2026-12-08): IMPRI na tinta do
+ * topo e MIMOS no tom suave dele — 6,2:1 sobre o navy, e que na época vira a
+ * cor de destaque da pele (dourado no Natal) sem regra nenhuma a mais.
+ */
 .lj-topo .lj-marca {
 	color: var(--lj-topo-tinta);
+	--lj-logotipo-mimos: var(--lj-topo-suave);
 }
 
 .lj-topo-linha {
@@ -794,6 +800,11 @@ body:has(.loja[data-tema="natal"]) {
 	width: auto;
 	height: 1.5em;
 	aspect-ratio: 618 / 115;
+}
+
+/* Fora do cabeçalho, sem a variável, MIMOS fica da mesma cor de IMPRI. */
+.lj-logotipo-mimos {
+	fill: var(--lj-logotipo-mimos, currentColor);
 }
 
 /**

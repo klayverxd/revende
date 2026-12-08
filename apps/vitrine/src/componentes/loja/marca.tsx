@@ -1,5 +1,5 @@
 import { MARCA } from "@imprimimos/tokens";
-import { LOGOTIPO } from "./logotipo-dados";
+import { LOGOTIPO, PALAVRAS } from "./logotipo-dados";
 
 /**
  * A assinatura da marca no cabeçalho e no rodapé: SÓ o logotipo horizontal.
@@ -12,6 +12,11 @@ import { LOGOTIPO } from "./logotipo-dados";
  * o arquivo (`public/marca/logo-horizontal.svg`) é azul `#0700DD`, e o
  * cabeçalho pede branco vela (creme no Natal, translúcido no rodapé).
  * `logotipo.test.ts` confere que o código e o arquivo têm o mesmo desenho.
+ *
+ * As duas palavras saem em grupos separados (IMPRI e MIMOS) para o cabeçalho
+ * pintar cada uma de uma cor. Quem decide a segunda cor é o CSS, por
+ * `--lj-logotipo-mimos`; fora do cabeçalho, onde ela não é definida, MIMOS
+ * herda a cor de IMPRI e o logotipo volta a ser de uma cor só.
  *
  * Para leitor de tela e para a busca da página, o nome inteiro entra uma vez
  * em texto escondido, e o desenho é decoração.
@@ -26,11 +31,28 @@ export function Marca() {
 				aria-hidden="true"
 				focusable="false"
 			>
-				<path d={LOGOTIPO.letras} fill="currentColor" />
-				{LOGOTIPO.pingos.map(p => (
-					<circle key={p.cx} cx={p.cx} cy={p.cy} r={LOGOTIPO.raioDoPingo} fill="currentColor" />
-				))}
+				<Palavra {...PALAVRAS.impri} />
+				<Palavra {...PALAVRAS.mimos} className="lj-logotipo-mimos" />
 			</svg>
 		</>
+	);
+}
+
+function Palavra({
+	letras,
+	pingos,
+	className,
+}: {
+	letras: string;
+	pingos: readonly { cx: number; cy: number }[];
+	className?: string;
+}) {
+	return (
+		<g className={className} fill="currentColor">
+			<path d={letras} />
+			{pingos.map(p => (
+				<circle key={p.cx} cx={p.cx} cy={p.cy} r={LOGOTIPO.raioDoPingo} />
+			))}
+		</g>
 	);
 }

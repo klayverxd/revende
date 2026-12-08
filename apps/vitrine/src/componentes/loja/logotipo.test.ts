@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { LOGOTIPO } from "./logotipo-dados";
+import { LOGOTIPO, PALAVRAS } from "./logotipo-dados";
 
 /*
  * O desenho do logotipo vive em dois lugares: no arquivo que o usuário
@@ -26,4 +26,25 @@ test("os pingos estão onde o arquivo diz", () => {
 
 test("a caixa do desenho é a do arquivo", () => {
 	assert.match(arquivo, new RegExp(`viewBox="0 0 ${LOGOTIPO.largura} ${LOGOTIPO.altura}"`));
+});
+
+/*
+ * O cabeçalho pinta IMPRI e MIMOS de cores diferentes. Se o corte cair no
+ * meio de uma letra, metade dela sai de cada cor — e ninguém repara até ver o
+ * site no ar.
+ */
+test("IMPRI e MIMOS somam o desenho inteiro, sem sobra nem repetição", () => {
+	assert.equal(PALAVRAS.impri.letras + PALAVRAS.mimos.letras, LOGOTIPO.letras);
+	assert.deepEqual([...PALAVRAS.impri.pingos, ...PALAVRAS.mimos.pingos], [...LOGOTIPO.pingos]);
+});
+
+test("cada palavra fica com as suas letras e os seus pingos", () => {
+	const trechos = (d: string) => d.split(/(?=M)/).length;
+	// I, M, P (+ miolo), R (+ miolo), I
+	assert.equal(trechos(PALAVRAS.impri.letras), 7);
+	// M, I, M, O (+ miolo), S
+	assert.equal(trechos(PALAVRAS.mimos.letras), 6);
+	// Os dois primeiros I são de IMPRI; o terceiro, de MIMOS.
+	assert.equal(PALAVRAS.impri.pingos.length, 2);
+	assert.equal(PALAVRAS.mimos.pingos.length, 1);
 });

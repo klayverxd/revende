@@ -25,3 +25,43 @@ export const LOGOTIPO = {
 	],
 	raioDoPingo: 15,
 } as const;
+
+/**
+ * Onde IMPRI acaba e MIMOS começa, em unidades do desenho: o segundo I vai
+ * até 279,5 e o M seguinte começa em 287,8.
+ */
+const CORTE = 283;
+
+/**
+ * O logotipo em duas palavras, para o cabeçalho pintar cada uma com uma cor
+ * (pedido do usuário, 2026-12-08).
+ *
+ * O arquivo continua de uma cor só: a divisão é feita aqui, pela posição.
+ * Cada letra do desenho é um trecho que começa com `M` (as do P, do R e do O
+ * têm um segundo trecho, o miolo, que começa dentro da própria letra), e todas
+ * as coordenadas são absolutas — por isso separar pelo ponto de partida de
+ * cada trecho basta. `logotipo.test.ts` confere que as duas metades somam o
+ * desenho inteiro e que cada uma tem as letras certas.
+ */
+function dividir(letras: string) {
+	const impri: string[] = [];
+	const mimos: string[] = [];
+	for (const trecho of letras.split(/(?=M)/)) {
+		const x = Number.parseFloat(trecho.slice(1));
+		(x < CORTE ? impri : mimos).push(trecho);
+	}
+	return { impri: impri.join(""), mimos: mimos.join("") };
+}
+
+const metades = dividir(LOGOTIPO.letras);
+
+export const PALAVRAS = {
+	impri: {
+		letras: metades.impri,
+		pingos: LOGOTIPO.pingos.filter(p => p.cx < CORTE),
+	},
+	mimos: {
+		letras: metades.mimos,
+		pingos: LOGOTIPO.pingos.filter(p => p.cx >= CORTE),
+	},
+} as const;

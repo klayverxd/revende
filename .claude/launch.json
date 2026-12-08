@@ -12,6 +12,12 @@
 			"runtimeExecutable": "npm",
 			"runtimeArgs": ["run", "dev"],
 			"port": 3000
+		},
+		{
+			"name": "sistema-local",
+			"runtimeExecutable": "npm",
+			"runtimeArgs": ["run", "dev:local"],
+			"port": 3002
 		}
 	]
 }

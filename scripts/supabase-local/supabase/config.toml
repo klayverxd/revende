@@ -1,0 +1,96 @@
+# Supabase LOCAL, no Docker — só para desenvolvimento e teste na tela.
+#
+# Não é o `supabase/config.toml` da raiz, de propósito. Aquele aplica
+# `supabase/migrations/` sozinho no `start`, e o CLI pula a `010b` e a `017b`
+# (só aceita `<número>_<nome>.sql`): a `011` quebraria sem a tabela `pedido`.
+# Aqui não há pasta de migrations; quem aplica é `../subir.mjs`, em ordem de
+# nome de arquivo, igual ao SQL Editor e aos testes.
+#
+# Uso: `npm run local:subir`, depois `npm run dev:local`. Ver
+# docs/ambiente-local.md.
+
+project_id = "imprimimos-local"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+health_timeout = "2m"
+# A mesma da produção (ver supabase/config.toml).
+major_version = 17
+
+[db.pooler]
+enabled = false
+
+[db.migrations]
+# Quem aplica é ../subir.mjs (ver o topo do arquivo).
+enabled = false
+
+[db.seed]
+enabled = false
+
+[realtime]
+# O sistema não usa canais em tempo real.
+enabled = false
+
+[studio]
+# O painel do banco local: http://127.0.0.1:54323
+enabled = true
+port = 54323
+api_url = "http://127.0.0.1"
+
+[local_smtp]
+# Caixa de e-mail falsa (recuperar senha, convite): http://127.0.0.1:54324
+enabled = true
+port = 54324
+
+[storage]
+enabled = true
+file_size_limit = "50MiB"
+
+[storage.s3_protocol]
+enabled = false
+
+[storage.analytics]
+enabled = false
+
+[storage.vector]
+enabled = false
+
+[auth]
+enabled = true
+# O sistema local roda na 3002 (`npm run dev:local`), para não se confundir
+# com o `npm run dev`, que aponta para o Supabase de verdade.
+site_url = "http://localhost:3002"
+additional_redirect_urls = [
+  "http://localhost:3002/**",
+  "http://127.0.0.1:3002/**",
+]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+enable_signup = true
+enable_anonymous_sign_ins = false
+minimum_password_length = 6
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = false
+# Cadastro entra direto, sem confirmar e-mail.
+enable_confirmations = false
+max_frequency = "1s"
+
+[auth.sms]
+enable_signup = false
+
+[edge_runtime]
+enabled = false
+
+[analytics]
+enabled = false

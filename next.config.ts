@@ -50,6 +50,30 @@ const SEGURANCA = [
 	{ key: "X-Robots-Tag", value: "noindex, nofollow" },
 ];
 
+/**
+ * O Supabase LOCAL (`npm run dev:local`, ver docs/ambiente-local.md) serve as
+ * fotos por http em 127.0.0.1, e o `next/image` derruba a tela inteira diante
+ * de um host fora da lista. Só entra quando a URL do banco é local: em
+ * produção ela aponta para *.supabase.co e a lista fica como sempre foi.
+ */
+function supabaseLocal() {
+	let url: URL;
+	try {
+		url = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+	} catch {
+		return [];
+	}
+	if (!["127.0.0.1", "localhost"].includes(url.hostname)) return [];
+	return [
+		{
+			protocol: "http" as const,
+			hostname: url.hostname,
+			port: url.port,
+			pathname: "/storage/v1/object/public/**",
+		},
+	];
+}
+
 const nextConfig: NextConfig = {
 	images: {
 		remotePatterns: [
@@ -58,6 +82,7 @@ const nextConfig: NextConfig = {
 				hostname: "*.supabase.co",
 				pathname: "/storage/v1/object/public/**",
 			},
+			...supabaseLocal(),
 		],
 	},
 	async headers() {

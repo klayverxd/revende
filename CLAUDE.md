@@ -492,7 +492,16 @@ npm run db:types        # regera src/lib/db/types.ts das migrations
 npm run db:types:check  # falha se os tipos divergirem das migrations
 npm run build
 npm run verify          # tudo acima — rode antes de commitar
+
+npm run local:subir     # Supabase LOCAL no Docker + migrations que faltam
+npm run dev:local       # o sistema na 3002, ligado nesse banco (não no da nuvem)
+npm run local:parar
 ```
+
+**Para ver uma tela que exige login, use o ambiente local** (`docs/ambiente-local.md`):
+o login é no `localhost`, a conta de teste é criada ali mesmo e nada toca a
+produção. O banco começa vazio. O `.env.local` não é lido nem alterado — as
+chaves locais entram como variáveis do processo, que o Next prefere.
 
 Os testes **importam do fonte** via `tests/alias-hook.mjs`. Nunca copie lógica para
 dentro do teste. Mexeu numa migration? Rode `npm run db:types`.

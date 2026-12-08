@@ -120,7 +120,13 @@ FROM (VALUES
        AND tgname IN ('trg_pedido_atividade','trg_pedido_item_atividade','trg_pedido_anexo_atividade')) = 3),
 
   ('036', 'view cores_publicas',
-    to_regclass('public.cores_publicas') IS NOT NULL)
+    to_regclass('public.cores_publicas') IS NOT NULL),
+
+  ('037', 'tabela modelo_foto', to_regclass('public.modelo_foto') IS NOT NULL),
+  ('037', 'view fotos_publicas', to_regclass('public.fotos_publicas') IS NOT NULL),
+  ('037', 'bucket fechado por workspace (3 regras)',
+    (SELECT count(*) FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects'
+       AND policyname IN ('workspace envia fotos dos seus produtos','workspace troca fotos dos seus produtos','workspace apaga fotos dos seus produtos')) = 3)
 ) AS m(migration, verificacao, ok)
 ORDER BY 1, 2;
 

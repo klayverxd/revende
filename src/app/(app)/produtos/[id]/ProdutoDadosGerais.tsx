@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Badge, Button, Card, FotoUpload } from "@/components/ui";
+import { Badge, Button, Card } from "@/components/ui";
 import { fmtBRL, fmtDataHora, fmtPct, fmtQtd, fmtTempo } from "@/lib/format";
 import ProdutoModal from "../ProdutoModal";
 
@@ -43,6 +43,8 @@ interface UltimoCalculo {
 interface Props {
 	readonly modelo: Modelo;
 	readonly ultimoCalculo: UltimoCalculo | null;
+	/** A galeria, montada pela página: depende de migration, e a página decide. */
+	readonly fotos: React.ReactNode;
 }
 
 /** Rótulo em cima, valor embaixo — o par de um `<dl>` de ficha. */
@@ -139,7 +141,7 @@ function UltimoCalculoCard({ calculo, aoPreencherCalculadora }: UltimoCalculoCar
 	);
 }
 
-export default function ProdutoDadosGerais({ modelo, ultimoCalculo }: Props) {
+export default function ProdutoDadosGerais({ modelo, ultimoCalculo, fotos }: Props) {
 	const [editOpen, setEditOpen] = useState(false);
 	const router = useRouter();
 
@@ -179,7 +181,7 @@ export default function ProdutoDadosGerais({ modelo, ultimoCalculo }: Props) {
 			}
 			className="flex max-w-xl flex-col gap-5"
 		>
-			<FotoUpload modeloId={modelo.modelo_id} fotoUrl={modelo.foto_url ?? null} />
+			{fotos}
 
 			<dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
 				<Campo rotulo="Código">

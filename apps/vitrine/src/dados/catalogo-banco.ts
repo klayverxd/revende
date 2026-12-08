@@ -22,7 +22,8 @@ import { temaValido } from "./tema";
  * vez, e não em cada componente:
  *
  *   - o `id` do produto é o `slug` (é o que vai na URL da ficha);
- *   - uma foto só (`foto_url`), sem galeria e sem vídeo;
+ *   - a galeria vem da `fotos_publicas` (037), capa primeiro; sem ela, a
+ *     `foto_url` sozinha; sem vídeo;
  *   - sem cores por produto: o leque "Nossas cores" mostra o que há, e a
  *     ficha diz "sob consulta";
  *   - campo de texto vazio vira "", e quem desenha decide se mostra;
@@ -82,11 +83,19 @@ export interface LinhaTag {
 	ordem: number | null;
 }
 
+/** A galeria de um produto (`fotos_publicas`, migration 037). */
+export interface LinhaFotos {
+	slug: string;
+	fotos: string[] | null;
+}
+
 export interface LinhasDoBanco {
 	produtos: readonly LinhaProduto[];
 	secoes: readonly LinhaSecao[];
 	categorias: readonly LinhaCategoria[];
 	tags: readonly LinhaTag[];
+	/** Opcional: sem a 037, cada produto fica com a capa. */
+	fotos?: readonly LinhaFotos[];
 }
 
 /** As colunas que cada view entrega — `select` da API REST. */
@@ -97,6 +106,7 @@ export const COLUNAS = {
 		"loja_slug,secao_id,titulo,subtitulo,chamada,tema,ordem,filtro_categoria,filtro_tag,filtro_tag_tipo,filtro_disponibilidade,filtro_personalizavel,produtos",
 	categorias_publicas: "loja_slug,slug,nome,resumo,ordem",
 	tags_publicas: "loja_slug,slug,nome,tipo,ordem",
+	fotos_publicas: "loja_slug,slug,fotos",
 } as const;
 
 /** Quantas peças passam no herói: as gotas em volta da foto grande. */
@@ -123,11 +133,22 @@ const porOrdemENome = (a: { ordem: number | null; nome: string }, b: { ordem: nu
 	(a.ordem ?? Number.MAX_SAFE_INTEGER) - (b.ordem ?? Number.MAX_SAFE_INTEGER) ||
 	a.nome.localeCompare(b.nome, "pt-BR");
 
-export function produtoDaLinha(l: LinhaProduto): Produto | null {
+/**
+ * A galeria em ordem, sem vazio nem repetida. Sem galeria (antes da 037, ou
+ * produto que nunca passou pela tela nova), a capa sozinha.
+ */
+function fotosDoProduto(l: LinhaProduto, galeria: readonly (string | null)[]): string[] {
+	const lista = galeria.map(texto).filter(Boolean);
+	const capa = texto(l.foto_url);
+	if (lista.length === 0 && capa) lista.push(capa);
+	return [...new Set(lista)];
+}
+
+export function produtoDaLinha(l: LinhaProduto, galeria: readonly (string | null)[] = []): Produto | null {
 	const preco = numero(l.preco);
 	if (!l.slug || preco === null || preco <= 0) return null;
 	const precoDe = numero(l.preco_de);
-	const foto = texto(l.foto_url);
+	const fotos = fotosDoProduto(l, galeria);
 	return {
 		id: l.slug,
 		nome: texto(l.nome),
@@ -146,7 +167,7 @@ export function produtoDaLinha(l: LinhaProduto): Produto | null {
 		destaque: l.destaque === true,
 		atacado: l.atacado === true,
 		forma: texto(l.forma),
-		...(foto ? { fotos: [foto] } : {}),
+		...(fotos.length > 0 ? { fotos } : {}),
 	};
 }
 
@@ -162,8 +183,9 @@ function filtroDaSecao(l: LinhaSecao): FiltroLink {
 }
 
 export function montarCatalogo(linhas: LinhasDoBanco): Catalogo {
+	const galerias = new Map((linhas.fotos ?? []).map(g => [g.slug, g.fotos ?? []]));
 	const produtos = linhas.produtos
-		.map(produtoDaLinha)
+		.map(l => produtoDaLinha(l, galerias.get(l.slug)))
 		.filter((p): p is Produto => p !== null)
 		.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 

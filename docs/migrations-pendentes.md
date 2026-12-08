@@ -1,5 +1,52 @@
 # Migrations: como aplicar
 
+## A 037 (pendente) — várias fotos por produto
+
+`037_modelo_foto.sql` faz três coisas:
+
+1. **Cria `modelo_foto`**, com todas as fotos de cada produto em ordem. A
+   primeira é a capa, e um gatilho copia a URL dela para `modelo.foto_url`.
+   Por isso nada do que já lê a foto muda: esteira, portal do lojista, aviso
+   de produto incompleto e o site.
+2. **Copia as fotos que já existem** para a tabela, como capa. Rodar de novo
+   não duplica.
+3. **Cria a view pública `fotos_publicas`** (loja, slug e a galeria em
+   ordem), só com produto que já está no site. É uma view à parte, e não uma
+   coluna nova na `catalogo_publico`, porque a 025 precisa continuar rodando
+   de novo — e `CREATE OR REPLACE VIEW` não tira coluna.
+   E **fecha o bucket `produto-fotos`**: até aqui qualquer usuário
+   logado podia enviar, trocar e apagar qualquer arquivo dele, inclusive de
+   outro workspace. Agora só dentro da pasta de um produto do próprio
+   workspace. A leitura continua pública.
+
+**Ordem: a migration antes do código, como sempre — mas aqui nada quebra
+se a ordem trocar.** Sem a 037, a página do produto no sistema abre com a
+foto única de antes e um aviso pedindo a 037; a Vitrine não acha a
+`fotos_publicas`, avisa no log (`[catalogo] … só com a capa`) e mostra cada
+produto só com a capa.
+
+Antes, como sempre: `supabase/consultas/conferir_migrations_aplicadas.sql`.
+Até a 036, tudo `true`.
+
+Depois de rodar a 037:
+
+```sql
+-- 1. As três linhas da 037 na consulta de conferência dão true.
+
+-- 2. Toda foto antiga virou capa: tem de dar 0.
+SELECT count(*) AS sem_galeria
+  FROM modelo m
+ WHERE m.foto_url IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM modelo_foto f
+                    WHERE f.modelo_id = m.modelo_id AND f.deleted_at IS NULL);
+
+-- 3. As regras antigas do bucket saíram: tem de dar 0.
+SELECT count(*) AS regras_antigas
+  FROM pg_policies
+ WHERE schemaname = 'storage' AND tablename = 'objects'
+   AND policyname LIKE 'auth users can % produto fotos';
+```
+
 ## A 036 (aplicada — 2026-12-07)
 
 Aplicada junto com o `alinhar_filamentos.sql`, com a loja posta no ar. O leque

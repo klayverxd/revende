@@ -730,3 +730,23 @@ o mesmo par do rodapé, lido do mesmo `public/marca/logo.svg`.
 - De passagem: o título dizia "carinho impresso em 3d". Agora só a primeira
   letra do lema vira minúscula.
 
+## O selo de desconto encaixa no canto da foto (2026-12-07)
+
+O selo era uma etiqueta com 6px de raio, solta a 8px de um canto de 28px. O
+usuário notou: "os arredondamentos não se conversam, é como se fosse 2 estilos
+de layout diferentes". Agora ele encosta por dentro do aro, e o canto de cima
+é o mesmo arco da janela da foto: concêntrico, o raio de fora menos o aro. As
+duas bordas que tocam o aro ficam retas, e só a ponta solta arredonda.
+
+- **Ficha:** moldura de 28px com aro de 4px, então o canto do selo é de 24px.
+  O selo é maior que o do cartão, para não sumir numa foto de 600px.
+- **Cartão:** a foto é uma janela de 8px (14px do cartão menos 6px de
+  respiro), e o selo usa os mesmos 8px.
+- Quem tem selo declara `--selo-dentro` (o aro) e `--selo-canto` (o raio). Um
+  lugar novo com selo só precisa dizer essas duas medidas.
+- O selo perdeu a sombra. Encaixado, ele é parte da moldura, e sombra o faria
+  flutuar de novo.
+- **Também em 2026-12-07:** todo botão ganhou a mãozinha (`cursor: pointer`)
+  numa regra só, na camada base. O Tailwind 4 tirou o pointer dos botões, e
+  só os componentes que lembraram de pôr o seu ficaram com ele.
+

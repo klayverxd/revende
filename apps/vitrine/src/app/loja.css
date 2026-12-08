@@ -1653,19 +1653,53 @@ body:has(.loja[data-tema="natal"]) {
 	text-decoration: line-through;
 }
 
+/*
+ * O SELO DE DESCONTO ENCAIXA NO CANTO DA FOTO, não flutua sobre ela.
+ *
+ * Ele era uma etiqueta de 6px de raio solta a 8px de um canto de 28px — duas
+ * curvas sem relação, "como se fosse dois estilos de layout diferentes"
+ * (usuário, 2026-12-07). Agora o canto de cima é o MESMO arco da janela da
+ * foto (concêntrico: o raio de fora menos o aro), as duas bordas que encostam
+ * no aro ficam retas, e só a ponta solta arredonda.
+ *
+ * Quem tem selo diz onde fica o canto:
+ *   --selo-dentro   a espessura do aro (o selo encosta nele por dentro)
+ *   --selo-canto    o raio da janela da foto naquele canto
+ */
 .lj-selo {
 	position: absolute;
-	top: 8px;
-	left: 8px;
+	top: var(--selo-dentro, 0px);
+	left: var(--selo-dentro, 0px);
 	z-index: 1;
-	padding: 4px 8px;
-	border-radius: var(--lj-r-micro);
+	padding: 6px 10px 6px 12px;
+	border-radius: var(--selo-canto, var(--lj-r-micro)) 0 var(--lj-r-mini) 0;
 	background-color: var(--lj-promo);
 	color: var(--lj-promo-tinta);
 	font-size: 0.6875rem;
 	font-weight: 700;
+	line-height: 1.2;
 	letter-spacing: 0.02em;
-	box-shadow: var(--lj-relevo);
+}
+
+/* No cartão: a foto é a janela de 8px (14 do cartão menos os 6 de respiro). */
+.lj-cartao {
+	--selo-canto: calc(var(--lj-r-medio) - 6px);
+}
+
+/*
+ * Na ficha: moldura de 28px com aro de 4px, então o arco de dentro é de 24px.
+ * O selo cresce junto — numa foto de 600px, o de cartão sumia — e o recuo da
+ * esquerda abre espaço para o arco largo não comer o "-".
+ */
+.lj-moldura {
+	--selo-dentro: 4px;
+	--selo-canto: calc(var(--lj-r-grande) - 4px);
+}
+
+.lj-moldura > .lj-selo {
+	padding: 10px 14px 10px 20px;
+	border-bottom-right-radius: var(--lj-r-medio);
+	font-size: 0.875rem;
 }
 
 /**

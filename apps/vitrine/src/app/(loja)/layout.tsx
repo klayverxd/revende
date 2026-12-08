@@ -12,6 +12,7 @@ import {
 import { Neve } from "@/componentes/loja/neve";
 import { Pagina } from "@/componentes/loja/pagina";
 import { Rodape } from "@/componentes/loja/rodape";
+import { TemaNoCliente } from "@/componentes/loja/tema-cliente";
 import { JANELAS, TEMAS } from "@/dados/tema";
 import "../loja.css";
 
@@ -94,6 +95,7 @@ export default function LayoutLoja({ children }: { children: React.ReactNode }) 
 			suppressHydrationWarning
 		>
 			<script dangerouslySetInnerHTML={{ __html: APLICAR_TEMA }} />
+			<TemaNoCliente />
 			<CarrinhoProvider>
 				<AvisoTopo />
 				<Cabecalho />

@@ -46,9 +46,9 @@ export async function generateMetadata(
 ): Promise<Metadata> {
 	const { id } = await params;
 	const produto = produtoPorId(await carregarCatalogo(), id);
-	if (!produto) return { title: "Produto não encontrado" };
+	if (!produto) return { title: "Página não encontrada | Imprimimos 3D", robots: { index: false } };
 
-	const titulo = `${produto.nome} — ${preco(produto.preco)}`;
+	const titulo = `${produto.nome} por ${preco(produto.preco)}`;
 	const { openGraph, twitter } = await pai;
 	return {
 		title: `${titulo} | Imprimimos 3D`,
@@ -77,15 +77,24 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
 
 	return (
 		<>
-			<div className="lj-faixa pb-2 pt-5">
+			{/*
+			  * Os links da migalha têm 44px de altura, como todo alvo de toque do
+			  * site: com a altura da letra (20px) eram os menores da página, e é
+			  * justamente por eles que se volta para a categoria no celular. O
+			  * respiro de cima encolheu na mesma medida, e o texto não saiu do lugar.
+			  */}
+			<div className="lj-faixa pt-2">
 				<nav className="lj-mini flex flex-wrap items-center gap-1.5" aria-label="Você está em">
-					<Link href="/produtos" className="underline">
+					<Link href="/produtos" className="inline-flex min-h-11 items-center underline">
 						Produtos
 					</Link>
 					{categoria && (
 						<>
 							<span aria-hidden="true">/</span>
-							<Link href={`/produtos?categoria=${produto.categoria}`} className="underline">
+							<Link
+								href={`/produtos?categoria=${produto.categoria}`}
+								className="inline-flex min-h-11 items-center underline"
+							>
 								{categoria}
 							</Link>
 						</>

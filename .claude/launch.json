@@ -8,6 +8,12 @@
 			"port": 3001
 		},
 		{
+			"name": "vitrine-build",
+			"runtimeExecutable": "npm",
+			"runtimeArgs": ["run", "start", "-w", "apps/vitrine", "--", "-p", "3011"],
+			"port": 3011
+		},
+		{
 			"name": "sistema",
 			"runtimeExecutable": "npm",
 			"runtimeArgs": ["run", "dev"],

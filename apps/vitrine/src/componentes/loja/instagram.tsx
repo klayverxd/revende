@@ -53,7 +53,7 @@ export function ChamadaInstagram() {
 						</h2>
 						<p className="lj-corpo mt-3 max-w-prose">
 							Todo dia sai coisa nova daqui, e quase nada chega ao site no mesmo dia.
-							No Instagram a gente mostra na hora — inclusive o que foi feito sob
+							No Instagram a gente mostra na hora, inclusive o que foi feito sob
 							medida para alguém.
 						</p>
 					</div>

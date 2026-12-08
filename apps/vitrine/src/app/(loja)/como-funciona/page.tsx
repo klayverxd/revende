@@ -6,7 +6,7 @@ import { RotaAteCasa } from "@/componentes/loja/rota-ate-casa";
 import { ChamadaWhatsApp, ComoChega, Duvidas, Passos } from "@/componentes/loja/blocos";
 
 export const metadata: Metadata = {
-	title: "Como funciona — Imprimimos 3D",
+	title: "Como funciona | Imprimimos 3D",
 	description:
 		"Do carrinho até a sua casa: como escolher, como o pedido fecha pelo WhatsApp, o que significa pronta entrega, em produção e sob encomenda.",
 };
@@ -46,7 +46,7 @@ export default function ComoFunciona() {
 				<div className="lj-faixa">
 					<h2 className="lj-h2 mb-3">Pronta entrega, em produção, sob encomenda</h2>
 					<p className="lj-corpo mb-6">
-						Aqui nada esgota — o que não está pronto volta a ser
+						Aqui nada esgota: o que não está pronto volta a ser
 						feito. O que muda é o prazo, e é isso que o selo de cada produto diz.
 					</p>
 					<ComoChega />

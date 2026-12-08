@@ -29,7 +29,7 @@ function dobras(produto: Produto): Dobra[] {
 
 	const personalizacao: React.ReactNode = produto.personalizavel ? (
 		<>
-			Esta peça leva o nome, a frase ou a data que você escolher — escreva no
+			Esta peça leva o nome, a frase ou a data que você escolher. Escreva no
 			carrinho, junto do pedido{temCor ? ", e a cor você escolhe aqui em cima" : ""}.
 			Quer outro tamanho, uma fonte diferente ou um detalhe que não está aqui?
 			Fala com a gente antes de fechar: quase sempre dá.
@@ -38,7 +38,7 @@ function dobras(produto: Produto): Dobra[] {
 		<>
 			Esta peça sai como está na foto{produto.medidas && `, em ${produto.medidas}`}
 			{temCor ? ", na cor que você escolher aqui em cima" : ""}. Se você precisa de
-			uma versão diferente — outro tamanho, um nome gravado, outra cor — manda uma
+			uma versão diferente (outro tamanho, um nome gravado, outra cor), manda uma
 			mensagem: a gente faz sob medida e diz o preço antes.
 		</>
 	);
@@ -62,8 +62,8 @@ function dobras(produto: Produto): Dobra[] {
 				<>
 					{entrega.explica && `${entrega.explica} `}
 					{produto.prazo && `A produção leva ${produto.prazo.toLowerCase()}. `}O frete
-					depende do seu endereço e a gente combina no WhatsApp antes de postar —
-					nada é enviado sem você saber quando chega. Enviamos para todo o Brasil.
+					depende do seu endereço e a gente combina no WhatsApp antes de postar.
+					Nada é enviado sem você saber quando chega. Enviamos para todo o Brasil.
 				</>
 			),
 		},
@@ -86,8 +86,8 @@ export function DetalhesProduto({ produto }: { readonly produto: Produto }) {
 						</details>
 					))}
 				</div>
-				<p className="lj-mini mt-4">
-					<Link href="/como-funciona" className="font-semibold underline">
+				<p className="lj-mini mt-1">
+					<Link href="/como-funciona" className="inline-flex min-h-11 items-center font-semibold underline">
 						Ver todas as dúvidas frequentes
 					</Link>
 				</p>

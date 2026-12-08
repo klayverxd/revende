@@ -293,7 +293,7 @@ export const ORDENS: { id: Ordem; nome: string }[] = [
 	{ id: "relevancia", nome: "Relevância" },
 	{ id: "menor-preco", nome: "Menor preço" },
 	{ id: "maior-preco", nome: "Maior preço" },
-	{ id: "nome", nome: "Nome (A–Z)" },
+	{ id: "nome", nome: "Nome, de A a Z" },
 ];
 
 /**
@@ -405,7 +405,7 @@ export function linkCarrinho(itens: ItemCarrinho[], dados: DadosDoPedido = {}): 
 
 	const linhas = itens.map(i => {
 		const cor = i.cor ? ` · cor ${i.cor.nome}` : "";
-		return `• ${i.qtd}x ${i.produto.nome}${cor} — ${preco(i.produto.preco * i.qtd)}`;
+		return `• ${i.qtd}x ${i.produto.nome}${cor}: ${preco(i.produto.preco * i.qtd)}`;
 	});
 
 	const texto = [

@@ -15,12 +15,12 @@ import { Trilho } from "@/componentes/loja/trilho";
  */
 export const metadata: Metadata = REVENDA_ABERTA
 	? {
-			title: "Seja um revendedor — Imprimimos 3D",
+			title: "Seja um revendedor | Imprimimos 3D",
 			description:
 				"Preço de atacado e consignação para lojas, bazares e quem vende em feira. Você expõe, a gente imprime e repõe.",
 		}
 	: {
-			title: "Revenda em breve — Imprimimos 3D",
+			title: "Revenda em breve | Imprimimos 3D",
 			description: "As condições para lojas e revendedores estão sendo preparadas.",
 			robots: { index: false },
 		};
@@ -164,7 +164,7 @@ async function RevendaAberta() {
 					</div>
 					<p className="lj-mini mt-4">
 						Na consignação você recebe um link exclusivo para acompanhar, a qualquer
-						hora, o que está na sua loja, o que já saiu e o que está em aberto — sem
+						hora, o que está na sua loja, o que já saiu e o que está em aberto, sem
 						precisar de login nem de e-mail.
 					</p>
 				</div>
@@ -192,7 +192,7 @@ async function RevendaAberta() {
 					<h2 className="lj-h2">As peças com preço de atacado</h2>
 					<p className="lj-corpo mt-3">
 						São as que vendem sozinhas: preço baixo, decisão rápida e giro alto. O preço
-						que aparece aqui é o de varejo — o seu é outro.
+						que aparece aqui é o de varejo. O seu é outro.
 					</p>
 				</div>
 				<Trilho className="mt-5">

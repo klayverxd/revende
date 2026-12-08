@@ -173,7 +173,7 @@ export function Passos({ compacto = false }: { compacto?: boolean }) {
 const DUVIDAS = [
 	{
 		p: "O preço que está no site é o final?",
-		r: "É o preço da peça. O frete é combinado junto com o pedido, pelo WhatsApp, porque depende do seu CEP e de quantas peças você levar — juntar vários itens quase sempre sai mais barato do que pedir um de cada vez.",
+		r: "É o preço da peça. O frete é combinado junto com o pedido, pelo WhatsApp, porque depende do seu CEP e de quantas peças você levar. Juntar vários itens quase sempre sai mais barato do que pedir um de cada vez.",
 	},
 	{
 		p: "Qual é a diferença entre pronta entrega, em produção e sob encomenda?",
@@ -196,7 +196,7 @@ const DUVIDAS = [
 			},
 	{
 		p: "Quanto tempo leva para chegar?",
-		r: "Depende do envio escolhido e do seu endereço, e a gente combina antes de fechar — nada é postado sem você saber quando chega.",
+		r: "Depende do envio escolhido e do seu endereço, e a gente combina antes de fechar. Nada é postado sem você saber quando chega.",
 	},
 ];
 

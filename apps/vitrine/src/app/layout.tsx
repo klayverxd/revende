@@ -19,11 +19,8 @@ const DESCRICAO =
  * que não é verdade — é impresso —, e gastava as primeiras palavras em tipos
  * de peça em vez de dizer o que o cliente procura (nome, cor, entrega).
  */
-/**
- * "Imprimimos 3D — carinho impresso em 3D". Só a primeira letra do lema cai:
- * `toLowerCase()` no lema inteiro escrevia "em 3d" no título do cartão.
- */
-const TITULO = `${MARCA.nome} — ${MARCA.lema.charAt(0).toLowerCase()}${MARCA.lema.slice(1)}`;
+/** "Imprimimos 3D | Carinho impresso em 3D", com o mesmo separador das páginas. */
+const TITULO = `${MARCA.nome} | ${MARCA.lema}`;
 
 export const metadata: Metadata = {
 	metadataBase: SITE_URL,

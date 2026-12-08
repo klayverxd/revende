@@ -8,7 +8,7 @@ import { Formas } from "@/componentes/loja/formas";
 import { Duvidas } from "@/componentes/loja/blocos";
 
 export const metadata: Metadata = {
-	title: "Contato — Imprimimos 3D",
+	title: "Contato | Imprimimos 3D",
 	description: REVENDA_ABERTA
 		? "Fale com a gente no WhatsApp: pedido, orçamento de peça personalizada, revenda ou dúvida sobre um produto."
 		: "Fale com a gente no WhatsApp: pedido, orçamento de peça personalizada ou dúvida sobre um produto.",
@@ -32,7 +32,7 @@ const TODOS_OS_ASSUNTOS = [
 	{
 		titulo: "Quero uma peça personalizada",
 		texto:
-			"Com nome, numa cor específica, num tamanho diferente — ou algo que não existe no site.",
+			"Com nome, numa cor específica, num tamanho diferente, ou algo que não existe no site.",
 		assunto: "Oi! Queria uma peça personalizada. A ideia é ___.",
 	},
 	{
@@ -63,7 +63,7 @@ export default function Contato() {
 				<div className="lj-faixa">
 					<h1 className="lj-h1">Fala com a gente</h1>
 					<p className="lj-corpo mt-5">
-						Ficou com alguma dúvida — sobre uma peça, um prazo ou uma ideia sua? É só
+						Ficou com alguma dúvida sobre uma peça, um prazo ou uma ideia sua? É só
 						chamar. A gente responde e ajuda a resolver.
 					</p>
 				</div>

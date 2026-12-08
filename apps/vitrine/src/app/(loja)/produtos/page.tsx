@@ -5,7 +5,7 @@ import type { Filtro, Ordem } from "@/dados/loja";
 import { carregarCatalogo } from "@/dados/catalogo-servidor";
 
 export const metadata: Metadata = {
-	title: "Produtos — Imprimimos 3D",
+	title: "Produtos | Imprimimos 3D",
 	description:
 		"Todo o catálogo: chaveiros, lembrancinhas, letreiros, luminárias, brinquedos, miniaturas e utilidades. Filtre por categoria, ocasião e por quando você precisa.",
 };

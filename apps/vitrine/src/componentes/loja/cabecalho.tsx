@@ -78,7 +78,7 @@ export function Cabecalho() {
 		<header className="lj-topo">
 			<div className="lj-faixa">
 				<div className="lj-topo-linha">
-					<Link href="/" className="lj-marca" aria-label={`${MARCA.nome} — início`}>
+					<Link href="/" className="lj-marca" aria-label={`${MARCA.nome}, página inicial`}>
 						<Marca />
 					</Link>
 

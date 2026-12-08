@@ -5083,6 +5083,13 @@ video.lj-foto {
 .lj-leque {
 	--passo: 7.5deg;
 	position: relative;
+	/*
+	 * As cartelas usam z-index até 100 (e o rebite, 200) para a do meio ficar
+	 * por cima. Sem um contexto próprio, esses números disputavam com o 30 do
+	 * cabeçalho fixo, e o leque passava por cima dele ao rolar (2026-12-08).
+	 * `isolate` prende a pilha aqui dentro.
+	 */
+	isolation: isolate;
 	height: 248px;
 	overflow: clip;
 	border-radius: var(--lj-r-medio);

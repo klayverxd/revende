@@ -703,6 +703,10 @@ leque de amostras.
   descem de propósito até a seguinte, para passar *por baixo* dela. Esta era
   a única seção sem posicionamento, então pintava antes, e a cápsula (com
   listras de bengala no Natal) aparecia *por cima* do "Nossas cores".
+- **O leque isola a própria pilha** (`isolation: isolate`). As cartelas usam
+  `z-index` de até 100, e o rebite usa 200, para a do meio ficar por cima.
+  Fora de um contexto próprio, esses números disputavam com o 30 do cabeçalho
+  fixo, e o leque passava por cima dele ao rolar (2026-12-08).
 - **Falhou, some.** Sem as variáveis de ambiente, sem a migration ou sem
   resposta em 5s, a seção não aparece. O resto da home fica igual. Em
   `next dev` sem variáveis, entra uma amostra tirada da planilha

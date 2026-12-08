@@ -43,8 +43,10 @@ mas está instalada no perfil do usuário (`~/.claude/skills/`), não no reposit
 
 ## Regras de trabalho (sempre)
 
-1. **Nunca trabalhe direto na `main`.** Merge na `main` = deploy em produção (Vercel).
-   Cada mudança em branch própria; detalhes na skill `fluxo-git-deploy`.
+1. **Commit e push direto na `main`**, que é deploy em produção (Vercel). Branch
+   própria (`feat/...`) **só quando o usuário pedir** — decisão dele em 2026-12-08.
+   Código que depende de migration nova espera o usuário aplicá-la antes de subir.
+   Detalhes na skill `fluxo-git-deploy`.
 2. **Planeje antes de refatorações grandes:** descreva o plano, as migrations e os
    riscos e espere aprovação antes de alterar código.
 3. **Rode `npm run verify` antes de cada commit.**

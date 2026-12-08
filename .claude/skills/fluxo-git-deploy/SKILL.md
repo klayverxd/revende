@@ -39,9 +39,11 @@ A raiz é, ao mesmo tempo, o pacote do sistema e o workspace root. Existem
 
 ## Branches
 
-- Nunca trabalhe direto na `main`.
-- Base atual da refatoração: `refactor/imprimimos`. Trabalhos novos saem dela (ou da
-  `main`, quando o usuário indicar).
+- **O padrão é a `main`** (decisão do usuário, 2026-12-08): commit e push direto
+  nela, depois do `verify`. Push na `main` publica em produção — por isso o
+  `verify` antes do commit não é opcional, e código que depende de migration
+  nova espera o usuário aplicá-la.
+- Branch própria **só quando o usuário pedir**. Aí valem as regras abaixo.
 - Nomes: `fix/...`, `feat/...`, `refactor/...`, `chore/...`, `docs/...`, em minúsculas
   com hífens (ex.: `fix/calculadora-placas-duplicadas`).
 - Uma branch por assunto; mudanças pequenas e revisáveis.

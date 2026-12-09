@@ -57,6 +57,12 @@ export default function Atividade({
 		[comentarios, atividades, soComentarios]
 	);
 
+	/** Quem dá para marcar com @ — e cujo @ sai destacado no comentário. */
+	const pessoas = useMemo(
+		() => Object.entries(nomes).map(([id, nome]) => ({ id, nome })),
+		[nomes]
+	);
+
 	function enviar(texto: string) {
 		const limpo = texto.trim();
 		if (!limpo) return;
@@ -130,10 +136,11 @@ export default function Atividade({
 						valor=""
 						onSalvar={enviar}
 						onCancelar={() => setEscrevendo(false)}
-						placeholder="O que aconteceu com este pedido?"
+						placeholder="O que aconteceu com este pedido? Use @ para avisar alguém."
 						minRows={3}
 						salvando={pendente}
 						rotuloSalvar="Comentar"
+						pessoas={pessoas}
 					/>
 				) : (
 					<button
@@ -177,7 +184,7 @@ export default function Atividade({
 										</button>
 									</div>
 									<div className="mt-0.5 rounded-nested bg-canvas px-2.5 py-1.5">
-										<Markdown>{linha.dado.texto_md}</Markdown>
+										<Markdown pessoas={pessoas}>{linha.dado.texto_md}</Markdown>
 									</div>
 								</div>
 							</li>

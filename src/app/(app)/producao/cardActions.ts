@@ -4,6 +4,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { validar, zTexto, zUuid } from "@/lib/validacao";
+import { carregarPessoas } from "@/lib/queries/pessoas";
+import { avisarMencoes } from "@/lib/avisos/card";
+import { extrairMencoes } from "@/modules/aviso/mencao";
 
 /**
  * Checklists, comentários e etiquetas do card.
@@ -208,12 +211,45 @@ export async function comentar(pedidoId: string, textoMd: string) {
 	);
 
 	const supabase = await createClient();
-	const { error } = await supabase.from("pedido_comentario").insert({
+
+	/*
+	 * Quem foi marcado sai do TEXTO, lido aqui no servidor — nunca de uma
+	 * lista que o navegador mande. Só vira marcação o @ de quem é do
+	 * workspace (`extrairMencoes`).
+	 */
+	const pessoas = await carregarPessoas(supabase);
+	const mencoes = extrairMencoes(dados.textoMd, pessoas);
+
+	const linha = {
 		pedido_id: dados.pedidoId,
 		texto_md: dados.textoMd,
-	});
+		...(mencoes.length > 0 ? { mencoes } : {}),
+	};
+	let { data: novo, error } = await supabase
+		.from("pedido_comentario")
+		.insert(linha)
+		.select("comentario_id")
+		.single();
+
+	// Sem a 038 a coluna `mencoes` não existe: o comentário vale mais que o aviso.
+	if (error && mencoes.length > 0 && error.message.includes("mencoes")) {
+		({ data: novo, error } = await supabase
+			.from("pedido_comentario")
+			.insert({ pedido_id: dados.pedidoId, texto_md: dados.textoMd })
+			.select("comentario_id")
+			.single());
+	}
 
 	if (error) throw new Error(error.message);
+
+	await avisarMencoes(supabase, {
+		pedidoId: dados.pedidoId,
+		comentarioId: (novo?.comentario_id as string | undefined) ?? null,
+		texto: dados.textoMd,
+		mencoes,
+		pessoas,
+	});
+
 	revalidar(dados.pedidoId);
 }
 

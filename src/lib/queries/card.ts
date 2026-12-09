@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ehMigrationFaltando, exigirSemErro } from "@/lib/queries/erro";
 import { lerRastroDoPedido, type RastroCalculo } from "@/lib/queries/calculo";
 import { lerAtividadesDoPedido } from "@/lib/queries/atividade";
+import { carregarPessoas } from "@/lib/queries/pessoas";
 import type { Atividade } from "@/modules/pedido/atividade";
 import {
 	calcularFinanceiroPedido,
@@ -166,8 +167,7 @@ export async function buscarCardCompleto(
 		{ data: checklists, error: erroChecklists },
 		{ data: comentarios, error: erroComentarios },
 		{ data: anexos, error: erroAnexos },
-		{ data: membros },
-		{ data: auth },
+		pessoas,
 	] = await Promise.all([
 		supabase
 			.from("pedido_checklist")
@@ -189,8 +189,7 @@ export async function buscarCardCompleto(
 			.eq("pedido_id", pedidoId)
 			.is("deleted_at", null)
 			.order("created_at"),
-		supabase.from("membro_equipe").select("membro_id, email_convidado"),
-		supabase.auth.getUser(),
+		carregarPessoas(supabase),
 	]);
 
 	exigirSemErro(erroChecklists, "Não foi possível carregar as checklists");
@@ -210,26 +209,12 @@ export async function buscarCardCompleto(
 		if (!ehMigrationFaltando(e)) throw e;
 		anexosPendentes = e.detalhe;
 	}
-	// `membros` fica sem checagem de propósito: sem ele o card só perde o nome
-	// do autor, e isso não deve derrubar a página.
-
 	/**
-	 * `membro_equipe` só lista QUEM FOI CONVIDADO: o dono do workspace nunca
-	 * está lá. Sem esta primeira linha, tudo o que a própria pessoa faz
-	 * aparece sem nome — e numa dupla que trabalha sozinha isso é quase tudo.
-	 * Era o que já acontecia com os comentários dela.
+	 * Os nomes de quem é do workspace, o dono incluído — sem ele, tudo o que
+	 * a própria pessoa faz aparecia sem autor (`membro_equipe` só lista quem
+	 * foi convidado). Ver `carregarPessoas`.
 	 */
-	const nomePorId = new Map<string, string>();
-	if (auth?.user) {
-		const email = auth.user.email ?? "";
-		nomePorId.set(auth.user.id, email.split("@")[0] || "eu");
-	}
-	for (const m of membros ?? []) {
-		const id = m.membro_id as string | null;
-		if (!id) continue;
-		const email = (m.email_convidado as string | null) ?? "";
-		nomePorId.set(id, email.split("@")[0] || email);
-	}
+	const nomePorId = new Map(pessoas.map(x => [x.id, x.nome]));
 
 	/*
 	 * O rastro vem de uma consulta à parte, que falha em silêncio: pedir
@@ -390,39 +375,13 @@ async function assinarAnexos(
 	});
 }
 
-/** Membros do workspace, para o seletor de responsável. */
 /**
- * Quem pode ser responsável por um card.
+ * Quem pode ser responsável por um card — e quem dá para marcar com @.
  *
- * **VOCÊ MESMO vem primeiro.** `membro_equipe` guarda só quem foi CONVIDADO —
- * o dono do workspace nunca está lá. Como a lista saía só dessa tabela, quem
- * usa o sistema não conseguia atribuir um card a si próprio, que é o caso
- * mais comum de todos; numa dupla que trabalha sozinha, era a lista inteira.
+ * **VOCÊ MESMO vem primeiro**, e o dono entra mesmo quando quem pede é
+ * membro: ver `carregarPessoas`.
  */
-export async function buscarMembros(): Promise<
-	Array<{ id: string; nome: string }>
-> {
-	const supabase = await createClient();
-	const [{ data }, { data: auth }] = await Promise.all([
-		supabase.from("membro_equipe").select("membro_id, email_convidado"),
-		supabase.auth.getUser(),
-	]);
-
-	const out: Array<{ id: string; nome: string }> = [];
-	const vistos = new Set<string>();
-
-	if (auth?.user) {
-		const email = auth.user.email ?? "";
-		out.push({ id: auth.user.id, nome: email.split("@")[0] || "eu" });
-		vistos.add(auth.user.id);
-	}
-
-	for (const m of data ?? []) {
-		const id = m.membro_id as string | null;
-		if (!id || vistos.has(id)) continue;
-		vistos.add(id);
-		const email = (m.email_convidado as string | null) ?? "";
-		out.push({ id, nome: email.split("@")[0] || email });
-	}
-	return out;
+export async function buscarMembros(): Promise<Array<{ id: string; nome: string }>> {
+	const pessoas = await carregarPessoas();
+	return pessoas.map(p => ({ id: p.id, nome: p.nome }));
 }

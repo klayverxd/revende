@@ -455,6 +455,15 @@ output,
 .markdown > * + * {
 	margin-top: 0.75em;
 }
+/* @nome de alguém da equipe: azul de texto (accent), nunca o de
+   preenchimento — no escuro o primary some sobre o card. */
+.markdown .mencao {
+	color: var(--color-accent);
+	font-weight: 500;
+	background: var(--color-primary-soft);
+	border-radius: 6px;
+	padding: 0 0.2em;
+}
 .markdown h1,
 .markdown h2,
 .markdown h3 {

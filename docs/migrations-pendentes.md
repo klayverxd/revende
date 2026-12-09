@@ -1,5 +1,63 @@
 # Migrations: como aplicar
 
+## A 038 (pendente) — avisos de @menção e de responsável
+
+`038_avisos.sql` guarda o que falta para o sistema avisar quem foi marcado
+num comentário (`@nome`) ou recebeu um card:
+
+1. **`pedido_comentario.mencoes`**: quem foi marcado em cada comentário.
+2. **`notificacao`**: o aviso, que o sininho da barra de cima lista. Cada
+   pessoa só lê e só marca como lido o que é dela, e só se avisa quem é do
+   mesmo workspace.
+3. **`push_inscricao`**: cada aparelho que ativou os avisos (celular,
+   computador), visível só para o dono do aparelho.
+4. **`pessoas_do_workspace()`**: o dono e os membros. Corrige de passagem
+   um buraco antigo: o membro não via o dono na lista de responsáveis.
+
+**Não depende da 037.** Pode rodar antes ou depois dela, e rodar de novo não
+estraga nada.
+
+**Ordem: a migration antes do código.** Sem ela o sistema não quebra: o
+sininho não aparece, e comentário com @ salva sem avisar ninguém.
+
+Antes, como sempre: `supabase/consultas/conferir_migrations_aplicadas.sql`.
+
+Depois de rodar a 038:
+
+```sql
+-- 1. As quatro linhas da 038 na consulta de conferência dão true.
+
+-- 2. Você e quem aceitou o convite (rode logado, pelo app, não pelo SQL
+--    Editor: ali não há sessão e a lista sai vazia — é o esperado).
+SELECT * FROM pessoas_do_workspace();
+```
+
+### As chaves dos avisos no aparelho (VAPID)
+
+O sininho funciona só com a migration. Para o aviso chegar no **celular e no
+computador**, o site precisa de um par de chaves. Gere no PowerShell, na
+pasta do projeto:
+
+```powershell
+npx web-push generate-vapid-keys
+```
+
+E cadastre três variáveis na Vercel (Settings → Environment Variables,
+**Production e Preview**), depois republique:
+
+| Variável | Valor |
+|---|---|
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | a *Public Key* |
+| `VAPID_PRIVATE_KEY` | a *Private Key* — **só ali**, nunca no código nem no chat |
+| `VAPID_CONTATO` | `mailto:` seguido do seu e-mail (o serviço de push usa para falar com quem manda) |
+
+Trocar as chaves depois desliga os aparelhos já ativados: cada um precisa
+tocar em "Ativar neste aparelho" de novo.
+
+**No iPhone**, o aviso só chega com o sistema na Tela de Início (Safari →
+Compartilhar → Adicionar à Tela de Início) e aberto por lá, com iOS 16.4 ou
+mais novo. O próprio sininho explica isso a quem abrir pelo Safari.
+
 ## A 037 (pendente) — várias fotos por produto
 
 `037_modelo_foto.sql` faz três coisas:

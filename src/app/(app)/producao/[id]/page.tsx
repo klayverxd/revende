@@ -4,6 +4,7 @@ import { buscarEtiquetas } from "@/lib/queries/esteira";
 import { buscarModelos } from "@/app/(app)/pedidos/actions";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { sufixoDaBusca } from "@/modules/pedido/busca";
+import { marcarAvisosDoCard } from "@/app/(app)/avisos/actions";
 import CardDetalhe from "./CardDetalhe";
 
 interface Props {
@@ -22,6 +23,9 @@ export default async function CardPage({ params, searchParams }: Props) {
 		buscarEtiquetas(),
 		buscarMembros(),
 		buscarModelos(),
+		// Quem abriu o card já viu o que havia nele: os avisos dele saem do
+		// sininho. Arrumação — se falhar, o card abre do mesmo jeito.
+		marcarAvisosDoCard(id).catch(() => undefined),
 	]);
 
 	if (!card) notFound();

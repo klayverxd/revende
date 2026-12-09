@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { hojeISO } from "@/lib/format";
+import { carregarPessoas } from "@/lib/queries/pessoas";
+import { avisarResponsavel } from "@/lib/avisos/card";
 import {
 	validar,
 	zDataISO,
@@ -325,6 +327,21 @@ export async function atualizarCard(pedidoId: string, campos: CamposCard) {
 	const supabase = await createClient();
 	const extra = dados.campos.status ? datasDoStatus(dados.campos.status) : {};
 
+	/*
+	 * Passar o card para alguém avisa essa pessoa. Só quando o responsável
+	 * MUDA: salvar de novo o mesmo nome não é notícia.
+	 */
+	const novoResponsavel = dados.campos.responsavel_id ?? null;
+	let responsavelAntes: string | null = null;
+	if (novoResponsavel) {
+		const { data: antes } = await supabase
+			.from("pedido")
+			.select("responsavel_id")
+			.eq("pedido_id", pedidoId)
+			.maybeSingle();
+		responsavelAntes = (antes?.responsavel_id as string | null) ?? null;
+	}
+
 	const { error } = await supabase
 		.from("pedido")
 		.update({ ...dados.campos, ...extra })
@@ -332,6 +349,15 @@ export async function atualizarCard(pedidoId: string, campos: CamposCard) {
 		.is("deleted_at", null);
 
 	if (error) throw new Error(error.message);
+
+	if (novoResponsavel && novoResponsavel !== responsavelAntes) {
+		await avisarResponsavel(supabase, {
+			pedidoId,
+			responsavelId: novoResponsavel,
+			pessoas: await carregarPessoas(supabase),
+		});
+	}
+
 	revalidarEsteira(pedidoId);
 }
 

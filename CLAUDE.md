@@ -118,6 +118,9 @@ src/
     pix/             brcode.ts — Pix copia e cola, sem intermediador
     vitrine/         estrutura.ts — estados de entrega, temas, slug e ordem
     filamento/       estoque.ts — situação do rolo e da compra, ordem, indicadores
+    aviso/           mencao.ts — @nome: achar, sugerir, completar, destacar
+                     aviso.ts — quem recebe e o texto do aviso
+                     aparelho.ts — este aparelho recebe aviso? e se não, por quê
   lib/
     format.ts        fmtBRL, fmtData, parseNum, parseTempo, clamp, arredondar
     validacao.ts     primitivas zod + validar() para Server Actions
@@ -207,6 +210,9 @@ merge na `main`, senão o deploy de produção quebra.
 | Fotos do produto: teto, ordem, capa, caminho no bucket | `@/modules/produto/fotos` + `fotos-actions.ts` | gravar `modelo.foto_url` à mão |
 | Rótulo de prioridade e de pagamento | `@/modules/pedido/status` | copiar o mapa na tela |
 | Placas da calculadora → motor, material de cada placa, materiais do lote | `@/modules/calculadora/placas` | montar `materiais` na tela |
+| Quem é do workspace (responsável, autor, @) | `carregarPessoas` (`@/lib/queries/pessoas`) | ler `membro_equipe` + `getUser` na página |
+| Quem foi marcado num texto | `extrairMencoes` (`@/modules/aviso/mencao`) | regex na action ou lista mandada pelo navegador |
+| Avisar alguém (sininho + aparelho) | `avisarMencoes`/`avisarResponsavel` (`@/lib/avisos/card`) | inserir em `notificacao` à mão |
 
 ---
 
@@ -263,6 +269,13 @@ quebra: o sistema mostra a foto única com um aviso, e a Vitrine, só a capa.
 A galeria é uma view à parte, não coluna na `catalogo_publico`, porque
 **toda migration da 025 em diante precisa rodar de novo** (há teste) e
 `CREATE OR REPLACE VIEW` não tira coluna.
+
+**A `038` está PENDENTE** (escrita em 2026-12-10): avisos de @menção e
+de responsável — `notificacao` (o sininho), `push_inscricao` (os
+aparelhos), `pedido_comentario.mencoes` e `pessoas_do_workspace()`. Não
+depende da 037. Sem ela nada quebra: o sininho some e o comentário salva sem
+avisar. Para o aviso chegar no aparelho, além da migration, as três
+variáveis VAPID na Vercel — procedimento em `docs/migrations-pendentes.md`.
 
 **Este parágrafo já esteve errado duas vezes**, nos dois sentidos: deu a `025`
 como aplicada quando não estava, e deu a `028` e a `035` como pendentes quando já
@@ -391,6 +404,15 @@ filamento_compra (COMPRADO → ENVIADO → RECEBIDO; "a caminho" e "atrasado" s�
 filamento_pesagem (cada ajuste de peso — é o que mostra o ritmo de consumo)
 filamento_config (limites de acabando e médio — por ROLO — e limite_compra,
                   que é por COR: soma os rolos de um tipo + grupo, padrão 1500 g)
+
+-- Avisos (migration 038 — PENDENTE)
+pedido_comentario.mencoes UUID[] — quem foi marcado, lido do texto no servidor
+notificacao (destinatario_id, tipo MENCAO|RESPONSAVEL, pedido_id, titulo, corpo,
+             url, lida_em) — o sininho; só o destinatário lê e marca como lido,
+             sem DELETE. Texto gravado pronto (snapshot)
+push_inscricao (usuario_id, endpoint único, p256dh, auth, aparelho) — cada um
+             vê só os seus; o envio lê as chaves por inscricoes_para_aviso()
+pessoas_do_workspace() — dono + membros com e-mail; o membro passa a ver o dono
 
 -- Equipe
 membro_equipe (dono_id, membro_id, email_convidado)
@@ -765,6 +787,20 @@ duas colunas diferentes.
 - De passagem: `buscarCardCompleto` não resolvia o nome do **dono** do
   workspace (só `membro_equipe`), então tudo o que a própria pessoa fazia saía
   sem autor — inclusive os comentários dela, desde sempre.
+- **Avisos de @menção e de responsável** (2026-12-10, esperando a `038` e as
+  chaves VAPID). Escrever `@nome` num comentário avisa a pessoa, e passar um
+  card para alguém também — no **sininho** da barra de cima e, com o
+  aparelho ativado, como notificação do **celular e do computador**, mesmo
+  com o sistema fechado. Quem fez a ação nunca é avisado; só quem é do
+  workspace recebe. O @ abre a lista da equipe no próprio campo do
+  comentário, e a marcação sai destacada. O envio usa `web-push` com VAPID,
+  sem serviço pago; a gravação do aviso vem antes da resposta e o envio para
+  os aparelhos, depois (`after`). Abrir o card marca os avisos dele como
+  lidos. **Não testado num aparelho de verdade**: o service worker só liga
+  no site publicado. **Limites conhecidos:** o nome é o começo do e-mail
+  (não há perfil); no computador só chega com o navegador aberto; no iPhone,
+  só pela Tela de Início (iOS 16.4+); permissão recusada só volta pelas
+  configurações do navegador.
 - **Wire do `Database` nos clients Supabase** (incremental, módulo a módulo).
 - **Conferência com produção:** ver o commit de reconciliação das migrations no
   `git log`; repetir a conferência antes de migrations grandes.

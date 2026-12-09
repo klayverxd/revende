@@ -10,6 +10,8 @@
  *  - guarda o esqueleto do app e serve a última versão vista quando a rede
  *    cai, para a tela de contagem continuar de pé;
  *  - revalida em segundo plano, para o app não congelar numa versão velha.
+ *  - mostra os avisos (alguém marcou você, passou um card para você) e abre
+ *    o card no toque — ver o fim do arquivo.
  *
  * O QUE ELE NÃO FAZ, de propósito: não guarda nem repete requisição que
  * escreve. Uma conferência reenviada sozinha, sem ninguém olhando, lançaria
@@ -109,4 +111,63 @@ self.addEventListener("fetch", event => {
 			),
 		);
 	}
+});
+
+/*
+ * ─── Avisos (migration 038) ─────────────────────────────────────────────
+ *
+ * O servidor manda { id, titulo, corpo, url } quando alguém marca a pessoa
+ * num comentário ou passa um card para ela. Aqui o aviso vira notificação
+ * do aparelho, e o toque abre o card — na aba do sistema que já estiver
+ * aberta, se houver, em vez de empilhar abas.
+ */
+
+/** Só caminho do próprio sistema: o toque nunca leva para outro site. */
+function caminhoSeguro(url) {
+	return typeof url === "string" && url.startsWith("/") && !url.startsWith("//") ? url : "/hoje";
+}
+
+self.addEventListener("push", event => {
+	let dados = {};
+	try {
+		dados = event.data ? event.data.json() : {};
+	} catch {
+		dados = { titulo: event.data ? event.data.text() : "" };
+	}
+
+	const mostrar = self.registration.showNotification(dados.titulo || "Imprimimos 3D", {
+		body: dados.corpo || "",
+		icon: "/icon-192.png",
+		// Um aviso por acontecimento: dois comentários seguidos são duas notícias.
+		tag: dados.id || undefined,
+		data: { url: caminhoSeguro(dados.url) },
+	});
+
+	// A aba aberta atualiza o número do sininho na hora.
+	const contarAbas = self.clients
+		.matchAll({ type: "window", includeUncontrolled: true })
+		.then(abas => abas.forEach(aba => aba.postMessage({ tipo: "aviso" })));
+
+	event.waitUntil(Promise.all([mostrar, contarAbas]));
+});
+
+self.addEventListener("notificationclick", event => {
+	event.notification.close();
+	const destino = new URL(
+		caminhoSeguro(event.notification.data && event.notification.data.url),
+		self.location.origin,
+	).href;
+
+	event.waitUntil(
+		self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(abas => {
+			const aba = abas.find(a => new URL(a.url).origin === self.location.origin);
+			if (aba) {
+				return aba
+					.navigate(destino)
+					.then(nova => (nova || aba).focus())
+					.catch(() => self.clients.openWindow(destino));
+			}
+			return self.clients.openWindow(destino);
+		}),
+	);
 });

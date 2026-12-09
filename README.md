@@ -48,6 +48,9 @@ Os **nomes** ficam aqui; os valores, nunca. Copie `.env.local.example` para
 | `NEXT_PUBLIC_SUPABASE_URL` | navegador e servidor |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | navegador e servidor (protegida por RLS) |
 | `SUPABASE_SERVICE_ROLE_KEY` | **só no servidor**; ignora RLS, usada apenas na rota pública por token |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | navegador e servidor; chave pública dos avisos no aparelho (migration 038) |
+| `VAPID_PRIVATE_KEY` | **só no servidor**; assina o envio dos avisos. Sem ela, o aviso fica só no sininho |
+| `VAPID_CONTATO` | só no servidor; `mailto:` + e-mail de contato para o serviço de push |
 | `TEST_USER_EMAIL`, `TEST_USER_PASSWORD` | só para `npm run test:e2e` |
 
 Variável nova: documente o nome aqui e cadastre na Vercel (Production e Preview).

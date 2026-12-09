@@ -5,7 +5,7 @@
  * Regenerar:  npm run db:types
  * Verificar:  npm run db:types:check   (usado no CI)
  *
- * 39 migrations · 57 tabelas · 7 enums
+ * 40 migrations · 59 tabelas · 7 enums
  */
 
 export type Json =
@@ -1851,6 +1851,66 @@ export type Database = {
 					},
 				];
 			};
+			notificacao: {
+				Row: {
+					notificacao_id: string;
+					destinatario_id: string;
+					tipo: string;
+					pedido_id: string | null;
+					comentario_id: string | null;
+					titulo: string;
+					corpo: string | null;
+					url: string;
+					lida_em: string | null;
+					user_id: string | null;
+					criado_por: string | null;
+					created_at: string;
+				};
+				Insert: {
+					notificacao_id?: string;
+					destinatario_id: string;
+					tipo: string;
+					pedido_id?: string | null;
+					comentario_id?: string | null;
+					titulo: string;
+					corpo?: string | null;
+					url: string;
+					lida_em?: string | null;
+					user_id?: string | null;
+					criado_por?: string | null;
+					created_at?: string;
+				};
+				Update: {
+					notificacao_id?: string;
+					destinatario_id?: string;
+					tipo?: string;
+					pedido_id?: string | null;
+					comentario_id?: string | null;
+					titulo?: string;
+					corpo?: string | null;
+					url?: string;
+					lida_em?: string | null;
+					user_id?: string | null;
+					criado_por?: string | null;
+					created_at?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "notificacao_comentario_id_fkey";
+						columns: ["comentario_id"];
+						isOneToOne: false;
+						referencedRelation: "pedido_comentario";
+						referencedColumns: ["comentario_id"];
+					},
+					{
+						foreignKeyName: "notificacao_pedido_id_fkey";
+						columns: ["pedido_id"];
+						isOneToOne: false;
+						referencedRelation: "pedido";
+						referencedColumns: ["pedido_id"];
+					},
+				];
+			};
 			pedido: {
 				Row: {
 					pedido_id: string;
@@ -2177,6 +2237,7 @@ export type Database = {
 					deleted_at: string | null;
 					created_at: string;
 					updated_at: string;
+					mencoes: string[];
 				};
 				Insert: {
 					comentario_id?: string;
@@ -2187,6 +2248,7 @@ export type Database = {
 					deleted_at?: string | null;
 					created_at?: string;
 					updated_at?: string;
+					mencoes?: string[];
 				};
 				Update: {
 					comentario_id?: string;
@@ -2197,6 +2259,7 @@ export type Database = {
 					deleted_at?: string | null;
 					created_at?: string;
 					updated_at?: string;
+					mencoes?: string[];
 				};
 				Relationships: [
 					{
@@ -2464,6 +2527,42 @@ export type Database = {
 						referencedColumns: ["modelo_id"];
 					},
 				];
+			};
+			push_inscricao: {
+				Row: {
+					inscricao_id: string;
+					usuario_id: string;
+					endpoint: string;
+					p256dh: string;
+					auth: string;
+					aparelho: string | null;
+					user_id: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					inscricao_id?: string;
+					usuario_id?: string;
+					endpoint: string;
+					p256dh: string;
+					auth: string;
+					aparelho?: string | null;
+					user_id?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					inscricao_id?: string;
+					usuario_id?: string;
+					endpoint?: string;
+					p256dh?: string;
+					auth?: string;
+					aparelho?: string | null;
+					user_id?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [];
 			};
 			revendedor: {
 				Row: {

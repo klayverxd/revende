@@ -1,7 +1,9 @@
 "use client";
 
-import ReactMarkdown from "react-markdown";
+import { useMemo } from "react";
+import ReactMarkdown, { type Options } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { dividirMencoes, type Pessoa } from "@/modules/aviso/mencao";
 
 /**
  * Renderiza Markdown na descrição e nos comentários do card.
@@ -16,18 +18,28 @@ import remarkGfm from "remark-gfm";
  *
  * O estilo vem da classe `.markdown` em globals.css, porque o reset do
  * Tailwind zera headings e listas — sem isso o texto sai todo achatado.
+ *
+ * Com `pessoas`, o @nome de alguém da equipe sai destacado. Só nos nós de
+ * texto: dentro de código e de link fica como foi escrito.
  */
 export default function Markdown({
 	children,
 	className = "",
+	pessoas,
 }: {
 	readonly children: string;
 	readonly className?: string;
+	readonly pessoas?: readonly Pessoa[];
 }) {
+	const plugins = useMemo<NonNullable<Options["remarkPlugins"]>>(
+		() => (pessoas && pessoas.length > 0 ? [remarkGfm, mencoes(pessoas)] : [remarkGfm]),
+		[pessoas]
+	);
+
 	return (
 		<div className={`markdown ${className}`}>
 			<ReactMarkdown
-				remarkPlugins={[remarkGfm]}
+				remarkPlugins={plugins}
 				components={{
 					// Link externo abre em nova aba e sem vazar o referrer.
 					a: ({ href, children: filhos }) => (
@@ -44,4 +56,49 @@ export default function Markdown({
 			</ReactMarkdown>
 		</div>
 	);
+}
+
+/** O pedaço da árvore do Markdown (mdast) que este plugin toca. */
+interface No {
+	type: string;
+	value?: string;
+	children?: No[];
+	data?: { hName?: string; hProperties?: Record<string, unknown> };
+}
+
+/** Onde o @ é escrito, não interpretado: código e link ficam como estão. */
+const SEM_MENCAO = new Set(["inlineCode", "code", "link", "linkReference", "html"]);
+
+/**
+ * Plugin do remark: troca o @nome de quem é da equipe por um `<span
+ * class="mencao">`. O nó inventado vira HTML pelo `data.hName`, que é o
+ * caminho que o remark oferece para isso — sem HTML cru no texto.
+ */
+function mencoes(pessoas: readonly Pessoa[]) {
+	const percorrer = (no: No) => {
+		if (!no.children) return;
+		const filhos: No[] = [];
+		for (const filho of no.children) {
+			if (filho.type === "text" && filho.value) {
+				for (const t of dividirMencoes(filho.value, pessoas)) {
+					filhos.push(
+						t.tipo === "texto"
+							? { type: "text", value: t.valor }
+							: {
+									type: "mencao",
+									data: { hName: "span", hProperties: { className: ["mencao"] } },
+									children: [{ type: "text", value: t.valor }],
+								}
+					);
+				}
+				continue;
+			}
+			if (!SEM_MENCAO.has(filho.type)) percorrer(filho);
+			filhos.push(filho);
+		}
+		no.children = filhos;
+	};
+	return () => (arvore: unknown) => {
+		percorrer(arvore as No);
+	};
 }

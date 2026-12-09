@@ -126,7 +126,16 @@ FROM (VALUES
   ('037', 'view fotos_publicas', to_regclass('public.fotos_publicas') IS NOT NULL),
   ('037', 'bucket fechado por workspace (3 regras)',
     (SELECT count(*) FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects'
-       AND policyname IN ('workspace envia fotos dos seus produtos','workspace troca fotos dos seus produtos','workspace apaga fotos dos seus produtos')) = 3)
+       AND policyname IN ('workspace envia fotos dos seus produtos','workspace troca fotos dos seus produtos','workspace apaga fotos dos seus produtos')) = 3),
+
+  ('038', 'pedido_comentario.mencoes',
+    EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'pedido_comentario' AND column_name = 'mencoes')),
+  ('038', 'tabela notificacao', to_regclass('public.notificacao') IS NOT NULL),
+  ('038', 'tabela push_inscricao', to_regclass('public.push_inscricao') IS NOT NULL),
+  ('038', 'funcoes do aviso (4)',
+    (SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE n.nspname = 'public'
+        AND p.proname IN ('pessoas_do_workspace','registrar_inscricao','inscricoes_para_aviso','remover_inscricao_expirada')) = 4)
 ) AS m(migration, verificacao, ok)
 ORDER BY 1, 2;
 

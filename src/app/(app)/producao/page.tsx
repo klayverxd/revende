@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { buscarCardsEsteira } from "@/lib/queries/esteira";
+import { carregarPessoas } from "@/lib/queries/pessoas";
 import { hojeISO } from "@/lib/format";
 import Esteira from "./Esteira";
 
@@ -21,35 +22,15 @@ export default async function ProducaoPage({ searchParams }: Props) {
 	const { q } = await searchParams;
 	const supabase = await createClient();
 
-	const [cards, { data: membros }, { data: auth }] = await Promise.all([
+	const [cards, pessoas] = await Promise.all([
 		buscarCardsEsteira(),
-		// Para mostrar a inicial do responsável no card. `membro_equipe` guarda o
-		// e-mail do convite, que é o que existe sem uma tabela de perfil.
-		supabase.from("membro_equipe").select("membro_id, email_convidado"),
-		supabase.auth.getUser(),
+		// Para mostrar a inicial do responsável no card — o dono incluído.
+		carregarPessoas(supabase),
 	]);
 
-	const nomesPorUsuario: Record<string, string> = {};
-
-	/**
-	 * VOCÊ MESMO entra na lista primeiro.
-	 *
-	 * `membro_equipe` guarda só quem foi CONVIDADO — o dono do workspace nunca
-	 * está lá. Como a lista de responsáveis saía dessa tabela, quem usa o
-	 * sistema não conseguia atribuir um card a si próprio, que é o caso mais
-	 * comum de todos.
-	 */
-	if (auth?.user) {
-		const email = auth.user.email ?? "";
-		nomesPorUsuario[auth.user.id] = email.split("@")[0] || "eu";
-	}
-
-	for (const m of membros ?? []) {
-		const id = m.membro_id as string | null;
-		if (!id) continue;
-		const email = (m.email_convidado as string | null) ?? "";
-		nomesPorUsuario[id] = email.split("@")[0] || email;
-	}
+	const nomesPorUsuario: Record<string, string> = Object.fromEntries(
+		pessoas.map(p => [p.id, p.nome])
+	);
 
 	const hoje = hojeISO();
 	const ativos = cards.filter(

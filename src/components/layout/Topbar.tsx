@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { usePageHeader } from "./page-header-context";
 import { getTitleFromPathname } from "./nav-config";
 import { BotaoTema } from "./BotaoTema";
+import { SinoAvisos } from "./SinoAvisos";
 
 export function Topbar() {
 	const pathname = usePathname();
@@ -16,6 +17,7 @@ export function Topbar() {
 			<p className="truncate text-sm font-medium text-ink">{displayTitle}</p>
 			<div className="flex shrink-0 items-center gap-2">
 				{actionButton}
+				<SinoAvisos />
 				<BotaoTema />
 			</div>
 		</header>

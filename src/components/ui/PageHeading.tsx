@@ -28,7 +28,12 @@ export default function PageHeading({
 				<h1 className="text-2xl font-semibold tracking-tight text-ink">{titulo}</h1>
 				{descricao && <p className="mt-1 text-sm text-ink/70">{descricao}</p>}
 			</div>
-			{acao && <div className="shrink-0">{acao}</div>}
+			{/*
+			 * `max-w-full`: com `shrink-0` sozinho, uma ação mais larga que o
+			 * celular (busca + botão, na esteira) passava da borda da tela em vez
+			 * de quebrar a linha por dentro.
+			 */}
+			{acao && <div className="max-w-full shrink-0">{acao}</div>}
 		</header>
 	);
 }

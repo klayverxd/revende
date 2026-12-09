@@ -3,14 +3,19 @@ import { buscarCardCompleto, buscarMembros } from "@/lib/queries/card";
 import { buscarEtiquetas } from "@/lib/queries/esteira";
 import { buscarModelos } from "@/app/(app)/pedidos/actions";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { sufixoDaBusca } from "@/modules/pedido/busca";
 import CardDetalhe from "./CardDetalhe";
 
 interface Props {
 	readonly params: Promise<{ id: string }>;
+	/** `?q=` é a busca da esteira, devolvida no "Voltar". */
+	readonly searchParams: Promise<{ q?: string | string[] }>;
 }
 
-export default async function CardPage({ params }: Props) {
+export default async function CardPage({ params, searchParams }: Props) {
 	const { id } = await params;
+	const { q } = await searchParams;
+	const voltarPara = `/producao${sufixoDaBusca(typeof q === "string" ? q : "")}`;
 
 	const [card, etiquetas, membros, modelosRaw] = await Promise.all([
 		buscarCardCompleto(id),
@@ -50,6 +55,7 @@ export default async function CardPage({ params }: Props) {
 					url: a.url,
 				}))}
 				membros={membros}
+				voltarPara={voltarPara}
 			/>
 		</>
 	);

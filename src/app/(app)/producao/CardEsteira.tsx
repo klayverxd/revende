@@ -15,6 +15,7 @@ import {
 	STATUS_LABEL,
 	type SituacaoPrazo,
 } from "@/modules/pedido/status";
+import { sufixoDaBusca } from "@/modules/pedido/busca";
 import type { CardEsteira as Card } from "@/lib/queries/esteira";
 import MenuRapidoCard from "./MenuRapidoCard";
 
@@ -68,6 +69,8 @@ interface Props {
 	readonly responsavelNome?: string | null;
 	/** `id → nome` da equipe, para o menu rápido trocar o responsável. */
 	readonly nomesPorUsuario: Record<string, string>;
+	/** A busca da esteira, que o card leva e devolve no "Voltar". */
+	readonly busca?: string;
 	readonly arrastando?: boolean;
 	readonly onDragStart: (e: React.DragEvent) => void;
 	readonly onDragEnd: () => void;
@@ -78,6 +81,7 @@ export default function CardEsteira({
 	hoje,
 	responsavelNome,
 	nomesPorUsuario,
+	busca = "",
 	arrastando,
 	onDragStart,
 	onDragEnd,
@@ -117,7 +121,7 @@ export default function CardEsteira({
 				responsavelId={card.responsavel_id}
 				nomesPorUsuario={nomesPorUsuario}
 			/>
-			<Link href={`/producao/${card.pedido_id}`} className="block p-2.5">
+			<Link href={`/producao/${card.pedido_id}${sufixoDaBusca(busca)}`} className="block p-2.5">
 				{card.capa_url && (
 					// eslint-disable-next-line @next/next/no-img-element
 					<img

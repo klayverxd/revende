@@ -1,10 +1,6 @@
-import Link from "next/link";
-import { Table2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { buscarCardsEsteira } from "@/lib/queries/esteira";
 import { hojeISO } from "@/lib/format";
-import { PageHeading } from "@/components/ui";
-import { buttonClasses } from "@/components/ui/button-classes";
 import Esteira from "./Esteira";
 
 export const metadata = { title: "Produção · Imprimimos 3D" };
@@ -16,7 +12,13 @@ export const metadata = { title: "Produção · Imprimimos 3D" };
  * processo manual, mídia, a entregar, concluídos, cancelados), mas cada card
  * carrega o que o Trello não carregava: valor, custo e lucro.
  */
-export default async function ProducaoPage() {
+interface Props {
+	/** `?q=` é a busca, que volta do card junto com quem a digitou. */
+	readonly searchParams: Promise<{ q?: string | string[] }>;
+}
+
+export default async function ProducaoPage({ searchParams }: Props) {
+	const { q } = await searchParams;
 	const supabase = await createClient();
 
 	const [cards, { data: membros }, { data: auth }] = await Promise.all([
@@ -55,26 +57,16 @@ export default async function ProducaoPage() {
 	).length;
 
 	return (
-		<div className="flex flex-col gap-4">
-			<PageHeading
-				titulo="Esteira de produção"
-				descricao={
-					ativos === 0
-						? "Nada em andamento. Anote uma ideia para começar."
-						: `${ativos} ${ativos === 1 ? "pedido" : "pedidos"} em andamento — arraste os cards entre as colunas.`
-				}
-				acao={
-					<Link
-						href="/producao/lista"
-						className={buttonClasses({ variant: "outline" })}
-					>
-						<Table2 aria-hidden />
-						Ver como tabela
-					</Link>
-				}
-			/>
-
-			<Esteira cards={cards} hoje={hoje} nomesPorUsuario={nomesPorUsuario} />
-		</div>
+		<Esteira
+			cards={cards}
+			hoje={hoje}
+			nomesPorUsuario={nomesPorUsuario}
+			descricao={
+				ativos === 0
+					? "Nada em andamento. Anote uma ideia para começar."
+					: `${ativos} ${ativos === 1 ? "pedido" : "pedidos"} em andamento — arraste os cards entre as colunas.`
+			}
+			buscaInicial={typeof q === "string" ? q : ""}
+		/>
 	);
 }

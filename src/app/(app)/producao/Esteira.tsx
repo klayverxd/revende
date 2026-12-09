@@ -1,9 +1,12 @@
 "use client";
 
 import { useMemo, useOptimistic, useRef, useState, useTransition } from "react";
-import { ArrowDownNarrowWide, PanelLeftClose, Plus } from "lucide-react";
-import { useToast } from "@/components/ui";
+import Link from "next/link";
+import { ArrowDownNarrowWide, PanelLeftClose, Plus, Table2 } from "lucide-react";
+import { Input, PageHeading, useToast } from "@/components/ui";
+import { buttonClasses } from "@/components/ui/button-classes";
 import { fmtBRL } from "@/lib/format";
+import { cardCorresponde, palavrasDaBusca, sufixoDaBusca } from "@/modules/pedido/busca";
 import {
 	COLUNAS_ESTEIRA,
 	colunaDoStatus,
@@ -26,12 +29,23 @@ import { useRolagemLateral } from "./useRolagemLateral";
  * arrasto é otimista: o card se move na tela na hora e a action grava depois,
  * porque esperar o round-trip para cada arrasto tornaria o quadro pesado de
  * usar.
+ *
+ * **A busca filtra o quadro sem tirar coluna nenhuma do lugar.** Cada coluna
+ * mostra só os cards que batem, com a contagem dos que batem, e a coluna
+ * recolhida que tem resultado ganha destaque: é ali que cai o pedido já
+ * entregue que alguém foi procurar. O filtro é só na tela; arrastar um card
+ * com a busca ligada solta entre os vizinhos visíveis, e é ali que ele fica.
+ * O termo vai para o endereço (`?q=`) por `history.replaceState`, que não
+ * refaz a página a cada tecla, e volta do card pelo botão "Voltar".
  */
 
 interface Props {
 	readonly cards: Card[];
 	readonly hoje: string;
 	readonly nomesPorUsuario: Record<string, string>;
+	/** A linha abaixo do título quando não há busca. */
+	readonly descricao: string;
+	readonly buscaInicial: string;
 }
 
 /** Movimento otimista aplicado sobre a lista vinda do servidor. */
@@ -41,8 +55,21 @@ type Movimento = {
 	ordem: number;
 };
 
-export default function Esteira({ cards, hoje, nomesPorUsuario }: Props) {
+export default function Esteira({
+	cards,
+	hoje,
+	nomesPorUsuario,
+	descricao,
+	buscaInicial,
+}: Props) {
 	const { showToast } = useToast();
+	const [busca, setBusca] = useState(buscaInicial);
+	const buscando = palavrasDaBusca(busca).length > 0;
+
+	function aoBuscar(termo: string) {
+		setBusca(termo);
+		window.history.replaceState(null, "", `/producao${sufixoDaBusca(termo)}`);
+	}
 	const [, startTransition] = useTransition();
 	const [pendente, iniciarOrdenacao] = useTransition();
 
@@ -99,6 +126,7 @@ export default function Esteira({ cards, hoje, nomesPorUsuario }: Props) {
 			COLUNAS_ESTEIRA.map(c => [c.id, [] as Card[]])
 		);
 		for (const card of cardsOtimistas) {
+			if (!cardCorresponde(card, busca)) continue;
 			mapa.get(colunaDoStatus(card.status).id)?.push(card);
 		}
 		for (const lista of mapa.values()) {
@@ -107,7 +135,12 @@ export default function Esteira({ cards, hoje, nomesPorUsuario }: Props) {
 			);
 		}
 		return mapa;
-	}, [cardsOtimistas]);
+	}, [cardsOtimistas, busca]);
+
+	const encontrados = buscando
+		? [...porColuna.values()].reduce((soma, lista) => soma + lista.length, 0)
+		: 0;
+	const termo = busca.trim();
 
 	function alternarRecolhida(id: string) {
 		setRecolhidas(prev => {
@@ -159,7 +192,43 @@ export default function Esteira({ cards, hoje, nomesPorUsuario }: Props) {
 	}
 
 	return (
-		<>
+		<div className="flex flex-col gap-4">
+			<PageHeading
+				titulo="Esteira de produção"
+				descricao={
+					<span aria-live="polite">
+						{!buscando
+							? descricao
+							: encontrados === 0
+								? `Nenhum card com “${termo}”. Tente o número do pedido ou o nome do cliente.`
+								: `${encontrados} ${encontrados === 1 ? "card" : "cards"} com “${termo}”.`}
+					</span>
+				}
+				acao={
+					<div className="flex flex-wrap items-center gap-2">
+						{/*
+						 * Procura no que se lê na frente do card: número, título,
+						 * cliente, produtos e etiquetas. Ver `@/modules/pedido/busca`.
+						 */}
+						<Input
+							type="search"
+							aria-label="Buscar card na esteira"
+							placeholder="Buscar card…"
+							value={busca}
+							onChange={e => aoBuscar(e.target.value)}
+							onKeyDown={e => {
+								if (e.key === "Escape") aoBuscar("");
+							}}
+							className="w-full sm:w-60"
+						/>
+						<Link href="/producao/lista" className={buttonClasses({ variant: "outline" })}>
+							<Table2 aria-hidden />
+							Ver como tabela
+						</Link>
+					</div>
+				}
+			/>
+
 			{/*
 			 * `overscroll-x-contain` é o que mantém o gesto dentro do trilho.
 			 * Sem ele, a rolagem encadeia: chegando ao fim das colunas o celular
@@ -195,6 +264,8 @@ export default function Esteira({ cards, hoje, nomesPorUsuario }: Props) {
 					const recolhida = recolhidas.has(coluna.id);
 					const total = somarFinanceiro(lista.map(c => c.financeiro));
 					const alvo = colunaAlvo === coluna.id;
+					// Recolhida com resultado da busca: é onde cai o pedido já entregue.
+					const temResultado = buscando && lista.length > 0;
 
 					if (recolhida) {
 						return (
@@ -208,11 +279,22 @@ export default function Esteira({ cards, hoje, nomesPorUsuario }: Props) {
 								}}
 								onDrop={() => soltar(coluna, 0)}
 								title={`Expandir ${coluna.titulo}`}
-								className={`flex w-11 shrink-0 snap-start cursor-pointer flex-col items-center gap-2 rounded-control border bg-canvas py-3 transition-colors hover:bg-primary-soft ${
-									alvo ? "border-primary bg-primary-soft" : "border-hairline"
+								aria-label={
+									temResultado
+										? `Expandir ${coluna.titulo}: ${lista.length} ${lista.length === 1 ? "card encontrado" : "cards encontrados"}`
+										: undefined
+								}
+								className={`flex w-11 shrink-0 snap-start cursor-pointer flex-col items-center gap-2 rounded-control border py-3 transition-colors hover:bg-primary-soft ${
+									alvo || temResultado
+										? "border-primary bg-primary-soft"
+										: "border-hairline bg-canvas"
 								}`}
 							>
-								<span className="text-xs font-semibold text-ink tabular-nums">
+								<span
+									className={`text-xs font-semibold tabular-nums ${
+										temResultado ? "text-accent" : "text-ink"
+									}`}
+								>
 									{lista.length}
 								</span>
 								<span
@@ -323,11 +405,15 @@ export default function Esteira({ cards, hoje, nomesPorUsuario }: Props) {
 								{/*
 								 * Coluna vazia convida a agir em vez de dizer "Vazio": é a
 								 * segunda porta da mesma janela, e no celular é a que cai
-								 * debaixo do polegar.
+								 * debaixo do polegar. Com busca, vazia quer dizer "nada bate
+								 * aqui", e convidar a criar card ali seria responder outra
+								 * pergunta.
 								 */}
 								{lista.length === 0 &&
 									(alvo ? (
 										<p className="py-6 text-center text-xs text-accent">Solte aqui</p>
+									) : buscando ? (
+										<p className="py-6 text-center text-xs text-ink/60">Nada aqui</p>
 									) : (
 										<button
 											type="button"
@@ -364,6 +450,7 @@ export default function Esteira({ cards, hoje, nomesPorUsuario }: Props) {
 													: null
 											}
 											nomesPorUsuario={nomesPorUsuario}
+											busca={termo}
 											arrastando={arrastando === card.pedido_id}
 											onDragStart={() => {
 												arrastandoRef.current = card.pedido_id;
@@ -390,6 +477,6 @@ export default function Esteira({ cards, hoje, nomesPorUsuario }: Props) {
 					onFechar={() => setNovoEm(null)}
 				/>
 			)}
-		</>
+		</div>
 	);
 }

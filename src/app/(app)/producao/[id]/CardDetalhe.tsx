@@ -79,12 +79,15 @@ export default function CardDetalhe({
 	modelos,
 	anexos,
 	membros,
+	voltarPara = "/producao",
 }: {
 	readonly card: CardCompleto;
 	readonly etiquetasDisponiveis: EtiquetaCard[];
 	readonly modelos: readonly ModeloOpcao[];
 	readonly anexos: readonly AnexoDoCard[];
 	readonly membros: Array<{ id: string; nome: string }>;
+	/** A esteira com a busca de onde o card foi aberto, se havia uma. */
+	readonly voltarPara?: string;
 }) {
 	const router = useRouter();
 	const { showToast } = useToast();
@@ -137,7 +140,7 @@ export default function CardDetalhe({
 				  * acerta. E é o caminho mais usado da tela — olha o card, volta
 				  * para a esteira, abre o próximo.
 				  */}
-				<Link href="/producao" className={buttonClasses({ variant: "outline", size: "sm" })}>
+				<Link href={voltarPara} className={buttonClasses({ variant: "outline", size: "sm" })}>
 					<ArrowLeft aria-hidden />
 					Voltar para a esteira
 				</Link>
@@ -628,7 +631,7 @@ export default function CardDetalhe({
 										startTransition(async () => {
 											try {
 												await arquivarCard(card.pedido_id);
-												router.push("/producao");
+												router.push(voltarPara);
 											} catch (e) {
 												showToast(
 													e instanceof Error ? e.message : "Não foi possível",

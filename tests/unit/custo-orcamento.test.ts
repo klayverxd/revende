@@ -231,6 +231,36 @@ describe("de onde veio o custo", () => {
 		assert.ok(iTempo < iCusto, linha);
 	});
 
+	/**
+	 * Energia e depreciação são por hora da máquina escolhida: o mesmo tempo
+	 * custa outro valor em outra impressora. O nome vai colado no tempo.
+	 */
+	test("diz em que impressora o tempo foi precificado", () => {
+		const t = mensagemWhatsApp(montarOrcamento(entrada({ impressora: "Kobra X" })));
+		const linha = t.split("\n").find(l => l.includes("peças"))!;
+		assert.ok(linha.includes("1h na Kobra X"), linha);
+		assert.ok(!linha.includes("de impressora"), linha);
+	});
+
+	test("sem impressora informada, fica o texto de antes", () => {
+		for (const impressora of [undefined, null, "", "   "]) {
+			const t = mensagemWhatsApp(montarOrcamento(entrada({ impressora })));
+			assert.ok(t.includes("1h de impressora"), t);
+		}
+	});
+
+	/** Sem tempo, a máquina não entrou na conta: citar o nome dela seria enganar. */
+	test("sem tempo de impressão, a impressora não aparece", () => {
+		const semTempo = calcularCusto({
+			...BASE,
+			placas: [{ horas: 0, materiais: [{ quantidade: 0.1, precoPorUnidade: 100 }] }],
+		});
+		const t = mensagemWhatsApp(
+			montarOrcamento(entrada({ custo: semTempo, impressora: "Kobra X" }))
+		);
+		assert.ok(!t.includes("Kobra X"), t);
+	});
+
 	test("lista os componentes um a um, com o total por peça", () => {
 		const t = mensagemWhatsApp(
 			montarOrcamento(

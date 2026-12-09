@@ -1195,6 +1195,7 @@ export default function CalculadoraView({
 										peso={pesoDoOrcamento}
 										materias={materiasDoOrcamento}
 										componentes={componentesDoOrcamento}
+										impressora={equip?.nome}
 										piso={piso}
 										quantidade={qtdTotal}
 										nomeSugerido={novoNome}

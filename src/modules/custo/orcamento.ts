@@ -78,6 +78,8 @@ export interface Orcamento {
 	readonly quantidade: number;
 	readonly custoUnit: number;
 	readonly horasMaquina: number;
+	/** Em que impressora o tempo foi precificado, quando a tela diz. */
+	readonly impressora: string | null;
 	readonly minimo: Piso;
 	readonly linhas: readonly LinhaOrcamento[];
 	readonly peso: PesoDoOrcamento | null;
@@ -96,6 +98,14 @@ export interface EntradaOrcamento {
 	readonly nome: string;
 	/** Quanto o lote pesa, do jeito que a tela mostra. */
 	readonly peso?: PesoDoOrcamento | null;
+	/**
+	 * O nome da impressora escolhida na calculadora.
+	 *
+	 * Entra pela mesma razão da matéria-prima: energia e depreciação são por
+	 * hora DAQUELA máquina, e o mesmo tempo custa outro valor em outra. Sem o
+	 * nome, "R$ 0,86" não diz se a conta foi feita na impressora certa.
+	 */
+	readonly impressora?: string | null;
 	/**
 	 * Com que matéria-prima o preço foi fechado — uma por material, quando as
 	 * placas usam materiais diferentes.
@@ -141,6 +151,7 @@ export function montarOrcamento(e: EntradaOrcamento): Orcamento {
 		quantidade: Math.max(1, Math.round(e.quantidade)),
 		custoUnit: e.custo.unidade.total,
 		horasMaquina: e.custo.horasMaquina,
+		impressora: e.impressora?.trim() || null,
 		minimo: e.piso,
 		linhas,
 		// Peso zerado é placa ainda não preenchida, não uma peça que não pesa.
@@ -229,6 +240,10 @@ export function mensagemWhatsApp(o: Orcamento): string {
 	 * O "no lote" só entra quando há lote: com uma peça só não há o que
 	 * confundir, e com onze há — "70 g" sozinho ao lado de "11 peças" se
 	 * lê como 70 g CADA, que é dez vezes o rolo.
+	 *
+	 * A impressora vai colada no tempo ("4h33 na Kobra X"), porque é do tempo
+	 * que ela muda o custo: energia e depreciação são por hora da máquina.
+	 * Sem tempo, ela não entrou na conta, e não aparece.
 	 */
 	const cabecalho = [
 		`*${o.nome}*`,
@@ -237,7 +252,9 @@ export function mensagemWhatsApp(o: Orcamento): string {
 			o.peso
 				? `${num(o.peso.quantidade)} ${o.peso.sufixo}${o.quantidade > 1 ? " no lote" : ""}`
 				: null,
-			o.horasMaquina > 0 ? `${tempo(o.horasMaquina)} de impressora` : null,
+			o.horasMaquina > 0
+				? `${tempo(o.horasMaquina)} ${o.impressora ? `na ${o.impressora}` : "de impressora"}`
+				: null,
 			`custo ${brl(o.custoUnit)} cada`,
 		]
 			.filter(Boolean)

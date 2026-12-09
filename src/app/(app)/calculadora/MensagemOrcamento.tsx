@@ -47,6 +47,8 @@ interface Props {
 	/** Uma por material — mais de uma quando as placas usam materiais diferentes. */
 	readonly materias?: readonly MateriaDoOrcamento[];
 	readonly componentes?: readonly ComponenteDoOrcamento[];
+	/** O nome da impressora escolhida: o tempo custa por hora dela. */
+	readonly impressora?: string | null;
 }
 
 /** `wa.me` sem número abre o WhatsApp e deixa escolher a conversa. */
@@ -63,6 +65,7 @@ export default function MensagemOrcamento({
 	peso = null,
 	materias,
 	componentes,
+	impressora = null,
 }: Props) {
 	const { showToast } = useToast();
 	const [aberto, setAberto] = useState(false);
@@ -92,6 +95,7 @@ export default function MensagemOrcamento({
 				peso,
 				materias,
 				componentes,
+				impressora,
 			}),
 		);
 	}, [
@@ -106,6 +110,7 @@ export default function MensagemOrcamento({
 		peso,
 		materias,
 		componentes,
+		impressora,
 	]);
 
 	function abrir() {

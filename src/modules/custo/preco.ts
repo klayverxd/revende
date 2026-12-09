@@ -49,6 +49,35 @@ export function abaixoDoPiso(preco: number, p: Piso): boolean {
 	return preco < p.preco - 0.01;
 }
 
+/* -------------------------------------------------------- margem ideal --- */
+
+/**
+ * A margem sobre o preço que o negócio considera ideal: de 70% a 80%.
+ *
+ * Decisão do usuário em 2026-12-10. É MARGEM, não markup: de cada R$ 100
+ * vendidos, R$ 70 a R$ 80 são ganho. Em markup sem componentes, isso dá de
+ * 233% a 400% sobre o custo. Com argola ou ímã repassados pelo custo, a
+ * margem do mesmo markup cai, porque o preço cresce sem o ganho crescer. Por
+ * isso a faixa é conferida linha a linha, e não convertida num markup fixo.
+ *
+ * Mora no código e não na configuração enquanto é uma faixa só, a mesma para
+ * todo produto.
+ */
+export const MARGEM_IDEAL = { min: 0.7, max: 0.8 } as const;
+
+export type FaixaDaMargem = "abaixo" | "ideal" | "acima";
+
+export function faixaDaMargem(
+	margem: number,
+	ideal: { readonly min: number; readonly max: number } = MARGEM_IDEAL,
+): FaixaDaMargem {
+	// Folga de ponto flutuante: 70% que a conta entrega como 69,99999…% é 70%.
+	const folga = 1e-6;
+	if (margem < ideal.min - folga) return "abaixo";
+	if (margem > ideal.max + folga) return "acima";
+	return "ideal";
+}
+
 /* -------------------------------------------------------------- atacado --- */
 
 export interface FaixaAtacado {

@@ -8,7 +8,9 @@ import {
 } from "@/modules/custo/calcular";
 import {
 	abaixoDoPiso,
+	faixaDaMargem,
 	lucroNoConsignado,
+	MARGEM_IDEAL,
 	lucroPorHora,
 	markupParaQuantidade,
 	normalizarFaixas,
@@ -57,6 +59,47 @@ describe("piso de preço", () => {
 	test("um centavo de tolerância, para a conta não dar alarme falso", () => {
 		assert.equal(abaixoDoPiso(p.preco - 0.005, p), false);
 		assert.equal(abaixoDoPiso(p.preco - 0.5, p), true);
+	});
+});
+
+describe("margem ideal: 70% a 80% do preço", () => {
+	const custo = calcularCusto(BASE);
+	const margem = (markup: number) => precoPorPeca(custo, markup).margemSobrePreco;
+
+	test("a faixa é 70% a 80%", () => {
+		assert.deepEqual(MARGEM_IDEAL, { min: 0.7, max: 0.8 });
+	});
+
+	/** A escada da tabela: só 250% e 300% caem dentro; 400% é o teto exato. */
+	test("cada degrau da escada cai na faixa certa", () => {
+		assert.equal(faixaDaMargem(margem(100)), "abaixo"); // 50%
+		assert.equal(faixaDaMargem(margem(200)), "abaixo"); // 66,7%
+		assert.equal(faixaDaMargem(margem(250)), "ideal"); // 71,4%
+		assert.equal(faixaDaMargem(margem(300)), "ideal"); // 75%
+		assert.equal(faixaDaMargem(margem(400)), "ideal"); // 80%
+		assert.equal(faixaDaMargem(margem(500)), "acima"); // 83,3%
+	});
+
+	test("as bordas contam como ideal, mesmo com a conta em ponto flutuante", () => {
+		assert.equal(faixaDaMargem(margem(700 / 3)), "ideal"); // 70% pelo markup de 233,33…%
+		assert.equal(faixaDaMargem(0.7), "ideal");
+		assert.equal(faixaDaMargem(0.8), "ideal");
+		assert.equal(faixaDaMargem(0.699), "abaixo");
+		assert.equal(faixaDaMargem(0.801), "acima");
+	});
+
+	/**
+	 * Por que a faixa é conferida linha a linha e não virou um markup fixo:
+	 * a argola entra no preço pelo custo, e o mesmo 300% deixa de dar 75%.
+	 */
+	test("com componente repassado, o mesmo markup dá margem menor", () => {
+		const comArgola = calcularCusto({
+			...BASE,
+			insumos: [{ quantidadePorUnidade: 1, custoUnitario: 2 }],
+		});
+		const m = precoPorPeca(comArgola, 300).margemSobrePreco;
+		assert.ok(m < 0.75);
+		assert.equal(faixaDaMargem(m), "abaixo");
 	});
 });
 

@@ -62,30 +62,30 @@ describe("piso de preço", () => {
 	});
 });
 
-describe("margem ideal: 70% a 80% do preço", () => {
+describe("margem ideal: 65% no atacado, 75% no varejo", () => {
 	const custo = calcularCusto(BASE);
 	const margem = (markup: number) => precoPorPeca(custo, markup).margemSobrePreco;
 
-	test("a faixa é 70% a 80%", () => {
-		assert.deepEqual(MARGEM_IDEAL, { min: 0.7, max: 0.8 });
+	test("o atacado é o piso da faixa e o varejo é o teto", () => {
+		assert.deepEqual(MARGEM_IDEAL, { atacado: 0.65, varejo: 0.75 });
 	});
 
-	/** A escada da tabela: só 250% e 300% caem dentro; 400% é o teto exato. */
+	/** A escada da tabela: 200%, 250% e 300% caem dentro; 300% é o teto exato. */
 	test("cada degrau da escada cai na faixa certa", () => {
 		assert.equal(faixaDaMargem(margem(100)), "abaixo"); // 50%
-		assert.equal(faixaDaMargem(margem(200)), "abaixo"); // 66,7%
+		assert.equal(faixaDaMargem(margem(150)), "abaixo"); // 60%
+		assert.equal(faixaDaMargem(margem(200)), "ideal"); // 66,7%
 		assert.equal(faixaDaMargem(margem(250)), "ideal"); // 71,4%
 		assert.equal(faixaDaMargem(margem(300)), "ideal"); // 75%
-		assert.equal(faixaDaMargem(margem(400)), "ideal"); // 80%
-		assert.equal(faixaDaMargem(margem(500)), "acima"); // 83,3%
+		assert.equal(faixaDaMargem(margem(400)), "acima"); // 80%
 	});
 
 	test("as bordas contam como ideal, mesmo com a conta em ponto flutuante", () => {
-		assert.equal(faixaDaMargem(margem(700 / 3)), "ideal"); // 70% pelo markup de 233,33…%
-		assert.equal(faixaDaMargem(0.7), "ideal");
-		assert.equal(faixaDaMargem(0.8), "ideal");
-		assert.equal(faixaDaMargem(0.699), "abaixo");
-		assert.equal(faixaDaMargem(0.801), "acima");
+		assert.equal(faixaDaMargem(margem(1300 / 7)), "ideal"); // 65% pelo markup de 185,7…%
+		assert.equal(faixaDaMargem(0.65), "ideal");
+		assert.equal(faixaDaMargem(0.75), "ideal");
+		assert.equal(faixaDaMargem(0.649), "abaixo");
+		assert.equal(faixaDaMargem(0.751), "acima");
 	});
 
 	/**

@@ -52,29 +52,34 @@ export function abaixoDoPiso(preco: number, p: Piso): boolean {
 /* -------------------------------------------------------- margem ideal --- */
 
 /**
- * A margem sobre o preço que o negócio considera ideal: de 70% a 80%.
+ * A margem sobre o preço que o negócio considera ideal: 65% no atacado e
+ * 75% no varejo. A faixa ideal é o que fica entre as duas.
  *
- * Decisão do usuário em 2026-12-10. É MARGEM, não markup: de cada R$ 100
- * vendidos, R$ 70 a R$ 80 são ganho. Em markup sem componentes, isso dá de
- * 233% a 400% sobre o custo. Com argola ou ímã repassados pelo custo, a
- * margem do mesmo markup cai, porque o preço cresce sem o ganho crescer. Por
- * isso a faixa é conferida linha a linha, e não convertida num markup fixo.
+ * Decisão do usuário em 2026-12-10, revendo a primeira (70% a 80%) no mesmo
+ * dia: o atacado é o piso da faixa e o varejo é o teto. É MARGEM, não markup:
+ * de cada R$ 100 vendidos no varejo, R$ 75 são ganho. Em markup sem
+ * componentes, 65% é 186% sobre o custo e 75% é 300%, que é o varejo de
+ * fábrica.
+ *
+ * Com argola ou ímã repassados pelo custo, a margem do mesmo markup cai,
+ * porque o preço cresce sem o ganho crescer. Por isso a faixa é conferida
+ * linha a linha, e não convertida num markup fixo.
  *
  * Mora no código e não na configuração enquanto é uma faixa só, a mesma para
  * todo produto.
  */
-export const MARGEM_IDEAL = { min: 0.7, max: 0.8 } as const;
+export const MARGEM_IDEAL = { atacado: 0.65, varejo: 0.75 } as const;
 
 export type FaixaDaMargem = "abaixo" | "ideal" | "acima";
 
 export function faixaDaMargem(
 	margem: number,
-	ideal: { readonly min: number; readonly max: number } = MARGEM_IDEAL,
+	ideal: { readonly atacado: number; readonly varejo: number } = MARGEM_IDEAL,
 ): FaixaDaMargem {
-	// Folga de ponto flutuante: 70% que a conta entrega como 69,99999…% é 70%.
+	// Folga de ponto flutuante: 65% que a conta entrega como 64,99999…% é 65%.
 	const folga = 1e-6;
-	if (margem < ideal.min - folga) return "abaixo";
-	if (margem > ideal.max + folga) return "acima";
+	if (margem < ideal.atacado - folga) return "abaixo";
+	if (margem > ideal.varejo + folga) return "acima";
 	return "ideal";
 }
 

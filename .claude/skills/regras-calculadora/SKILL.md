@@ -128,8 +128,9 @@ custo_unitario       = soma de tudo acima
 
 - **Convenção:** "lucro %" = **markup sobre o custo**. 300% → preço = custo × 4.
   A margem sobre o preço nunca é entrada, mas tem coluna própria na tabela.
-- **Margem ideal: 70% a 80% do preço** (usuário, 2026-12-10), ou seja, de 233% a
-  400% de markup numa peça sem componentes. Fonte: `MARGEM_IDEAL` e
+- **Margem ideal: 65% no atacado e 75% no varejo** (usuário, 2026-12-10, revendo
+  os 70% a 80% do mesmo dia). A faixa ideal é o que fica entre as duas: de 186% a
+  300% de markup numa peça sem componentes. Fonte: `MARGEM_IDEAL` e
   `faixaDaMargem` em `@/modules/custo/preco`. A faixa é conferida linha a linha,
   porque o componente repassado pelo custo baixa a margem de um mesmo markup.
 - **Padrões:** varejo 300% (faixa 250–400%), atacado 175% (faixa 150–200%),

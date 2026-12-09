@@ -38,8 +38,8 @@ import {
  * não se cobra fração de centavo por peça. A mensagem de orçamento usa a
  * mesma regra, e há teste prendendo as duas.
  *
- * **A margem tem coluna própria** (usuário, 2026-12-10), e a faixa ideal
- * de 70% a 80% ganha um ponto verde. Antes ela vinha miúda ao lado de "Você
+ * **A margem tem coluna própria** (usuário, 2026-12-10), e a faixa ideal,
+ * de 65% (atacado) a 75% (varejo), ganha um ponto verde. Antes ela vinha miúda ao lado de "Você
  * ganha", e o olho lia "300%" na primeira coluna sem ver que isso é 75% do
  * preço. É a coluna que responde "estou cobrando o suficiente?", e por isso
  * fecha a linha. A faixa é conferida linha a linha porque a argola repassada
@@ -69,7 +69,7 @@ function fmtLucro(pct: number) {
 	return fmtPct(pct, { fracao: false, casas: Number.isInteger(pct) ? 0 : 1 });
 }
 
-/** 75% e 70% sem casa; 66,7% e 71,4% com uma, para a borda da faixa não enganar. */
+/** 75% e 65% sem casa; 66,7% e 71,4% com uma, para a borda da faixa não enganar. */
 function fmtMargem(frac: number) {
 	const pts = frac * 100;
 	return fmtPct(pts, { fracao: false, casas: Math.abs(pts - Math.round(pts)) < 0.05 ? 0 : 1 });
@@ -89,6 +89,8 @@ export default function TabelaPrecos({
 }: Props) {
 	const markupAtacado = markupParaQuantidade(faixasAtacado, quantidade, markupVarejoPct);
 	const temAtacado = faixasAtacado.length > 0 && markupAtacado !== markupVarejoPct;
+	// A margem do atacado com a conta da peça (argola incluída), para comparar com os 65%.
+	const margemAtacado = precoPorPeca(custo, markupAtacado).margemSobrePreco;
 
 	const linhas = markups.map(pct => {
 		const p = precoPorPeca(custo, pct);
@@ -196,11 +198,15 @@ export default function TabelaPrecos({
 				<span className="inline-flex items-center gap-1.5 self-center">
 					<span aria-hidden className="size-1.5 shrink-0 rounded-full bg-success" />
 					<span>
-						Margem ideal{" "}
+						Margem ideal:{" "}
 						<strong className="font-semibold text-ink tabular-nums">
-							{fmtMargem(MARGEM_IDEAL.min)} a {fmtMargem(MARGEM_IDEAL.max)}
+							{fmtMargem(MARGEM_IDEAL.atacado)}
 						</strong>{" "}
-						do preço
+						no atacado,{" "}
+						<strong className="font-semibold text-ink tabular-nums">
+							{fmtMargem(MARGEM_IDEAL.varejo)}
+						</strong>{" "}
+						no varejo
 					</span>
 				</span>
 				<span>
@@ -213,7 +219,8 @@ export default function TabelaPrecos({
 				{temAtacado && (
 					<span>
 						Atacado para {fmtQtd(quantidade)} peças:{" "}
-						<strong className="font-semibold text-ink">{fmtLucro(markupAtacado)}</strong>
+						<strong className="font-semibold text-ink">{fmtLucro(markupAtacado)}</strong>{" "}
+						({fmtMargem(margemAtacado)} de margem)
 					</span>
 				)}
 				{canais.map(c =>

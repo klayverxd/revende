@@ -118,6 +118,7 @@ src/
     pix/             brcode.ts — Pix copia e cola, sem intermediador
     vitrine/         estrutura.ts — estados de entrega, temas, slug e ordem
     filamento/       estoque.ts — situação do rolo e da compra, ordem, indicadores
+                     natureza.ts — lisa, outlet, bicolor, degradê: selo e amostra
     aviso/           mencao.ts — @nome: achar, sugerir, completar, destacar
                      aviso.ts — quem recebe e o texto do aviso
                      aparelho.ts — este aparelho recebe aviso? e se não, por quê
@@ -197,6 +198,7 @@ merge na `main`, senão o deploy de produção quebra.
 | Estado de entrega, tema sazonal, slug, ordem | `@/modules/vitrine/estrutura` | repetir a lista numa tela |
 | Dados da área do site | `@/lib/queries/vitrine` | consultar `vitrine_*` na página |
 | Situação de rolo, alerta de marca, consumo, **o que comprar por cor** | `@/modules/filamento/estoque` | recalcular na tela |
+| Outlet, bicolor, degradê: rótulo, selo, amostra, cores exigidas | `@/modules/filamento/natureza` | testar o nome do tom ("troca de cor") |
 | Saldo de uma loja, vendidos, preço vigente | `@/modules/consignado` | somar `envio_item` na tela |
 | Pix copia e cola | `@/modules/pix/brcode` | montar o EMV à mão |
 | Tela que depende de migration não aplicada | `MigrationPendente` + `carregarOuPedirMigration` | deixar cair no `error.tsx` |
@@ -276,6 +278,14 @@ aparelhos), `pedido_comentario.mencoes` e `pessoas_do_workspace()`. Não
 depende da 037. Sem ela nada quebra: o sininho some e o comentário salva sem
 avisar. Para o aviso chegar no aparelho, além da migration, as três
 variáveis VAPID na Vercel — procedimento em `docs/migrations-pendentes.md`.
+
+**A `039` está PENDENTE** (escrita em 2026-12-11): a natureza da cor do
+filamento (`filamento_tom.natureza`: lisa, outlet, bicolor, degradê), a
+compra de outlet sem cor (`filamento_compra.outlet`, com `tom_id` nulo até
+chegar) e o outlet fora do "Nossas cores" do site. Renomeia "Laranja, troca
+de cor" para **Laranja outlet** e "Azul e verde, troca de cor" para **Azul e
+verde, bicolor**. Não depende da 037 nem da 038; sem ela nada quebra, só não
+aparece a escolha. Procedimento em `docs/migrations-pendentes.md`.
 
 **Este parágrafo já esteve errado duas vezes**, nos dois sentidos: deu a `025`
 como aplicada quando não estava, e deu a `028` e a `035` como pendentes quando já
@@ -404,6 +414,11 @@ filamento_compra (COMPRADO → ENVIADO → RECEBIDO; "a caminho" e "atrasado" s�
 filamento_pesagem (cada ajuste de peso — é o que mostra o ritmo de consumo)
 filamento_config (limites de acabando e médio — por ROLO — e limite_compra,
                   que é por COR: soma os rolos de um tipo + grupo, padrão 1500 g)
+-- migration 039 — PENDENTE
+filamento_tom.natureza (LISA | OUTLET | BICOLOR | DEGRADE) — outlet é cor
+                  única que não volta: fora da conta de compra e do site
+filamento_compra.outlet — compra de outlet entra com tom_id NULL; a cor é
+                  dita no recebimento (CHECK tom_id IS NOT NULL OR outlet)
 
 -- Avisos (migration 038 — PENDENTE)
 pedido_comentario.mencoes UUID[] — quem foi marcado, lido do texto no servidor
@@ -835,6 +850,20 @@ duas colunas diferentes.
   do menor para o maior (eram 1000, 800, 600, 400, 200, 100, 50, decrescentes e com
   degraus irregulares); **também não visto em tela**: a conta de teste não tem tipo
   nem marca cadastrados, então "Novo rolo" fica desabilitado e o modal não abre.
+- **Filamentos — outlet, bicolor e degradê** (2026-12-11, esperando a `039`).
+  "Troca de cor" queria dizer duas coisas: o **outlet** (sobra da troca de cor
+  na fábrica — o rolo é de UMA cor, que nunca mais se compra igual) e o
+  filamento que muda de cor de verdade. Agora cada tom diz como é
+  (`@/modules/filamento/natureza`, puro e testado), com a frase de cada um na
+  tela de *Cores e limites*. Decisões do usuário: o "Azul e verde" é
+  **bicolor**; outlet **não conta** na aba Comprar (tem o bloco próprio
+  "Cores que não voltam", que nunca pede compra); outlet **some do site**; e
+  compra de outlet entra **sem cor**, que é dita no "Chegou" — o padrão ali
+  é cor nova ("Laranja outlet 2"), porque dois laranjas de outlet raramente
+  são o mesmo laranja. O selo ("Outlet, não volta", "Bicolor", "Tricolor",
+  "Degradê") aparece no cartão do rolo e na lista de cores dos formulários.
+  Bicolor se desenha em faixas de corte seco; degradê, em transição suave.
+  **Não visto em tela.**
 - **Vitrine: topo e movimento refeitos.** Fita escura com avisos que se
   revezam, cabeçalho em duas linhas no desktop (marca + busca + carrinho em
   cima, navegação embaixo), régua de promessas correndo abaixo do herói, e

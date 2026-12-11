@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Combobox, Input, Modal, Select } from "@/components/ui";
+import { Button, Combobox, Input, Modal, SegmentedControl, Select } from "@/components/ui";
 import type { DadosFilamentos } from "@/lib/queries/filamentos";
 import type { EntradaCompra } from "./actions";
 import { opcoesTom } from "./EstoqueView";
@@ -30,6 +30,8 @@ export default function ModalCompra({
 }) {
 	const [v, setV] = useState<EntradaCompra>(valor);
 	const total = (v.rolos ?? 0) * (v.gramas_por_rolo ?? 0);
+	const outlet = v.outlet === true;
+	const semCor = !v.tom_id && !outlet;
 
 	return (
 		<Modal
@@ -41,13 +43,45 @@ export default function ModalCompra({
 					<Button variant="outline" onClick={aoFechar} disabled={ocupado}>
 						Cancelar
 					</Button>
-					<Button onClick={() => aoSalvar(v)} disabled={ocupado || !v.tom_id || !v.marca_id}>
+					<Button onClick={() => aoSalvar(v)} disabled={ocupado || semCor || !v.marca_id}>
 						Salvar
 					</Button>
 				</>
 			}
 		>
 			<div className="grid gap-4 sm:grid-cols-2">
+				{/*
+				 * Outlet é a sobra da troca de cor na fábrica: a loja manda a cor
+				 * que tiver, e ela só se descobre ao abrir o pacote. Por isso a
+				 * compra entra sem cor, e a cor é dita no "Chegou".
+				 */}
+				{dados.temNatureza && (
+					<div className="sm:col-span-2">
+						<p className="mb-1.5 text-sm font-medium text-ink">Que compra é esta?</p>
+						<SegmentedControl
+							label="Que compra é esta?"
+							value={outlet ? "OUTLET" : "COMUM"}
+							onChange={x =>
+								setV(
+									x === "OUTLET"
+										? { ...v, outlet: true, tom_id: null }
+										: { ...v, outlet: false, tom_id: "" },
+								)
+							}
+							options={[
+								{ value: "COMUM", label: "Cor escolhida" },
+								{ value: "OUTLET", label: "Outlet, cor a definir" },
+							]}
+						/>
+						{outlet && (
+							<p className="mt-2 text-xs text-mid-gray">
+								A cor só se sabe quando o pacote chegar. No &ldquo;Chegou&rdquo; você diz
+								qual veio, e ela entra como cor de outlet: fora da conta de compra e
+								fora do site.
+							</p>
+						)}
+					</div>
+				)}
 				<Select
 					label="Tipo"
 					value={v.tipo_id}
@@ -62,14 +96,21 @@ export default function ModalCompra({
 						.filter(m => m.ativo)
 						.map(m => ({ value: m.marca_id, label: m.nome }))}
 				/>
-				<Combobox
-					label="Cor / tom"
-					className="sm:col-span-2"
-					value={v.tom_id}
-					onChange={x => setV({ ...v, tom_id: x })}
-					options={opcoesTom(dados)}
-					searchPlaceholder="Buscar cor"
-				/>
+				{!outlet && (
+					<Combobox
+						label="Cor / tom"
+						className="sm:col-span-2"
+						value={v.tom_id ?? ""}
+						onChange={x => setV({ ...v, tom_id: x })}
+						options={opcoesTom(dados, { semOutlet: true })}
+						searchPlaceholder="Buscar cor"
+						hint={
+							dados.temNatureza
+								? "Cor de outlet não aparece aqui: ela não se compra de novo."
+								: undefined
+						}
+					/>
+				)}
 				<Input
 					label="Quantos rolos"
 					type="number"

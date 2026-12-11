@@ -27,6 +27,16 @@ const SCHEMA_DESATUALIZADO = new Set([
 	"PGRST205", // tabela não encontrada no schema cache
 ]);
 
+/**
+ * "O banco ainda não tem a coluna (ou a tabela) que esta leitura pede."
+ *
+ * Para a leitura OPCIONAL: a parte da tela que depende de uma migration nova
+ * cai no comportamento antigo, em vez de derrubar a tela inteira.
+ */
+export function ehSchemaDesatualizado(error: ErroSupabase | null | undefined): boolean {
+	return Boolean(error && SCHEMA_DESATUALIZADO.has(error.code ?? ""));
+}
+
 export function exigirSemErro(
 	error: ErroSupabase | null | undefined,
 	contexto: string

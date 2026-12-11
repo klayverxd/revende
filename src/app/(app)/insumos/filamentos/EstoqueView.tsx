@@ -34,6 +34,7 @@ import {
 	receberCompra,
 	type EntradaRolo,
 } from "./actions";
+import { seloDaNatureza } from "@/modules/filamento/natureza";
 import CartaoRolo from "./CartaoRolo";
 import FiltroCores from "./FiltroCores";
 
@@ -391,12 +392,26 @@ export default function EstoqueView({ dados }: { dados: DadosFilamentos }) {
  * também usa na busca. Assim "azul" acha os quatro azuis, e "royal" acha o
  * tom direto, sem o usuário ter que lembrar em que grupo ele está.
  */
-export function opcoesTom(dados: DadosFilamentos) {
-	return dados.tons.map(t => ({
-		value: t.tom_id,
-		label: t.nome,
-		sublabel: dados.grupos.find(g => g.grupo_id === t.grupo_id)?.nome ?? "",
-	}));
+/**
+ * As cores para escolher num formulário, com o grupo e, quando não é lisa, o
+ * jeito da cor ao lado ("Multicolor · Bicolor", "Laranja · Outlet, não
+ * volta") — escolher um bicolor achando que é cor lisa estraga a peça.
+ *
+ * `semOutlet` tira as cores de outlet: numa compra elas não fazem sentido,
+ * porque aquela cor não se compra de novo.
+ */
+export function opcoesTom(dados: DadosFilamentos, { semOutlet = false } = {}) {
+	return dados.tons
+		.filter(t => !(semOutlet && t.natureza === "OUTLET"))
+		.map(t => {
+			const grupo = dados.grupos.find(g => g.grupo_id === t.grupo_id)?.nome ?? "";
+			const selo = seloDaNatureza(t.natureza, t.cores);
+			return {
+				value: t.tom_id,
+				label: t.nome,
+				sublabel: selo ? `${grupo} · ${selo}` : grupo,
+			};
+		});
 }
 
 function toContavel(c: DadosFilamentos["compras"][number]) {

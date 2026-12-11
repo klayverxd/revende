@@ -15,6 +15,7 @@ import {
 import { fmtData } from "@/lib/format";
 import type { DadosFilamentos } from "@/lib/queries/filamentos";
 import {
+	resumoOutlet,
 	resumoPorCor,
 	ROTULO_SITUACAO_COR,
 	SITUACOES_COR,
@@ -70,10 +71,23 @@ export default function ComprarView({ dados }: { dados: DadosFilamentos }) {
 					rolos: c.rolos,
 					gramasPorRolo: c.gramas_por_rolo,
 					previsao: c.previsao,
+					outlet: c.outlet,
 				})),
 				dados.limites,
 			),
 		[dados.rolos, dados.compras, dados.limites],
+	);
+
+	/** As cores que não voltam: fora da conta acima, e nunca pedem compra. */
+	const outlet = useMemo(
+		() =>
+			resumoOutlet(
+				dados.rolos.filter(r => r.status === "ATIVO" && r.outlet),
+				dados.compras
+					.filter(c => c.outlet)
+					.map(c => ({ status: c.status, rolos: c.rolos, gramasPorRolo: c.gramas_por_rolo })),
+			),
+		[dados.rolos, dados.compras],
 	);
 
 	const contagem = useMemo(() => {
@@ -361,6 +375,84 @@ export default function ComprarView({ dados }: { dados: DadosFilamentos }) {
 					/>
 				</div>
 			</Card>
+
+			{dados.temNatureza && (
+				<Card
+					title="Cores que não voltam"
+					description="Outlet é a sobra da troca de cor na fábrica. Não entra na conta acima porque essa cor não se compra de novo: quando acabar, acabou."
+					action={
+						<Button
+							variant="outline"
+							disabled={ocupado || dados.marcas.length === 0}
+							onClick={() =>
+								setComprando({
+									tipo_id: dados.tipos[0]?.tipo_id ?? "",
+									tom_id: null,
+									outlet: true,
+									marca_id: "",
+									rolos: 1,
+									gramas_por_rolo: 1000,
+									data_compra: HOJE(),
+									previsao: null,
+									loja: null,
+									valor_pago: null,
+									status: "COMPRADO",
+								})
+							}
+						>
+							<ShoppingCart aria-hidden /> Comprar outlet
+						</Button>
+					}
+				>
+					{outlet.rolos.length === 0 && outlet.rolosACaminho === 0 ? (
+						<p className="text-sm text-mid-gray">Nenhum rolo de outlet na prateleira.</p>
+					) : (
+						<div className="flex flex-col gap-3">
+							{outlet.rolos.length > 0 && (
+								<ul className="flex flex-col">
+									{outlet.rolos.map(r => (
+										<li
+											key={r.rolo_id}
+											className="flex items-center gap-3 border-b border-hairline py-2 last:border-0"
+										>
+											<span
+												aria-hidden
+												className="size-6 shrink-0 rounded-full shadow-[inset_0_0_0_1px_rgb(127_127_127/0.45)]"
+												style={{ background: r.fundo }}
+											/>
+											<span className="min-w-0 flex-1">
+												<span className="block truncate font-medium text-ink">
+													<span className="tabular-nums">{r.numero}</span> · {r.tom}
+												</span>
+												<span className="block truncate text-xs text-mid-gray">
+													{r.tipo} · {r.marca}
+												</span>
+											</span>
+											<span className="shrink-0 font-medium text-ink tabular-nums">
+												{r.gramas.toLocaleString("pt-BR")} g
+											</span>
+										</li>
+									))}
+								</ul>
+							)}
+							<p className="text-sm text-mid-gray">
+								{outlet.rolos.length > 0 && (
+									<>
+										{outlet.rolos.length} {outlet.rolos.length === 1 ? "rolo" : "rolos"},{" "}
+										{outlet.gramas.toLocaleString("pt-BR")} g na prateleira
+									</>
+								)}
+								{outlet.rolos.length > 0 && outlet.rolosACaminho > 0 && " · "}
+								{outlet.rolosACaminho > 0 && (
+									<>
+										{outlet.rolosACaminho} a caminho, a cor se descobre quando chegar
+									</>
+								)}
+							</p>
+						</div>
+					)}
+				</Card>
+			)}
 
 			{comprando && (
 				<ModalCompra

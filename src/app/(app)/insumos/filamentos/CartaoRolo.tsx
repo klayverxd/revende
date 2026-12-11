@@ -10,6 +10,7 @@ import {
 	type Limites,
 	type SituacaoRolo,
 } from "@/modules/filamento/estoque";
+import { EXPLICACAO_NATUREZA, seloDaNatureza } from "@/modules/filamento/natureza";
 
 /**
  * O cartão de um rolo.
@@ -64,6 +65,7 @@ export default function CartaoRolo({
 	readonly aoExcluir: () => void;
 }) {
 	const situacao = situacaoRolo(rolo.gramas, limites);
+	const selo = seloDaNatureza(rolo.natureza, rolo.cores);
 	const fracao = fracaoDoRolo(rolo.gramas);
 	const vazio = rolo.gramas === 0;
 
@@ -87,8 +89,23 @@ export default function CartaoRolo({
 						</span>
 						<span className="truncate text-sm font-medium text-ink">{rolo.tom}</span>
 					</div>
-					<p className="mt-1 truncate text-xs text-mid-gray">
-						{rolo.tipo} · {rolo.marca}
+					<p className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-mid-gray">
+						<span className="truncate">
+							{rolo.tipo} · {rolo.marca}
+						</span>
+						{/*
+						 * Bicolor, degradê e outlet ficam escritos no rolo, não só na
+						 * bolinha: quem pega o rolo para um pedido precisa saber que a
+						 * peça vai sair com duas cores, ou que aquela cor não volta.
+						 */}
+						{selo && (
+							<span
+								title={EXPLICACAO_NATUREZA[rolo.natureza]}
+								className="shrink-0 rounded-full border border-hairline px-1.5 py-px text-xs leading-4 font-medium text-ink"
+							>
+								{selo}
+							</span>
+						)}
 					</p>
 				</div>
 

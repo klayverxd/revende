@@ -135,7 +135,14 @@ FROM (VALUES
   ('038', 'funcoes do aviso (4)',
     (SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
       WHERE n.nspname = 'public'
-        AND p.proname IN ('pessoas_do_workspace','registrar_inscricao','inscricoes_para_aviso','remover_inscricao_expirada')) = 4)
+        AND p.proname IN ('pessoas_do_workspace','registrar_inscricao','inscricoes_para_aviso','remover_inscricao_expirada')) = 4),
+
+  ('039', 'filamento_tom.natureza',
+    EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'filamento_tom' AND column_name = 'natureza')),
+  ('039', 'filamento_compra.outlet',
+    EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'filamento_compra' AND column_name = 'outlet')),
+  ('039', 'compra de outlet sem cor (regra)',
+    EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'filamento_compra_tom_ou_outlet'))
 ) AS m(migration, verificacao, ok)
 ORDER BY 1, 2;
 

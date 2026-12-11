@@ -5,7 +5,7 @@
  * Regenerar:  npm run db:types
  * Verificar:  npm run db:types:check   (usado no CI)
  *
- * 40 migrations · 59 tabelas · 7 enums
+ * 41 migrations · 59 tabelas · 7 enums
  */
 
 export type Json =
@@ -1046,7 +1046,7 @@ export type Database = {
 					compra_id: string;
 					data_compra: string | null;
 					tipo_id: string;
-					tom_id: string;
+					tom_id: string | null;
 					marca_id: string;
 					rolos: number;
 					gramas_por_rolo: number;
@@ -1061,12 +1061,13 @@ export type Database = {
 					deleted_at: string | null;
 					created_at: string;
 					updated_at: string;
+					outlet: boolean;
 				};
 				Insert: {
 					compra_id?: string;
 					data_compra?: string | null;
 					tipo_id: string;
-					tom_id: string;
+					tom_id?: string | null;
 					marca_id: string;
 					rolos?: number;
 					gramas_por_rolo?: number;
@@ -1081,12 +1082,13 @@ export type Database = {
 					deleted_at?: string | null;
 					created_at?: string;
 					updated_at?: string;
+					outlet?: boolean;
 				};
 				Update: {
 					compra_id?: string;
 					data_compra?: string | null;
 					tipo_id?: string;
-					tom_id?: string;
+					tom_id?: string | null;
 					marca_id?: string;
 					rolos?: number;
 					gramas_por_rolo?: number;
@@ -1101,6 +1103,7 @@ export type Database = {
 					deleted_at?: string | null;
 					created_at?: string;
 					updated_at?: string;
+					outlet?: boolean;
 				};
 				Relationships: [
 					{
@@ -1402,6 +1405,7 @@ export type Database = {
 					deleted_at: string | null;
 					created_at: string;
 					updated_at: string;
+					natureza: string;
 				};
 				Insert: {
 					tom_id?: string;
@@ -1416,6 +1420,7 @@ export type Database = {
 					deleted_at?: string | null;
 					created_at?: string;
 					updated_at?: string;
+					natureza?: string;
 				};
 				Update: {
 					tom_id?: string;
@@ -1430,6 +1435,7 @@ export type Database = {
 					deleted_at?: string | null;
 					created_at?: string;
 					updated_at?: string;
+					natureza?: string;
 				};
 				Relationships: [
 					{

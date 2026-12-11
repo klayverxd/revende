@@ -41,7 +41,7 @@ rolo pode ter vindo de fora da compra.
 
 - **Rolo:** cada carretel físico, com **Nº** sequencial (etiquetado no rolo, usado para
   conferir), **tipo**, **grupo de cor**, **cor/tom** (texto livre, ex.: "Vermelho bordô",
-  "Laranja, troca de cor"), **marca** e **gramas aproximadas**.
+  "Laranja outlet"), **marca** e **gramas aproximadas**.
 - **Tipos:** PLA, Silk, PETG (lista extensível; TPU no futuro).
 - **Grupos de cor, nesta ordem:** Amarelo, Dourado, Bronze, Laranja, Vermelho, Rosa, Roxo,
   Azul, Verde, Multicolor, Pele, Bege, Marrom, Madeira, Branco, Transparente, Prata, Cinza,
@@ -52,6 +52,21 @@ rolo pode ter vindo de fora da compra.
   do grupo, que é o caso da maioria. Sem isto, dual color, troca de cor e arco-íris
   apareciam todos como a mesma bolinha rosa do grupo Multicolor — e na prateleira
   são rolos bem diferentes.
+- **Natureza da cor (migration 039)** — `filamento_tom.natureza`, regras em
+  `modules/filamento/natureza.ts`. **Nunca use "troca de cor" como nome**: a palavra
+  queria dizer duas coisas opostas.
+  - **Lisa:** uma cor, dá para comprar de novo. Uma segunda cor anotada só desenha
+    efeito na bolinha (galáxia, translúcido).
+  - **Outlet:** sobra que o fabricante vende quando troca a cor da máquina. O rolo é
+    de **uma** cor, mas ela **não volta**. Fica **fora da conta de compra por cor**
+    (bloco próprio "Cores que não voltam", que nunca pede compra) e **fora do site**.
+    Compra de outlet entra **sem cor** (`filamento_compra.outlet`, `tom_id` nulo) e a
+    cor é dita no recebimento — por padrão uma cor nova ("Laranja outlet 2").
+  - **Bicolor:** duas ou três cores lado a lado no fio (três = "Tricolor"). Exige a
+    segunda cor; a bolinha é de faixas com corte seco.
+  - **Degradê:** a cor muda ao longo do rolo. Exige a segunda cor; transição suave.
+  - Lisa não leva selo; as outras levam o selo no cartão do rolo e na lista de cores
+    dos formulários. Quem pega o rolo para um pedido precisa saber.
 - **Marcas:** lista editável (hoje: 3D Brothers, BambuLab, Cliever, Creality, Elegoo, eSUN,
   F3D, GTMax 3D, Masterprint, Multfila, Onyon 3D, PrintPulse, Sol 3D, Sunlu, Volt).
 - **Situação do rolo**, pelos limites configuráveis (padrão da planilha):

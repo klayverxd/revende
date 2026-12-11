@@ -201,7 +201,18 @@ const STATUS = { Comprado: "COMPRADO", Enviado: "ENVIADO", Recebido: "RECEBIDO" 
 
 /** Os nomes viram ids por subconsulta: a importação não depende de UUID nenhum. */
 const idTipo = n => `(SELECT tipo_id FROM filamento_tipo WHERE nome = ${txt(n)} AND user_id = dono)`;
-const idTom = n => `(SELECT tom_id FROM filamento_tom WHERE nome = ${txt(n)} AND user_id = dono)`;
+/**
+ * Os tons que a migration 039 renomeou: "troca de cor" queria dizer outlet
+ * num e bicolor no outro. A importação procura os dois nomes, para rodar
+ * antes ou depois da 039.
+ */
+const RENOMEADOS_039 = {
+	"Laranja, troca de cor": "Laranja outlet",
+	"Azul e verde, troca de cor": "Azul e verde, bicolor",
+};
+const umTom = n => `(SELECT tom_id FROM filamento_tom WHERE nome = ${txt(n)} AND user_id = dono)`;
+const idTom = n =>
+	RENOMEADOS_039[n] ? `COALESCE(${umTom(n)}, ${umTom(RENOMEADOS_039[n])})` : umTom(n);
 const idMarca = n => `(SELECT marca_id FROM filamento_marca WHERE nome = ${txt(n)} AND user_id = dono)`;
 
 const faltando = new Set();

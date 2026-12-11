@@ -85,7 +85,8 @@ describe("cores_publicas", () => {
 			   JOIN filamento_tom t ON t.tom_id = r.tom_id
 			   JOIN filamento_grupo_cor g ON g.grupo_id = t.grupo_id
 			  WHERE r.status = 'ATIVO' AND r.deleted_at IS NULL
-			    AND g.nome <> 'Não informado'`,
+			    AND g.nome <> 'Não informado'
+			    AND t.natureza <> 'OUTLET'`,
 		);
 		assert.equal(linhas.length, esperado.rows[0].n);
 

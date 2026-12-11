@@ -1,11 +1,17 @@
 import { createClient } from "@/lib/supabase/server";
-import { exigirSemErro } from "./erro";
+import { ehSchemaDesatualizado, exigirSemErro } from "./erro";
 import {
 	fundoDaCor,
 	LIMITES_PADRAO,
 	type Limites,
 	type StatusCompra,
 } from "@/modules/filamento/estoque";
+import {
+	contarCores,
+	fundoDoTom,
+	lerNatureza,
+	type Natureza,
+} from "@/modules/filamento/natureza";
 
 /**
  * Leituras do controle de filamentos.
@@ -41,6 +47,10 @@ export interface Tom {
 	cor_hex2: string | null;
 	cor_hex3: string | null;
 	ordem: number;
+	/** Lisa, outlet, bicolor ou degradê (migration 039; sem ela, tudo é lisa). */
+	natureza: Natureza;
+	/** Quantas cores próprias o tom tem anotadas — bicolor com 3 é tricolor. */
+	cores: number;
 	/** `background` CSS pronto. Cai na cor do grupo quando o tom não tem a sua. */
 	fundo: string;
 }
@@ -73,6 +83,10 @@ export interface Rolo {
 	/** `background` CSS da amostra — degradê quando o filamento tem mais de uma cor. */
 	fundo: string;
 	marca: string;
+	natureza: Natureza;
+	cores: number;
+	/** Cor de outlet: não volta, e por isso fica fora da conta de compra. */
+	outlet: boolean;
 }
 
 export interface Compra {
@@ -87,7 +101,8 @@ export interface Compra {
 	recebida_em: string | null;
 	observacao: string | null;
 	tipo_id: string;
-	tom_id: string;
+	/** Nulo só em compra de outlet que ainda não chegou: a cor vem na entrega. */
+	tom_id: string | null;
 	marca_id: string;
 	tipo: string;
 	tipoOrdem: number;
@@ -97,6 +112,10 @@ export interface Compra {
 	grupoOrdem: number;
 	fundo: string;
 	marca: string;
+	natureza: Natureza;
+	cores: number;
+	/** Compra de outlet (com ou sem a cor já definida). */
+	outlet: boolean;
 }
 
 export interface DadosFilamentos {
@@ -108,7 +127,16 @@ export interface DadosFilamentos {
 	compras: Compra[];
 	limites: Limites;
 	configId: string | null;
+	/**
+	 * O banco já tem a migration 039 (natureza do tom e compra de outlet)?
+	 * Sem ela as telas escondem a escolha, e tudo se comporta como antes.
+	 */
+	temNatureza: boolean;
 }
+
+/** A amostra da compra de outlet que ainda não sabe a cor: listrada, "a definir". */
+export const FUNDO_A_DEFINIR =
+	"repeating-linear-gradient(135deg, #9AA0A6 0 3px, transparent 3px 6px)";
 
 /**
  * O catálogo inteiro numa chamada.
@@ -121,7 +149,7 @@ export interface DadosFilamentos {
 export async function carregarFilamentos(): Promise<DadosFilamentos> {
 	const supabase = await createClient();
 
-	const [tipos, grupos, tons, marcas, rolos, compras, config] = await Promise.all([
+	const [tipos, grupos, tons, marcas, rolos, compras, config, naturezas, outlets] = await Promise.all([
 		supabase
 			.from("filamento_tipo")
 			.select("tipo_id, nome, ordem")
@@ -162,6 +190,10 @@ export async function carregarFilamentos(): Promise<DadosFilamentos> {
 			.from("filamento_config")
 			.select("config_id, limite_acabando, limite_medio, limite_compra")
 			.maybeSingle(),
+		// As duas leituras da 039 vêm à parte: sem ela, a tela abre igual,
+		// só sem a separação de outlet, bicolor e degradê.
+		supabase.from("filamento_tom").select("tom_id, natureza").is("deleted_at", null),
+		supabase.from("filamento_compra").select("compra_id, outlet").is("deleted_at", null),
 	]);
 
 	exigirSemErro(tipos.error, "carregar os tipos de filamento");
@@ -171,6 +203,23 @@ export async function carregarFilamentos(): Promise<DadosFilamentos> {
 	exigirSemErro(rolos.error, "carregar os rolos");
 	exigirSemErro(compras.error, "carregar as compras");
 	exigirSemErro(config.error, "carregar os limites");
+
+	const temNatureza =
+		!ehSchemaDesatualizado(naturezas.error) && !ehSchemaDesatualizado(outlets.error);
+	if (temNatureza) {
+		exigirSemErro(naturezas.error, "carregar a natureza das cores");
+		exigirSemErro(outlets.error, "carregar as compras de outlet");
+	}
+	const naturezaDoTom = new Map<string, Natureza>(
+		temNatureza
+			? (naturezas.data ?? []).map(n => [n.tom_id as string, lerNatureza(n.natureza)])
+			: [],
+	);
+	const compraOutlet = new Set<string>(
+		temNatureza
+			? (outlets.data ?? []).filter(c => c.outlet === true).map(c => c.compra_id as string)
+			: [],
+	);
 
 	const listaTipos = (tipos.data ?? []).map(t => ({
 		tipo_id: t.tipo_id as string,
@@ -193,10 +242,11 @@ export async function carregarFilamentos(): Promise<DadosFilamentos> {
 	const porGrupoId = new Map(listaGrupos.map(g => [g.grupo_id, g]));
 	const listaTons = (tons.data ?? []).map(t => {
 		const proprias = [t.cor_hex, t.cor_hex2, t.cor_hex3] as (string | null)[];
+		const natureza = naturezaDoTom.get(t.tom_id as string) ?? "LISA";
 		// Tom sem cor própria herda a do grupo — é o caso da maioria. Só os
-		// dual color e tricolor precisam das suas.
+		// bicolores, os degradês e as cores de outlet precisam das suas.
 		const fundo = proprias.some(Boolean)
-			? fundoDaCor(...proprias)
+			? fundoDoTom(natureza, ...proprias)
 			: (porGrupoId.get(t.grupo_id as string)?.fundo ?? "transparent");
 		return {
 			tom_id: t.tom_id as string,
@@ -206,6 +256,8 @@ export async function carregarFilamentos(): Promise<DadosFilamentos> {
 			cor_hex2: (t.cor_hex2 as string | null) ?? null,
 			cor_hex3: (t.cor_hex3 as string | null) ?? null,
 			ordem: Number(t.ordem ?? 0),
+			natureza,
+			cores: contarCores(...proprias),
 			fundo,
 		};
 	});
@@ -225,20 +277,25 @@ export async function carregarFilamentos(): Promise<DadosFilamentos> {
 	 * sumir da tela — que é como um rolo físico some do controle — ele aparece
 	 * com o rótulo entre parênteses e vai para o fim da ordenação.
 	 */
-	function enriquecer(tipoId: string, tomId: string, marcaId: string) {
+	function enriquecer(tipoId: string, tomId: string | null, marcaId: string) {
 		const tipo = porTipo.get(tipoId);
-		const tom = porTom.get(tomId);
+		const tom = tomId ? porTom.get(tomId) : undefined;
 		const grupo = tom ? porGrupoId.get(tom.grupo_id) : undefined;
 		const marca = porMarca.get(marcaId);
+		// Compra de outlet que ainda não chegou: a cor existe, só não se sabe.
+		const aDefinir = tomId === null;
+		const natureza: Natureza = aDefinir ? "OUTLET" : (tom?.natureza ?? "LISA");
 		return {
 			tipo: tipo?.nome ?? "(tipo removido)",
 			tipoOrdem: tipo?.ordem ?? 9999,
-			tom: tom?.nome ?? "(tom removido)",
+			tom: aDefinir ? "Outlet, cor a definir" : (tom?.nome ?? "(tom removido)"),
 			tomOrdem: tom?.ordem ?? 9999,
-			grupo: grupo?.nome ?? "(grupo removido)",
+			grupo: aDefinir ? "Outlet" : (grupo?.nome ?? "(grupo removido)"),
 			grupoOrdem: grupo?.ordem ?? 9999,
-			fundo: tom?.fundo ?? "#9AA0A6",
+			fundo: aDefinir ? FUNDO_A_DEFINIR : (tom?.fundo ?? "#9AA0A6"),
 			marca: marca?.nome ?? "(marca removida)",
+			natureza,
+			cores: tom?.cores ?? 0,
 		};
 	}
 
@@ -258,7 +315,7 @@ export async function carregarFilamentos(): Promise<DadosFilamentos> {
 			tipo_id: r.tipo_id as string,
 			tom_id: r.tom_id as string,
 			marca_id: r.marca_id as string,
-			...enriquecer(r.tipo_id as string, r.tom_id as string, r.marca_id as string),
+			...comOutlet(enriquecer(r.tipo_id as string, r.tom_id as string, r.marca_id as string)),
 		})),
 		compras: (compras.data ?? []).map(c => ({
 			compra_id: c.compra_id as string,
@@ -272,9 +329,14 @@ export async function carregarFilamentos(): Promise<DadosFilamentos> {
 			recebida_em: (c.recebida_em as string | null) ?? null,
 			observacao: (c.observacao as string | null) ?? null,
 			tipo_id: c.tipo_id as string,
-			tom_id: c.tom_id as string,
+			tom_id: (c.tom_id as string | null) ?? null,
 			marca_id: c.marca_id as string,
-			...enriquecer(c.tipo_id as string, c.tom_id as string, c.marca_id as string),
+			...enriquecer(c.tipo_id as string, (c.tom_id as string | null) ?? null, c.marca_id as string),
+			// Comprada como outlet, ou de um tom que é outlet: as duas ficam fora
+			// da conta de compra.
+			outlet:
+				compraOutlet.has(c.compra_id as string) ||
+				(c.tom_id !== null && porTom.get(c.tom_id as string)?.natureza === "OUTLET"),
 		})),
 		limites: config.data
 			? {
@@ -284,7 +346,13 @@ export async function carregarFilamentos(): Promise<DadosFilamentos> {
 				}
 			: LIMITES_PADRAO,
 		configId: (config.data?.config_id as string | null) ?? null,
+		temNatureza,
 	};
+}
+
+/** O rolo é outlet quando o tom dele é. */
+function comOutlet<T extends { natureza: Natureza }>(x: T): T & { outlet: boolean } {
+	return { ...x, outlet: x.natureza === "OUTLET" };
 }
 
 /** As últimas pesagens de um rolo, para a ficha mostrar o ritmo de consumo. */

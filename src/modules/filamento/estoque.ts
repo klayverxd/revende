@@ -285,6 +285,8 @@ export interface RoloPorCor {
 	readonly grupoOrdem: number;
 	readonly fundo: string;
 	readonly gramas: number;
+	/** Outlet não entra na conta da cor: ver `resumoPorCor`. */
+	readonly outlet?: boolean;
 }
 
 /** O que a conta por cor precisa de uma compra. */
@@ -298,6 +300,8 @@ export interface CompraPorCor {
 	readonly rolos: number;
 	readonly gramasPorRolo: number;
 	readonly previsao: string | null;
+	/** Compra de outlet: fica fora da conta da cor, como o rolo de outlet. */
+	readonly outlet?: boolean;
 }
 
 export interface LinhaDeCor {
@@ -340,6 +344,12 @@ function situacaoDaCor(gramas: number, gramasACaminho: number, limite: number): 
  *
  * Uma cor que zerou mas tem compra a caminho **continua aparecendo**. Sumir
  * seria o pior resultado possível: é justamente a cor que você não tem.
+ *
+ * **Outlet fica de fora** (decisão do usuário, 2026-12-11). É a sobra da
+ * troca de cor na fábrica: o laranja de outlet não é o laranja da prateleira,
+ * e não se compra de novo. Somar os dois esconderia a falta do laranja de
+ * sempre atrás de um rolo que, quando acabar, não tem reposição. O outlet tem
+ * a conta dele, em `resumoOutlet`.
  */
 export function resumoPorCor(
 	ativos: readonly RoloPorCor[],
@@ -388,13 +398,14 @@ export function resumoPorCor(
 	};
 
 	for (const r of ativos) {
+		if (r.outlet) continue;
 		const a = pegar(r);
 		a.rolos += 1;
 		a.gramas += r.gramas;
 	}
 
 	for (const c of compras) {
-		if (!ehPendente(c.status)) continue;
+		if (!ehPendente(c.status) || c.outlet) continue;
 		const a = pegar(c);
 		a.rolosACaminho += c.rolos;
 		a.gramasACaminho += c.rolos * c.gramasPorRolo;
@@ -432,6 +443,60 @@ export function resumoPorCor(
 		}
 		return x.gramas - y.gramas || (ordemDe.get(x.chave) ?? 0) - (ordemDe.get(y.chave) ?? 0);
 	});
+}
+
+/* -------------------------------------------------------------- outlet --- */
+
+/** Um rolo de outlet na prateleira, como a lista à parte mostra. */
+export interface RoloOutlet {
+	readonly numero: number;
+	readonly tipoOrdem: number;
+	readonly grupoOrdem: number;
+	readonly tomOrdem: number;
+	readonly gramas: number;
+}
+
+export interface CompraOutlet {
+	readonly status: StatusCompra;
+	readonly rolos: number;
+	readonly gramasPorRolo: number;
+}
+
+export interface ResumoOutlet<R extends RoloOutlet> {
+	/** Na ordem da prateleira: tipo, grupo de cor, tom e Nº. */
+	readonly rolos: R[];
+	readonly gramas: number;
+	/** Compras de outlet que ainda não chegaram — a cor só se sabe na chegada. */
+	readonly rolosACaminho: number;
+	readonly gramasACaminho: number;
+}
+
+/**
+ * As cores que não voltam: os rolos de outlet ativos e o outlet a caminho.
+ *
+ * Fica à parte da conta por cor (`resumoPorCor`) e **nunca pede compra**: não
+ * existe "repor" uma cor de outlet. O que a lista faz é lembrar que ela
+ * existe — é a cor que mais vale usar antes que acabe, e a que mais some no
+ * meio da prateleira.
+ */
+export function resumoOutlet<R extends RoloOutlet>(
+	rolos: readonly R[],
+	compras: readonly CompraOutlet[],
+): ResumoOutlet<R> {
+	const ordenados = [...rolos].sort(
+		(a, b) =>
+			a.tipoOrdem - b.tipoOrdem ||
+			a.grupoOrdem - b.grupoOrdem ||
+			a.tomOrdem - b.tomOrdem ||
+			a.numero - b.numero,
+	);
+	const pendentes = compras.filter(c => ehPendente(c.status));
+	return {
+		rolos: ordenados,
+		gramas: rolos.reduce((s, r) => s + r.gramas, 0),
+		rolosACaminho: pendentes.reduce((s, c) => s + c.rolos, 0),
+		gramasACaminho: pendentes.reduce((s, c) => s + c.rolos * c.gramasPorRolo, 0),
+	};
 }
 
 /* ------------------------------------------------------------- consumo --- */

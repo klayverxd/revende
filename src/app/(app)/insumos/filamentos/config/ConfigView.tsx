@@ -5,12 +5,20 @@ import { Pencil, Plus } from "lucide-react";
 import { Button, Card, Combobox, Input, Modal, useToast } from "@/components/ui";
 import type { DadosFilamentos } from "@/lib/queries/filamentos";
 import {
-	fundoDaCor,
 	resumoPorCor,
 	ROTULO_SITUACAO,
 	situacaoRolo,
 	type SituacaoRolo,
 } from "@/modules/filamento/estoque";
+import {
+	EXPLICACAO_NATUREZA,
+	fundoDoTom,
+	NATUREZAS,
+	problemaDasCores,
+	ROTULO_NATUREZA,
+	rotuloDaNatureza,
+	type Natureza,
+} from "@/modules/filamento/natureza";
 import {
 	salvarGrupo,
 	salvarLimites,
@@ -45,6 +53,12 @@ export default function ConfigView({ dados }: { dados: DadosFilamentos }) {
 
 	const ativos = dados.rolos.filter(r => r.status === "ATIVO");
 	const novos = { acabando, medio, compra: limiteCompra };
+
+	/** Bicolor ou degradê sem a segunda cor: o salvar espera ela ser anotada. */
+	const problemaDoTom =
+		tom?.natureza != null
+			? problemaDasCores(tom.natureza, tom.cor_hex, tom.cor_hex2, tom.cor_hex3)
+			: null;
 	const coerente = acabando < medio && acabando > 0;
 
 	/** Quantos rolos mudariam de faixa com os limites que estão na tela. */
@@ -262,6 +276,7 @@ export default function ConfigView({ dados }: { dados: DadosFilamentos }) {
 																cor_hex: t.cor_hex ?? "",
 																cor_hex2: t.cor_hex2 ?? "",
 																cor_hex3: t.cor_hex3 ?? "",
+																...(dados.temNatureza ? { natureza: t.natureza } : {}),
 																ativo: true,
 															})
 														}
@@ -273,6 +288,11 @@ export default function ConfigView({ dados }: { dados: DadosFilamentos }) {
 															style={{ background: t.fundo }}
 														/>
 														{t.nome}
+														{t.natureza !== "LISA" && (
+															<span className="text-mid-gray">
+																· {rotuloDaNatureza(t.natureza, t.cores).toLowerCase()}
+															</span>
+														)}
 													</button>
 												</li>
 											))}
@@ -291,6 +311,7 @@ export default function ConfigView({ dados }: { dados: DadosFilamentos }) {
 											cor_hex: "",
 											cor_hex2: "",
 											cor_hex3: "",
+											...(dados.temNatureza ? { natureza: "LISA" as const } : {}),
 											ativo: true,
 										})
 									}
@@ -387,14 +408,14 @@ export default function ConfigView({ dados }: { dados: DadosFilamentos }) {
 				<Modal
 					open
 					onClose={() => setTom(null)}
-					title="Novo tom"
+					title={tom.tom_id ? "Editar tom" : "Novo tom"}
 					footer={
 						<>
 							<Button variant="outline" onClick={() => setTom(null)} disabled={ocupado}>
 								Cancelar
 							</Button>
 							<Button
-								disabled={ocupado || !tom.nome.trim()}
+								disabled={ocupado || !tom.nome.trim() || problemaDoTom !== null}
 								onClick={() =>
 									rodar(async () => {
 										await salvarTom(tom);
@@ -422,6 +443,12 @@ export default function ConfigView({ dados }: { dados: DadosFilamentos }) {
 							placeholder="Azul royal"
 							hint="Como está escrito no rolo. Entra no fim da lista do grupo."
 						/>
+						{tom.natureza && (
+							<EscolhaNatureza
+								valor={tom.natureza}
+								aoMudar={n => setTom({ ...tom, natureza: n })}
+							/>
+						)}
 						<div>
 							<div className="flex items-end gap-3">
 								<Input
@@ -443,7 +470,11 @@ export default function ConfigView({ dados }: { dados: DadosFilamentos }) {
 								valor={tom}
 								aoMudar={v => setTom({ ...tom, ...v })}
 								base={tom.cor_hex ?? ""}
+								natureza={tom.natureza}
 							/>
+							{problemaDoTom && (
+								<p className="mt-2 text-xs text-danger-ink">{problemaDoTom}</p>
+							)}
 						</div>
 					</div>
 				</Modal>
@@ -454,11 +485,67 @@ export default function ConfigView({ dados }: { dados: DadosFilamentos }) {
 
 
 /**
- * A segunda e a terceira cor — o que transforma a amostra em degradê.
+ * Como é a cor deste filamento — a pergunta que separa o outlet (uma cor
+ * que não volta) do bicolor e do degradê (que mudam de cor de verdade).
  *
- * Existe porque um filamento dual color ou tricolor não tem "uma cor": com a
- * amostra vindo do grupo, os quatro multicolores apareciam como a mesma
- * bolinha rosa e não dava para distinguir um do outro na prateleira.
+ * Quatro cartões com a frase de cada um, e não um seletor de quatro
+ * palavras: "outlet" e "degradê" são justamente as palavras que se
+ * confundiam, e a frase é o que esclarece.
+ */
+function EscolhaNatureza({
+	valor,
+	aoMudar,
+}: {
+	valor: Natureza;
+	aoMudar: (n: Natureza) => void;
+}) {
+	return (
+		<fieldset>
+			<legend className="mb-1.5 text-sm font-medium text-ink">Como é esta cor?</legend>
+			<div className="grid gap-2 sm:grid-cols-2">
+				{NATUREZAS.map(n => {
+					const marcado = valor === n;
+					return (
+						<label
+							key={n}
+							className={`flex cursor-pointer gap-2.5 rounded-nested border p-2.5 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary ${
+								marcado ? "border-primary bg-primary-soft" : "border-hairline hover:bg-canvas"
+							}`}
+						>
+							<input
+								type="radio"
+								name="natureza-do-tom"
+								value={n}
+								checked={marcado}
+								onChange={() => aoMudar(n)}
+								className="mt-0.5 size-4 shrink-0 accent-[var(--color-primary)]"
+							/>
+							<span className="min-w-0">
+								<span className="block text-sm font-medium text-ink">
+									{ROTULO_NATUREZA[n]}
+								</span>
+								<span className="mt-0.5 block text-xs text-mid-gray">
+									{EXPLICACAO_NATUREZA[n]}
+								</span>
+							</span>
+						</label>
+					);
+				})}
+			</div>
+		</fieldset>
+	);
+}
+
+/**
+ * A segunda e a terceira cor.
+ *
+ * Existe porque um filamento bicolor não tem "uma cor": com a amostra vindo
+ * do grupo, os multicolores apareciam como a mesma bolinha rosa e não dava
+ * para distinguir um do outro na prateleira.
+ *
+ * O texto muda com a natureza: no bicolor e no degradê a segunda cor é a do
+ * fio, e é obrigatória; na cor lisa ela só desenha um efeito na bolinha
+ * (galáxia, translúcido) — o fio continua sendo de uma cor.
  *
  * A terceira só aparece depois da segunda: oferecer três campos de cara faria
  * parecer que um filamento comum precisa de três.
@@ -466,30 +553,46 @@ export default function ConfigView({ dados }: { dados: DadosFilamentos }) {
 function CoresExtras({
 	valor,
 	base,
+	natureza,
 	aoMudar,
 }: {
 	valor: { cor_hex2?: string | null; cor_hex3?: string | null };
 	/** Cor principal, só para a prévia. */
 	base: string;
+	/** Sem a migration 039 não há natureza, e o texto é o de antes. */
+	natureza?: Natureza;
 	aoMudar: (v: { cor_hex2?: string | null; cor_hex3?: string | null }) => void;
 }) {
 	const c2 = valor.cor_hex2 ?? "";
 	const c3 = valor.cor_hex3 ?? "";
-	const fundo = fundoDaCor(base || null, c2 || null, c3 || null);
+	const fundo = fundoDoTom(natureza ?? "LISA", base || null, c2 || null, c3 || null);
+	const mudaDeCor = natureza === "BICOLOR" || natureza === "DEGRADE";
+
+	const titulo = mudaDeCor
+		? "As outras cores do fio"
+		: natureza
+			? "Efeito na amostra (opcional)"
+			: "Mais de uma cor?";
+	const explicacao =
+		natureza === "BICOLOR"
+			? "A cor do tom é a primeira. Anote a segunda e, se for tricolor, a terceira."
+			: natureza === "DEGRADE"
+				? "A cor do tom é onde o rolo começa. Anote para onde ele vai."
+				: natureza
+					? "Só para a bolinha: galáxia, glitter ou translúcido. O fio continua sendo de uma cor."
+					: "Para bicolor, degradê e arco-íris. Deixe vazio se a cor é uma só.";
 
 	return (
 		<div className="mt-3 rounded-nested border border-hairline p-3">
 			<div className="flex items-center justify-between gap-3">
-				<p className="text-sm font-medium text-ink">Mais de uma cor?</p>
+				<p className="text-sm font-medium text-ink">{titulo}</p>
 				<span
 					aria-hidden
 					className="size-7 shrink-0 rounded-full shadow-[inset_0_0_0_1px_rgb(127_127_127/0.45)]"
 					style={{ background: fundo }}
 				/>
 			</div>
-			<p className="mt-1 text-xs text-mid-gray">
-				Para dual color, troca de cor e arco-íris. Deixe vazio se a cor é uma só.
-			</p>
+			<p className="mt-1 text-xs text-mid-gray">{explicacao}</p>
 
 			<div className="mt-3 flex items-end gap-3">
 				<Input

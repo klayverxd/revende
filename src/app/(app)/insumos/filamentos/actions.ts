@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { validar, zTexto, zTextoOmitivel, zUuid } from "@/lib/validacao";
 import { proximoNumero, STATUS_COMPRA } from "@/modules/filamento/estoque";
+import { NATUREZAS, problemaDasCores } from "@/modules/filamento/natureza";
 
 /**
  * Ações do controle de filamentos.
@@ -27,6 +28,7 @@ const BASE = "/insumos/filamentos";
 function recarregar() {
 	revalidatePath(BASE);
 	revalidatePath(`${BASE}/compras`);
+	revalidatePath(`${BASE}/comprar`);
 	revalidatePath(`${BASE}/historico`);
 	revalidatePath(`${BASE}/marcas`);
 	revalidatePath(`${BASE}/config`);
@@ -288,20 +290,28 @@ export async function excluirRolo(roloId: string) {
 
 /* --------------------------------------------------------------- compras --- */
 
-const schemaCompra = z.object({
-	compra_id: zUuid.optional(),
-	tipo_id: zUuid,
-	tom_id: zUuid,
-	marca_id: zUuid,
-	rolos: z.number().int().min(1, "No mínimo um rolo").max(200),
-	gramas_por_rolo: zGramas.refine(v => v > 0, "Informe as gramas por rolo"),
-	data_compra: zData.nullable().optional(),
-	previsao: zData.nullable().optional(),
-	loja: zTextoOmitivel(80),
-	valor_pago: z.number().min(0).max(1_000_000).nullable().optional(),
-	status: z.enum(STATUS_COMPRA).optional(),
-	observacao: zTextoOmitivel(300),
-});
+const schemaCompra = z
+	.object({
+		compra_id: zUuid.optional(),
+		tipo_id: zUuid,
+		/** Vazio só em compra de outlet: a cor se descobre quando o pacote chega. */
+		tom_id: zUuid.nullable().optional(),
+		/** Compra de outlet (migration 039). */
+		outlet: z.boolean().optional(),
+		marca_id: zUuid,
+		rolos: z.number().int().min(1, "No mínimo um rolo").max(200),
+		gramas_por_rolo: zGramas.refine(v => v > 0, "Informe as gramas por rolo"),
+		data_compra: zData.nullable().optional(),
+		previsao: zData.nullable().optional(),
+		loja: zTextoOmitivel(80),
+		valor_pago: z.number().min(0).max(1_000_000).nullable().optional(),
+		status: z.enum(STATUS_COMPRA).optional(),
+		observacao: zTextoOmitivel(300),
+	})
+	.refine(c => Boolean(c.tom_id) || c.outlet === true, {
+		message: "Escolha a cor. Só compra de outlet entra sem cor.",
+		path: ["tom_id"],
+	});
 
 export type EntradaCompra = z.input<typeof schemaCompra>;
 
@@ -311,7 +321,10 @@ export async function salvarCompra(input: EntradaCompra) {
 
 	const registro = {
 		tipo_id: dados.tipo_id,
-		tom_id: dados.tom_id,
+		tom_id: dados.tom_id ?? null,
+		// Só escreve a coluna da 039 quando é outlet: a compra comum continua
+		// gravando num banco que ainda não tem a migration.
+		...(dados.outlet ? { outlet: true } : {}),
 		marca_id: dados.marca_id,
 		rolos: dados.rolos,
 		gramas_por_rolo: dados.gramas_por_rolo,
@@ -359,8 +372,17 @@ export async function mudarStatusCompra(compraId: string, status: string) {
  * recebeu 2 rolos de uma compra lançada com 1, e isso acontece mesmo. A tela
  * avisa da diferença; aqui ela é aceita, porque o que está na prateleira é o
  * que vale.
+ *
+ * **Compra de outlet chega sem cor** (migration 039): a cor só se descobre
+ * ao abrir o pacote. Aí `corQueChegou` diz qual é — uma cor de outlet já
+ * cadastrada ou uma nova, que nasce aqui como OUTLET — e o tom é gravado na
+ * compra, para o histórico dizer o que veio.
  */
-export async function receberCompra(compraId: string, rolosRecebidos: number) {
+export async function receberCompra(
+	compraId: string,
+	rolosRecebidos: number,
+	corQueChegou?: CorQueChegou,
+) {
 	const dados = validar(
 		z.object({
 			compraId: zUuid,
@@ -369,8 +391,17 @@ export async function receberCompra(compraId: string, rolosRecebidos: number) {
 				.int()
 				.min(1, "Recebeu pelo menos um rolo?")
 				.max(200, "São rolos demais numa compra só"),
+			corQueChegou: z
+				.object({
+					tom_id: zUuid.optional(),
+					nova: z
+						.object({ grupo_id: zUuid, nome: zTexto(60), cor_hex: zHex })
+						.optional(),
+				})
+				.refine(c => Boolean(c.tom_id) !== Boolean(c.nova), "Diga qual cor chegou")
+				.optional(),
 		}),
-		{ compraId, rolosRecebidos },
+		{ compraId, rolosRecebidos, corQueChegou },
 		"Não foi possível receber a compra",
 	);
 
@@ -385,13 +416,21 @@ export async function receberCompra(compraId: string, rolosRecebidos: number) {
 		throw new Error("Esta compra já foi recebida.");
 	}
 
+	const semCor = !compra.tom_id;
+	let tomId = (compra.tom_id as string | null) ?? null;
+	if (!tomId) {
+		const cor = dados.corQueChegou;
+		if (!cor) throw new Error("Esta compra é de outlet: diga qual cor chegou.");
+		tomId = cor.tom_id ?? (await criarTomOutlet(cor.nova!));
+	}
+
 	const usados = await numerosUsados();
 	let proximo = proximoNumero(usados);
 
 	const novos = Array.from({ length: dados.rolosRecebidos }, () => ({
 		numero: proximo++,
 		tipo_id: compra.tipo_id as string,
-		tom_id: compra.tom_id as string,
+		tom_id: tomId,
 		marca_id: compra.marca_id as string,
 		gramas: Number(compra.gramas_por_rolo),
 		status: "ATIVO" as const,
@@ -414,11 +453,53 @@ export async function receberCompra(compraId: string, rolosRecebidos: number) {
 			status: "RECEBIDO",
 			recebida_em: new Date().toISOString().slice(0, 10),
 			rolos: dados.rolosRecebidos,
+			...(semCor ? { tom_id: tomId } : {}),
 		})
 		.eq("compra_id", dados.compraId);
 	if (erroCompra) throw new Error(erroCompra.message);
 
 	recarregar();
+}
+
+/** A cor que chegou numa compra de outlet: uma já cadastrada, ou uma nova. */
+export type CorQueChegou = {
+	tom_id?: string;
+	nova?: { grupo_id: string; nome: string; cor_hex?: string | null };
+};
+
+/** Cada outlet que chega é uma cor nova, e nasce marcada como OUTLET. */
+async function criarTomOutlet(nova: {
+	grupo_id: string;
+	nome: string;
+	cor_hex?: string | null;
+}): Promise<string> {
+	const supabase = await createClient();
+	const { data: ultimo } = await supabase
+		.from("filamento_tom")
+		.select("ordem")
+		.eq("grupo_id", nova.grupo_id)
+		.is("deleted_at", null)
+		.order("ordem", { ascending: false })
+		.limit(1);
+	const { data, error } = await supabase
+		.from("filamento_tom")
+		.insert({
+			grupo_id: nova.grupo_id,
+			nome: nova.nome,
+			cor_hex: nova.cor_hex ?? null,
+			natureza: "OUTLET",
+			ordem: Number(ultimo?.[0]?.ordem ?? 0) + 1,
+			ativo: true,
+		})
+		.select("tom_id")
+		.single();
+	if (error) {
+		if (error.code === "23505") {
+			throw new Error(`Já existe uma cor chamada "${nova.nome}". Dê outro nome a esta.`);
+		}
+		throw new Error(error.message);
+	}
+	return data.tom_id as string;
 }
 
 export async function excluirCompra(compraId: string) {
@@ -504,22 +585,33 @@ const zHex = z
 	.nullable()
 	.optional();
 
-const schemaTom = z.object({
-	tom_id: zUuid.optional(),
-	grupo_id: zUuid,
-	nome: zTexto(60),
-	cor_hex: zHex,
-	cor_hex2: zHex,
-	cor_hex3: zHex,
-	ordem: z.number().finite().optional(),
-	ativo: z.boolean().optional(),
-});
+const schemaTom = z
+	.object({
+		tom_id: zUuid.optional(),
+		grupo_id: zUuid,
+		nome: zTexto(60),
+		cor_hex: zHex,
+		cor_hex2: zHex,
+		cor_hex3: zHex,
+		/** Lisa, outlet, bicolor ou degradê. Só vem quando a 039 está no banco. */
+		natureza: z.enum(NATUREZAS).optional(),
+		ordem: z.number().finite().optional(),
+		ativo: z.boolean().optional(),
+	})
+	.superRefine((t, ctx) => {
+		if (!t.natureza) return;
+		const problema = problemaDasCores(t.natureza, t.cor_hex, t.cor_hex2, t.cor_hex3);
+		if (problema) ctx.addIssue({ code: "custom", message: problema, path: ["cor_hex2"] });
+	});
 
 export type EntradaTom = z.input<typeof schemaTom>;
 
 export async function salvarTom(input: EntradaTom) {
 	const dados = validar(schemaTom, input, "Não foi possível salvar o tom");
 	const supabase = await createClient();
+	// A coluna da 039 só é escrita quando a tela a mandou — sem a migration a
+	// tela não oferece a escolha, e o tom continua salvando.
+	const natureza = dados.natureza ? { natureza: dados.natureza } : {};
 
 	if (dados.tom_id) {
 		const { error } = await supabase
@@ -530,6 +622,7 @@ export async function salvarTom(input: EntradaTom) {
 				cor_hex: dados.cor_hex ?? null,
 				cor_hex2: dados.cor_hex2 ?? null,
 				cor_hex3: dados.cor_hex3 ?? null,
+				...natureza,
 				ativo: dados.ativo ?? true,
 				...(dados.ordem !== undefined ? { ordem: dados.ordem } : {}),
 			})
@@ -551,6 +644,7 @@ export async function salvarTom(input: EntradaTom) {
 			cor_hex: dados.cor_hex ?? null,
 			cor_hex2: dados.cor_hex2 ?? null,
 			cor_hex3: dados.cor_hex3 ?? null,
+			...natureza,
 			ordem: Number(data?.[0]?.ordem ?? 0) + 1,
 			ativo: true,
 		});

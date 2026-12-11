@@ -1,5 +1,49 @@
 # Migrations: como aplicar
 
+## A 039 (pendente) — outlet, bicolor e degradê nos filamentos
+
+`039_filamento_natureza.sql` separa o que "troca de cor" misturava:
+
+1. **`filamento_tom.natureza`**: `LISA` (uma cor, dá para comprar de novo),
+   `OUTLET` (sobra da troca de cor na fábrica: uma cor só, que não volta),
+   `BICOLOR` (duas ou três cores lado a lado no fio) e `DEGRADE` (a cor muda
+   ao longo do rolo).
+2. **Os dados de hoje**: "Laranja, troca de cor" (rolos 43 e 92) vira
+   **Laranja outlet**, de cor única; "Azul e verde, troca de cor" (rolo 20)
+   vira **Azul e verde, bicolor**; os "dual color" viram bicolor e o
+   arco-íris, degradê.
+3. **`filamento_compra.outlet`**: compra de outlet entra **sem cor**, e a
+   cor é dita no "Chegou". Compra comum continua exigindo a cor (há uma
+   regra no banco para isso).
+4. **`cores_publicas`**: o "Nossas cores" do site deixa de mostrar outlet.
+   Mesmas colunas da 036; só o filtro mudou.
+
+**Não depende da 037 nem da 038.** Rodar de novo não estraga nada, e não
+desfaz a natureza que alguém escolheu na tela.
+
+**Ordem: a migration antes do código.** Sem ela o sistema não quebra: a
+escolha "Como é esta cor?" e a compra de outlet não aparecem, e tudo
+funciona como antes.
+
+Depois de rodar a 039:
+
+```sql
+-- 1. As três linhas da 039 na consulta de conferência dão true.
+
+-- 2. Os tons que não são lisos, com os rolos de cada um.
+SELECT t.nome, t.natureza, count(r.rolo_id) AS rolos_ativos
+  FROM filamento_tom t
+  LEFT JOIN filamento_rolo r
+    ON r.tom_id = t.tom_id AND r.status = 'ATIVO' AND r.deleted_at IS NULL
+ WHERE t.deleted_at IS NULL AND t.natureza <> 'LISA'
+ GROUP BY t.nome, t.natureza
+ ORDER BY t.natureza, t.nome;
+-- Esperado: "Laranja outlet" com 2 rolos e "Azul e verde, bicolor" com 1.
+```
+
+Se algum tom ficou com a natureza errada, corrija pela tela: *Filamentos →
+Cores e limites*, clique no tom, "Como é esta cor?".
+
 ## A 038 (pendente) — avisos de @menção e de responsável
 
 `038_avisos.sql` guarda o que falta para o sistema avisar quem foi marcado

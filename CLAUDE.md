@@ -263,29 +263,33 @@ fechou o buraco do `limite_compra`). É a view `cores_publicas`, do leque
 `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `VITRINE_LOJA_SLUG`, só em Production.
 Quando a leitura falha, o motivo fica no log com o prefixo `[cores]`.
 
-**A `037` está PENDENTE** (escrita em 2026-12-08): várias fotos por produto
+**A `037`, a `038` e a `039` estão aplicadas** — o usuário rodou as três
+em 2026-12-16 e cadastrou as variáveis VAPID na Vercel no mesmo dia. **Não
+conferido pela consulta ainda**; na próxima migration, rode
+`conferir_migrations_aplicadas.sql` antes, como sempre.
+
+**A `037`** (escrita em 2026-12-08): várias fotos por produto
 (`modelo_foto`), a view pública `fotos_publicas` com a galeria e o bucket
 `produto-fotos` fechado por workspace. Procedimento e conferência em
-`docs/migrations-pendentes.md`. Vai antes do código, mas sem ela nada
-quebra: o sistema mostra a foto única com um aviso, e a Vitrine, só a capa.
+`docs/migrations-pendentes.md`. Sem ela nada quebraria: o sistema
+mostraria a foto única com um aviso, e a Vitrine, só a capa.
 A galeria é uma view à parte, não coluna na `catalogo_publico`, porque
 **toda migration da 025 em diante precisa rodar de novo** (há teste) e
 `CREATE OR REPLACE VIEW` não tira coluna.
 
-**A `038` está PENDENTE** (escrita em 2026-12-10): avisos de @menção e
+**A `038`** (escrita em 2026-12-10): avisos de @menção e
 de responsável — `notificacao` (o sininho), `push_inscricao` (os
 aparelhos), `pedido_comentario.mencoes` e `pessoas_do_workspace()`. Não
-depende da 037. Sem ela nada quebra: o sininho some e o comentário salva sem
-avisar. Para o aviso chegar no aparelho, além da migration, as três
+depende da 037. Para o aviso chegar no aparelho, além da migration, as três
 variáveis VAPID na Vercel — procedimento em `docs/migrations-pendentes.md`.
 
-**A `039` está PENDENTE** (escrita em 2026-12-11): a natureza da cor do
+**A `039`** (escrita em 2026-12-11): a natureza da cor do
 filamento (`filamento_tom.natureza`: lisa, outlet, bicolor, degradê), a
 compra de outlet sem cor (`filamento_compra.outlet`, com `tom_id` nulo até
 chegar) e o outlet fora do "Nossas cores" do site. Renomeia "Laranja, troca
 de cor" para **Laranja outlet** e "Azul e verde, troca de cor" para **Azul e
-verde, bicolor**. Não depende da 037 nem da 038; sem ela nada quebra, só não
-aparece a escolha. Procedimento em `docs/migrations-pendentes.md`.
+verde, bicolor**. Não depende da 037 nem da 038. Procedimento e consulta de
+conferência em `docs/migrations-pendentes.md`.
 
 **Este parágrafo já esteve errado duas vezes**, nos dois sentidos: deu a `025`
 como aplicada quando não estava, e deu a `028` e a `035` como pendentes quando já
@@ -397,7 +401,7 @@ modelo.vitrine_visivel, disponibilidade, categoria_id, slug, descricao_site,
 -- views públicas (anon): catalogo_publico, secoes_publicas,
 --                        categorias_publicas, tags_publicas
 
--- Fotos do produto (migration 037 — PENDENTE)
+-- Fotos do produto (migration 037 — aplicada em 2026-12-16)
 modelo_foto (modelo_id, url, caminho no bucket, ordem; soft delete) — até 8,
             a primeira é a capa. modelo.foto_url virou DERIVADA: um gatilho
             copia a capa para ela. Nunca grave foto_url direto.
@@ -414,13 +418,13 @@ filamento_compra (COMPRADO → ENVIADO → RECEBIDO; "a caminho" e "atrasado" s�
 filamento_pesagem (cada ajuste de peso — é o que mostra o ritmo de consumo)
 filamento_config (limites de acabando e médio — por ROLO — e limite_compra,
                   que é por COR: soma os rolos de um tipo + grupo, padrão 1500 g)
--- migration 039 — PENDENTE
+-- migration 039 — aplicada em 2026-12-16
 filamento_tom.natureza (LISA | OUTLET | BICOLOR | DEGRADE) — outlet é cor
                   única que não volta: fora da conta de compra e do site
 filamento_compra.outlet — compra de outlet entra com tom_id NULL; a cor é
                   dita no recebimento (CHECK tom_id IS NOT NULL OR outlet)
 
--- Avisos (migration 038 — PENDENTE)
+-- Avisos (migration 038 — aplicada em 2026-12-16)
 pedido_comentario.mencoes UUID[] — quem foi marcado, lido do texto no servidor
 notificacao (destinatario_id, tipo MENCAO|RESPONSAVEL, pedido_id, titulo, corpo,
              url, lida_em) — o sininho; só o destinatário lê e marca como lido,
@@ -802,8 +806,8 @@ duas colunas diferentes.
 - De passagem: `buscarCardCompleto` não resolvia o nome do **dono** do
   workspace (só `membro_equipe`), então tudo o que a própria pessoa fazia saía
   sem autor — inclusive os comentários dela, desde sempre.
-- **Avisos de @menção e de responsável** (2026-12-10, esperando a `038` e as
-  chaves VAPID). Escrever `@nome` num comentário avisa a pessoa, e passar um
+- **Avisos de @menção e de responsável** (2026-12-10; a `038` e as chaves
+  VAPID entraram em 2026-12-16). Escrever `@nome` num comentário avisa a pessoa, e passar um
   card para alguém também — no **sininho** da barra de cima e, com o
   aparelho ativado, como notificação do **celular e do computador**, mesmo
   com o sistema fechado. Quem fez a ação nunca é avisado; só quem é do
@@ -850,7 +854,8 @@ duas colunas diferentes.
   do menor para o maior (eram 1000, 800, 600, 400, 200, 100, 50, decrescentes e com
   degraus irregulares); **também não visto em tela**: a conta de teste não tem tipo
   nem marca cadastrados, então "Novo rolo" fica desabilitado e o modal não abre.
-- **Filamentos — outlet, bicolor e degradê** (2026-12-11, esperando a `039`).
+- **Filamentos — outlet, bicolor e degradê** (2026-12-11; a `039` entrou em
+  2026-12-16).
   "Troca de cor" queria dizer duas coisas: o **outlet** (sobra da troca de cor
   na fábrica — o rolo é de UMA cor, que nunca mais se compra igual) e o
   filamento que muda de cor de verdade. Agora cada tom diz como é

@@ -1,6 +1,6 @@
 # Migrations: como aplicar
 
-## A 039 (pendente) — outlet, bicolor e degradê nos filamentos
+## A 039 (aplicada — 2026-12-16) — outlet, bicolor e degradê nos filamentos
 
 `039_filamento_natureza.sql` separa o que "troca de cor" misturava:
 
@@ -44,7 +44,7 @@ SELECT t.nome, t.natureza, count(r.rolo_id) AS rolos_ativos
 Se algum tom ficou com a natureza errada, corrija pela tela: *Filamentos →
 Cores e limites*, clique no tom, "Como é esta cor?".
 
-## A 038 (pendente) — avisos de @menção e de responsável
+## A 038 (aplicada — 2026-12-16) — avisos de @menção e de responsável
 
 `038_avisos.sql` guarda o que falta para o sistema avisar quem foi marcado
 num comentário (`@nome`) ou recebeu um card:
@@ -102,7 +102,7 @@ tocar em "Ativar neste aparelho" de novo.
 Compartilhar → Adicionar à Tela de Início) e aberto por lá, com iOS 16.4 ou
 mais novo. O próprio sininho explica isso a quem abrir pelo Safari.
 
-## A 037 (pendente) — várias fotos por produto
+## A 037 (aplicada — 2026-12-16) — várias fotos por produto
 
 `037_modelo_foto.sql` faz três coisas:
 

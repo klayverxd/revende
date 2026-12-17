@@ -72,7 +72,12 @@ mas está instalada no perfil do usuário (`~/.claude/skills/`), não no reposit
 - **Playwright** para E2E, `node --test` para unitários
 - Fonte **Geist** já carregada via `next/font` (`--font-geist-sans`)
 - Hospedagem: Vercel + Supabase Cloud
-- PWA: manifest existe; **não há service worker** — sem suporte offline real
+- PWA: `public/manifest.json` + `public/sw.js` (esqueleto offline da contagem e os
+  avisos). Na Tela de Início o nome é **Imprimimos3D**, sem espaço para caber
+  inteiro (usuário, 2026-12-16). Os ícones saem do logo redondo branco sobre o
+  azul por `node scripts/gerar-icones-app.mjs` — rodou de novo, suba a `VERSAO`
+  do `sw.js`, senão o aparelho continua com os guardados. "Instalar app" fica na
+  barra lateral e no menu **Mais** do celular (`@/modules/aparelho/instalacao`)
 
 Identidade visual do sistema: skill `design-sistema`. **O tema escuro é o padrão**
 (ardósia azulada, `canvas #232b3c`), com o claro no botão da barra superior e a

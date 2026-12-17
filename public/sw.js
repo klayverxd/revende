@@ -20,12 +20,12 @@
  * quando o sinal volta.
  */
 
-const VERSAO = "imprimimos-v1";
+const VERSAO = "imprimimos-v2"; // v2: ícones da marca (2026-12-16)
 const ESTATICOS = `${VERSAO}-estaticos`;
 const PAGINAS = `${VERSAO}-paginas`;
 
 /** O mínimo para a aba abrir sem rede. */
-const ESSENCIAIS = ["/manifest.json", "/icon-192.png", "/icon-512.png"];
+const ESSENCIAIS = ["/manifest.json", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png"];
 
 self.addEventListener("install", event => {
 	event.waitUntil(

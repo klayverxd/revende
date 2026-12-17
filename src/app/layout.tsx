@@ -25,7 +25,9 @@ export const metadata: Metadata = {
 	appleWebApp: {
 		capable: true,
 		statusBarStyle: "default",
-		title: "Imprimimos 3D",
+		// O nome embaixo do ícone na Tela de Início — sem espaço, para caber
+		// inteiro (o mesmo `short_name` do manifesto).
+		title: "Imprimimos3D",
 	},
 };
 

@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { Download, LogOut } from "lucide-react";
 import { APP_NOME, isNavItemActive, navGroups } from "./nav-config";
+import { useInstalarApp } from "./instalar-app";
 import { signOutAction } from "@/app/(app)/actions";
 
 type Props = {
@@ -16,33 +16,14 @@ type Props = {
 	lema?: string;
 };
 
-interface BeforeInstallPromptEvent extends Event {
-	prompt: () => Promise<void>;
-	userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-}
-
 const ITEM_BASE =
 	"flex items-center gap-2.5 rounded-control px-3 py-2 text-sm transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 export function Sidebar({ user, logo, nomeCurto, lema }: Props) {
 	const pathname = usePathname();
-	const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-
-	useEffect(() => {
-		const handler = (e: Event) => {
-			e.preventDefault();
-			setInstallPrompt(e as BeforeInstallPromptEvent);
-		};
-		window.addEventListener("beforeinstallprompt", handler);
-		return () => window.removeEventListener("beforeinstallprompt", handler);
-	}, []);
-
-	async function handleInstall() {
-		if (!installPrompt) return;
-		await installPrompt.prompt();
-		const { outcome } = await installPrompt.userChoice;
-		if (outcome === "accepted") setInstallPrompt(null);
-	}
+	// No computador só aparece quando o navegador entrega o pedido: lá não
+	// há passo a passo que valha a pena (é o menu do celular que ensina).
+	const { como, instalar } = useInstalarApp();
 
 	return (
 		<aside className="fixed inset-y-0 left-0 z-30 hidden w-[196px] flex-col bg-rail md:flex">
@@ -102,10 +83,10 @@ export function Sidebar({ user, logo, nomeCurto, lema }: Props) {
 				<p className="mb-1 truncate px-3 text-xs text-mid-gray" title={user.email}>
 					{user.email}
 				</p>
-				{installPrompt && (
+				{como === "botao" && (
 					<button
 						type="button"
-						onClick={handleInstall}
+						onClick={instalar}
 						className={`${ITEM_BASE} w-full cursor-pointer text-ink hover:bg-canvas`}
 					>
 						<Download aria-hidden className="size-4 shrink-0 text-mid-gray" />

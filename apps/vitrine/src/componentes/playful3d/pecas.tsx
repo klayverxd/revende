@@ -4,7 +4,7 @@
  * REGRA DA DIREÇÃO: todo objeto tridimensional desta página é uma peça do
  * catálogo (chaveiro, carimbo, cortador, letreiro, miniatura, porta-caneta) ou
  * um pedaço da impressora (mesa, bico, filamento). Nenhuma forma 3D decorativa
- * entra aqui. É o que separa "a oficina em perspectiva" de render genérico.
+ * entra aqui. É o que separa "a impressão em perspectiva" de render genérico.
  *
  * Cada peça é desenhada com a projeção de `iso.ts`, em polígonos chapados:
  * topo claro, face esquerda no tom da cor, face direita escura — luz sempre de

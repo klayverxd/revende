@@ -111,11 +111,11 @@ tema = campanha, cor do filamento = material. Daí o achado mais elegante da
 exploração inteira: **o produto esgotado perde o azul porque perdeu a ação.** O
 estado se explica sem inventar cor nova.
 
-**O ponto de calor**, que era o risco que ela tinha de enfrentar: um bloco "A
-oficina" com uma frase em primeira pessoa e uma linha de filamento que é o **único
+**O ponto de calor**, que era o risco que ela tinha de enfrentar: um bloco "Como
+trabalhamos" com uma frase em primeira pessoa e uma linha de filamento que é o **único
 elemento autorizado a cruzar os fios da grade** — e que termina exatamente no link
 "Falar com a gente". Abaixo dela, os números voltam à régua: *2 impressoras, 40 peças
-por semana, resposta em até 2 h*. A oficina fala de si com dados, que é o jeito suíço
+por semana, resposta em até 2 h*. O negócio fala de si com dados, que é o jeito suíço
 de ser humano.
 
 **Na data religiosa fica melhor, não pior:** uma crisma pede silêncio, e silêncio é o
@@ -155,7 +155,7 @@ a mesma coisa.
 onde vai pior** — a base é imóvel de propósito, então dezembro quase não muda de cara.
 
 **A fragilidade honesta:** o que a diferencia de um e-commerce de prateleira é
-**texto**, não forma. Se alguém "limpar" o prazo por peça e os números da oficina,
+**texto**, não forma. Se alguém "limpar" o prazo por peça e os números do negócio,
 ela desaba em genérica. A identidade mora em linhas fáceis de apagar.
 
 ### 5. Formas orgânicas · `/amostras/organica`
@@ -199,7 +199,7 @@ Também é a menos sóbria para batizado e crisma — pastel com volume lê como
 infantil — e a mais cara de pintar: mais de 40 caixas com sombra numa grade de seis.
 
 ### 8. Playful 3D · `/amostras/playful3d`
-**Rubik** + **Manrope**. A oficina inteira em isometria: mesa, bico, filamento e as
+**Rubik** + **Manrope**. A produção inteira em isometria: mesa, bico, filamento e as
 seis peças do catálogo desenhadas em perspectiva, com as linhas de camada na
 inclinação de cada face.
 

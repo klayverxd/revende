@@ -5,7 +5,7 @@ import { preco, type Produto } from "@/dados/catalogo";
 import { ArteProduto, Carretel, IconeCaixa, IconeMao, IconePrazo } from "./arte";
 
 /**
- * Nomes das cores de filamento que a oficina tem em casa.
+ * Nomes das cores de filamento que temos em casa.
  *
  * O cliente não escolhe "#16a34a": escolhe verde. E ver "PLA" escrito é parte
  * da honestidade da direção — a loja diz de que material é a peça.

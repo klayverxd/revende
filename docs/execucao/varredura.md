@@ -3,7 +3,7 @@
 Levantamento de 2026-11-28 (execução autônoma, `docs/prompts/execucao-autonoma.md`).
 Só leitura: nada foi alterado para produzir este documento.
 
-**Referência do layout novo:** `src/app/(app)/calculadora/` + `src/components/oficina/`
+**Referência do layout novo:** `src/app/(app)/calculadora/` + os componentes novos (hoje em `src/components/ui/`)
 (tokens `bg-paper`, `text-ink`, `border-hairline`, `text-mid-gray`, `bg-primary`,
 `rounded-card`, `rounded-control`; ícones `lucide-react`).
 **Layout antigo:** hex literais (`#0C447C`, `#185FA5`, `#378ADD`, `#B5D4F4`,
@@ -20,7 +20,7 @@ contador de módulo · texto "Revendê" · componente acima de ~400 linhas.
 ## Módulo: Consignado
 
 32 arquivos, 7.390 linhas. **Nenhuma tela migrada:** zero imports de
-`@/components/oficina` e de `lucide-react`, zero tokens novos, 159 hex da paleta
+a pasta de componentes novos e de `lucide-react`, zero tokens novos, 159 hex da paleta
 antiga em 14 arquivos. Nenhum ID por contador. Nenhum texto "Revendê" — as
 ocorrências de `revendedor` são vocabulário do negócio e **não** devem ser
 renomeadas.
@@ -351,7 +351,7 @@ regra de negócio no componente — só falta a pele.
 
 | | |
 |---|---|
-| Arquivos que importam `@/components/oficina` | **3** (todos da calculadora) |
+| Arquivos que importam a pasta de componentes novos | **3** (todos da calculadora) |
 | Arquivos que importam `@/components/ui` | **48** |
 | Hex antigos em `src/` | **672 ocorrências** |
 | Classes `marca-*` em `src/` | **116 ocorrências** |
@@ -361,7 +361,7 @@ Maior concentração de hex: `pedidos` (56), `conferencias/revendedor` (56),
 
 ### `src/components/ui/` — o que tem par na identidade nova
 
-| Componente | Hex? | Linhas | Par em `oficina/` | Prioridade |
+| Componente | Hex? | Linhas | Par novo | Prioridade |
 |---|---|---:|---|---|
 | `Button.tsx` | sim (16, 18, 19, 71) | 87 | `Button` | **P0** |
 | `Input.tsx` | sim (42, 70) | 84 | `Input` | **P0** |
@@ -387,7 +387,7 @@ Maior concentração de hex: `pedidos` (56), `conferencias/revendedor` (56),
   partir de `required`; os novos não.
 - **`Combobox` exige `label`** e **não tem `dropUp`**, usada pelo `SearchableSelect`
   dentro de tabela. Portar antes de trocar.
-- `oficina/Button` e `oficina/Card` **não são `"use client"`** — servem direto em
+- o `Button` e o `Card` novos **não são `"use client"`** — servem direto em
   Server Component; os antigos são todos client.
 
 ### `src/components/layout/`

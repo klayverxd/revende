@@ -149,7 +149,7 @@ export function AmostraBrutalista() {
 				<div className="br-casca">
 					<CapaSecao
 						tema="neutro"
-						olho="Direto da oficina"
+						olho="Direto da impressora"
 						titulo={SECAO_NEUTRA.titulo}
 						subtitulo={SECAO_NEUTRA.subtitulo}
 						chamada={SECAO_NEUTRA.chamada}

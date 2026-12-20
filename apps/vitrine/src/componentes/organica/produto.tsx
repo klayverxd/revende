@@ -10,7 +10,7 @@ import { ArteProduto, Bico, nomeCor } from "./arte";
  *
  * O seletor de cor não é enfeite: a amostra redonda é um carretel de filamento
  * e a peça desenhada ao lado troca de cor junto, com transição. É a promessa
- * mais concreta da oficina — "sai na cor que você escolher".
+ * mais concreta do negócio — "sai na cor que você escolher".
  */
 export function TrechoProduto({
 	produto,

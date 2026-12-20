@@ -209,7 +209,7 @@ export function ArteColecao({ cor, className }: { cor: string; className?: strin
 /**
  * A linha contínua de filamento — o único traço que atravessa a grade.
  *
- * Sai do texto da oficina e termina exatamente onde está o botão de falar com
+ * Sai do texto de apresentação e termina exatamente onde está o botão de falar com
  * a gente: por isso é azul. O azul é o canal da ação; aqui ele é a ação
  * desenhada. `vectorEffect` mantém a espessura do fio mesmo com o viewBox
  * esticado na largura da página.

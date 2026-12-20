@@ -9,7 +9,7 @@
  * mouse, porque é `:active` e não `:hover`.
  *
  * Esgotado não usa filtro de cor (filtro em elemento grande é caro no
- * celular): a peça é impressa em cinza, que na oficina quer dizer exatamente
+ * celular): a peça é impressa em cinza, que aqui quer dizer exatamente
  * isso — acabou o filamento daquela cor.
  */
 import { memo, useCallback, useState } from "react";

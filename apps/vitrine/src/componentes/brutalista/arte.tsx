@@ -1,7 +1,7 @@
 /**
  * Arte da amostra brutalista: tudo desenhado aqui, em SVG.
  *
- * Os motivos são os da própria oficina — linhas de camada, o filamento como
+ * Os motivos são os da própria impressão — linhas de camada, o filamento como
  * uma linha contínua, o bico e a peça subindo camada por camada. Nenhuma foto,
  * nenhum emoji, nenhuma marca de terceiros.
  *

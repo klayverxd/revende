@@ -2,8 +2,8 @@
  * Tokens de marca da Imprimimos 3D, compartilhados pelo sistema e pela Vitrine.
  *
  * Aqui mora só o que é **da marca** e vale para os dois: o nome, o azul e as
- * suas variações. Tudo o mais é de cada app — o sistema tem a paleta neutra do
- * template Oficina, a Vitrine tem a paleta da direção visual escolhida —
+ * suas variações. Tudo o mais é de cada app — o sistema tem a sua paleta
+ * neutra, a Vitrine tem a paleta da direção visual escolhida —
  * e fica no `globals.css` de cada um.
  *
  * Sem dependências: é um módulo de constantes, consumido tanto por TypeScript

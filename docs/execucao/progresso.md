@@ -109,8 +109,8 @@ Legenda: ⬜ pendente · 🔄 em andamento · ✅ concluída · ⏭️ pulada (v
 
 - **3.0–3.1** `8e585bf` — a identidade nova entrou **dentro** de
   `src/components/ui/`, preservando a API, então as 48 telas mudaram de
-  aparência sem nenhuma reescrita de import (ver D3). `src/components/oficina/`
-  deixou de existir. Entraram `DataTable`, `EmptyState`, `Stat` e `PageHeading`;
+  aparência sem nenhuma reescrita de import (ver D3). A pasta separada de componentes
+  novos deixou de existir. Entraram `DataTable`, `EmptyState`, `Stat` e `PageHeading`;
   a casca (barra lateral, superior e menu do celular) foi refeita e a navegação,
   reagrupada por módulo. A raiz, o login, o OAuth e o middleware passaram a
   abrir `/hoje`, e `/dashboard` virou item de menu (D5). Criados `error.tsx` e

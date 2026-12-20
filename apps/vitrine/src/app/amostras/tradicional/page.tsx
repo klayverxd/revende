@@ -38,7 +38,7 @@ import { SeletorTema } from "@/componentes/tradicional/tema";
  *
  * A aposta: a direção tradicional só funciona se o artesanal aparecer. Uma
  * loja séria que não diz quem imprime vira prateleira — e prateleira é
- * exatamente o que esta oficina não é. Então o "feito à mão" não está num
+ * exatamente o que este negócio não é. Então o "feito à mão" não está num
  * selo decorativo: está no prazo real impresso em cada cartão, no número de
  * impressoras dito em voz alta, na nota em itálico do ateliê e nas linhas de
  * camada que fazem o lugar do ornamento clássico.
@@ -200,7 +200,7 @@ export default function AmostraTradicional() {
 						className="mt-1 text-center text-[12px] tracking-[0.18em] uppercase"
 						style={{ color: "var(--t-suave)" }}
 					>
-						Oficina de impressão 3D
+						Impressão 3D feita em casa
 					</p>
 
 					<div className="mt-3">
@@ -399,10 +399,10 @@ export default function AmostraTradicional() {
 					/>
 				</section>
 
-				{/* ------------------------------------------- a oficina por dentro */}
+				{/* ------------------------------------------- como trabalhamos */}
 				<section className="t-faixa mt-10">
 					<div className="t-moldura camadas p-5 t-centro">
-						<p className="t-sobrancelha">A oficina, sem arredondar</p>
+						<p className="t-sobrancelha">Como trabalhamos, sem arredondar</p>
 						<ul className="mt-3 grid grid-cols-3 gap-2">
 							{[
 								{ n: "2", o: "pessoas" },
@@ -433,7 +433,7 @@ export default function AmostraTradicional() {
 							</span>
 							<p className="t-serif mt-1 text-[22px]">{MARCA.nome}</p>
 							<p className="t-suave mx-auto mt-1 max-w-[46ch] text-[15px]">
-								Oficina de impressão 3D tocada por um casal. Cada peça sai de uma máquina
+								Impressão 3D feita em casa por um casal. Cada peça sai de uma máquina
 								nossa, uma de cada vez.
 							</p>
 

@@ -1,5 +1,5 @@
 /**
- * Componentes do sistema, na identidade do template Oficina
+ * Componentes do sistema, na identidade do sistema
  * (`.claude/skills/design-sistema/SKILL.md`).
  *
  * A calculadora é a implementação de referência: quando esta pasta e a skill

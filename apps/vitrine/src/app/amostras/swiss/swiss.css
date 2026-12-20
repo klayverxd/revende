@@ -771,7 +771,7 @@
 
 /**
  * Único elemento da página autorizado a cruzar a grade: uma linha contínua de
- * filamento que sai do texto da oficina e termina exatamente no botão de falar
+ * filamento que sai do texto de apresentação e termina exatamente no botão de falar
  * com a gente. Por isso ela é azul: é o canal da ação, desenhado.
  */
 .sw-linha__texto {

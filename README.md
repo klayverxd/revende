@@ -1,6 +1,6 @@
 # Imprimimos 3D
 
-Sistema de gestão da Imprimimos 3D, uma oficina de impressão 3D FDM. Cobre a
+Sistema de gestão da Imprimimos 3D, uma empresa de impressão 3D FDM. Cobre a
 cadeia inteira — orçamento, cálculo de custo, produção, acabamento, entrega e
 financeiro — mais o consignado em lojas parceiras (envios, conferências, acertos)
 e o controle de insumos.

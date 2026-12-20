@@ -27,7 +27,7 @@ const NOMES: Record<string, string> = {
 };
 
 function nomeDaCor(hex: string): string {
-	return NOMES[hex.toLowerCase()] ?? "Cor da oficina";
+	return NOMES[hex.toLowerCase()] ?? "Outra cor";
 }
 
 /** Luminância relativa simplificada: decide se a lousa precisa escurecer. */

@@ -36,7 +36,7 @@ const COPIA_SAZONAL: Record<TemaId, Copia> = {
 		chamada: "Ver a coleção",
 	},
 	natal: {
-		titulo: "Natal na oficina",
+		titulo: "Natal feito em casa",
 		subtitulo: "Enfeite de árvore e lembrancinha da ceia, com o nome de cada um",
 		chamada: "Ver o Natal",
 	},

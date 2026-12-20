@@ -97,7 +97,7 @@ export function Pagina() {
 					<div className="relative mx-auto max-w-5xl px-4 pb-8 pt-7 md:grid md:grid-cols-2 md:items-center md:gap-10 md:pb-12 md:pt-12">
 						<div>
 							<p className="rp-etiqueta" style={{ color: "var(--rp-laranja-tinta)" }}>
-								Oficina de impressão 3D
+								Impressão 3D feita em casa
 							</p>
 							<h1 className="rp-display rp-titulo mt-2 text-balance">
 								A gente imprime o presente que você imaginou
@@ -191,7 +191,7 @@ export function Pagina() {
 				{/* ─── Seção neutra: capa + grade de 6 ─────────────────────────── */}
 				<section id="mais-pedidos" className="mt-10 scroll-mt-20 px-4">
 					<CapaSecao
-						etiqueta="Direto da oficina"
+						etiqueta="Direto da impressora"
 						titulo={NEUTRA.titulo}
 						subtitulo={NEUTRA.subtitulo}
 						chamada={NEUTRA.chamada}

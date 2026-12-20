@@ -286,7 +286,7 @@ body:has(.p3) {
 	flex: 0 0 auto;
 }
 
-.p3-topo-oficina {
+.p3-topo-marca {
 	font-size: 13px;
 	color: var(--p3-grafite-suave);
 	text-align: right;

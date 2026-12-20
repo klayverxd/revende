@@ -59,7 +59,7 @@ function IconeConfere({ tamanho = 20 }: { tamanho?: number }) {
  * É a única coisa fixa da página, e fica embaixo porque é lá que o polegar
  * chega. Dois alvos grandes: o carrinho (com o total sempre à vista, para
  * ninguém ser surpreendido no fim) e o botão que manda o pedido pelo
- * WhatsApp, que é como o pedido chega de verdade nesta oficina.
+ * WhatsApp, que é como o pedido chega de verdade aqui.
  */
 export function BarraInferior({
 	qtd,
@@ -185,7 +185,7 @@ export function GavetaCarrinho({
 						<p className="t-suave text-[14px]">
 							{linhas.length === 0
 								? "Nada aqui ainda."
-								: `${linhas.length} ${linhas.length === 1 ? "peça" : "peças"} na fila da oficina`}
+								: `${linhas.length} ${linhas.length === 1 ? "peça" : "peças"} na fila da impressora`}
 						</p>
 					</div>
 					<button

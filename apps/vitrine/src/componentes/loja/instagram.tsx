@@ -14,7 +14,7 @@ import { Trilho } from "./trilho";
  * Quase todo mundo chega aqui pelo Instagram, e o site devolve pouquíssimo
  * para lá — um ícone de 20px no rodapé. Isso é desperdício nos dois sentidos:
  * quem veio do perfil não tem motivo para voltar e seguir, e quem chegou por
- * busca nunca vê a única prova de que isto é uma oficina de verdade com peça
+ * busca nunca vê a única prova de que isto é um negócio de verdade com peça
  * saindo toda semana.
  *
  * E é prova de um tipo que o catálogo não dá. O catálogo mostra a peça

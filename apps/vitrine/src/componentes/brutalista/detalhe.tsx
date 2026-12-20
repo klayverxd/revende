@@ -77,7 +77,7 @@ export function TrechoProduto({
 						</div>
 						<div className="br-ficha__item">
 							<dt className="br-ficha__chave">Feito</dt>
-							<dd className="br-ficha__valor">Na oficina</dd>
+							<dd className="br-ficha__valor">Aqui em casa</dd>
 						</div>
 					</dl>
 

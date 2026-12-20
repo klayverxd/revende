@@ -146,7 +146,7 @@ export function Pagina() {
 				<div className="p3-largura">
 					<p className="p3-rodape-marca">{MARCA.nome}</p>
 					<p className="p3-rodape-txt">
-						Oficina de impressão 3D tocada por um casal. Cada peça sai da máquina, é lixada,
+						Impressão 3D feita em casa por um casal. Cada peça sai da máquina, é lixada,
 						conferida e embalada à mão.
 					</p>
 					<p className="p3-rodape-nota">Amostra de direção visual — produtos e preços fictícios.</p>

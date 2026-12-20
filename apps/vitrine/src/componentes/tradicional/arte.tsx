@@ -331,7 +331,7 @@ export function ArteTopo({ cor, imprimindo }: { cor: string; imprimindo: boolean
 
 /**
  * A peça do topo: um laço de filamento contínuo, a linha que desenha a forma.
- * Não é um coração por acaso — é lembrancinha, que é o que a oficina mais faz.
+ * Não é um coração por acaso — é lembrancinha, que é o que mais sai daqui.
  */
 function ArteCoracaoImpresso({ cor }: { cor: string }) {
 	const id = chave(useId());

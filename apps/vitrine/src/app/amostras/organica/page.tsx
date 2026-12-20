@@ -51,7 +51,7 @@ const CAPAS_SAZONAIS: Record<
 	},
 	natal: {
 		etiqueta: "Dezembro",
-		titulo: "Natal na oficina",
+		titulo: "Natal feito em casa",
 		subtitulo: "Enfeite de árvore e lembrancinha de ceia, impressos um a um.",
 		chamada: "Ver o Natal",
 	},
@@ -168,7 +168,7 @@ export default function AmostraOrganica() {
 								<span className="o-destaque">
 									<MotivoTema tema={tema} tamanho={18} />
 								</span>
-								Oficina de impressão 3D
+								Impressão 3D feita em casa
 							</span>
 
 							<h1 className="mt-2.5 text-[clamp(2rem,8.8vw,3.4rem)]">
@@ -346,7 +346,7 @@ export default function AmostraOrganica() {
 							</span>
 							<p className="o-display mt-1 text-[22px]">{MARCA.nome}</p>
 							<p className="o-suave mt-1 max-w-[42ch]">
-								Oficina de impressão 3D tocada por um casal. Cada peça sai de uma máquina
+								Impressão 3D feita em casa por um casal. Cada peça sai de uma máquina
 								nossa, uma de cada vez.
 							</p>
 							<p className="o-suave mt-4 text-[15px]">

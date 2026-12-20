@@ -44,7 +44,7 @@ export function Sidebar({ user, logo, nomeCurto, lema }: Props) {
 						{nomeCurto ?? APP_NOME}
 					</p>
 				)}
-				<p className="mt-1.5 text-xs text-mid-gray">{lema ?? "Gestão da oficina"}</p>
+				<p className="mt-1.5 text-xs text-mid-gray">{lema ?? "Gestão da produção"}</p>
 			</div>
 
 			<nav aria-label="Navegação principal" className="flex-1 overflow-y-auto px-2 py-2">

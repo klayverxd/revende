@@ -37,7 +37,7 @@ export function Hero() {
 		<section className="sw-faixa sw-regua">
 			<div className="sw-grade sw-bloco">
 				<div className="sw-cel sw-hero__texto">
-					<p className="sw-rotulo">Oficina de impressão 3D</p>
+					<p className="sw-rotulo">Impressão 3D feita em casa</p>
 					<h1 className="sw-h1 sw-hero__titulo">Uma peça de cada vez.</h1>
 					<p className="sw-corpo sw-hero__corpo">
 						Chaveiros, carimbos, cortadores, letreiros e miniaturas. A gente desenha,

@@ -18,7 +18,7 @@ export type Disponibilidade = (typeof DISPONIBILIDADES)[number];
 
 /**
  * Não existe "esgotado" e isso é regra de negócio, não falta de estado: numa
- * oficina sob demanda o que acabou volta a ser feito. O que muda é o prazo.
+ * produção sob demanda o que acabou volta a ser feito. O que muda é o prazo.
  */
 export const ROTULO_DISPONIBILIDADE: Record<Disponibilidade, string> = {
 	PRONTA_ENTREGA: "Pronta entrega",

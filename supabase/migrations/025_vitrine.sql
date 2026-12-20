@@ -17,7 +17,7 @@
 --                seção guarda também o filtro que ela representa.
 --
 -- E a `disponibilidade`, que é regra de negócio antes de ser design: numa
--- oficina sob demanda nada "acaba" — o que não está pronto volta a ser feito.
+-- produção sob demanda nada "acaba" — o que não está pronto volta a ser feito.
 -- Por isso três estados de prazo, e nenhum estado de "esgotado".
 --
 -- TUDO É ADITIVO. Nenhuma coluna ou tabela em uso é removida ou renomeada, e
@@ -104,7 +104,7 @@ ALTER TABLE modelo
 COMMENT ON COLUMN modelo.disponibilidade IS
   'Quando chega: PRONTA_ENTREGA (impresso e embalado), EM_PRODUCAO (na '
   'impressora agora) ou SOB_ENCOMENDA (feito depois do pedido). Não existe '
-  '"esgotado": numa oficina sob demanda o que acabou volta a ser feito, e o '
+  '"esgotado": numa produção sob demanda o que acabou volta a ser feito, e o '
   'que muda é o prazo. A lista é a mesma de apps/vitrine/src/dados/loja.ts.';
 
 COMMENT ON COLUMN modelo.vitrine_visivel IS

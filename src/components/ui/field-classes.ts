@@ -1,5 +1,5 @@
 /**
- * Estilo dos campos da identidade Oficina: fundo `canvas` sem borda em
+ * Estilo dos campos da identidade do sistema: fundo `canvas` sem borda em
  * repouso; no foco, fundo branco, borda fina e anel azul.
  *
  * Sem padding horizontal de propósito — cada campo põe o seu (o select

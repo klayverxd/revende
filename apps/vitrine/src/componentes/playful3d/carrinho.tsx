@@ -7,7 +7,7 @@
  * carrinho e pedir no WhatsApp — com 48 px de altura cada e espaço entre elas.
  * É a primeira coisa desenhada da página e a única que não rola.
  *
- * O ícone do carrinho é a caixa da oficina, no mesmo isométrico de todas as
+ * O ícone do carrinho é a caixa de envio, no mesmo isométrico de todas as
  * outras peças: mais uma vez, o 3D é do produto, não é enfeite.
  */
 import { useEffect, useRef, useState, type CSSProperties } from "react";

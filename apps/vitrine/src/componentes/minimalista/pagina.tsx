@@ -61,7 +61,7 @@ const CAPAS: Record<TemaId, { etiqueta: string; titulo: string; subtitulo: strin
 	},
 	natal: {
 		etiqueta: "Dezembro",
-		titulo: "Natal na oficina",
+		titulo: "Natal feito em casa",
 		subtitulo: "Enfeite de árvore e lembrancinha de ceia, impressos um a um.",
 	},
 	professores: {

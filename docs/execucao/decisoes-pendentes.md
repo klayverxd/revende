@@ -58,7 +58,7 @@ antigos, importados por **48 arquivos**. Havia dois caminhos:
    um *big bang* como o que o `CLAUDE.md` evita no wire do `Database`.
 2. **Trocar a implementação por dentro**, mantendo a API que as telas já usam.
 
-**Decisão.** O caminho 2. `src/components/oficina/` deixou de existir.
+**Decisão.** O caminho 2. A pasta separada de componentes novos deixou de existir: tudo está em `src/components/ui/`.
 
 **Por quê.** O sistema inteiro muda de aparência num commit, sem tocar em
 nenhuma tela, e cada tela pode ser refinada depois no seu ritmo. Também é

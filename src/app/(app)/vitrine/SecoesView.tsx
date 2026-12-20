@@ -128,7 +128,7 @@ export default function SecoesView({ secoes, categorias, tags, produtos }: Props
 				{secoes.length === 0 ? (
 					<EmptyState
 						titulo="A home ainda não tem seções"
-						descricao="Uma seção é uma capa com um punhado de produtos: “Natal na mesa”, “Sai hoje da oficina”, “Com o seu nome”."
+						descricao="Uma seção é uma capa com um punhado de produtos: “Natal na mesa”, “Pronto para levar”, “Com o seu nome”."
 						acao={
 							<Button onClick={() => setEditando({ ...VAZIA })}>
 								<Plus /> Criar a primeira

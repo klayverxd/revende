@@ -79,7 +79,7 @@ export function Hero({ linkConversa }: { linkConversa: string }) {
 				<span className="br-hero__bolha br-enfeite" aria-hidden="true" />
 
 				<div className="br-hero__texto">
-					<p className="br-olho br-hero__olho">Oficina de impressão 3D</p>
+					<p className="br-olho br-hero__olho">Impressão 3D feita em casa</p>
 					<h1 className="br-titulo br-titulo--hero">
 						Cada peça sai da nossa impressora
 					</h1>

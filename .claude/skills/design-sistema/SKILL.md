@@ -158,7 +158,7 @@ Use **shadcn/ui** (Radix + Tailwind) como base dos componentes, ajustando os tok
 
 ---
 
-## Template Oficina (sistema interno)
+## O sistema interno
 
 **Objetivo:** fazer o trabalho do dia com o mínimo de cliques. Clareza vale mais que decoração.
 

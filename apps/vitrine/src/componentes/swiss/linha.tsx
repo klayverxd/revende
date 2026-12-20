@@ -19,7 +19,7 @@ import { usePressionado } from "./ganchos";
  *   3. o destino. A linha termina exatamente no botão de falar com a gente,
  *      o que mantém o azul no seu papel: ele é o canal da ação, aqui desenhado.
  *
- * Abaixo, os números voltam à régua: a oficina fala de si com dados tabulares.
+ * Abaixo, os números voltam à régua: o negócio fala de si com dados tabulares.
  */
 export function ALinha() {
 	const { pressionado, manipuladores } = usePressionado();
@@ -28,7 +28,7 @@ export function ALinha() {
 		<section className="sw-faixa sw-regua">
 			<div className="sw-grade sw-bloco">
 				<div className="sw-cel sw-linha__texto">
-					<p className="sw-rotulo">A oficina</p>
+					<p className="sw-rotulo">Como trabalhamos</p>
 					<p className="sw-destaque">
 						Somos dois. A gente desenha, imprime, lixa e pinta cada peça aqui em
 						casa — e quem responde no WhatsApp é um de nós.

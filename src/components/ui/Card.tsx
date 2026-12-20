@@ -8,7 +8,7 @@ interface CardProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
 }
 
 /**
- * Card da identidade Oficina: papel branco, borda fina obrigatória e sombra
+ * Card da identidade do sistema: papel branco, borda fina obrigatória e sombra
  * discreta. Serve para indicadores e agrupamentos de formulário — dado
  * tabular vai em tabela, não numa grade de cards iguais.
  */

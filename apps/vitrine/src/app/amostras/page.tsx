@@ -74,7 +74,7 @@ const AMOSTRAS: Amostra[] = [
 		nome: "Playful 3D",
 		resumo:
 			"As peças em perspectiva, com sombra de direção consistente e profundidade em camadas. A estética e o produto são a mesma coisa.",
-		risco: "Custa caro no 4G, e é fácil escorregar para formas 3D bonitas que a oficina não faz.",
+		risco: "Custa caro no 4G, e é fácil escorregar para formas 3D bonitas que a impressora não faz.",
 	},
 ];
 

@@ -5,7 +5,7 @@
  *
  * A assinatura da página é literal: uma mesa de impressão em isometria, o bico
  * descendo, o filamento entrando por cima e uma peça do catálogo subindo
- * camada por camada. Nenhuma forma abstrata — é a oficina.
+ * camada por camada. Nenhuma forma abstrata — é a impressora.
  *
  * As três camadas andam em velocidades diferentes conforme a rolagem, mas
  * ninguém escuta `scroll` aqui dentro: `useProfundidade` escreve uma variável
@@ -54,7 +54,7 @@ export function Topo({ tinta }: PropsTopo) {
 					<MarcaCubo />
 					<span>{MARCA.nome}</span>
 				</p>
-				<p className="p3-topo-oficina">Oficina de impressão 3D</p>
+				<p className="p3-topo-marca">Impressão 3D feita em casa</p>
 			</div>
 
 			<div className="p3-hero p3-largura">

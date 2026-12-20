@@ -907,6 +907,12 @@ melhor assim" não é.
    novo antes de procurar culpa no código. (E `axes` não convive com `weight`
    fixo: vale para a Fraunces da amostra Orgânica, não para a Kanit, que entra
    com pesos.)
+6b. **Traço que se desenha (tracejado + `pathLength`) não leva
+   `non-scaling-stroke`.** Com ele o Chrome mede o tracejado em pixels de
+   tela: a figura da capa, a 168px no desktop, parava em 60% — pinheiro, cruz
+   e espiral pela metade, enquanto no celular (92px) saía inteira. Já tinha
+   acontecido com o fio de `caminho-da-peca`. Nesses traços a espessura em
+   pixels vem do CSS, pela conta 2,5 × 100 ÷ o tamanho da figura.
 6. **Controle estilizado no JSX sai da folha.** O `<select>` de ordenação
    nasceu com classes soltas e virou a única superfície branca sem o brilho de
    topo, parecendo colada de outro site. Controle novo ganha classe `.lj-*`.

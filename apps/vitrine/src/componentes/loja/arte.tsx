@@ -413,7 +413,14 @@ export function FioFigura({
 			style={{ overflow: "visible" }}
 		>
 			{/* `pathLength` normaliza o comprimento: o traço leva o mesmo tempo
-			    em qualquer das quatro figuras, sem medir nada em JS. */}
+			    em qualquer figura, sem medir nada em JS.
+
+			    SEM `non-scaling-stroke`, ao contrário do resto da folha: com ele
+			    o Chrome mede o tracejado em pixels de tela, e no desktop, com a
+			    figura a 168px, o "100" do `pathLength` cobria só 60% dela — o
+			    pinheiro, a cruz e a espiral paravam no meio (usuário,
+			    2026-12-20). O mesmo defeito do fio de `caminho-da-peca`. A
+			    espessura de 2,5px na tela vem do CSS, por tamanho da figura. */}
 			<path
 				key={tema}
 				className="lj-desenho"
@@ -421,8 +428,10 @@ export function FioFigura({
 				style={{ "--traco": 100 } as React.CSSProperties}
 				pathLength={100}
 				d={figura.d}
-				{...TRACO}
-				strokeWidth={2.5}
+				fill="none"
+				stroke="currentColor"
+				strokeLinecap="round"
+				strokeLinejoin="round"
 			/>
 		</svg>
 	);

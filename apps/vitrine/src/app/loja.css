@@ -1935,6 +1935,16 @@ body:has(.loja[data-tema="natal"]) {
 	pointer-events: none;
 }
 
+/*
+ * A espessura da figura em unidades do desenho (100 de lado), para dar 2,5px
+ * na tela: 2,5 × 100 ÷ o tamanho. Ela não usa `non-scaling-stroke` (ver
+ * `FioFigura`), então quem segura os 2,5px é esta conta — mudou o tamanho
+ * da figura, refaça a conta junto.
+ */
+.lj-capa-figura .lj-desenho {
+	stroke-width: 2.72; /* 2,5 × 100 ÷ 92 */
+}
+
 @media (min-width: 768px) {
 	.lj-capa-figura {
 		top: auto;
@@ -1942,6 +1952,10 @@ body:has(.loja[data-tema="natal"]) {
 		right: 56px;
 		width: 168px;
 		height: 168px;
+	}
+
+	.lj-capa-figura .lj-desenho {
+		stroke-width: 1.49; /* 2,5 × 100 ÷ 168 */
 	}
 }
 

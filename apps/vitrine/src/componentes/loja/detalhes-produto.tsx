@@ -29,8 +29,8 @@ function dobras(produto: Produto): Dobra[] {
 
 	const personalizacao: React.ReactNode = produto.personalizavel ? (
 		<>
-			Esta peça leva o nome, a frase ou a data que você escolher. Escreva no
-			carrinho, junto do pedido{temCor ? ", e a cor você escolhe aqui em cima" : ""}.
+			Esta peça sai com o nome, a frase, a foto ou o tema que você escolher.
+			Escreva no carrinho, junto do pedido{temCor ? ", e a cor você escolhe aqui em cima" : ""}.
 			Quer outro tamanho, uma fonte diferente ou um detalhe que não está aqui?
 			Fala com a gente antes de fechar: quase sempre dá.
 		</>

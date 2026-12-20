@@ -171,7 +171,7 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
 							)}
 							<div className="lj-dado">
 								<dt>Personalizável</dt>
-								<dd>{produto.personalizavel ? "Sim, com o seu nome" : "Não"}</dd>
+								<dd>{produto.personalizavel ? "Sim, do seu jeito" : "Não"}</dd>
 							</div>
 						</dl>
 

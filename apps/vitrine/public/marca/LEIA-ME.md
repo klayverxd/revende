@@ -24,7 +24,8 @@ o banco vai guardar é o *caminho* da imagem, nunca a imagem.
 - `logo-m2.svg` (a variação empilhada), `logo-claro.svg` (o redondo em
   branco, com as listras do bico pintadas de navy) e `logo.png` estão
   guardados, sem uso.
-- O favicon é o "I3D" em `apps/vitrine/src/app/icon.svg`, sobre uma placa navy.
+- O favicon é o `logo.svg` num disco branco, redondo, igual ao do sistema
+  (2026-12-19). Sai de `scripts/gerar-icones-app.mjs`, na raiz.
 
 Os caminhos deste arquivo contam a partir de `apps/vitrine/`. Na raiz do
 repositório, `src/` e `public/` são do **sistema**.
@@ -63,12 +64,13 @@ mais ali do que o logotipo.
 
 ## O favicon
 
-Já existe um, em `src/app/icon.svg` — o "I" com o pingo, tirado do próprio
-logotipo, em navy sobre areia. O Next serve esse arquivo como ícone da aba e do
-atalho de celular sozinho, sem configuração.
+É o logo redondo (`logo.svg`) em navy, num disco branco, com o lado de fora
+transparente: redondo em qualquer barra de abas, e o anel do próprio logo é o
+contorno. O sistema usa o mesmo. Os dois arquivos, `src/app/icon.svg` e
+`src/app/favicon.ico`, **são gerados** — não edite à mão. Trocou o
+`logo.svg`? Rode na raiz do repositório:
 
-Para trocar pelo seu: **substitua `src/app/icon.svg`** (ou troque por
-`src/app/icon.png`, quadrado, 512×512). Não precisa mexer em `layout.tsx`.
+    node scripts/gerar-icones-app.mjs
 
-Se quiser também o `.ico` clássico (Windows antigo, alguns leitores de feed),
-o arquivo vai em `src/app/favicon.ico`.
+O atalho do iPhone (`src/app/apple-icon.tsx`) lê o `icon.svg` e troca o
+disco por um quadrado branco: o iOS pinta de preto o que é transparente.

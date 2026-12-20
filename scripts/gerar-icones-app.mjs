@@ -1,6 +1,7 @@
 /**
  * Gera os ícones do sistema a partir do logo da marca: o logo redondo em
- * branco sobre o azul da Imprimimos.
+ * branco sobre o azul da Imprimimos. E o favicon dos DOIS apps (sistema e
+ * Vitrine): o mesmo logo em azul-escuro num disco branco, redondo.
  *
  *   node scripts/gerar-icones-app.mjs
  *
@@ -14,7 +15,12 @@
  *    recorta o ícone em círculo, gota ou quadrado, e só o miolo é garantido;
  *  - `src/app/apple-icon.png` — o da Tela de Início do iPhone (o Next liga
  *    sozinho; o iPhone arredonda os cantos por conta própria);
- *  - `src/app/favicon.ico` — a aba do navegador, em 16, 32 e 48 px.
+ *  - `src/app/icon.svg` e `src/app/favicon.ico` — a aba do navegador; o
+ *    mesmo par vai para `apps/vitrine/src/app/`. O disco branco com o logo
+ *    navy, e o lado de fora transparente: redondo em qualquer barra de abas.
+ *    O anel do próprio logo é o contorno, e é ele que separa o disco branco
+ *    de uma barra clara. O ICO leva 16, 32 e 48 px, para o navegador que não
+ *    lê SVG; o SVG serve os outros em qualquer tamanho.
  *
  * Trocou o logo? Rode de novo e suba a VERSAO do `public/sw.js`, senão o
  * service worker continua servindo os ícones guardados.
@@ -26,6 +32,8 @@ import sharp from "sharp";
 const RAIZ = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, "$1")), "..");
 const AZUL = "#1E56D6";
 const LOGO = readFileSync(path.join(RAIZ, "apps/vitrine/public/marca/logo-claro.svg"), "utf8");
+/** O logo redondo em navy (#061A40), o do rodapé da Vitrine. */
+const LOGO_NAVY = readFileSync(path.join(RAIZ, "apps/vitrine/public/marca/logo.svg"), "utf8");
 
 const viewBox = LOGO.match(/viewBox="([^"]+)"/)?.[1].split(/\s+/).map(Number);
 if (!viewBox || viewBox.length !== 4) throw new Error("logo-claro.svg sem viewBox");
@@ -48,6 +56,22 @@ function svg(lado, escala) {
 
 const png = (lado, escala) =>
 	sharp(Buffer.from(svg(lado, escala)), { density: 72 }).png().toBuffer();
+
+/**
+ * O favicon: o logo navy por cima de um disco branco do tamanho dele. O
+ * `id="disco"` é o que o `apple-icon.tsx` da Vitrine procura para trocar o
+ * disco por um quadrado branco — o iPhone pinta de preto o que é transparente.
+ */
+const ladoNavy = Number(LOGO_NAVY.match(/viewBox="0 0 (\d+) \1"/)?.[1]);
+if (!ladoNavy) throw new Error("logo.svg precisa de um viewBox quadrado");
+const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ladoNavy} ${ladoNavy}" role="img" aria-label="Imprimimos 3D">
+<!-- Gerado por scripts/gerar-icones-app.mjs a partir de apps/vitrine/public/marca/logo.svg. -->
+<circle id="disco" cx="${ladoNavy / 2}" cy="${ladoNavy / 2}" r="${ladoNavy / 2 - 1}" fill="#ffffff"/>
+${LOGO_NAVY.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "").trim()}
+</svg>
+`;
+const pngFavicon = lado =>
+	sharp(Buffer.from(FAVICON), { density: (72 * lado * 8) / ladoNavy }).resize(lado, lado).png().toBuffer();
 
 /** ICO com as imagens em PNG dentro — todo navegador atual aceita. */
 function ico(imagens) {
@@ -75,15 +99,14 @@ const saidas = [
 	// Zona segura do ícone recortável: um círculo de 80% do lado.
 	["public/icon-maskable-512.png", await png(512, 0.62)],
 	["src/app/apple-icon.png", await png(180, 0.76)],
-	[
-		"src/app/favicon.ico",
-		ico(
-			await Promise.all(
-				[16, 32, 48].map(async lado => ({ lado, dados: await png(lado, 0.9) })),
-			),
-		),
-	],
 ];
+
+const icoFavicon = ico(
+	await Promise.all([16, 32, 48].map(async lado => ({ lado, dados: await pngFavicon(lado) }))),
+);
+for (const app of ["src/app", "apps/vitrine/src/app"]) {
+	saidas.push([`${app}/icon.svg`, Buffer.from(FAVICON)], [`${app}/favicon.ico`, icoFavicon]);
+}
 
 for (const [arquivo, dados] of saidas) {
 	writeFileSync(path.join(RAIZ, arquivo), dados);

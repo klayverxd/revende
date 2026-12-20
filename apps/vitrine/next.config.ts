@@ -28,6 +28,26 @@ const SEGURANCA = [
 	},
 ];
 
+type Padrao = NonNullable<NonNullable<NextConfig["images"]>["remotePatterns"]>[number];
+
+function fotosDoBancoLocal(): Padrao[] {
+	const endereco = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+	try {
+		const u = new URL(endereco);
+		if (u.hostname !== "127.0.0.1" && u.hostname !== "localhost") return [];
+		return [
+			{
+				protocol: "http",
+				hostname: u.hostname,
+				port: u.port,
+				pathname: "/storage/v1/object/public/produto-fotos/**",
+			},
+		];
+	} catch {
+		return [];
+	}
+}
+
 const nextConfig: NextConfig = {
 	// A Vitrine lê do Supabase só views públicas, com a chave anônima
 	// (`src/dados/supabase-publico.ts`). As amostras usam dados locais.
@@ -45,6 +65,9 @@ const nextConfig: NextConfig = {
 				hostname: "*.supabase.co",
 				pathname: "/storage/v1/object/public/produto-fotos/**",
 			},
+			// O Supabase LOCAL (docs/ambiente-local.md), só quando o site está
+			// apontado para ele — em produção a variável é https e isto some.
+			...fotosDoBancoLocal(),
 		],
 	},
 	async headers() {

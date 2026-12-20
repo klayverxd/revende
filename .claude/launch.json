@@ -14,6 +14,12 @@
 			"port": 3011
 		},
 		{
+			"name": "vitrine-local",
+			"runtimeExecutable": "npm",
+			"runtimeArgs": ["run", "vitrine:local"],
+			"port": 3013
+		},
+		{
 			"name": "sistema",
 			"runtimeExecutable": "npm",
 			"runtimeArgs": ["run", "dev"],

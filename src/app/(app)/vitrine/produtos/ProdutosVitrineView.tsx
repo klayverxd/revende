@@ -457,8 +457,8 @@ function ModalProduto({
 				{produto.preco === null && produto.precoPromo === null && (
 					<p className="flex items-start gap-2 rounded-nested bg-warning/10 p-3 text-sm text-ink">
 						<CircleAlert className="mt-0.5 size-4 shrink-0 text-warning" />
-						Este produto não tem preço de varejo cadastrado. Enquanto não tiver, ele não
-						aparece no site mesmo marcado — cadastre em Produtos → Preços.
+						Este produto não tem preço de varejo cadastrado. No site ele aparece como
+						sob consulta, e o cliente pergunta o valor — cadastre em Produtos → Preços.
 					</p>
 				)}
 

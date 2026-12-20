@@ -97,10 +97,16 @@ describe("um produto do banco", () => {
 		assert.equal(produtoDaLinha(linha("a", { preco: "12.50" }))?.preco, 12.5);
 	});
 
-	test("sem preço que preste, o produto não entra", () => {
-		assert.equal(produtoDaLinha(linha("a", { preco: null })), null);
-		assert.equal(produtoDaLinha(linha("a", { preco: "abc" })), null);
-		assert.equal(produtoDaLinha(linha("a", { preco: 0 })), null);
+	test("sem preço que preste, o produto entra sob consulta", () => {
+		assert.equal(produtoDaLinha(linha("a", { preco: null }))?.preco, null);
+		assert.equal(produtoDaLinha(linha("a", { preco: "abc" }))?.preco, null);
+		assert.equal(produtoDaLinha(linha("a", { preco: 0 }))?.preco, null);
+		// Preço "de" sem preço "por" não é promoção.
+		assert.equal(produtoDaLinha(linha("a", { preco: null, preco_de: 15 }))?.precoDe, null);
+	});
+
+	test("sem endereço o produto não entra", () => {
+		assert.equal(produtoDaLinha(linha("a", { slug: "" })), null);
 	});
 
 	test("o preço de só conta quando é maior que o preço", () => {
@@ -125,6 +131,7 @@ describe("o catálogo montado", () => {
 	test("categorias e tags saem na ordem do cadastro, e as tags se separam por tipo", () => {
 		const c = montarCatalogo({
 			...VAZIO,
+			produtos: [linha("bola", { categoria: "pet" }), linha("terco", { categoria: "religioso" })],
 			categorias: [
 				{ slug: "pet", nome: "Pet", resumo: null, ordem: 2 },
 				{ slug: "religioso", nome: "Religioso", resumo: "Fé", ordem: 1 },
@@ -139,6 +146,18 @@ describe("o catálogo montado", () => {
 		assert.equal(c.categorias[1]?.resumo, "");
 		assert.deepEqual(c.ocasioes.map(x => x.id), ["comunhao", "natal"]);
 		assert.deepEqual(c.temasProduto.map(x => x.id), ["geek"]);
+	});
+
+	test("categoria sem produto no site fica fora do menu", () => {
+		const c = montarCatalogo({
+			...VAZIO,
+			produtos: [linha("terco", { categoria: "religioso" })],
+			categorias: [
+				{ slug: "religioso", nome: "Religioso", resumo: null, ordem: 1 },
+				{ slug: "geek", nome: "Geek", resumo: null, ordem: 2 },
+			],
+		});
+		assert.deepEqual(c.categorias.map(x => x.id), ["religioso"]);
 	});
 
 	test("o herói são os destaques com foto, no máximo seis", () => {

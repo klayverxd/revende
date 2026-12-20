@@ -87,15 +87,6 @@ export function faltasDoProduto(p: ProdutoParaCompletude): Falta[] {
 
 	// --- impede ---------------------------------------------------------
 
-	if (p.preco === null && p.precoPromo === null) {
-		faltas.push({
-			campo: "preco",
-			rotulo: "sem preço",
-			porque: "Produto sem preço não entra na view pública: o site não o mostra.",
-			gravidade: "IMPEDE",
-		});
-	}
-
 	// A foto é a primeira: produto sem foto no site é pior que produto nenhum,
 	// e é por isso que a carga em lote entra inteira com o site desligado.
 	if (vazio(p.foto_url)) {
@@ -117,6 +108,17 @@ export function faltasDoProduto(p: ProdutoParaCompletude): Falta[] {
 	}
 
 	// --- prejudica ------------------------------------------------------
+
+	// Sem preço o produto vai ao ar SOB CONSULTA (migration 040): aparece,
+	// mas quem quer comprar precisa perguntar o valor antes de decidir.
+	if (p.preco === null && p.precoPromo === null) {
+		faltas.push({
+			campo: "preco",
+			rotulo: "sem preço",
+			porque: "Aparece como sob consulta: o cliente precisa perguntar o valor antes de decidir.",
+			gravidade: "PREJUDICA",
+		});
+	}
 
 	if (vazio(p.descricao_site)) {
 		faltas.push({

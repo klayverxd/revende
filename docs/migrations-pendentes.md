@@ -1,5 +1,29 @@
 # Migrations: como aplicar
 
+## A 040 (PENDENTE — escrita em 2026-12-19) — produto sem preço no site
+
+`040_catalogo_sob_consulta.sql` recria a view `catalogo_publico` sem a
+última condição da 025 (`preço IS NOT NULL`). Produto ligado no site e sem
+preço passa a sair com `preco` vazio, e a Vitrine mostra **"Sob consulta"**:
+no cartão, na ficha, no carrinho, e o pedido pelo WhatsApp pergunta o valor.
+
+Mesmas colunas, na mesma ordem: a `fotos_publicas` (037), montada em cima
+dela, continua de pé. **Não depende de nenhuma migration depois da 025.**
+Rodar de novo não muda nada.
+
+**Ordem: tanto faz.** Sem ela o código novo funciona igual ao de antes — o
+site só continua escondendo o que não tem preço.
+
+Depois de rodar a 040:
+
+```sql
+-- 1. A linha da 040 na consulta de conferência dá true.
+
+-- 2. Quantos produtos ligados no site estão sem preço (aparecem sob consulta).
+SELECT count(*) FILTER (WHERE preco IS NULL) AS sob_consulta, count(*) AS no_site
+  FROM catalogo_publico;
+```
+
 ## A 039 (aplicada — 2026-12-16) — outlet, bicolor e degradê nos filamentos
 
 `039_filamento_natureza.sql` separa o que "troca de cor" misturava:

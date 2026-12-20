@@ -142,7 +142,10 @@ FROM (VALUES
   ('039', 'filamento_compra.outlet',
     EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'filamento_compra' AND column_name = 'outlet')),
   ('039', 'compra de outlet sem cor (regra)',
-    EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'filamento_compra_tom_ou_outlet'))
+    EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'filamento_compra_tom_ou_outlet')),
+
+  ('040', 'catalogo_publico aceita produto sem preço',
+    pg_get_viewdef('catalogo_publico'::regclass) NOT LIKE '%base.preco) IS NOT NULL%'
 ) AS m(migration, verificacao, ok)
 ORDER BY 1, 2;
 

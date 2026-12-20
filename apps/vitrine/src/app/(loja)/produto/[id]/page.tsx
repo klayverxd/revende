@@ -7,6 +7,7 @@ import {
 	nomeTema,
 	percentualOff,
 	preco,
+	SOB_CONSULTA,
 	produtoPorId,
 	ROTULO_DISPONIBILIDADE,
 	type Produto,
@@ -48,7 +49,7 @@ export async function generateMetadata(
 	const produto = produtoPorId(await carregarCatalogo(), id);
 	if (!produto) return { title: "Página não encontrada | Imprimimos 3D", robots: { index: false } };
 
-	const titulo = `${produto.nome} por ${preco(produto.preco)}`;
+	const titulo = produto.preco === null ? produto.nome : `${produto.nome} por ${preco(produto.preco)}`;
 	const { openGraph, twitter } = await pai;
 	return {
 		title: `${titulo} | Imprimimos 3D`,
@@ -123,7 +124,11 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
 						<h1 className="lj-h2 mt-3">{produto.nome}</h1>
 
 						<div className="lj-precos mt-4">
-							<span className="lj-preco text-[1.75rem]">{preco(produto.preco)}</span>
+							{produto.preco === null ? (
+								<span className="lj-preco lj-preco-consulta text-[1.375rem]">{SOB_CONSULTA}</span>
+							) : (
+								<span className="lj-preco text-[1.75rem]">{preco(produto.preco)}</span>
+							)}
 							{produto.precoDe !== null && (
 								<span className="lj-preco-de text-base">{preco(produto.precoDe)}</span>
 							)}

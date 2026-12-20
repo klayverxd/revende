@@ -35,18 +35,23 @@ describe("faltas do produto", () => {
 		assert.equal(prontoParaOSite(completo()), true);
 	});
 
-	test("o que impede de ir ao ar: preço, foto e categoria", () => {
-		assert.deepEqual(campos(completo({ preco: null, precoPromo: null })), ["preco"]);
+	test("o que impede de ir ao ar: foto e categoria", () => {
 		assert.deepEqual(campos(completo({ foto_url: null })), ["foto"]);
 		assert.deepEqual(campos(completo({ categoria_id: null })), ["categoria"]);
 
 		for (const p of [
-			completo({ preco: null, precoPromo: null }),
 			completo({ foto_url: null }),
 			completo({ categoria_id: null }),
 		]) {
 			assert.equal(prontoParaOSite(p), false);
 		}
+	});
+
+	test("sem preço vai ao ar sob consulta, mas vende menos (040)", () => {
+		const p = completo({ preco: null, precoPromo: null });
+		assert.deepEqual(campos(p), ["preco"]);
+		assert.equal(faltasDoProduto(p)[0]?.gravidade, "PREJUDICA");
+		assert.equal(prontoParaOSite(p), true);
 	});
 
 	test("promoção sozinha já é preço", () => {
@@ -156,7 +161,7 @@ describe("resumo", () => {
 		const r = resumoDeCompletude([
 			completo({ vitrine_visivel: true, foto_url: null }), // no ar quebrado
 			completo({ vitrine_visivel: false }), // quase lá
-			completo({ vitrine_visivel: false, preco: null, precoPromo: null }), // a completar
+			completo({ vitrine_visivel: false, categoria_id: null }), // a completar
 			completo({ vitrine_visivel: true, custo: null }), // só interno
 			completo({ vitrine_visivel: true }), // pronto
 		]);

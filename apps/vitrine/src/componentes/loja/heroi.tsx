@@ -11,7 +11,7 @@ import {
 	type CSSProperties,
 	type PointerEvent as EventoPonteiro,
 } from "react";
-import { preco, ROTULO_DISPONIBILIDADE, type Produto } from "@/dados/loja";
+import { precoOuConsulta, ROTULO_DISPONIBILIDADE, type Produto } from "@/dados/loja";
 
 /**
  * O HERÓI LÍQUIDO.
@@ -519,7 +519,7 @@ export function HeroiLiquido({ itens }: { itens: Produto[] }) {
 						ref={mae}
 						href={`/produto/${atual.id}`}
 						className="lj-liq-mae"
-						aria-label={`${atual.nome}, ${preco(atual.preco)}`}
+						aria-label={`${atual.nome}, ${precoOuConsulta(atual.preco)}`}
 						draggable={false}
 						onPointerMove={inclinar}
 						onPointerLeave={endireitar}
@@ -588,7 +588,7 @@ export function HeroiLiquido({ itens }: { itens: Produto[] }) {
 							aria-hidden="true"
 						>
 							<span className="lj-liq-nota-nome">{atual.nome}</span>
-							<span className="lj-liq-nota-preco">{preco(atual.preco)}</span>
+							<span className="lj-liq-nota-preco">{precoOuConsulta(atual.preco)}</span>
 						</span>
 					</Link>
 
@@ -643,7 +643,7 @@ export function HeroiLiquido({ itens }: { itens: Produto[] }) {
 			</div>
 
 			<p className="sr-only" aria-live="polite">
-				{e.pedido ? `${atual.nome}, ${preco(atual.preco)}. ${ROTULO_DISPONIBILIDADE[atual.disponibilidade].curto}.` : ""}
+				{e.pedido ? `${atual.nome}, ${precoOuConsulta(atual.preco)}. ${ROTULO_DISPONIBILIDADE[atual.disponibilidade].curto}.` : ""}
 			</p>
 		</div>
 	);

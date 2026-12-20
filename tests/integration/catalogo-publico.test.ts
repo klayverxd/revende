@@ -61,7 +61,10 @@ before(async () => {
 		   'https://x.supabase.co/storage/v1/object/public/produto-fotos/a/foto.webp'),
 		  -- fora do site: não pode aparecer em lugar nenhum
 		  ('30000000-0000-4000-8000-000000000002', 'Interno', '${UID}', 'interno', FALSE,
-		   NULL, 'SOB_ENCOMENDA', NULL, FALSE, NULL);
+		   NULL, 'SOB_ENCOMENDA', NULL, FALSE, NULL),
+		  -- no site e sem preço: entra sob consulta (040)
+		  ('30000000-0000-4000-8000-000000000003', 'Presépio', '${UID}', 'presepio', TRUE,
+		   '10000000-0000-4000-8000-000000000001', 'SOB_ENCOMENDA', NULL, FALSE, NULL);
 
 		INSERT INTO modelo_preco (modelo_id, rotulo, quantidade_minima, preco, eh_promocao, user_id) VALUES
 		  ('30000000-0000-4000-8000-000000000001', 'Varejo', 1, 15.00, FALSE, '${UID}'),
@@ -97,8 +100,8 @@ describe("as views que a Vitrine lê", () => {
 			tags: await ler<LinhaTag>("tags_publicas"),
 		});
 
-		assert.deepEqual(catalogo.produtos.map(p => p.id), ["terco"]);
-		const terco = catalogo.produtos[0];
+		assert.deepEqual(catalogo.produtos.map(p => p.id), ["presepio", "terco"]);
+		const terco = catalogo.produtos.find(p => p.id === "terco");
 		assert.equal(terco?.preco, 12.5);
 		assert.equal(terco?.precoDe, 15);
 		assert.equal(terco?.categoria, "religioso");
@@ -111,6 +114,14 @@ describe("as views que a Vitrine lê", () => {
 		assert.deepEqual(catalogo.categorias.map(c => c.nome), ["Religioso"]);
 		assert.deepEqual(catalogo.ocasioes.map(o => o.id), ["comunhao"]);
 		assert.deepEqual(catalogo.temasProduto.map(t => t.id), ["fe"]);
+	});
+
+	test("sem preço o produto aparece, sob consulta (040)", async () => {
+		const linhas = await ler<LinhaProduto>("catalogo_publico");
+		const presepio = linhas.find(l => l.slug === "presepio");
+		assert.equal(presepio?.preco, null);
+		const catalogo = montarCatalogo({ produtos: linhas, secoes: [], categorias: [], tags: [] });
+		assert.equal(catalogo.produtos.find(p => p.id === "presepio")?.preco, null);
 	});
 
 	test("a seção sem peça escolhida puxa o produto pelo filtro de ocasião", async () => {

@@ -49,7 +49,7 @@ export default async function PaginaVitrine() {
 	 */
 	const pendencias = [
 		c.noArQuebrado > 0 && {
-			texto: `${c.noArQuebrado} ${c.noArQuebrado === 1 ? "produto está no site" : "produtos estão no site"} sem preço, foto ou categoria — o cliente vê isso agora.`,
+			texto: `${c.noArQuebrado} ${c.noArQuebrado === 1 ? "produto está no site" : "produtos estão no site"} sem foto ou categoria — o cliente vê isso agora.`,
 			href: "/vitrine/produtos",
 			tom: "bg-danger",
 		},

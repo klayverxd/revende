@@ -4,6 +4,7 @@ import Link from "next/link";
 import {
 	percentualOff,
 	preco,
+	precoOuConsulta,
 	ROTULO_DISPONIBILIDADE,
 	type Disponibilidade,
 	type Produto,
@@ -73,7 +74,9 @@ export function Cartao({ produto }: { produto: Produto }) {
 					</Link>
 				</h3>
 				<div className="lj-precos">
-					<span className="lj-preco">{preco(produto.preco)}</span>
+					<span className={produto.preco === null ? "lj-preco lj-preco-consulta" : "lj-preco"}>
+						{precoOuConsulta(produto.preco)}
+					</span>
 					{produto.precoDe !== null && (
 						<span className="lj-preco-de">{preco(produto.precoDe)}</span>
 					)}

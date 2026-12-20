@@ -145,8 +145,11 @@ function fotosDoProduto(l: LinhaProduto, galeria: readonly (string | null)[]): s
 }
 
 export function produtoDaLinha(l: LinhaProduto, galeria: readonly (string | null)[] = []): Produto | null {
-	const preco = numero(l.preco);
-	if (!l.slug || preco === null || preco <= 0) return null;
+	if (!l.slug) return null;
+	// Sem preço (ou com um que não preste) o produto entra SOB CONSULTA: o
+	// catálogo vai ao ar antes dos preços, e eles chegam um a um.
+	const lido = numero(l.preco);
+	const preco = lido !== null && lido > 0 ? lido : null;
 	const precoDe = numero(l.preco_de);
 	const fotos = fotosDoProduto(l, galeria);
 	return {
@@ -159,7 +162,7 @@ export function produtoDaLinha(l: LinhaProduto, galeria: readonly (string | null
 		disponibilidade: disponibilidade(l.disponibilidade) ?? "SOB_ENCOMENDA",
 		preco,
 		// "De R$ 10 por R$ 12" não é promoção: só vale o preço cheio maior.
-		precoDe: precoDe !== null && precoDe > preco ? precoDe : null,
+		precoDe: preco !== null && precoDe !== null && precoDe > preco ? precoDe : null,
 		cores: [],
 		descricao: texto(l.descricao),
 		prazo: texto(l.prazo),
@@ -189,8 +192,12 @@ export function montarCatalogo(linhas: LinhasDoBanco): Catalogo {
 		.filter((p): p is Produto => p !== null)
 		.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 
+	// Nicho sem produto no site sai do menu: tocar nele daria uma lista
+	// vazia. Volta sozinho quando o primeiro produto dele for ligado.
+	const comProduto = new Set(produtos.map(p => p.categoria));
 	const categorias: Categoria[] = [...linhas.categorias]
 		.sort(porOrdemENome)
+		.filter(c => comProduto.has(c.slug))
 		.map(c => ({ id: c.slug, nome: texto(c.nome), resumo: texto(c.resumo) }));
 
 	const tags = [...linhas.tags].sort(porOrdemENome);

@@ -296,6 +296,13 @@ de cor" para **Laranja outlet** e "Azul e verde, troca de cor" para **Azul e
 verde, bicolor**. Não depende da 037 nem da 038. Procedimento e consulta de
 conferência em `docs/migrations-pendentes.md`.
 
+**A `040` está PENDENTE** (escrita em 2026-12-19): recria a
+`catalogo_publico` sem exigir preço — produto ligado no site e sem preço
+sai com `preco` vazio e a Vitrine mostra **"Sob consulta"** (decisão do
+usuário: o catálogo vai ao ar antes dos preços). Mesmas colunas; não depende
+de nada depois da 025. Sem ela, o site só continua escondendo o que não tem
+preço. Procedimento em `docs/migrations-pendentes.md`.
+
 **Este parágrafo já esteve errado duas vezes**, nos dois sentidos: deu a `025`
 como aplicada quando não estava, e deu a `028` e a `035` como pendentes quando já
 estavam. **Rode `supabase/consultas/conferir_migrations_aplicadas.sql` antes de
@@ -561,6 +568,7 @@ npm run verify          # tudo acima — rode antes de commitar
 
 npm run local:subir     # Supabase LOCAL no Docker + migrations que faltam
 npm run dev:local       # o sistema na 3002, ligado nesse banco (não no da nuvem)
+npm run vitrine:local   # a Vitrine na 3013, com o catálogo DESSE banco
 npm run local:parar
 ```
 
@@ -933,11 +941,19 @@ duas colunas diferentes.
   lembrancinhas, Religioso, Brindes), não forma do objeto. Batizado, primeira
   comunhão e casamento são OCASIÃO. Não há nível de subcategoria: o tipo da
   peça vive no nome do produto. Ver `docs/importar-produtos.md` e
-  `docs/design-decisoes.md`.
+  `docs/design-decisoes.md`. **A produção ainda tinha as onze categorias de
+  formato da 025** até 2026-12-19. O alinhamento sai pelo script de
+  cadastro em lote (fora do git, por decisão do usuário): renomeia
+  Lembrancinhas → Festa e lembrancinhas, Carimbos → Confeitaria, Chaveiros →
+  Brindes e Miniaturas → Geek; junta Letreiros, Luminárias e Utilidades em
+  Decoração, e Action figures e Brinquedos em Geek; cria Pet. Renomear mantém
+  o id, e com ele os produtos e as seções. Na Vitrine, **nicho sem produto no site sai do menu**
+  e volta sozinho com o primeiro produto.
 - **Aviso de produto incompleto — feito.** `@/modules/vitrine/completude` (puro,
-  17 testes) diz o que falta em cada produto em três níveis: `IMPEDE` (sem preço,
+  18 testes) diz o que falta em cada produto em três níveis: `IMPEDE` (sem
   foto ou categoria — some do site ou aparece quebrado), `PREJUDICA` (sem
-  descrição, ocasião, medidas ou prazo — aparece e vende menos) e `INTERNO` (sem
+  preço — vai ao ar "sob consulta" desde a 040 —, descrição, ocasião, medidas
+  ou prazo — aparece e vende menos) e `INTERNO` (sem
   custo — o site não liga, a margem sim). Aparece na linha dos dois lugares onde
   se cai depois de cadastrar: `/produtos` (com o filtro "A completar") e
   `/vitrine/produtos` (com os chips por situação e a coluna Situação).

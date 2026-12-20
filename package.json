@@ -10,6 +10,7 @@
 	"scripts": {
 		"dev": "next dev",
 		"dev:local": "node scripts/supabase-local/dev.mjs",
+		"vitrine:local": "node scripts/supabase-local/vitrine.mjs",
 		"local:subir": "node scripts/supabase-local/subir.mjs",
 		"local:parar": "npx -y supabase@3.5.0 stop --workdir scripts/supabase-local",
 		"build": "next build",

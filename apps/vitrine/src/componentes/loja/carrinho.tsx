@@ -4,6 +4,8 @@ import { createContext, useCallback, useContext, useMemo, useState } from "react
 import {
 	linkCarrinho,
 	preco,
+	rotuloTotal,
+	SOB_CONSULTA,
 	totalCarrinho,
 	type Cor,
 	type DadosDoPedido,
@@ -126,7 +128,7 @@ export function ContadorCarrinho() {
  * barra fixa vazia é 60px de tela roubados de quem está olhando produto.
  */
 export function BarraCarrinho() {
-	const { quantidade, total, abrir, itens, dados } = useCarrinho();
+	const { quantidade, abrir, itens, dados } = useCarrinho();
 	if (quantidade === 0) return null;
 	return (
 		/*
@@ -146,7 +148,7 @@ export function BarraCarrinho() {
 						<span className="block text-[13px] leading-tight lj-suave">
 							{quantidade === 1 ? "1 item" : `${quantidade} itens`}
 						</span>
-						<span className="block font-semibold leading-tight">{preco(total)}</span>
+						<span className="block font-semibold leading-tight">{rotuloTotal(itens)}</span>
 					</span>
 				</button>
 				<a
@@ -165,7 +167,7 @@ export function BarraCarrinho() {
 
 /** A gaveta: lista, quantidade e o botão que leva o pedido para o WhatsApp. */
 export function GavetaCarrinho() {
-	const { aberto, fechar, itens, total, mudarQtd, remover, dados, mudarDados } =
+	const { aberto, fechar, itens, mudarQtd, remover, dados, mudarDados } =
 		useCarrinho();
 
 	return (
@@ -191,7 +193,7 @@ export function GavetaCarrinho() {
 								<span className="min-w-0 flex-1">
 									<span className="block truncate font-semibold">{item.produto.nome}</span>
 									<span className="lj-mini block">
-										{preco(item.produto.preco)} cada
+										{item.produto.preco === null ? SOB_CONSULTA : `${preco(item.produto.preco)} cada`}
 										{item.cor && ` · ${item.cor.nome}`}
 									</span>
 								</span>
@@ -220,7 +222,7 @@ export function GavetaCarrinho() {
 
 					<div className="flex items-baseline justify-between gap-3 py-4">
 						<span className="lj-suave">Total</span>
-						<span className="text-xl font-bold tabular-nums">{preco(total)}</span>
+						<span className="text-right text-xl font-bold tabular-nums">{rotuloTotal(itens)}</span>
 					</div>
 
 					{/*

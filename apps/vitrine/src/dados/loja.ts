@@ -88,7 +88,12 @@ export interface Produto {
 	temas: string[];
 	personalizavel: boolean;
 	disponibilidade: Disponibilidade;
-	preco: number;
+	/**
+	 * `null` = sob consulta: o produto está no catálogo antes de ter preço.
+	 * Ele aparece, entra no carrinho e o pedido pergunta o valor — esconder o
+	 * produto até ter preço deixaria a vitrine vazia justamente no lançamento.
+	 */
+	preco: number | null;
 	precoDe: number | null;
 	cores: Cor[];
 	descricao: string;
@@ -306,13 +311,20 @@ const PESO_ENTREGA: Record<Disponibilidade, number> = {
 	SOB_ENCOMENDA: 2,
 };
 
+function porPreco(a: Produto, b: Produto, sentido: 1 | -1): number {
+	if (a.preco === null || b.preco === null) return Number(a.preco === null) - Number(b.preco === null);
+	return (a.preco - b.preco) * sentido;
+}
+
 export function ordenar(lista: Produto[], ordem: Ordem): Produto[] {
 	const copia = [...lista];
 	switch (ordem) {
+		// Sob consulta vai para o fim nos dois sentidos: não é o mais barato
+		// nem o mais caro, é o que ainda não tem número.
 		case "menor-preco":
-			return copia.sort((a, b) => a.preco - b.preco);
+			return copia.sort((a, b) => porPreco(a, b, 1));
 		case "maior-preco":
-			return copia.sort((a, b) => b.preco - a.preco);
+			return copia.sort((a, b) => porPreco(a, b, -1));
 		case "nome":
 			return copia.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 		default:
@@ -353,8 +365,15 @@ export function preco(v: number): string {
 	return BRL.format(v);
 }
 
+export const SOB_CONSULTA = "Sob consulta";
+
+/** O preço do produto como o cliente lê: o valor, ou "Sob consulta". */
+export function precoOuConsulta(v: number | null): string {
+	return v === null ? SOB_CONSULTA : preco(v);
+}
+
 export function percentualOff(p: Produto): number | null {
-	if (p.precoDe === null || p.precoDe <= p.preco) return null;
+	if (p.preco === null || p.precoDe === null || p.precoDe <= p.preco) return null;
 	return Math.round(((p.precoDe - p.preco) / p.precoDe) * 100);
 }
 
@@ -376,8 +395,20 @@ export interface ItemCarrinho {
 	cor: Cor | null;
 }
 
+/** A soma do que tem preço. O que é sob consulta fica de fora — ver `rotuloTotal`. */
 export function totalCarrinho(itens: ItemCarrinho[]): number {
-	return itens.reduce((s, i) => s + i.produto.preco * i.qtd, 0);
+	return itens.reduce((s, i) => s + (i.produto.preco ?? 0) * i.qtd, 0);
+}
+
+/**
+ * O total que dá para afirmar. Com item sob consulta, somar só os outros e
+ * mostrar como total seria prometer um valor menor do que o pedido vai dar.
+ */
+export function rotuloTotal(itens: ItemCarrinho[]): string {
+	const semPreco = itens.filter(i => i.produto.preco === null).length;
+	if (semPreco === 0) return preco(totalCarrinho(itens));
+	if (semPreco === itens.length) return SOB_CONSULTA;
+	return `${preco(totalCarrinho(itens))} + sob consulta`;
 }
 
 /** O pedido chega por aqui: mensagem pronta, com cor, quantidade e prazo. */
@@ -405,14 +436,18 @@ export function linkCarrinho(itens: ItemCarrinho[], dados: DadosDoPedido = {}): 
 
 	const linhas = itens.map(i => {
 		const cor = i.cor ? ` · cor ${i.cor.nome}` : "";
-		return `• ${i.qtd}x ${i.produto.nome}${cor}: ${preco(i.produto.preco * i.qtd)}`;
+		const valor = i.produto.preco === null ? "sob consulta" : preco(i.produto.preco * i.qtd);
+		return `• ${i.qtd}x ${i.produto.nome}${cor}: ${valor}`;
 	});
+	const todosSemPreco = itens.length > 0 && itens.every(i => i.produto.preco === null);
 
 	const texto = [
 		nome ? `Oi! Aqui é ${nome}. Quero pedir:` : "Oi! Quero pedir:",
 		...linhas,
 		"",
-		`Total: ${preco(totalCarrinho(itens))}`,
+		// Sem nenhum preço, "Total: Sob consulta" seria uma linha que não diz
+		// nada; a pergunta é o que o cliente quer saber.
+		todosSemPreco ? "Pode me passar o valor?" : `Total: ${rotuloTotal(itens)}`,
 		...(observacao ? ["", `Observação: ${observacao}`] : []),
 	].join("\n");
 
@@ -420,7 +455,10 @@ export function linkCarrinho(itens: ItemCarrinho[], dados: DadosDoPedido = {}): 
 }
 
 export function linkProduto(p: Produto): string {
-	const texto = `Oi! Tenho interesse no ${p.nome} (${preco(p.preco)}).`;
+	const texto =
+		p.preco === null
+			? `Oi! Tenho interesse no ${p.nome}. Pode me passar o valor?`
+			: `Oi! Tenho interesse no ${p.nome} (${preco(p.preco)}).`;
 	return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`;
 }
 

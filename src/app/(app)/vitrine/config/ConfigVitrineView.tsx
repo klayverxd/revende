@@ -97,7 +97,7 @@ export default function ConfigVitrineView({
 						<dd className="font-medium text-ink tabular-nums">{resumo.secoesAtivas}</dd>
 					</div>
 					<div className="flex justify-between gap-4">
-						<dt className="text-mid-gray">Sem preço (não aparecem)</dt>
+						<dt className="text-mid-gray">Sem preço (sob consulta)</dt>
 						<dd className="font-medium text-ink tabular-nums">{resumo.semPreco}</dd>
 					</div>
 				</dl>
@@ -107,7 +107,7 @@ export default function ConfigVitrineView({
 						<CircleAlert className="mt-0.5 size-4 shrink-0 text-warning" />
 						{resumo.visiveis === 0
 							? "Nenhum produto está marcado para o site. Publicar agora deixaria a loja vazia."
-							: `${resumo.semPreco} produto(s) marcado(s) não têm preço e não vão aparecer.`}
+							: `${resumo.semPreco} produto(s) marcado(s) estão sem preço: no site aparecem como sob consulta.`}
 					</p>
 				)}
 

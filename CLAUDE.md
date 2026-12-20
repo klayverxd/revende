@@ -300,12 +300,12 @@ de cor" para **Laranja outlet** e "Azul e verde, troca de cor" para **Azul e
 verde, bicolor**. Não depende da 037 nem da 038. Procedimento e consulta de
 conferência em `docs/migrations-pendentes.md`.
 
-**A `040` está PENDENTE** (escrita em 2026-12-19): recria a
-`catalogo_publico` sem exigir preço — produto ligado no site e sem preço
-sai com `preco` vazio e a Vitrine mostra **"Sob consulta"** (decisão do
-usuário: o catálogo vai ao ar antes dos preços). Mesmas colunas; não depende
-de nada depois da 025. Sem ela, o site só continua escondendo o que não tem
-preço. Procedimento em `docs/migrations-pendentes.md`.
+**A `040` está aplicada** (o usuário rodou em 2026-12-19; não conferido
+pela consulta ainda): recria a `catalogo_publico` sem exigir preço —
+produto ligado no site e sem preço sai com `preco` vazio e a Vitrine mostra
+**"Sob consulta"** (decisão do usuário: o catálogo vai ao ar antes dos
+preços). Mesmas colunas; não depende de nada depois da 025. A Vitrine já lê
+o banco: `CATALOGO_DO_BANCO=1` está na Vercel desde 2026-12-19.
 
 **Este parágrafo já esteve errado duas vezes**, nos dois sentidos: deu a `025`
 como aplicada quando não estava, e deu a `028` e a `035` como pendentes quando já

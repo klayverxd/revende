@@ -78,9 +78,10 @@ mas está instalada no perfil do usuário (`~/.claude/skills/`), não no reposit
   azul por `node scripts/gerar-icones-app.mjs` — rodou de novo, suba a `VERSAO`
   do `sw.js`, senão o aparelho continua com os guardados. "Instalar app" fica na
   barra lateral e no menu **Mais** do celular (`@/modules/aparelho/instalacao`).
-  O **favicon** (a aba), no sistema e na Vitrine, é outro desenho: o logo
-  redondo em azul-escuro num disco branco, redondo (usuário, 2026-12-19). Sai
-  do mesmo script, que grava `icon.svg` e `favicon.ico` nos dois apps
+  O **favicon** (a aba) é redondo nos dois apps, e um diferente do outro para
+  as abas não se confundirem (usuário, 2026-12-19): o do sistema é o logo
+  branco num disco azul; o da Vitrine, o logo azul-escuro num disco branco.
+  Sai do mesmo script, que grava `icon.svg` e `favicon.ico` nos dois apps
 
 Identidade visual do sistema: skill `design-sistema`. **O tema escuro é o padrão**
 (ardósia azulada, `canvas #232b3c`), com o claro no botão da barra superior e a

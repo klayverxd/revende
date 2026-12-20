@@ -1,7 +1,9 @@
 /**
  * Gera os ícones do sistema a partir do logo da marca: o logo redondo em
- * branco sobre o azul da Imprimimos. E o favicon dos DOIS apps (sistema e
- * Vitrine): o mesmo logo em azul-escuro num disco branco, redondo.
+ * branco sobre o azul da Imprimimos. E o favicon redondo dos dois apps, um
+ * diferente do outro para as duas abas não se confundirem (usuário,
+ * 2026-12-19): o SISTEMA é o logo branco num disco azul, como o ícone do app;
+ * a VITRINE é o logo azul-escuro num disco branco.
  *
  *   node scripts/gerar-icones-app.mjs
  *
@@ -15,12 +17,14 @@
  *    recorta o ícone em círculo, gota ou quadrado, e só o miolo é garantido;
  *  - `src/app/apple-icon.png` — o da Tela de Início do iPhone (o Next liga
  *    sozinho; o iPhone arredonda os cantos por conta própria);
- *  - `src/app/icon.svg` e `src/app/favicon.ico` — a aba do navegador; o
- *    mesmo par vai para `apps/vitrine/src/app/`. O disco branco com o logo
- *    navy, e o lado de fora transparente: redondo em qualquer barra de abas.
- *    O anel do próprio logo é o contorno, e é ele que separa o disco branco
- *    de uma barra clara. O ICO leva 16, 32 e 48 px, para o navegador que não
- *    lê SVG; o SVG serve os outros em qualquer tamanho.
+ *  - `src/app/icon.svg` e `src/app/favicon.ico` — a aba do sistema: o disco
+ *    azul com o logo branco a 86%, para sobrar uma borda azul em volta do anel
+ *    branco (com o logo inteiro, o anel encostava na borda e se misturava com
+ *    a barra de abas clara);
+ *  - `apps/vitrine/src/app/icon.svg` e `favicon.ico` — a aba da Vitrine: o
+ *    disco branco com o logo navy inteiro; ali o anel do logo é o contorno.
+ *    Nos dois, o lado de fora é transparente: redondo em qualquer barra. O
+ *    ICO leva 16, 32 e 48 px, para o navegador que não lê SVG.
  *
  * Trocou o logo? Rode de novo e suba a VERSAO do `public/sw.js`, senão o
  * service worker continua servindo os ícones guardados.
@@ -58,7 +62,7 @@ const png = (lado, escala) =>
 	sharp(Buffer.from(svg(lado, escala)), { density: 72 }).png().toBuffer();
 
 /**
- * O favicon: o logo navy por cima de um disco branco do tamanho dele. O
+ * O favicon da Vitrine: o logo navy por cima de um disco branco do tamanho dele. O
  * `id="disco"` é o que o `apple-icon.tsx` da Vitrine procura para trocar o
  * disco por um quadrado branco — o iPhone pinta de preto o que é transparente.
  */
@@ -70,8 +74,21 @@ const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ladoNavy
 ${LOGO_NAVY.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "").trim()}
 </svg>
 `;
-const pngFavicon = lado =>
-	sharp(Buffer.from(FAVICON), { density: (72 * lado * 8) / ladoNavy }).resize(lado, lado).png().toBuffer();
+
+/** O favicon do sistema: o logo branco (listras do bico em azul) a 86% de um disco azul. */
+const ESCALA_SISTEMA = 0.86;
+const margemSistema = (larguraLogo * (1 - ESCALA_SISTEMA)) / 2;
+const FAVICON_SISTEMA = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${larguraLogo} ${alturaLogo}" role="img" aria-label="Imprimimos 3D">
+<!-- Gerado por scripts/gerar-icones-app.mjs a partir de apps/vitrine/public/marca/logo-claro.svg. -->
+<circle cx="${larguraLogo / 2}" cy="${alturaLogo / 2}" r="${larguraLogo / 2}" fill="${AZUL}"/>
+<g transform="translate(${margemSistema} ${margemSistema}) scale(${ESCALA_SISTEMA})">${miolo.trim()}</g>
+</svg>
+`;
+
+const pngDe = (desenho, lado) =>
+	sharp(Buffer.from(desenho), { density: (72 * lado * 8) / ladoNavy }).resize(lado, lado).png().toBuffer();
+const icoDe = async desenho =>
+	ico(await Promise.all([16, 32, 48].map(async lado => ({ lado, dados: await pngDe(desenho, lado) }))));
 
 /** ICO com as imagens em PNG dentro — todo navegador atual aceita. */
 function ico(imagens) {
@@ -101,11 +118,11 @@ const saidas = [
 	["src/app/apple-icon.png", await png(180, 0.76)],
 ];
 
-const icoFavicon = ico(
-	await Promise.all([16, 32, 48].map(async lado => ({ lado, dados: await pngFavicon(lado) }))),
-);
-for (const app of ["src/app", "apps/vitrine/src/app"]) {
-	saidas.push([`${app}/icon.svg`, Buffer.from(FAVICON)], [`${app}/favicon.ico`, icoFavicon]);
+for (const [app, desenho] of [
+	["src/app", FAVICON_SISTEMA],
+	["apps/vitrine/src/app", FAVICON],
+]) {
+	saidas.push([`${app}/icon.svg`, Buffer.from(desenho)], [`${app}/favicon.ico`, await icoDe(desenho)]);
 }
 
 for (const [arquivo, dados] of saidas) {

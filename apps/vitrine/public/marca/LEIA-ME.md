@@ -24,8 +24,9 @@ o banco vai guardar é o *caminho* da imagem, nunca a imagem.
 - `logo-m2.svg` (a variação empilhada), `logo-claro.svg` (o redondo em
   branco, com as listras do bico pintadas de navy) e `logo.png` estão
   guardados, sem uso.
-- O favicon é o `logo.svg` num disco branco, redondo, igual ao do sistema
-  (2026-12-19). Sai de `scripts/gerar-icones-app.mjs`, na raiz.
+- O favicon é o `logo.svg` num disco branco, redondo (2026-12-19). O do
+  sistema é o contrário, branco no disco azul, para as abas não se
+  confundirem. Os dois saem de `scripts/gerar-icones-app.mjs`, na raiz.
 
 Os caminhos deste arquivo contam a partir de `apps/vitrine/`. Na raiz do
 repositório, `src/` e `public/` são do **sistema**.
@@ -66,7 +67,8 @@ mais ali do que o logotipo.
 
 É o logo redondo (`logo.svg`) em navy, num disco branco, com o lado de fora
 transparente: redondo em qualquer barra de abas, e o anel do próprio logo é o
-contorno. O sistema usa o mesmo. Os dois arquivos, `src/app/icon.svg` e
+contorno. O sistema usa o inverso (logo branco num disco azul), para quem
+tem as duas abas abertas saber qual é qual. Os dois arquivos, `src/app/icon.svg` e
 `src/app/favicon.ico`, **são gerados** — não edite à mão. Trocou o
 `logo.svg`? Rode na raiz do repositório:
 

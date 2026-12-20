@@ -337,10 +337,13 @@ selo circular; a 40px, o "IMPRIMIMOS" dentro dele tem letras de 6px, que
 identificam mas não se leem. O selo substitui o fio que abria a assinatura, e
 o nome continua em texto. O favicon é o "I3D" do usuário sobre a placa navy do
 logotipo: branco sobre transparente, ele sumia na barra de abas clara.
-**Trocado em 2026-12-19, a pedido do usuário:** o favicon dos dois apps é o
-logo redondo em azul-escuro num disco branco, redondo também na aba. A 16px
-as letras não se leem, mas o anel e o bico dão a forma da marca, e o anel é
-o contorno que separa o disco branco de uma barra de abas clara.
+**Trocado em 2026-12-19, a pedido do usuário:** o favicon é o logo redondo,
+redondo também na aba, e cada app tem o seu para as abas não se confundirem.
+Na Vitrine, o logo azul-escuro num disco branco, com o anel do logo como
+contorno. No sistema, o inverso, como o ícone do app: o logo branco num
+disco azul, a 86% do disco — com o logo inteiro, o anel branco encostava na
+borda e se misturava com a barra de abas clara. A 16px as letras não se
+leem; o anel e o bico dão a forma da marca.
 
 **A chamada do Instagram saiu da home**, até a integração ser retomada.
 

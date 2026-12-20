@@ -222,6 +222,7 @@ merge na `main`, senão o deploy de produção quebra.
 | Quem é do workspace (responsável, autor, @) | `carregarPessoas` (`@/lib/queries/pessoas`) | ler `membro_equipe` + `getUser` na página |
 | Quem foi marcado num texto | `extrairMencoes` (`@/modules/aviso/mencao`) | regex na action ou lista mandada pelo navegador |
 | Avisar alguém (sininho + aparelho) | `avisarMencoes`/`avisarResponsavel` (`@/lib/avisos/card`) | inserir em `notificacao` à mão |
+| Gravou algo que aparece no site (produto, preço, foto, seção, categoria, tag, filamento) | `avisarSite()` (`@/lib/vitrine/avisar-site`) junto do `revalidatePath` | esperar os 10 minutos da Vitrine |
 
 ---
 

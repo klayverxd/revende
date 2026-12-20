@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { avisarSite } from "@/lib/vitrine/avisar-site";
 
 /** Salva preço personalizado para um revendedor. Passa null para remover. */
 export async function salvarPrecoRevendedor(
@@ -30,6 +31,7 @@ export async function salvarPrecoRevendedor(
 		if (error) throw new Error(error.message);
 	}
 	revalidatePath(`/produtos/${modeloId}/precos`);
+	avisarSite();
 }
 
 export interface FaixaPrecoData {
@@ -49,6 +51,7 @@ export async function criarFaixaPreco(modeloId: string, data: FaixaPrecoData) {
 	});
 	if (error) throw new Error(error.message);
 	revalidatePath(`/produtos/${modeloId}/precos`);
+	avisarSite();
 }
 
 export async function atualizarFaixaPreco(
@@ -76,6 +79,7 @@ export async function atualizarFaixaPrecoComRevalidate(
 		.eq("preco_id", precoId);
 	if (error) throw new Error(error.message);
 	revalidatePath(`/produtos/${modeloId}/precos`);
+	avisarSite();
 }
 
 export async function deletarFaixaPreco(precoId: string, modeloId: string) {
@@ -86,6 +90,7 @@ export async function deletarFaixaPreco(precoId: string, modeloId: string) {
 		.eq("preco_id", precoId);
 	if (error) throw new Error(error.message);
 	revalidatePath(`/produtos/${modeloId}/precos`);
+	avisarSite();
 }
 
 export async function criarFaixaPrecoRevendedor(
@@ -105,6 +110,7 @@ export async function criarFaixaPrecoRevendedor(
 	});
 	if (error) throw new Error(error.message);
 	revalidatePath(`/produtos/${modeloId}/precos`);
+	avisarSite();
 }
 
 export async function deletarFaixasRevendedor(
@@ -119,6 +125,7 @@ export async function deletarFaixasRevendedor(
 		.eq("modelo_id", modeloId);
 	if (error) throw new Error(error.message);
 	revalidatePath(`/produtos/${modeloId}/precos`);
+	avisarSite();
 }
 
 export async function toggleFaixaAtivo(
@@ -133,4 +140,5 @@ export async function toggleFaixaAtivo(
 		.eq("preco_id", precoId);
 	if (error) throw new Error(error.message);
 	revalidatePath(`/produtos/${modeloId}/precos`);
+	avisarSite();
 }

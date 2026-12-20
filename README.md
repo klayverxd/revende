@@ -51,6 +51,8 @@ Os **nomes** ficam aqui; os valores, nunca. Copie `.env.local.example` para
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | navegador e servidor; chave pública dos avisos no aparelho (migration 038) |
 | `VAPID_PRIVATE_KEY` | **só no servidor**; assina o envio dos avisos. Sem ela, o aviso fica só no sininho |
 | `VAPID_CONTATO` | só no servidor; `mailto:` + e-mail de contato para o serviço de push |
+| `VITRINE_URL` | só no servidor; o endereço do site de vendas (`https://...`), para onde vai o aviso "o site mudou" |
+| `VITRINE_REVALIDAR_SEGREDO` | **só no servidor**, e a MESMA nos dois projetos (sistema e Vitrine); a senha do aviso. Sem ela, o site atualiza sozinho a cada 10 minutos |
 | `TEST_USER_EMAIL`, `TEST_USER_PASSWORD` | só para `npm run test:e2e` |
 
 Variável nova: documente o nome aqui e cadastre na Vercel (Production e Preview).

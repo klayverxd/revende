@@ -16,6 +16,7 @@ import {
 	enderecoDaView,
 	lojasNasLinhas,
 	RENOVAR_EM_SEGUNDOS,
+	TAG_DADOS,
 	variaveisPublicas,
 	type ConexaoPublica,
 } from "./supabase-publico";
@@ -104,7 +105,7 @@ async function lerView<T>(
 ): Promise<T[]> {
 	const resposta = await fetch(enderecoDaView(conexao, view, COLUNAS[view], ordem), {
 		headers: cabecalhos(conexao.chave),
-		next: { revalidate: RENOVAR_EM_SEGUNDOS },
+		next: { revalidate: RENOVAR_EM_SEGUNDOS, tags: [TAG_DADOS] },
 		signal: AbortSignal.timeout(8000),
 	});
 	if (!resposta.ok) {

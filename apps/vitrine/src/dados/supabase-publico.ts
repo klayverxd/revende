@@ -67,6 +67,13 @@ export function cabecalhos(chave: string): Record<string, string> {
  */
 export const RENOVAR_EM_SEGUNDOS = 600;
 
+/**
+ * A etiqueta das leituras do banco (catálogo e cores). O aviso do sistema
+ * (`/api/revalidar`) limpa por ela e a próxima visita já busca de novo; os
+ * dez minutos acima ficam só como rede, para quando o aviso não chegar.
+ */
+export const TAG_DADOS = "vitrine-dados";
+
 /** Quantas lojas diferentes vieram nas linhas — mais de uma, sem slug, é erro. */
 export function lojasNasLinhas(linhas: readonly unknown[]): number {
 	return new Set(linhas.map(l => (l as { loja_slug?: unknown }).loja_slug)).size;

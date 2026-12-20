@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { avisarSite } from "@/lib/vitrine/avisar-site";
 import type { PayloadFoto } from "@/lib/db/contrato";
 import { validar, zUuid } from "@/lib/validacao";
 import {
@@ -29,6 +30,7 @@ function recarregar(modeloId: string) {
 	revalidatePath("/produtos");
 	revalidatePath(`/produtos/${modeloId}`);
 	revalidatePath("/vitrine/produtos");
+	avisarSite();
 }
 
 type Cliente = Awaited<ReturnType<typeof createClient>>;

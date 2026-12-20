@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { avisarSite } from "@/lib/vitrine/avisar-site";
 import { validar, zTexto, zTextoOmitivel, zUuid } from "@/lib/validacao";
 import { proximoNumero, STATUS_COMPRA } from "@/modules/filamento/estoque";
 import { NATUREZAS, problemaDasCores } from "@/modules/filamento/natureza";
@@ -32,6 +33,7 @@ function recarregar() {
 	revalidatePath(`${BASE}/historico`);
 	revalidatePath(`${BASE}/marcas`);
 	revalidatePath(`${BASE}/config`);
+	avisarSite();
 }
 
 const zGramas = z

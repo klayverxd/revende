@@ -5,6 +5,7 @@ import {
 	enderecoDaView,
 	lojasNasLinhas,
 	RENOVAR_EM_SEGUNDOS,
+	TAG_DADOS,
 	variaveisPublicas,
 } from "./supabase-publico";
 
@@ -42,7 +43,7 @@ export async function carregarCores(): Promise<CorFilamento[]> {
 	try {
 		const resposta = await fetch(consulta, {
 			headers: cabecalhos(chave),
-			next: { revalidate: RENOVAR_EM_SEGUNDOS },
+			next: { revalidate: RENOVAR_EM_SEGUNDOS, tags: [TAG_DADOS] },
 			signal: AbortSignal.timeout(5000),
 		});
 		if (!resposta.ok) {

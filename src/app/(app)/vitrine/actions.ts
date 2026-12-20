@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { avisarSite } from "@/lib/vitrine/avisar-site";
 import { validar, zTexto, zTextoOmitivel, zUuid } from "@/lib/validacao";
 import {
 	DISPONIBILIDADES,
@@ -27,6 +28,7 @@ function recarregar() {
 	revalidatePath("/vitrine/produtos");
 	revalidatePath("/vitrine/categorias");
 	revalidatePath("/vitrine/config");
+	avisarSite();
 }
 
 /**

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { avisarSite } from "@/lib/vitrine/avisar-site";
 import { gerarCodigoModelo } from "@/lib/queries/modelo";
 
 export interface ProdutoData {
@@ -61,6 +62,7 @@ export async function criarProduto(data: ProdutoData) {
 	}
 
 	revalidatePath("/produtos");
+	avisarSite();
 	return { modeloId: novoModelo.modelo_id as string };
 }
 
@@ -105,6 +107,7 @@ export async function atualizarProduto(id: string, data: ProdutoData) {
 	}
 
 	revalidatePath("/produtos");
+	avisarSite();
 	revalidatePath(`/produtos/${id}`);
 }
 
@@ -155,6 +158,7 @@ export async function atualizarCustoEPreco(
 	}
 
 	revalidatePath("/produtos");
+	avisarSite();
 	revalidatePath(`/produtos/${id}`);
 }
 
@@ -196,6 +200,7 @@ export async function atualizarPrecoAtacado(
 	}
 
 	revalidatePath("/produtos");
+	avisarSite();
 	revalidatePath(`/produtos/${id}`);
 }
 
@@ -209,6 +214,7 @@ export async function deletarProdutos(ids: string[]) {
 
 	if (error) throw new Error(error.message);
 	revalidatePath("/produtos");
+	avisarSite();
 }
 
 export async function ativarProdutos(ids: string[]) {
@@ -221,6 +227,7 @@ export async function ativarProdutos(ids: string[]) {
 
 	if (error) throw new Error(error.message);
 	revalidatePath("/produtos");
+	avisarSite();
 }
 
 export async function desativarProdutos(ids: string[]) {
@@ -233,6 +240,7 @@ export async function desativarProdutos(ids: string[]) {
 
 	if (error) throw new Error(error.message);
 	revalidatePath("/produtos");
+	avisarSite();
 }
 
 export async function salvarFotoUrl(modeloId: string, fotoUrl: string | null) {
@@ -245,5 +253,6 @@ export async function salvarFotoUrl(modeloId: string, fotoUrl: string | null) {
 
 	if (error) throw new Error(error.message);
 	revalidatePath("/produtos");
+	avisarSite();
 	revalidatePath(`/produtos/${modeloId}`);
 }

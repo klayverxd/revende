@@ -182,10 +182,15 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
 									<dd>{categoria}</dd>
 								</div>
 							)}
-							<div className="lj-dado">
-								<dt>Personalizável</dt>
-								<dd>{produto.personalizavel ? "Sim, do seu jeito" : "Não"}</dd>
-							</div>
+							{/* Só quando é: "Personalizável: Não" soava como porta fechada, e
+							    quase toda peça aceita outra cor ou outro tamanho (usuário,
+							    2026-12-20). O bloco "Personalização", mais abaixo, diz isso. */}
+							{produto.personalizavel && (
+								<div className="lj-dado">
+									<dt>Personalizável</dt>
+									<dd>Sim, do seu jeito</dd>
+								</div>
+							)}
 						</dl>
 
 						{(produto.ocasioes.length > 0 || produto.temas.length > 0) && (

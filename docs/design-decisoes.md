@@ -894,6 +894,10 @@ projeto é vitrine e catálogo, e o preço entra só nos mais pedidos.
   aqui no site") foram reescritos.
 - **Recusado:** trocar "Sob consulta" por "Personalizável". Quase tudo é
   personalizável, e seria o mesmo ruído com outra palavra.
+- **"Personalizável: Não" saiu da ficha técnica** (mesmo dia): a linha só
+  aparece quando a peça é personalizável. "Não" soava como porta fechada, e
+  quase toda peça aceita outra cor ou outro tamanho. O bloco
+  "Personalização" continua dizendo isso a quem abre a ficha.
 
 ## Destaque e foto do nicho escolhidos no sistema (2026-12-20)
 

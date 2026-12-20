@@ -1,6 +1,31 @@
 # Migrations: como aplicar
 
-## A 041 (PENDENTE — escrita em 2026-12-20) — a foto de cada nicho no site
+## A 042 (aplicada — 2026-12-20) — um tema para cada seção
+
+`042_temas_das_secoes.sql` libera três temas novos para as seções da
+página inicial: **Confeitaria** (framboesa, com um cupcake), **Brindes para
+empresas** (`negocios`: grafite com dourado, uma caixa de presente) e
+**Personalizados** (petróleo, um coração). Troca o CHECK de
+`vitrine_secao.tema` pelo novo, com os sete temas, e regrava o comentário
+da coluna. **Não depende de nenhuma migration depois da 025.** Rodar de
+novo não muda nada: ela tira o CHECK de tema que houver, pelo nome que
+tiver, e põe o novo.
+
+**Ordem: migration primeiro.** Sem ela, escolher um dos temas novos na tela
+de seções dá o aviso "Falta rodar a migration 042". Nada do que já existe
+quebra, e a Vitrine pinta de azul um tema que não conhece.
+
+Depois de rodar a 042:
+
+```sql
+-- 1. A linha da 042 na consulta de conferência dá true.
+
+-- 2. O CHECK novo, com os sete temas.
+SELECT pg_get_constraintdef(oid) FROM pg_constraint
+WHERE conrelid = 'vitrine_secao'::regclass AND contype = 'c';
+```
+
+## A 041 (aplicada — 2026-12-20) — a foto de cada nicho no site
 
 `041_capa_do_nicho.sql` deixa escolher, em *Site de vendas → Categorias e
 tags*, qual produto dá a foto de cada nicho em "O que você procura?". Sem

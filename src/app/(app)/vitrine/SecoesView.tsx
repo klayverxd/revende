@@ -41,7 +41,7 @@ import {
 /**
  * As seções da home.
  *
- * Uma seção é uma capa (título, subtítulo, chamada, tema da época) mais uma
+ * Uma seção é uma capa (título, subtítulo, chamada, tema) mais uma
  * lista de produtos escolhidos à mão. A chamada abre o catálogo já filtrado,
  * e o filtro mora na própria seção: capa e filtro são a mesma ideia dita
  * duas vezes, e separá-los garante que um dia a capa "Natal" leve para uma
@@ -351,8 +351,8 @@ function ModalSecao({
 						placeholder="Ver tudo de Natal"
 					/>
 					<Select
-						label="Tema da época"
-						hint="Troca só a cor da capa. O resto do site não muda."
+						label="Tema da seção"
+						hint="A cor e o desenho da capa. O resto do site não muda."
 						value={v.tema}
 						onChange={e => setV({ ...v, tema: e.target.value as TemaSazonal })}
 						options={TEMAS_SAZONAIS.map(t => ({ value: t, label: ROTULO_TEMA[t] }))}

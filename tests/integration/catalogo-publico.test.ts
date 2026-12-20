@@ -138,6 +138,30 @@ describe("as views que a Vitrine lê", () => {
 		assert.deepEqual(s?.produtos, ["terco"]);
 	});
 
+	test("a seção aceita os temas de nicho e recusa o que não existe (042)", async () => {
+		const SECAO = "40000000-0000-4000-8000-000000000001";
+		const secoes = () => ler<LinhaSecao>("secoes_publicas");
+		const montar = async () =>
+			montarCatalogo({
+				produtos: await ler<LinhaProduto>("catalogo_publico"),
+				secoes: await secoes(),
+				categorias: await ler<LinhaCategoria>("categorias_publicas"),
+				tags: await ler<LinhaTag>("tags_publicas"),
+			});
+
+		for (const tema of ["confeitaria", "negocios", "personalizado"]) {
+			await db.exec(`UPDATE vitrine_secao SET tema = '${tema}' WHERE secao_id = '${SECAO}';`);
+			assert.equal((await montar()).secoes[0]?.tema, tema);
+		}
+
+		await assert.rejects(
+			db.exec(`UPDATE vitrine_secao SET tema = 'roxo-neon' WHERE secao_id = '${SECAO}';`),
+			/vitrine_secao_tema_check/,
+		);
+
+		await db.exec(`UPDATE vitrine_secao SET tema = 'religioso' WHERE secao_id = '${SECAO}';`);
+	});
+
 	test("a foto escolhida para o nicho só vale com o produto no site e no nicho (041)", async () => {
 		const CAT = "10000000-0000-4000-8000-000000000001";
 		await db.exec(`UPDATE vitrine_categoria SET capa_modelo_id = '30000000-0000-4000-8000-000000000003' WHERE categoria_id = '${CAT}';`);

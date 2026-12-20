@@ -307,11 +307,20 @@ dos cartões: só a exceção aparece (ver `design-vitrine`). Mesmas colunas;
 não depende de nada depois da 025. A Vitrine já lê o banco:
 `CATALOGO_DO_BANCO=1` está na Vercel desde 2026-12-19.
 
-**A `041` está PENDENTE** (escrita em 2026-12-20): a foto de cada nicho em
-"O que você procura?", escolhida em *Site de vendas → Categorias e tags*
-(`vitrine_categoria.capa_modelo_id` + view `capas_publicas`). O sistema e a
-Vitrine leem a escolha sem exigir, então o código pode ir antes. De
-passagem, regrava o comentário da coluna `modelo.disponibilidade`.
+**A `041` está aplicada** (o usuário rodou em 2026-12-20; a view
+`capas_publicas` respondeu pela anon key no mesmo dia): a foto de cada
+nicho em "O que você procura?", escolhida em *Site de vendas → Categorias e
+tags* (`vitrine_categoria.capa_modelo_id` + view `capas_publicas`). De
+passagem, regravou o comentário da coluna `modelo.disponibilidade`.
+
+**A `042` está aplicada** (o usuário rodou em 2026-12-20; não conferido
+pela consulta ainda): um tema para cada seção
+da página inicial. Além das épocas (natal, professores, religioso), o CHECK
+de `vitrine_secao.tema` passa a aceitar `confeitaria`, `negocios` (brindes
+para empresas) e `personalizado`. A lista é a mesma de
+`src/modules/vitrine/estrutura.ts` e de `apps/vitrine/src/dados/tema.ts`,
+com teste que confere as três. Num banco sem ela, escolher um tema novo
+dá o aviso "Falta rodar a migration 042".
 
 **Palavra vetada (usuário, 2026-12-20):** o nome de estabelecimento que o
 site usava para o lugar onde eles imprimem saiu do projeto inteiro, e

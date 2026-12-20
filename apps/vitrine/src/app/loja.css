@@ -458,6 +458,46 @@ html:has(.loja) {
 }
 
 /*
+ * OS TEMAS DE NICHO (migration 042, usuário em 2026-12-20): cada seção da
+ * página inicial com a sua cor, para as capas não serem todas o mesmo azul.
+ * Vestem só a capa da própria seção — não têm janela no calendário. Moram
+ * aqui e não no `globals.css` porque aquela folha é das amostras também.
+ *
+ * Cada cor foi escolhida longe das outras capas que podem ficar vizinhas:
+ * navy (o ano todo), vermelho (Natal), âmbar (professores), violeta (fé).
+ *
+ *   confeitaria   framboesa, com traço rosa-glacê     branco 8,8:1 · traço 5,2:1
+ *   negocios      grafite, com traço dourado          branco 13:1  · traço 7,9:1
+ *   personalizado petróleo, com traço água            branco 9,9:1 · traço 5,8:1
+ *
+ * `--tema-destaque` é a mesma cor, mais clara, para o elo e o sublinhado
+ * sobre o papel — todos acima de 4,5:1 contra o branco.
+ */
+.loja.loja[data-tema="confeitaria"],
+.loja.loja [data-tema="confeitaria"] {
+	--tema-destaque: #a3245f;
+	--tema-capa: #8a1f52;
+	--tema-capa-tinta: #ffffff;
+	--tema-capa-traco: #f7b6d2;
+}
+
+.loja.loja[data-tema="negocios"],
+.loja.loja [data-tema="negocios"] {
+	--tema-destaque: #3d4b60;
+	--tema-capa: #27313f;
+	--tema-capa-tinta: #ffffff;
+	--tema-capa-traco: #e9c46a;
+}
+
+.loja.loja[data-tema="personalizado"],
+.loja.loja [data-tema="personalizado"] {
+	--tema-destaque: #0f6570;
+	--tema-capa: #0e4a55;
+	--tema-capa-tinta: #ffffff;
+	--tema-capa-traco: #8fd3d6;
+}
+
+/*
  * No celular o herói desce 8px: a guirlanda pende 28px sob o cabeçalho, e
  * com o respiro de 20px as bolas encostavam no "Carinho". Fora da camada de
  * componentes para vencer o `pt-5` da utilitária.

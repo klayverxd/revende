@@ -133,7 +133,9 @@ export interface FiltroLink {
 	personalizavel?: boolean;
 }
 
-export type TemaId = "neutro" | "natal" | "professores" | "religioso";
+import type { TemaId } from "./tema";
+
+export type { TemaId };
 
 /**
  * O catálogo inteiro, como a loja o enxerga — venha do banco ou do JSON.

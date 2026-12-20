@@ -12,7 +12,21 @@
  * Não importa React nem Next.
  */
 
-export const TEMAS = ["neutro", "natal", "professores", "religioso"] as const;
+/**
+ * As épocas e, desde a migration 042, os nichos: cada seção da página
+ * inicial tem o seu (usuário, 2026-12-20). Só as épocas têm janela no
+ * calendário; os nichos vestem apenas a capa da própria seção. A lista é a
+ * mesma do sistema (`src/modules/vitrine/estrutura.ts`) e do CHECK do banco.
+ */
+export const TEMAS = [
+	"neutro",
+	"natal",
+	"professores",
+	"religioso",
+	"confeitaria",
+	"negocios",
+	"personalizado",
+] as const;
 export type TemaId = (typeof TEMAS)[number];
 
 export const ROTULO_TEMA: Record<TemaId, string> = {
@@ -20,6 +34,9 @@ export const ROTULO_TEMA: Record<TemaId, string> = {
 	natal: "Natal",
 	professores: "Dia dos Professores",
 	religioso: "Datas religiosas",
+	confeitaria: "Confeitaria",
+	negocios: "Brindes para empresas",
+	personalizado: "Personalizados",
 };
 
 /** Uma janela do calendário, em `mmdd` — 1101 é 1º de novembro. */

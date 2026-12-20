@@ -65,8 +65,11 @@ describe("a pré-visualização", () => {
 		assert.equal(temaDaPagina(em(5, 10), null), "neutro");
 	});
 
-	test("temaValido aceita só os quatro", () => {
+	test("temaValido aceita só os temas da lista", () => {
 		assert.equal(temaValido("natal"), "natal");
+		assert.equal(temaValido("confeitaria"), "confeitaria");
+		assert.equal(temaValido("negocios"), "negocios");
+		assert.equal(temaValido("personalizado"), "personalizado");
 		assert.equal(temaValido("NATAL"), null);
 		assert.equal(temaValido(""), null);
 		assert.equal(temaValido(undefined), null);

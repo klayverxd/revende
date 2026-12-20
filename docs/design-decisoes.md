@@ -907,3 +907,23 @@ projeto é vitrine e catálogo, e o preço entra só nos mais pedidos.
   leva o produto para o topo da página inicial.
 - A lista de *Produtos no site* ganhou filtros por categoria, ocasião ou
   tema, prazo, preço e destaques (`@/modules/vitrine/filtro-produtos`).
+
+## Um tema para cada seção da página inicial (2026-12-20)
+
+**Pedido do usuário**: as seções novas (confeitaria, brindes,
+personalizados) não podiam ser todas o mesmo azul. O tema, que era só da
+época, passou a ter também os nichos (migration 042):
+
+| Tema | Capa | Traço e desenho |
+|---|---|---|
+| `confeitaria` | framboesa `#8a1f52` | rosa-glacê, um cupcake |
+| `negocios` | grafite `#27313f` | dourado, uma caixa de presente |
+| `personalizado` | petróleo `#0e4a55` | água, um coração |
+
+- As cores ficam longe das capas que podem ser vizinhas: navy (ano todo),
+  vermelho (Natal), âmbar (professores) e violeta (fé). O grafite com
+  dourado é o "presente de empresa"; a framboesa é a cor do doce.
+- O desenho segue a regra das outras quatro figuras: uma linha só, traço de
+  2,5, que se desenha uma vez quando a capa entra na tela.
+- Os temas de nicho não têm janela no calendário: `?tema=confeitaria`
+  pré-visualiza, mas nenhum dia do ano veste o site inteiro com eles.

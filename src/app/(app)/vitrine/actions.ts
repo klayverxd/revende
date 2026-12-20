@@ -500,6 +500,14 @@ const schemaSecao = z.object({
 
 export type EntradaSecao = z.input<typeof schemaSecao>;
 
+/** O banco recusa tema que a 042 ainda não liberou: diz o que falta. */
+function erroDaSecao(mensagem: string): Error {
+	if (mensagem.includes("vitrine_secao_tema_check")) {
+		return new Error("Falta rodar a migration 042 no Supabase para usar este tema.");
+	}
+	return new Error(mensagem);
+}
+
 export async function salvarSecao(input: EntradaSecao) {
 	const dados = validar(schemaSecao, input, "Não foi possível salvar a seção");
 	const supabase = await createClient();
@@ -521,7 +529,7 @@ export async function salvarSecao(input: EntradaSecao) {
 			.from("vitrine_secao")
 			.update(registro)
 			.eq("secao_id", dados.secao_id);
-		if (error) throw new Error(error.message);
+		if (error) throw erroDaSecao(error.message);
 	} else {
 		const { data } = await supabase
 			.from("vitrine_secao")
@@ -533,7 +541,7 @@ export async function salvarSecao(input: EntradaSecao) {
 		const { error } = await supabase
 			.from("vitrine_secao")
 			.insert({ ...registro, ordem: ultima + PASSO_ORDEM });
-		if (error) throw new Error(error.message);
+		if (error) throw erroDaSecao(error.message);
 	}
 
 	recarregar();

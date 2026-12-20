@@ -38,15 +38,34 @@ export function ehDisponibilidade(v: unknown): v is Disponibilidade {
 
 /* ---------------------------------------------------------------- temas --- */
 
-export const TEMAS_SAZONAIS = ["neutro", "natal", "professores", "religioso"] as const;
+/**
+ * O tema da capa de uma seção: uma cor e um desenho, nada mais.
+ *
+ * Nasceu só sazonal (o nome ficou); desde a migration 042 inclui os nichos,
+ * porque o usuário quis um tema para cada seção da página inicial
+ * (2026-12-20). A lista é a mesma do CHECK do banco e de
+ * `apps/vitrine/src/dados/tema.ts` — há teste que confere as três.
+ */
+export const TEMAS_SAZONAIS = [
+	"neutro",
+	"natal",
+	"professores",
+	"religioso",
+	"confeitaria",
+	"negocios",
+	"personalizado",
+] as const;
 
 export type TemaSazonal = (typeof TEMAS_SAZONAIS)[number];
 
 export const ROTULO_TEMA: Record<TemaSazonal, string> = {
-	neutro: "Neutro",
+	neutro: "Azul da marca",
 	natal: "Natal",
 	professores: "Dia dos Professores",
 	religioso: "Religioso",
+	confeitaria: "Confeitaria",
+	negocios: "Brindes para empresas",
+	personalizado: "Personalizados",
 };
 
 export function ehTemaSazonal(v: unknown): v is TemaSazonal {

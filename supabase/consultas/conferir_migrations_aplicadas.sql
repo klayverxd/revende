@@ -149,7 +149,10 @@ FROM (VALUES
 
   ('041', 'vitrine_categoria.capa_modelo_id',
     EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'vitrine_categoria' AND column_name = 'capa_modelo_id')),
-  ('041', 'view capas_publicas', to_regclass('public.capas_publicas') IS NOT NULL)
+  ('041', 'view capas_publicas', to_regclass('public.capas_publicas') IS NOT NULL),
+
+  ('042', 'seção aceita os temas de nicho',
+    EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'vitrine_secao'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) LIKE '%personalizado%'))
 ) AS m(migration, verificacao, ok)
 ORDER BY 1, 2;
 

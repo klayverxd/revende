@@ -173,6 +173,15 @@ de hover ia de borda a borda, sem folga. O sublinhado coral que cresce mantém
 o alvo e fala a mesma língua do `.lj-elo` do corpo da página.
 
 Tema sazonal é **pele**: `data-tema="natal|professores|religioso|neutro"`.
+Desde a migration 042 há também os **temas de nicho**, `confeitaria`
+(framboesa, cupcake), `negocios` (grafite e dourado, caixa de presente) e
+`personalizado` (petróleo, coração): cada seção da página inicial tem o
+seu, a pedido do usuário (2026-12-20). Eles não têm janela no calendário,
+vestem só a capa da própria seção e moram em `loja.css`, não no
+`globals.css` das amostras. Tema novo pede quatro coisas juntas: a cor em
+`loja.css` (branco ≥ 4,5:1 sobre a capa, traço ≥ 3:1), o desenho em
+`FIGURAS` (`arte.tsx`), as duas listas (`tema.ts` e `estrutura.ts`) e uma
+migration com o CHECK novo.
 Tipografia, grade e componentes nunca mudam com a época. **Nunca** faça
 `--x: var(--tema-destaque)` num alias: o valor congela e o `data-tema`
 aninhado para de funcionar.

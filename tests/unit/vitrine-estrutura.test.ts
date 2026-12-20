@@ -1,6 +1,6 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import {
 	DISPONIBILIDADES,
 	ordemAoMover,
@@ -159,11 +159,32 @@ describe("as três listas de disponibilidade são a mesma", () => {
 		assert.deepEqual(daVitrine, [...DISPONIBILIDADES]);
 	});
 
+	/**
+	 * Vale o CHECK da ÚLTIMA migration que o define: a 025 criou com as
+	 * épocas, e a 042 trocou pela lista com os nichos.
+	 */
 	test("o CHECK de tema da seção usa exatamente a lista de temas", () => {
-		const sql = readFileSync("supabase/migrations/025_vitrine.sql", "utf8");
-		const m = sql.match(/CHECK \(tema IN \(([^)]+)\)\)/);
-		assert.ok(m, "não achei o CHECK de tema na migration");
-		const doBanco = m[1].split(",").map(s => s.trim().replace(/'/g, ""));
+		const pasta = "supabase/migrations";
+		const ultimo = readdirSync(pasta)
+			.filter(nome => nome.endsWith(".sql"))
+			.sort()
+			.map(nome => readFileSync(`${pasta}/${nome}`, "utf8").match(/CHECK \(tema IN \(([^)]+)\)\)/))
+			.filter((m): m is RegExpMatchArray => m !== null)
+			.at(-1);
+		assert.ok(ultimo, "não achei o CHECK de tema nas migrations");
+		const doBanco = ultimo[1].split(",").map(s => s.trim().replace(/'/g, ""));
 		assert.deepEqual(doBanco, [...TEMAS_SAZONAIS]);
+	});
+
+	/** Tema que o sistema oferece e o site não sabe pintar viraria azul. */
+	test("a Vitrine tem exatamente os mesmos temas", () => {
+		const ts = readFileSync("apps/vitrine/src/dados/tema.ts", "utf8");
+		const m = ts.match(/export const TEMAS = \[([^\]]+)\] as const/);
+		assert.ok(m, "não achei TEMAS em apps/vitrine/src/dados/tema.ts");
+		const daVitrine = m[1]
+			.split(",")
+			.map(s => s.trim().replace(/"/g, ""))
+			.filter(Boolean);
+		assert.deepEqual(daVitrine, [...TEMAS_SAZONAIS]);
 	});
 });

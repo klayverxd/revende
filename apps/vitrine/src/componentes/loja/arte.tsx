@@ -368,6 +368,25 @@ const FIGURAS: Record<TemaId, { d: string; rotulo: string }> = {
 		d: "M 42 10 L 58 10 L 58 38 L 86 38 L 86 54 L 58 54 L 58 92 L 42 92 L 42 54 L 14 54 L 14 38 L 42 38 Z",
 		rotulo: "Cruz desenhada em uma linha",
 	},
+	confeitaria: {
+		d:
+			"M 24 56 L 76 56 L 69 90 L 31 90 Z M 37 56 L 40 90 M 50 56 L 50 90 M 63 56 L 60 90 " +
+			"M 24 56 C 12 54 14 38 28 40 C 26 28 40 22 50 28 C 60 22 74 28 72 40 C 86 38 88 54 76 56 " +
+			"M 50 28 C 46 20 52 12 58 10",
+		rotulo: "Cupcake desenhado em uma linha",
+	},
+	negocios: {
+		d:
+			"M 16 38 L 84 38 L 84 52 L 16 52 Z M 22 52 L 22 90 L 78 90 L 78 52 M 50 38 L 50 90 " +
+			"M 50 38 C 42 22 24 20 28 32 C 30 38 42 38 50 38 C 58 38 70 38 72 32 C 76 20 58 22 50 38",
+		rotulo: "Caixa de presente desenhada em uma linha",
+	},
+	personalizado: {
+		d:
+			"M 50 88 C 24 70 12 54 14 38 C 16 24 30 16 42 22 C 46 24 49 28 50 32 " +
+			"C 51 28 54 24 58 22 C 70 16 84 24 86 38 C 88 54 76 70 50 88 Z",
+		rotulo: "Coração desenhado em uma linha",
+	},
 };
 
 /**

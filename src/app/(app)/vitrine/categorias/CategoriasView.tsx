@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
+import Image from "next/image";
+import { ArrowDown, ArrowUp, Check, ImageIcon, Pencil, Plus, Trash2 } from "lucide-react";
 import {
 	Badge,
 	Button,
@@ -12,7 +13,8 @@ import {
 	Select,
 	useToast,
 } from "@/components/ui";
-import type { CategoriaVitrine, TagVitrine } from "@/lib/queries/vitrine";
+import type { CapasDosNichos, CategoriaVitrine, TagVitrine } from "@/lib/queries/vitrine";
+import { capaAutomatica, capaNoSite, type CandidataCapa } from "@/modules/vitrine/capa-do-nicho";
 import {
 	ordemAoMover,
 	paraSlug,
@@ -23,6 +25,7 @@ import {
 	type TipoTag,
 } from "@/modules/vitrine/estrutura";
 import {
+	definirCapaDoNicho,
 	excluirCategoria,
 	excluirTag,
 	reordenarCategoria,
@@ -41,13 +44,15 @@ import {
 interface Props {
 	categorias: CategoriaVitrine[];
 	tags: TagVitrine[];
+	capas: CapasDosNichos;
 }
 
-export default function CategoriasView({ categorias, tags }: Props) {
+export default function CategoriasView({ categorias, tags, capas }: Props) {
 	const { showToast } = useToast();
 	const [pendente, iniciar] = useTransition();
 	const [editCat, setEditCat] = useState<EntradaCategoria | null>(null);
 	const [editTag, setEditTag] = useState<EntradaTag | null>(null);
+	const [escolhendoFoto, setEscolhendoFoto] = useState<CategoriaVitrine | null>(null);
 
 	function rodar(acao: () => Promise<void>, ok: string) {
 		iniciar(async () => {
@@ -125,6 +130,15 @@ export default function CategoriasView({ categorias, tags }: Props) {
 									</div>
 									{c.resumo && (
 										<p className="truncate text-sm text-mid-gray">{c.resumo}</p>
+									)}
+									{capas.disponivel && (
+										<FotoDoNicho
+											categoria={c}
+											escolhidaId={capas.escolhida[c.categoria_id] ?? null}
+											candidatas={capas.candidatas[c.categoria_id] ?? []}
+											pendente={pendente}
+											aoEscolher={() => setEscolhendoFoto(c)}
+										/>
 									)}
 								</div>
 								<Button
@@ -260,6 +274,22 @@ export default function CategoriasView({ categorias, tags }: Props) {
 				)}
 			</Card>
 
+			{escolhendoFoto && (
+				<EscolherFotoDoNicho
+					categoria={escolhendoFoto}
+					escolhidaId={capas.escolhida[escolhendoFoto.categoria_id] ?? null}
+					candidatas={capas.candidatas[escolhendoFoto.categoria_id] ?? []}
+					pendente={pendente}
+					aoFechar={() => setEscolhendoFoto(null)}
+					aoEscolher={modeloId =>
+						rodar(async () => {
+							await definirCapaDoNicho(escolhendoFoto.categoria_id, modeloId);
+							setEscolhendoFoto(null);
+						}, modeloId ? "Foto do nicho escolhida" : "A foto voltou ao automático")
+					}
+				/>
+			)}
+
 			{editCat && (
 				<Modal
 					open
@@ -369,5 +399,147 @@ export default function CategoriasView({ categorias, tags }: Props) {
 				</Modal>
 			)}
 		</div>
+	);
+}
+
+/**
+ * A foto que o site mostra para o nicho em "O que você procura?", na linha
+ * da categoria. Diz QUAL peça é — "automática" sozinho não ajuda a decidir.
+ */
+function FotoDoNicho({
+	categoria,
+	escolhidaId,
+	candidatas,
+	pendente,
+	aoEscolher,
+}: {
+	categoria: CategoriaVitrine;
+	escolhidaId: string | null;
+	candidatas: CandidataCapa[];
+	pendente: boolean;
+	aoEscolher: () => void;
+}) {
+	const { peca, escolhida, escolhaPerdida } = capaNoSite(escolhidaId, candidatas);
+
+	if (!peca) {
+		return (
+			<p className="mt-1 text-xs text-mid-gray">
+				Sem foto no site: nenhum produto desta categoria está ligado e com foto.
+			</p>
+		);
+	}
+
+	return (
+		<div className="mt-1.5 flex items-center gap-2">
+			<span className="relative size-8 shrink-0 overflow-hidden rounded-sm bg-canvas">
+				<Image src={peca.foto_url} alt="" fill sizes="32px" className="object-cover" />
+			</span>
+			<p className="min-w-0 flex-1 text-xs text-mid-gray">
+				<span className="block truncate text-ink">{peca.nome}</span>
+				{escolhaPerdida
+					? "A escolhida saiu do site; voltou ao automático"
+					: escolhida
+						? "Foto escolhida"
+						: "Foto automática"}
+			</p>
+			<Button
+				variant="outline"
+				size="sm"
+				disabled={pendente}
+				onClick={aoEscolher}
+				aria-label={`Escolher a foto de ${categoria.nome} no site`}
+			>
+				<ImageIcon /> Escolher foto
+			</Button>
+		</div>
+	);
+}
+
+/**
+ * Escolher a foto do nicho VENDO as fotos: o nome do produto não diz se a
+ * foto dele lê como o nicho — foi o caso do letreiro "Deus é fiel", que
+ * deixava Festa e lembrancinhas com cara de Religioso.
+ */
+function EscolherFotoDoNicho({
+	categoria,
+	escolhidaId,
+	candidatas,
+	pendente,
+	aoFechar,
+	aoEscolher,
+}: {
+	categoria: CategoriaVitrine;
+	escolhidaId: string | null;
+	candidatas: CandidataCapa[];
+	pendente: boolean;
+	aoFechar: () => void;
+	aoEscolher: (modeloId: string | null) => void;
+}) {
+	const { peca, escolhida } = capaNoSite(escolhidaId, candidatas);
+	const automatica = capaAutomatica(candidatas);
+
+	return (
+		<Modal
+			open
+			onClose={aoFechar}
+			title={`Foto de ${categoria.nome} no site`}
+			footer={
+				<Button variant="outline" onClick={aoFechar} disabled={pendente}>
+					Fechar
+				</Button>
+			}
+		>
+			<p className="mb-3 text-sm text-mid-gray">
+				É a foto do atalho em “O que você procura?”, na página inicial. Só aparecem os
+				produtos desta categoria que estão no site e têm foto.
+			</p>
+
+			{candidatas.length === 0 ? (
+				<p className="text-sm text-ink">
+					Nenhum produto desta categoria está no site com foto. Ligue um em Produtos no site
+					e volte aqui.
+				</p>
+			) : (
+				<>
+					<button
+						type="button"
+						disabled={pendente}
+						aria-pressed={!escolhida}
+						onClick={() => aoEscolher(null)}
+						className="mb-3 flex w-full cursor-pointer items-center gap-3 rounded-nested border border-hairline p-2 text-left transition-colors hover:bg-canvas aria-pressed:border-primary aria-pressed:bg-primary-soft disabled:cursor-default"
+					>
+						<span className="min-w-0 flex-1 text-sm">
+							<span className="block font-medium text-ink">Automática</span>
+							<span className="block truncate text-xs text-mid-gray">
+								Hoje seria: {automatica?.nome}. Muda sozinha quando o catálogo muda.
+							</span>
+						</span>
+						{!escolhida && <Check className="size-4 shrink-0 text-accent" />}
+					</button>
+
+					<ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+						{candidatas.map(c => {
+							const marcada = escolhida && peca?.modelo_id === c.modelo_id;
+							return (
+								<li key={c.modelo_id}>
+									<button
+										type="button"
+										disabled={pendente}
+										aria-pressed={marcada}
+										onClick={() => aoEscolher(c.modelo_id)}
+										className="group flex w-full cursor-pointer flex-col gap-1 rounded-nested p-1 text-left transition-colors hover:bg-canvas aria-pressed:bg-primary-soft disabled:cursor-default"
+									>
+										<span className="relative aspect-square w-full overflow-hidden rounded-sm bg-canvas ring-primary group-aria-pressed:ring-2">
+											<Image src={c.foto_url} alt="" fill sizes="120px" className="object-cover" />
+										</span>
+										<span className="line-clamp-2 text-xs text-ink">{c.nome}</span>
+									</button>
+								</li>
+							);
+						})}
+					</ul>
+				</>
+			)}
+		</Modal>
 	);
 }

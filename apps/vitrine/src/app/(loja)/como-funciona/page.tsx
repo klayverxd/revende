@@ -47,7 +47,8 @@ export default function ComoFunciona() {
 					<h2 className="lj-h2 mb-3">Pronta entrega, em produção, sob encomenda</h2>
 					<p className="lj-corpo mb-6">
 						Aqui nada esgota: o que não está pronto volta a ser
-						feito. O que muda é o prazo, e é isso que o selo de cada produto diz.
+						feito. Quase tudo sai sob encomenda, e o produto avisa quando já está
+						pronto ou na impressora.
 					</p>
 					<ComoChega />
 					<p className="lj-mini mt-4">

@@ -26,7 +26,7 @@ As regras completas estão em `.claude/skills/design-sistema/SKILL.md` (sistema)
 | 2026-11-28 | **A barra lateral ganhou token próprio (`--color-rail`)**, azul-marinho no escuro e azul claro no tema claro; o item ativo virou azul preenchido com texto branco. | É o maior bloco de cor da tela: é dela que depende a presença do azul, e era o que faltava. |
 | 2026-11-28 | **Dois tokens de azul: `--color-primary` (preenchimento) e `--color-accent` (texto e ícone).** Os 51 usos de `text-primary` viraram `text-accent`. | As exigências de contraste puxam para lados opostos: branco sobre azul pede azul escuro, azul sobre o fundo pede azul claro. No tema claro dava para disfarçar; no escuro é a diferença entre legível e ilegível. |
 | 2026-11-28 | **A paleta antiga (`marca-50`…`marca-900`) saiu do `globals.css`**, com os últimos três componentes migrados para tokens. | Dois conjuntos de tokens convivendo é o jeito mais rápido de uma tela voltar a destoar — e nenhum deles sobreviveria ao tema escuro. |
-| 2026-11-28 | **Disponibilidade com três estados** (pronta entrega, em produção, sob encomenda) com selo no cartão, e **sem "esgotado"**. | Numa oficina sob demanda o que acabou volta a ser feito: muda o prazo, não a existência do produto. "Quando chega?" é a primeira pergunta de quem compra peça impressa. |
+| 2026-11-28 | **Disponibilidade com três estados** (pronta entrega, em produção, sob encomenda) com selo no cartão, e **sem "esgotado"**. | Numa produção sob demanda o que acabou volta a ser feito: muda o prazo, não a existência do produto. "Quando chega?" é a primeira pergunta de quem compra peça impressa. |
 | 2026-11-30 | **A display da Vitrine passa a ser a KANIT**, a fonte do logotipo da Imprimimos, nos títulos, na assinatura, no nome do produto e no preço. Hanken Grotesk fica no corpo. **A Fraunces sai** (continua só na amostra `/amostras/organica`). | Pedido do usuário: trazer a tipografia da marca e um ar mais premium. A Fraunces, com SOFT e WONK abertos, era a coisa mais mole da página e puxava para o lado oposto — e, ao lado da Kanit, seria uma terceira família num site que carrega no 4G. |
 | 2026-11-30 | **O pingo sobre o I maiúsculo é desenhado em CSS** (`.lj-pingo::after`), não em SVG, com as proporções medidas na arte: 34,5% da altura de caixa alta, a 5% dela acima do I. | Nenhuma fonte tem variante "I com pingo". SVG resolveria e custaria o texto: nada de selecionar, de achar pela busca do navegador, de refluir enquanto a fonte não chega. |
 | 2026-11-30 | **A escala de cantos apertou: 12/18/24/32px → 6/8/12/14/20px**, e a cápsula (999px) passa a valer só para disco ou barra. O que carrega texto usa a escala. | Pedido do usuário ("arredondar menos as bordas", "um ar mais premium"). Cartão de 24px e botão em cápsula leem como brinquedo, e a moldura macia disputava maciez com a peça, que é o assunto. O orgânico continua na curva das capas e no fio, que é onde ele sempre esteve. |
@@ -78,7 +78,7 @@ Valem para todas as telas; a skill continua sendo a referência no resto.
 | 2026-11-28 | **Campos com 16px no celular** e 14px a partir de 640px. | Abaixo de 16px o Safari do iPhone dá zoom na página ao focar o campo. |
 | 2026-11-28 | **Lista de opções do `<select>` estilizada com `appearance: base-select`** (Chrome/Edge 135+), mantendo o `<select>` nativo. Firefox e Safari seguem com a lista do sistema. | A lista nativa é desenhada pelo navegador e ignorava CSS: ficava quadrada ao lado do Combobox arredondado. O select nativo preserva teclado, formulário e leitor de tela de graça. CSS em `.campo-select`, no `globals.css`, porque o Tailwind não tem utilitário para `::picker(select)`. |
 | 2026-11-28 | **Uma tabela "Preço por canal"** (linha = lucro, coluna = canal) no lugar de três tabelas repetidas, com o ganho por peça mostrado uma vez só. | É a regra da skill `regras-calculadora` ("uma única tabela de markup com os canais em colunas"). O ganho é igual em todos os canais por construção — a taxa e a comissão são somadas ao preço — e há teste que prova a invariante. |
-| 2026-11-28 | Componentes novos em **`src/components/oficina/`**, convivendo com `src/components/ui/`. Serão unificados em `src/components/ui/` na refatoração do sistema. | Permite migrar tela a tela sem quebrar as 30+ telas que ainda usam a paleta antiga. |
+| 2026-11-28 | Componentes novos numa **pasta própria**, convivendo com `src/components/ui/`. Serão unificados em `src/components/ui/` na refatoração do sistema. | Permite migrar tela a tela sem quebrar as 30+ telas que ainda usam a paleta antiga. |
 | 2026-12-02 | **O card da coluna inteiro se tinge pela prioridade**: `bg-prioridade-alta` com borda `warning`, `bg-prioridade-urgente` com borda `danger`. A skill `design-sistema` diz o contrário — laranja e vermelho só em ponto ou badge pequeno, "nunca como fundo de áreas grandes". **Divergência pedida pelo usuário**, para revisão. | O ponto de 8px só fala com quem já está lendo aquele card; varrendo a coluna de longe, ele não existe. A tinta é tinta, não preenchimento: no escuro ela tem a MESMA luminância do `paper` (#463c2e e #4a3340 contra #2e3850), porque o `mid-gray` sobre o papel já está em 4,8:1 e não há folga — clarear o fundo derrubaria o texto auxiliar justamente nos cards que gritam mais alto. A cor cheia fica na borda, que tem 1px e não carrega texto. O ponto continua lá, com o `title`: a cor sozinha nunca carrega a informação. |
 
 ## Vitrine: a paleta virou azul-meia-noite, e o fundo deixou de ser liso (2026-12-06)
@@ -875,3 +875,35 @@ e o cliente diz qual quer na observação do carrinho.
   025 de novo (`CREATE OR REPLACE VIEW` não tira coluna), e a Vitrine lê a
   galeria sem exigir: se a view falhar, cada produto fica com a capa e a
   loja continua no ar.
+
+## O cartão mostra só a exceção (2026-12-20)
+
+**Decisão do usuário.** "Sob encomenda" e "Sob consulta" em todos os cartões
+ocupavam mais espaço e chamavam mais atenção que o nome do produto. Quase
+tudo é feito sob encomenda e a maior parte não vai ter preço no site — o
+projeto é vitrine e catálogo, e o preço entra só nos mais pedidos.
+
+- **Selo de entrega só na exceção** (pronta entrega, em produção), no cartão
+  e na ficha. "Sob encomenda" é dito uma vez, na fita do topo ("Tudo feito
+  sob encomenda, do seu jeito"), e na ficha técnica ("Entrega").
+- **Sem preço, sem linha de preço** no cartão e na nota da foto do herói. Na
+  ficha, uma frase discreta embaixo do botão: "O valor a gente combina no
+  WhatsApp, junto com o pedido". O carrinho e a mensagem continuam dizendo
+  "sob consulta", porque ali é o resumo do pedido.
+- Os textos que prometiam preço em tudo ("Todo produto tem o preço fechado
+  aqui no site") foram reescritos.
+- **Recusado:** trocar "Sob consulta" por "Personalizável". Quase tudo é
+  personalizável, e seria o mesmo ruído com outra palavra.
+
+## Destaque e foto do nicho escolhidos no sistema (2026-12-20)
+
+- O destaque da página inicial ganhou uma **estrela na linha** de *Produtos
+  no site* e o nome "Destaque na página inicial" no painel. O usuário não o
+  achou: ele só existia dentro do lápis, com outro nome.
+- A foto de cada nicho em "O que você procura?" se escolhe em *Categorias e
+  tags*, **vendo as fotos** (migration 041, view `capas_publicas`). Sem
+  escolha, continua o automático. Foi preciso separar as duas coisas: o
+  único jeito de mudar a foto do nicho era marcar um destaque, que também
+  leva o produto para o topo da página inicial.
+- A lista de *Produtos no site* ganhou filtros por categoria, ocasião ou
+  tema, prazo, preço e destaques (`@/modules/vitrine/filtro-produtos`).

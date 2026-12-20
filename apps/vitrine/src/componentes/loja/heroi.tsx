@@ -11,7 +11,7 @@ import {
 	type CSSProperties,
 	type PointerEvent as EventoPonteiro,
 } from "react";
-import { precoOuConsulta, ROTULO_DISPONIBILIDADE, type Produto } from "@/dados/loja";
+import { preco, ROTULO_DISPONIBILIDADE, type Produto } from "@/dados/loja";
 
 /**
  * O HERÓI LÍQUIDO.
@@ -519,7 +519,7 @@ export function HeroiLiquido({ itens }: { itens: Produto[] }) {
 						ref={mae}
 						href={`/produto/${atual.id}`}
 						className="lj-liq-mae"
-						aria-label={`${atual.nome}, ${precoOuConsulta(atual.preco)}`}
+						aria-label={atual.preco === null ? atual.nome : `${atual.nome}, ${preco(atual.preco)}`}
 						draggable={false}
 						onPointerMove={inclinar}
 						onPointerLeave={endireitar}
@@ -588,7 +588,8 @@ export function HeroiLiquido({ itens }: { itens: Produto[] }) {
 							aria-hidden="true"
 						>
 							<span className="lj-liq-nota-nome">{atual.nome}</span>
-							<span className="lj-liq-nota-preco">{precoOuConsulta(atual.preco)}</span>
+							{/* Sem preço, a nota fica só com o nome: "Sob consulta" em destaque no topo da loja chamava mais atenção que a peça. */}
+							{atual.preco !== null && <span className="lj-liq-nota-preco">{preco(atual.preco)}</span>}
 						</span>
 					</Link>
 
@@ -643,8 +644,16 @@ export function HeroiLiquido({ itens }: { itens: Produto[] }) {
 			</div>
 
 			<p className="sr-only" aria-live="polite">
-				{e.pedido ? `${atual.nome}, ${precoOuConsulta(atual.preco)}. ${ROTULO_DISPONIBILIDADE[atual.disponibilidade].curto}.` : ""}
+				{e.pedido ? descreverParaLeitor(atual) : ""}
 			</p>
 		</div>
 	);
+}
+
+/** O que o leitor de tela anuncia na troca: o nome, e o preço e o prazo só quando dizem algo. */
+function descreverParaLeitor(p: Produto): string {
+	const partes = [p.nome];
+	if (p.preco !== null) partes.push(preco(p.preco));
+	if (p.disponibilidade !== "SOB_ENCOMENDA") partes.push(ROTULO_DISPONIBILIDADE[p.disponibilidade].curto);
+	return `${partes.join(", ")}.`;
 }

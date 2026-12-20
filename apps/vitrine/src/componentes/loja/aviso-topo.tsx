@@ -9,10 +9,12 @@ import { useEffect, useState } from "react";
  * chega onde ele mora e se dá para fazer do jeito dele. Ditas aqui, somem da
  * página — é metade do motivo de o cabeçalho ter emagrecido.
  *
- * Eram três, com "pronta entrega sai no mesmo dia". Saiu: o prazo já está no
- * selo de cada produto, que é onde a pessoa está olhando quando a pergunta
- * aparece, e prometer na fita o que depende do item é promessa que a página
- * de baixo desmente.
+ * Eram três, com "pronta entrega sai no mesmo dia". Saiu: prometer na fita o
+ * que depende do item é promessa que a página de baixo desmente.
+ *
+ * "Sob encomenda" mora AQUI, e não em cada cartão (usuário, 2026-12-20): é
+ * a regra da loja inteira, e dita uma vez fala por todos os produtos. O
+ * cartão só ganha selo quando a peça foge dela.
  *
  * Ela ROLA JUNTO com a página, de propósito: só o cabeçalho gruda. Uma fita
  * fixa come 34px de tela em todas as páginas, e no celular isso é a altura
@@ -32,7 +34,7 @@ import { useEffect, useState } from "react";
  */
 const AVISOS = [
 	{ emoji: "🚚", texto: "Enviamos para todo o Brasil" },
-	{ emoji: "🎨", texto: "Produção de peças personalizadas" },
+	{ emoji: "🎨", texto: "Tudo feito sob encomenda, do seu jeito" },
 ];
 
 /** Tempo de cada aviso na tela. Longo o bastante para ler sem correr. */

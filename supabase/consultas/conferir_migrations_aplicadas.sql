@@ -145,7 +145,11 @@ FROM (VALUES
     EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'filamento_compra_tom_ou_outlet')),
 
   ('040', 'catalogo_publico aceita produto sem preço',
-    pg_get_viewdef('catalogo_publico'::regclass) NOT LIKE '%base.preco) IS NOT NULL%'
+    pg_get_viewdef('catalogo_publico'::regclass) NOT LIKE '%base.preco) IS NOT NULL%'),
+
+  ('041', 'vitrine_categoria.capa_modelo_id',
+    EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'vitrine_categoria' AND column_name = 'capa_modelo_id')),
+  ('041', 'view capas_publicas', to_regclass('public.capas_publicas') IS NOT NULL)
 ) AS m(migration, verificacao, ok)
 ORDER BY 1, 2;
 

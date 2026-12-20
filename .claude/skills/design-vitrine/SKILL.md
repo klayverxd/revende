@@ -47,9 +47,12 @@ página vira colagem.
 
 ## Voz
 
-**Nada de "oficina".** São duas pessoas imprimindo em casa, e a palavra traz
-uma marcenaria junto — não é como eles falam. O sentido ("feito aqui, sob
-demanda") fica; a palavra não.
+**O lugar é a casa, não um estabelecimento.** São duas pessoas imprimindo em
+casa, e nenhum texto chama o lugar de marcenaria, fábrica ou coisa parecida. A
+palavra que a primeira versão do site usava foi vetada pelo usuário em
+2026-12-20, no código e na documentação, e
+`tests/unit/sem-palavra-vetada.test.ts` quebra se ela voltar. O sentido
+("feito aqui, sob demanda") fica.
 
 **O lema é "Carinho impresso em 3D"** (`MARCA.lema`, em `@imprimimos/tokens`),
 e é ele que assina o rodapé. Frase inventada no lugar dele já custou uma
@@ -354,7 +357,7 @@ o usuário a tirou em 2026-12-07: vendendo, ele não quer ficar dando baixa no
 site. Seção, filtro ou selo que promete "tem aqui agora" só é honesto se o
 dado se mantiver sozinho.
 
-Três estados, e **não existe "esgotado"**: numa oficina sob demanda o que
+Três estados, e **não existe "esgotado"**: numa produção sob demanda o que
 acabou volta a ser feito; muda o prazo, não a existência do produto.
 
 | Estado | Selo | Significado |
@@ -363,9 +366,19 @@ acabou volta a ser feito; muda o prazo, não a existência do produto.
 | `EM_PRODUCAO` | âmbar | Está na impressora agora. Poucos dias. |
 | `SOB_ENCOMENDA` | azul | Feito depois do pedido, do jeito que pedirem. |
 
-O selo aparece **no cartão**, não só na ficha: "quando chega?" é a primeira
-pergunta de quem compra peça impressa. Cor e texto sempre juntos — a cor
-sozinha nunca carrega a informação.
+**O cartão mostra só a exceção** (usuário, 2026-12-20). Quase tudo é sob
+encomenda e quase nada tem preço no site, e "Sob encomenda" + "Sob consulta"
+em todo cartão chamavam mais atenção que o nome da peça — selo que aparece em
+todos não ajuda a escolher nenhum. Então:
+
+- o selo de entrega só aparece em `PRONTA_ENTREGA` e `EM_PRODUCAO`, no
+  cartão e na ficha; "sob encomenda" vai para a ficha técnica ("Entrega");
+- sem preço não há linha de preço: nem no cartão, nem na nota da foto do
+  herói, nem em destaque na ficha, que diz embaixo do botão que o valor se
+  combina no WhatsApp. O carrinho continua dizendo "sob consulta";
+- "Tudo feito sob encomenda, do seu jeito" é dito uma vez, na fita do topo.
+
+Cor e texto sempre juntos — a cor sozinha nunca carrega a informação.
 
 ## Busca e filtros
 

@@ -7,7 +7,6 @@ import {
 	nomeTema,
 	percentualOff,
 	preco,
-	SOB_CONSULTA,
 	produtoPorId,
 	ROTULO_DISPONIBILIDADE,
 	type Produto,
@@ -120,24 +119,32 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
 					</div>
 
 					<div className="mt-7 lg:mt-0">
-						<SeloEntrega estado={produto.disponibilidade} />
-						<h1 className="lj-h2 mt-3">{produto.nome}</h1>
+						{/*
+						  * Só a exceção ganha selo e preço em destaque (usuário, 2026-12-20):
+						  * "sob encomenda" é a regra e vai para a ficha técnica, embaixo; sem
+						  * preço, a frase discreta abaixo do botão diz como o valor se resolve.
+						  */}
+						{produto.disponibilidade !== "SOB_ENCOMENDA" && (
+							<SeloEntrega estado={produto.disponibilidade} className="mb-3" />
+						)}
+						<h1 className="lj-h2">{produto.nome}</h1>
 
-						<div className="lj-precos mt-4">
-							{produto.preco === null ? (
-								<span className="lj-preco lj-preco-consulta text-[1.375rem]">{SOB_CONSULTA}</span>
-							) : (
+						{produto.preco !== null && (
+							<div className="lj-precos mt-4">
 								<span className="lj-preco text-[1.75rem]">{preco(produto.preco)}</span>
-							)}
-							{produto.precoDe !== null && (
-								<span className="lj-preco-de text-base">{preco(produto.precoDe)}</span>
-							)}
-						</div>
+								{produto.precoDe !== null && (
+									<span className="lj-preco-de text-base">{preco(produto.precoDe)}</span>
+								)}
+							</div>
+						)}
 
 						{produto.descricao && <p className="lj-corpo mt-4">{produto.descricao}</p>}
 						{entrega.explica && <p className="lj-mini mt-3">{entrega.explica}</p>}
 
 						<AcoesProduto produto={produto} />
+						{produto.preco === null && (
+							<p className="lj-mini mt-3">O valor a gente combina no WhatsApp, junto com o pedido.</p>
+						)}
 
 						{REVENDA_ABERTA && produto.atacado && (
 							<p className="lj-mini mt-4">
@@ -151,6 +158,12 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
 
 						{/* Do banco, prazo, medidas e categoria podem vir vazios: some a linha. */}
 						<dl className="mt-8">
+							{produto.disponibilidade === "SOB_ENCOMENDA" && (
+								<div className="lj-dado">
+									<dt>Entrega</dt>
+									<dd>Sob encomenda</dd>
+								</div>
+							)}
 							{produto.prazo && (
 								<div className="lj-dado">
 									<dt>Prazo de produção</dt>

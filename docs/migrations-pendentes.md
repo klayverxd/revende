@@ -1,6 +1,31 @@
 # Migrations: como aplicar
 
-## A 040 (PENDENTE — escrita em 2026-12-19) — produto sem preço no site
+## A 041 (PENDENTE — escrita em 2026-12-20) — a foto de cada nicho no site
+
+`041_capa_do_nicho.sql` deixa escolher, em *Site de vendas → Categorias e
+tags*, qual produto dá a foto de cada nicho em "O que você procura?". Sem
+escolha, continua o automático (o primeiro destaque com foto, ou o primeiro
+com foto).
+
+Cria a coluna `vitrine_categoria.capa_modelo_id` e a view pública
+`capas_publicas` (loja, categoria, produto). A view só mostra a escolha que
+vale: produto no site e ainda naquele nicho. **Não depende de nenhuma
+migration depois da 025.** Rodar de novo não muda nada.
+
+**Ordem: tanto faz.** O sistema lê a escolha numa consulta à parte: sem a
+041, a tela de categorias abre igual, só sem o "Escolher foto". A Vitrine
+lê a view sem exigir: sem ela, cada nicho escolhe a foto sozinho.
+
+Depois de rodar a 041:
+
+```sql
+-- 1. As duas linhas da 041 na consulta de conferência dão true.
+
+-- 2. Depois de escolher uma foto na tela, ela aparece aqui.
+SELECT * FROM capas_publicas;
+```
+
+## A 040 (aplicada — 2026-12-19) — produto sem preço no site
 
 `040_catalogo_sob_consulta.sql` recria a view `catalogo_publico` sem a
 última condição da 025 (`preço IS NOT NULL`). Produto ligado no site e sem

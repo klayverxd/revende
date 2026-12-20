@@ -177,10 +177,10 @@ export default async function Home() {
 				<Formas arranjo="navy" />
 				<div className="lj-pontos absolute inset-0 -z-10" aria-hidden="true" />
 				<div className="lj-faixa">
-					<h2 className="lj-h2">Cada peça diz quando chega</h2>
+					<h2 className="lj-h2">Quando chega?</h2>
 					<p className="lj-corpo mt-3 max-w-prose">
-						Aqui nada esgota: o que não está pronto volta a ser impresso. Só muda o
-						prazo.
+						Quase tudo é feito depois do seu pedido, do jeito que você escolher. Quando
+						a peça já está pronta ou na impressora, ela avisa.
 					</p>
 					<div className="mt-6">
 						<ComoChega />

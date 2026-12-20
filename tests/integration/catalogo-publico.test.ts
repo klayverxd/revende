@@ -20,6 +20,7 @@ import { uuid_ossp } from "@electric-sql/pglite/contrib/uuid_ossp";
 import {
 	COLUNAS,
 	montarCatalogo,
+	type LinhaCapa,
 	type LinhaCategoria,
 	type LinhaProduto,
 	type LinhaSecao,
@@ -137,7 +138,29 @@ describe("as views que a Vitrine lê", () => {
 		assert.deepEqual(s?.produtos, ["terco"]);
 	});
 
-	test("loja despublicada esvazia as quatro views", async () => {
+	test("a foto escolhida para o nicho só vale com o produto no site e no nicho (041)", async () => {
+		const CAT = "10000000-0000-4000-8000-000000000001";
+		await db.exec(`UPDATE vitrine_categoria SET capa_modelo_id = '30000000-0000-4000-8000-000000000003' WHERE categoria_id = '${CAT}';`);
+		assert.deepEqual(
+			(await ler<LinhaCapa>("capas_publicas")).map(l => [l.categoria, l.produto]),
+			[["religioso", "presepio"]],
+		);
+
+		// Fora do site: a escolha some, e o nicho volta ao automático.
+		await db.exec(`UPDATE vitrine_categoria SET capa_modelo_id = '30000000-0000-4000-8000-000000000002' WHERE categoria_id = '${CAT}';`);
+		assert.deepEqual(await ler<LinhaCapa>("capas_publicas"), []);
+
+		// Mudou de nicho: idem.
+		await db.exec(`
+			UPDATE vitrine_categoria SET capa_modelo_id = '30000000-0000-4000-8000-000000000003' WHERE categoria_id = '${CAT}';
+			UPDATE modelo SET categoria_id = NULL WHERE modelo_id = '30000000-0000-4000-8000-000000000003';
+		`);
+		assert.deepEqual(await ler<LinhaCapa>("capas_publicas"), []);
+		await db.exec(`UPDATE modelo SET categoria_id = '${CAT}' WHERE modelo_id = '30000000-0000-4000-8000-000000000003';`);
+		assert.equal((await ler<LinhaCapa>("capas_publicas")).length, 1);
+	});
+
+	test("loja despublicada esvazia as views", async () => {
 		await db.exec(`UPDATE vitrine_config SET publicado = FALSE WHERE user_id = '${UID}';`);
 		for (const view of Object.keys(COLUNAS) as (keyof typeof COLUNAS)[]) {
 			assert.deepEqual(await ler(view), [], view);

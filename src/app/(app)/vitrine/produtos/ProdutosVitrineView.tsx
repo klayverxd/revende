@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { CircleAlert, Pencil } from "lucide-react";
+import { CircleAlert, Pencil, Star } from "lucide-react";
 import {
 	Button,
 	Card,
@@ -30,6 +30,16 @@ import {
 	type Urgencia,
 } from "@/modules/vitrine/completude";
 import {
+	FILTRO_VAZIO,
+	SEM_CATEGORIA,
+	filtrosAtivos,
+	passaNoFiltro,
+	temPreco,
+	type FiltroPreco,
+	type FiltroProdutosSite,
+} from "@/modules/vitrine/filtro-produtos";
+import {
+	alternarDestaque,
 	alternarVisivel,
 	definirCategoria,
 	definirDisponibilidade,
@@ -51,9 +61,6 @@ import {
  * a decisão que se toma em série; o resto (categoria, prazo, texto, tags)
  * abre num painel, porque é cadastro e pede atenção.
  */
-
-/** Onde o produto está. Combina com o filtro de urgência, que é independente. */
-type Onde = "todos" | "no-site" | "fora";
 
 interface Props {
 	produtos: ProdutoVitrine[];
@@ -89,9 +96,8 @@ const TOM_URGENCIA: Record<Urgencia, "perigo" | "atencao" | "marca"> = {
 export default function ProdutosVitrineView({ produtos, categorias, tags }: Props) {
 	const { showToast } = useToast();
 	const [pendente, iniciar] = useTransition();
-	const [onde, setOnde] = useState<Onde>("todos");
+	const [filtro, setFiltro] = useState<FiltroProdutosSite>(FILTRO_VAZIO);
 	const [urgencia, setUrgencia] = useState<Urgencia | null>(null);
-	const [busca, setBusca] = useState("");
 	const [editando, setEditando] = useState<ProdutoVitrine | null>(null);
 
 	const nomeCategoria = useMemo(
@@ -117,16 +123,35 @@ export default function ProdutosVitrineView({ produtos, categorias, tags }: Prop
 		return c;
 	}, [urgenciaPorId]);
 
-	const lista = useMemo(() => {
-		const termo = busca.trim().toLowerCase();
-		return produtos.filter(p => {
-			if (termo && !p.nome.toLowerCase().includes(termo)) return false;
-			if (onde === "no-site" && !p.vitrine_visivel) return false;
-			if (onde === "fora" && p.vitrine_visivel) return false;
-			if (urgencia !== null && urgenciaPorId.get(p.modelo_id) !== urgencia) return false;
-			return true;
-		});
-	}, [produtos, onde, urgencia, busca, urgenciaPorId]);
+	const lista = useMemo(
+		() =>
+			produtos.filter(
+				p =>
+					passaNoFiltro(p, filtro) &&
+					(urgencia === null || urgenciaPorId.get(p.modelo_id) === urgencia),
+			),
+		[produtos, filtro, urgencia, urgenciaPorId],
+	);
+
+	function mudar(parte: Partial<FiltroProdutosSite>) {
+		setFiltro(f => ({ ...f, ...parte }));
+	}
+
+	/** Só as categorias e tags que têm produto: opção que dá lista vazia é um toque jogado fora. */
+	const usadas = useMemo(() => {
+		const cat = new Set<string>();
+		const tag = new Set<string>();
+		let semCategoria = 0;
+		for (const p of produtos) {
+			if (p.categoria_id) cat.add(p.categoria_id);
+			else semCategoria++;
+			for (const t of p.tags) tag.add(t);
+		}
+		return { cat, tag, semCategoria };
+	}, [produtos]);
+
+	const destaques = produtos.filter(p => p.destaque).length;
+	const destaquesNoTopo = produtos.filter(p => p.destaque && p.vitrine_visivel && p.foto_url).length;
 
 	function rodar(acao: () => Promise<void>, ok: string) {
 		iniciar(async () => {
@@ -161,6 +186,34 @@ export default function ProdutosVitrineView({ produtos, categorias, tags }: Prop
 						}
 					/>
 				</label>
+			),
+		},
+		{
+			/*
+			 * O destaque da página inicial, à vista. Morava só no painel do lápis,
+			 * com outro nome, e o usuário não o achou.
+			 */
+			id: "destaque",
+			cabecalho: "Destaque",
+			larguraClasse: "w-20",
+			ordenarPor: p => (p.destaque ? 0 : 1),
+			celula: p => (
+				<button
+					type="button"
+					disabled={pendente}
+					aria-pressed={p.destaque}
+					aria-label={`Destaque na página inicial: ${p.nome}`}
+					title={p.destaque ? "Destaque na página inicial" : "Pôr em destaque na página inicial"}
+					onClick={() =>
+						rodar(
+							() => alternarDestaque(p.modelo_id, !p.destaque),
+							p.destaque ? `${p.nome} saiu dos destaques` : `${p.nome} está nos destaques`,
+						)
+					}
+					className="inline-flex size-9 cursor-pointer items-center justify-center rounded-control text-mid-gray transition-colors hover:bg-canvas hover:text-ink disabled:cursor-default disabled:opacity-60 aria-pressed:text-accent"
+				>
+					<Star className={`size-4 ${p.destaque ? "fill-current" : ""}`} />
+				</button>
 			),
 		},
 		{
@@ -328,22 +381,83 @@ export default function ProdutosVitrineView({ produtos, categorias, tags }: Prop
 					<div className="flex flex-wrap items-center justify-between gap-3">
 						{/* Onde está: três opções, cabem num controle segmentado. */}
 						<div className="flex flex-wrap items-center gap-1">
-							<Chip ativo={onde === "todos"} aoClicar={() => setOnde("todos")}>
+							<Chip ativo={filtro.onde === "todos"} aoClicar={() => mudar({ onde: "todos" })}>
 								Todos ({produtos.length})
 							</Chip>
-							<Chip ativo={onde === "no-site"} aoClicar={() => setOnde("no-site")}>
+							<Chip ativo={filtro.onde === "no-site"} aoClicar={() => mudar({ onde: "no-site" })}>
 								No site ({noSite})
 							</Chip>
-							<Chip ativo={onde === "fora"} aoClicar={() => setOnde("fora")}>
+							<Chip ativo={filtro.onde === "fora"} aoClicar={() => mudar({ onde: "fora" })}>
 								Fora ({produtos.length - noSite})
+							</Chip>
+							<Chip
+								ativo={filtro.soDestaques}
+								aoClicar={() => mudar({ soDestaques: !filtro.soDestaques })}
+								className="gap-1"
+							>
+								<Star className="size-3.5" aria-hidden="true" /> Destaques ({destaques})
 							</Chip>
 						</div>
 						<Input
-							value={busca}
-							onChange={e => setBusca(e.target.value)}
-							placeholder="Buscar produto"
-							aria-label="Buscar produto"
+							value={filtro.busca}
+							onChange={e => mudar({ busca: e.target.value })}
+							placeholder="Buscar por nome ou código"
+							aria-label="Buscar produto por nome ou código"
 							className="w-full sm:w-64"
+						/>
+					</div>
+
+					{/*
+					 * Os filtros de cadastro. Select e não chip: nicho e ocasião passam
+					 * de dez opções, e uma fileira de chips desse tamanho empurraria a
+					 * lista para fora da tela no celular.
+					 */}
+					<div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+						<Select
+							aria-label="Categoria"
+							value={filtro.categoria ?? ""}
+							onChange={e => mudar({ categoria: e.target.value || null })}
+							options={[
+								{ value: "", label: "Todas as categorias" },
+								...categorias
+									.filter(c => usadas.cat.has(c.categoria_id))
+									.map(c => ({ value: c.categoria_id, label: c.nome })),
+								...(usadas.semCategoria > 0
+									? [{ value: SEM_CATEGORIA, label: `Sem categoria (${usadas.semCategoria})` }]
+									: []),
+							]}
+						/>
+						<Select
+							aria-label="Ocasião ou tema"
+							value={filtro.tag ?? ""}
+							onChange={e => mudar({ tag: e.target.value || null })}
+							options={[
+								{ value: "", label: "Todas as ocasiões e temas" },
+								...(["OCASIAO", "TEMA"] as const).flatMap(tipo =>
+									tags
+										.filter(t => t.tipo === tipo && usadas.tag.has(t.tag_id))
+										.map(t => ({ value: t.tag_id, label: `${ROTULO_TIPO_TAG[tipo]}: ${t.nome}` })),
+								),
+							]}
+						/>
+						<Select
+							aria-label="Quando chega"
+							value={filtro.entrega ?? ""}
+							onChange={e => mudar({ entrega: (e.target.value || null) as Disponibilidade | null })}
+							options={[
+								{ value: "", label: "Qualquer prazo" },
+								...DISPONIBILIDADES.map(d => ({ value: d, label: ROTULO_DISPONIBILIDADE[d] })),
+							]}
+						/>
+						<Select
+							aria-label="Preço"
+							value={filtro.preco}
+							onChange={e => mudar({ preco: e.target.value as FiltroPreco })}
+							options={[
+								{ value: "todos", label: "Com e sem preço" },
+								{ value: "com", label: `Com preço (${produtos.filter(temPreco).length})` },
+								{ value: "sem", label: `Sem preço (${produtos.filter(p => !temPreco(p)).length})` },
+							]}
 						/>
 					</div>
 
@@ -368,7 +482,29 @@ export default function ProdutosVitrineView({ produtos, categorias, tags }: Prop
 					</div>
 				</div>
 
-				<div className="mt-4 flex-1">
+				<div className="mt-3 flex min-h-9 flex-wrap items-center justify-between gap-2 text-sm text-mid-gray">
+					<p aria-live="polite">
+						{lista.length === produtos.length
+							? `${produtos.length} produtos`
+							: `${lista.length} de ${produtos.length} produtos`}
+						{filtro.soDestaques &&
+							` · ${destaquesNoTopo} no topo da página inicial (até 6, só no site e com foto)`}
+					</p>
+					{(filtrosAtivos(filtro) > 0 || urgencia !== null || filtro.busca || filtro.onde !== "todos") && (
+						<Button
+							variant="ghost"
+							size="sm"
+							onClick={() => {
+								setFiltro(FILTRO_VAZIO);
+								setUrgencia(null);
+							}}
+						>
+							Limpar filtros
+						</Button>
+					)}
+				</div>
+
+				<div className="mt-2 flex-1">
 					<DataTable
 						titulo="Produtos no site de vendas"
 						colunas={colunas}
@@ -457,8 +593,9 @@ function ModalProduto({
 				{produto.preco === null && produto.precoPromo === null && (
 					<p className="flex items-start gap-2 rounded-nested bg-warning/10 p-3 text-sm text-ink">
 						<CircleAlert className="mt-0.5 size-4 shrink-0 text-warning" />
-						Este produto não tem preço de varejo cadastrado. No site ele aparece como
-						sob consulta, e o cliente pergunta o valor — cadastre em Produtos → Preços.
+						Este produto não tem preço de varejo cadastrado. No site ele aparece sem
+						preço, e o valor é combinado no WhatsApp. Para mostrar um preço, cadastre em
+						Produtos → Preços.
 					</p>
 				)}
 
@@ -525,8 +662,7 @@ function ModalProduto({
 						className="w-full rounded-control border border-transparent bg-canvas px-3 py-2 text-base text-ink outline-none transition-[background-color,border-color,box-shadow] duration-150 focus:border-hairline focus:bg-paper focus:ring-[3px] focus:ring-primary-ring sm:text-sm"
 					/>
 					<p className="mt-1 text-xs text-mid-gray">
-						Fala com quem compra, não com a oficina. A descrição interna continua onde
-						está.
+						Fala com quem compra. A descrição interna continua onde está.
 					</p>
 				</div>
 
@@ -547,7 +683,7 @@ function ModalProduto({
 							checked={v.destaque}
 							onChange={e => setV({ ...v, destaque: e.target.checked })}
 						/>
-						Favorito da oficina
+						Destaque na página inicial
 					</label>
 					<label className="flex items-center gap-2 text-sm text-ink">
 						<input
@@ -559,6 +695,11 @@ function ModalProduto({
 						Tem preço de atacado
 					</label>
 				</div>
+				<p className="-mt-2 text-xs text-mid-gray">
+					O destaque aparece no topo da página inicial (até 6, só os que têm foto), entre
+					os favoritos e na frente da lista do catálogo. Também pode virar a foto do nicho
+					em “O que você procura?”, se a categoria não tiver uma escolhida.
+				</p>
 
 				{(["OCASIAO", "TEMA"] as const).map(tipo => {
 					const doTipo = porTipo(tipo);

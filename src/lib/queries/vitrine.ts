@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { exigirSemErro } from "./erro";
 import type { Disponibilidade, TemaSazonal, TipoTag } from "@/modules/vitrine/estrutura";
 import { resumoDeCompletude, type ResumoCompletude } from "@/modules/vitrine/completude";
+import { ordenarCandidatas, type CandidataCapa } from "@/modules/vitrine/capa-do-nicho";
 
 /**
  * Leituras da área de montagem do site.
@@ -119,6 +120,65 @@ export async function listarCategorias(): Promise<CategoriaVitrine[]> {
 		ativo: Boolean(c.ativo),
 		produtos: conta.get(c.categoria_id as string) ?? 0,
 	}));
+}
+
+/**
+ * A foto de cada nicho em "O que você procura?" (migration 041).
+ *
+ * Consulta À PARTE e que nunca derruba a tela: sem a 041, a coluna
+ * `capa_modelo_id` não existe, `disponivel` sai falso e a tela de
+ * categorias abre igual, só sem o campo. Assim o código pode ir ao ar antes
+ * da migration.
+ */
+export interface CapasDosNichos {
+	disponivel: boolean;
+	/** categoria_id → produto escolhido (ou null: automático). */
+	escolhida: Record<string, string | null>;
+	/** categoria_id → as peças que podem ser a foto: no site, com foto, em ordem de nome. */
+	candidatas: Record<string, CandidataCapa[]>;
+}
+
+export async function carregarCapasDosNichos(): Promise<CapasDosNichos> {
+	const supabase = await createClient();
+	const [escolhas, pecas] = await Promise.all([
+		supabase.from("vitrine_categoria").select("categoria_id, capa_modelo_id").is("deleted_at", null),
+		supabase
+			.from("modelo")
+			.select("modelo_id, nome, destaque, foto_url, categoria_id")
+			.is("deleted_at", null)
+			.eq("vitrine_visivel", true)
+			.not("foto_url", "is", null)
+			.not("categoria_id", "is", null)
+			.not("slug", "is", null),
+	]);
+
+	if (escolhas.error || pecas.error) {
+		if (escolhas.error) console.warn("[capas] sem a 041 ou sem acesso:", escolhas.error.message);
+		if (pecas.error) console.warn("[capas] não leu os produtos:", pecas.error.message);
+		return { disponivel: false, escolhida: {}, candidatas: {} };
+	}
+
+	const escolhida: Record<string, string | null> = {};
+	for (const e of escolhas.data ?? []) {
+		escolhida[e.categoria_id as string] = (e.capa_modelo_id as string | null) ?? null;
+	}
+
+	const porNicho = new Map<string, CandidataCapa[]>();
+	for (const m of pecas.data ?? []) {
+		const cat = m.categoria_id as string;
+		const lista = porNicho.get(cat) ?? [];
+		lista.push({
+			modelo_id: m.modelo_id as string,
+			nome: m.nome as string,
+			destaque: Boolean(m.destaque),
+			foto_url: m.foto_url as string,
+		});
+		porNicho.set(cat, lista);
+	}
+	const candidatas: Record<string, CandidataCapa[]> = {};
+	for (const [cat, lista] of porNicho) candidatas[cat] = ordenarCandidatas(lista);
+
+	return { disponivel: true, escolhida, candidatas };
 }
 
 /* ----------------------------------------------------------------- tags --- */

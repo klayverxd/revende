@@ -4,7 +4,6 @@ import Link from "next/link";
 import {
 	percentualOff,
 	preco,
-	precoOuConsulta,
 	ROTULO_DISPONIBILIDADE,
 	type Disponibilidade,
 	type Produto,
@@ -37,6 +36,14 @@ export function SeloEntrega({
  * `.lj-estica`, e o `+` fica acima dele pelo `z-index`. Quem usa leitor de
  * tela ouve "Chaveiro com nome, link" e "Adicionar ao carrinho, botão", que
  * é exatamente o que são.
+ *
+ * O cartão mostra SÓ A EXCEÇÃO (usuário, 2026-12-20). Quase tudo é feito
+ * sob encomenda e quase nada tem preço no site, e "Sob encomenda" + "Sob
+ * consulta" em todo cartão ocupavam mais espaço e chamavam mais atenção que
+ * o nome da peça. Selo que aparece em todos não ajuda a escolher nenhum.
+ * Então o selo de entrega só aparece quando a peça foge da regra (pronta ou
+ * na impressora), e a linha do preço só existe quando há preço. "Tudo feito
+ * sob encomenda" é dito uma vez, na fita do topo.
  */
 export function Cartao({ produto }: { produto: Produto }) {
 	const { adicionar } = useCarrinho();
@@ -67,20 +74,22 @@ export function Cartao({ produto }: { produto: Produto }) {
 			</div>
 
 			<div className="lj-cartao-texto">
-				<SeloEntrega estado={produto.disponibilidade} className="self-start" />
+				{produto.disponibilidade !== "SOB_ENCOMENDA" && (
+					<SeloEntrega estado={produto.disponibilidade} className="self-start" />
+				)}
 				<h3 className="lj-cartao-nome">
 					<Link href={`/produto/${produto.id}`} className="lj-estica">
 						{produto.nome}
 					</Link>
 				</h3>
-				<div className="lj-precos">
-					<span className={produto.preco === null ? "lj-preco lj-preco-consulta" : "lj-preco"}>
-						{precoOuConsulta(produto.preco)}
-					</span>
-					{produto.precoDe !== null && (
-						<span className="lj-preco-de">{preco(produto.precoDe)}</span>
-					)}
-				</div>
+				{produto.preco !== null && (
+					<div className="lj-precos">
+						<span className="lj-preco">{preco(produto.preco)}</span>
+						{produto.precoDe !== null && (
+							<span className="lj-preco-de">{preco(produto.precoDe)}</span>
+						)}
+					</div>
+				)}
 			</div>
 		</article>
 	);

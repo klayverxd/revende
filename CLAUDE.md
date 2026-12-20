@@ -143,12 +143,10 @@ src/
     supabase/        client.ts, server.ts, admin.ts
     utils/preco.ts   resolverPreco — hierarquia de preços
   components/
-    ui/              Button, Input, Select, SearchableSelect, Modal, Badge,
-                     Toast, BulkActionBar, RowActionsMenu, FotoUpload,
-                     Markdown, EditorMarkdown
-                     (paleta antiga — serão substituídos pelos de `oficina/`)
-    oficina/         identidade nova: Button, Card, Input, Select, Combobox,
-                     SegmentedControl, AnimatedNumber (usados pela calculadora)
+    ui/              a identidade do sistema: Button, Card, Input, Select,
+                     Combobox, SegmentedControl, Modal, Badge, Toast, Chip,
+                     DataTable, BulkActionBar, RowActionsMenu, FotoUpload,
+                     Markdown, EditorMarkdown, AnimatedNumber
     layout/          AppShell, Sidebar, Topbar, BottomNav, nav-config
 middleware.ts        proteção de rotas — raiz do projeto
 ```
@@ -302,10 +300,22 @@ conferência em `docs/migrations-pendentes.md`.
 
 **A `040` está aplicada** (o usuário rodou em 2026-12-19; não conferido
 pela consulta ainda): recria a `catalogo_publico` sem exigir preço —
-produto ligado no site e sem preço sai com `preco` vazio e a Vitrine mostra
-**"Sob consulta"** (decisão do usuário: o catálogo vai ao ar antes dos
-preços). Mesmas colunas; não depende de nada depois da 025. A Vitrine já lê
-o banco: `CATALOGO_DO_BANCO=1` está na Vercel desde 2026-12-19.
+produto ligado no site e sem preço sai com `preco` vazio (decisão do
+usuário: o catálogo vai ao ar antes dos preços). Desde 2026-12-20 o cartão
+nem mostra a linha de preço quando ele falta, e o selo "Sob encomenda" saiu
+dos cartões: só a exceção aparece (ver `design-vitrine`). Mesmas colunas;
+não depende de nada depois da 025. A Vitrine já lê o banco:
+`CATALOGO_DO_BANCO=1` está na Vercel desde 2026-12-19.
+
+**A `041` está PENDENTE** (escrita em 2026-12-20): a foto de cada nicho em
+"O que você procura?", escolhida em *Site de vendas → Categorias e tags*
+(`vitrine_categoria.capa_modelo_id` + view `capas_publicas`). O sistema e a
+Vitrine leem a escolha sem exigir, então o código pode ir antes. De
+passagem, regrava o comentário da coluna `modelo.disponibilidade`.
+
+**Palavra vetada (usuário, 2026-12-20):** o nome de estabelecimento que o
+site usava para o lugar onde eles imprimem saiu do projeto inteiro, e
+`tests/unit/sem-palavra-vetada.test.ts` quebra se ela voltar.
 
 **Este parágrafo já esteve errado duas vezes**, nos dois sentidos: deu a `025`
 como aplicada quando não estava, e deu a `028` e a `035` como pendentes quando já

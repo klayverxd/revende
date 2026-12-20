@@ -89,6 +89,12 @@ export interface LinhaFotos {
 	fotos: string[] | null;
 }
 
+/** A foto escolhida para um nicho (migration 041): o slug da categoria e o do produto. */
+export interface LinhaCapa {
+	categoria: string;
+	produto: string;
+}
+
 export interface LinhasDoBanco {
 	produtos: readonly LinhaProduto[];
 	secoes: readonly LinhaSecao[];
@@ -96,6 +102,8 @@ export interface LinhasDoBanco {
 	tags: readonly LinhaTag[];
 	/** Opcional: sem a 037, cada produto fica com a capa. */
 	fotos?: readonly LinhaFotos[];
+	/** Opcional: sem a 041, cada nicho escolhe a foto sozinho. */
+	capas?: readonly LinhaCapa[];
 }
 
 /** As colunas que cada view entrega — `select` da API REST. */
@@ -107,6 +115,7 @@ export const COLUNAS = {
 	categorias_publicas: "loja_slug,slug,nome,resumo,ordem",
 	tags_publicas: "loja_slug,slug,nome,tipo,ordem",
 	fotos_publicas: "loja_slug,slug,fotos",
+	capas_publicas: "loja_slug,categoria,produto",
 } as const;
 
 /** Quantas peças passam no herói: as gotas em volta da foto grande. */
@@ -195,10 +204,15 @@ export function montarCatalogo(linhas: LinhasDoBanco): Catalogo {
 	// Nicho sem produto no site sai do menu: tocar nele daria uma lista
 	// vazia. Volta sozinho quando o primeiro produto dele for ligado.
 	const comProduto = new Set(produtos.map(p => p.categoria));
+	// A foto escolhida no sistema. Sem escolha, `capaDoNicho` decide sozinha.
+	const capas = new Map((linhas.capas ?? []).map(c => [c.categoria, c.produto]));
 	const categorias: Categoria[] = [...linhas.categorias]
 		.sort(porOrdemENome)
 		.filter(c => comProduto.has(c.slug))
-		.map(c => ({ id: c.slug, nome: texto(c.nome), resumo: texto(c.resumo) }));
+		.map(c => {
+			const capa = capas.get(c.slug);
+			return { id: c.slug, nome: texto(c.nome), resumo: texto(c.resumo), ...(capa ? { capa } : {}) };
+		});
 
 	const tags = [...linhas.tags].sort(porOrdemENome);
 	const rotulo = (t: LinhaTag): Rotulo => ({ id: t.slug, nome: texto(t.nome) });

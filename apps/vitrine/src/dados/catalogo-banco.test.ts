@@ -10,6 +10,7 @@ import {
 	type LinhasDoBanco,
 } from "./catalogo-banco";
 import { buscar, filtrar, FILTRO_VAZIO, produtosDoHeroi } from "./loja";
+import { nichosComCapa } from "./nichos";
 
 function linha(slug: string, extra: Partial<LinhaProduto> = {}): LinhaProduto {
 	return {
@@ -273,5 +274,40 @@ describe("a galeria (fotos_publicas, migration 037)", () => {
 			fotos: [{ slug: "kit", fotos: null }],
 		});
 		assert.deepEqual(c.produtos[0]?.fotos, ["https://a/kit-capa.webp"]);
+	});
+});
+
+describe("a foto do nicho (capas_publicas, migration 041)", () => {
+	const religioso = { slug: "religioso", nome: "Religioso", resumo: null, ordem: 1 };
+	const produtos = [
+		linha("terco", { destaque: true, foto_url: "https://a/terco.webp" }),
+		linha("presepio", { foto_url: "https://a/presepio.webp" }),
+	];
+
+	test("a escolha do sistema vence o destaque", () => {
+		const c = montarCatalogo({
+			...VAZIO,
+			produtos,
+			categorias: [religioso],
+			capas: [{ categoria: "religioso", produto: "presepio" }],
+		});
+		assert.equal(c.categorias[0]?.capa, "presepio");
+		assert.equal(nichosComCapa(c)[0]?.capa.id, "presepio");
+	});
+
+	test("sem escolha (ou sem a 041), o nicho escolhe sozinho: o destaque com foto", () => {
+		const c = montarCatalogo({ ...VAZIO, produtos, categorias: [religioso] });
+		assert.equal(c.categorias[0]?.capa, undefined);
+		assert.equal(nichosComCapa(c)[0]?.capa.id, "terco");
+	});
+
+	test("escolha de um produto que não está no nicho cai no automático", () => {
+		const c = montarCatalogo({
+			...VAZIO,
+			produtos,
+			categorias: [religioso],
+			capas: [{ categoria: "religioso", produto: "nao-existe" }],
+		});
+		assert.equal(nichosComCapa(c)[0]?.capa.id, "terco");
 	});
 });

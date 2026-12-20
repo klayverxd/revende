@@ -91,6 +91,51 @@ export async function salvarCategoria(input: EntradaCategoria) {
 	recarregar();
 }
 
+/**
+ * A foto do nicho em "O que você procura?" (migration 041). `null` devolve
+ * a escolha ao automático.
+ *
+ * O produto é conferido aqui, e não só pela chave estrangeira: ela aceitaria
+ * o id de um produto de OUTRO workspace, e a leitura com RLS só acha os
+ * deste. Precisa também estar no nicho — a view pública ignora a escolha que
+ * não estiver, e gravar uma escolha que nunca aparece só confundiria.
+ */
+export async function definirCapaDoNicho(categoriaId: string, modeloId: string | null) {
+	const dados = validar(
+		z.object({ categoriaId: zUuid, modeloId: zUuid.nullable() }),
+		{ categoriaId, modeloId },
+		"Não foi possível escolher a foto",
+	);
+	const supabase = await createClient();
+
+	if (dados.modeloId) {
+		const { data: peca, error } = await supabase
+			.from("modelo")
+			.select("categoria_id, foto_url")
+			.eq("modelo_id", dados.modeloId)
+			.is("deleted_at", null)
+			.maybeSingle();
+		if (error) throw new Error(error.message);
+		if (!peca) throw new Error("Esse produto não foi encontrado.");
+		if (peca.categoria_id !== dados.categoriaId) {
+			throw new Error("Esse produto não está nesta categoria.");
+		}
+		if (!peca.foto_url) throw new Error("Esse produto ainda não tem foto.");
+	}
+
+	const { error } = await supabase
+		.from("vitrine_categoria")
+		.update({ capa_modelo_id: dados.modeloId })
+		.eq("categoria_id", dados.categoriaId);
+	if (error) {
+		if (error.message.includes("capa_modelo_id")) {
+			throw new Error("Falta rodar a migration 041 no Supabase para escolher a foto.");
+		}
+		throw new Error(error.message);
+	}
+	recarregar();
+}
+
 export async function excluirCategoria(categoriaId: string) {
 	validar(zUuid, categoriaId, "Não foi possível excluir a categoria");
 	const supabase = await createClient();
@@ -321,6 +366,27 @@ export async function definirCategoria(modeloId: string, categoriaId: string | n
 	const { error } = await supabase
 		.from("modelo")
 		.update({ categoria_id: dados.categoriaId })
+		.eq("modelo_id", dados.modeloId);
+	if (error) throw new Error(error.message);
+	recarregar();
+}
+
+/**
+ * O destaque da página inicial, direto na linha.
+ *
+ * Ele morava só dentro do painel do produto, com outro nome, e o usuário
+ * não o achou (2026-12-20): a estrela na linha é o mesmo campo, à vista.
+ */
+export async function alternarDestaque(modeloId: string, destaque: boolean) {
+	const dados = validar(
+		z.object({ modeloId: zUuid, destaque: z.boolean() }),
+		{ modeloId, destaque },
+		"Não foi possível mudar o destaque",
+	);
+	const supabase = await createClient();
+	const { error } = await supabase
+		.from("modelo")
+		.update({ destaque: dados.destaque })
 		.eq("modelo_id", dados.modeloId);
 	if (error) throw new Error(error.message);
 	recarregar();

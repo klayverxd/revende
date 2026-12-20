@@ -99,7 +99,8 @@ function AtalhoNicho({ id, nome, capa }: { id: string; nome: string; capa: Produ
 
 /**
  * As três respostas para "quando chega?", explicadas uma vez e lado a lado.
- * O selo aparece em todo cartão; aqui é onde ele ganha significado.
+ * O cartão só mostra o selo na exceção (pronta ou na impressora); aqui é
+ * onde os três ganham significado.
  */
 export function ComoChega() {
 	return (
@@ -117,7 +118,7 @@ export function ComoChega() {
 }
 
 /**
- * Na ficha, "sob encomenda" não leva frase: o selo diz. Aqui, ao lado dos
+ * Na ficha, "sob encomenda" não leva frase: a ficha técnica diz. Aqui, ao lado dos
  * outros dois estados, o cartão vazio parecia quebrado — então vai a mesma
  * resposta da dúvida frequente. "Feito depois do seu pedido, do jeito que
  * você pedir" saiu a pedido do usuário (2026-12-07).
@@ -131,7 +132,7 @@ export const PASSOS = [
 	{
 		titulo: "Escolha a peça e a cor",
 		texto:
-			"Todo produto tem o preço fechado aqui no site. Você pode misturar pronta entrega e sob encomenda no mesmo pedido.",
+			"Junte no carrinho as peças que quiser. O que não tem preço aqui, a gente combina no WhatsApp.",
 	},
 	{
 		titulo: "Mande o pedido pelo WhatsApp",
@@ -173,7 +174,7 @@ export function Passos({ compacto = false }: { compacto?: boolean }) {
 const DUVIDAS = [
 	{
 		p: "O preço que está no site é o final?",
-		r: "É o preço da peça. O frete é combinado junto com o pedido, pelo WhatsApp, porque depende do seu CEP e de quantas peças você levar. Juntar vários itens quase sempre sai mais barato do que pedir um de cada vez.",
+		r: "Quando a peça tem preço no site, é o preço dela. O que não tem preço a gente combina pelo WhatsApp, junto com o frete, que depende do seu CEP e de quantas peças você levar. Juntar vários itens quase sempre sai mais barato do que pedir um de cada vez.",
 	},
 	{
 		p: "Qual é a diferença entre pronta entrega, em produção e sob encomenda?",

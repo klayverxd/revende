@@ -4,6 +4,7 @@ import {
 	COLUNAS,
 	montarCatalogo,
 	type LinhaCategoria,
+	type LinhaCapa,
 	type LinhaFotos,
 	type LinhaProduto,
 	type LinhaSecao,
@@ -45,7 +46,9 @@ import {
  * A GALERIA É A EXCEÇÃO: a `fotos_publicas` (migration 037) é lida à parte e
  * a falha dela só avisa. Sem ela, cada produto mostra a capa — que já vem na
  * `catalogo_publico` —, e a loja continua inteira. Assim a Vitrine pode ir
- * ao ar antes da 037 sem derrubar o build.
+ * ao ar antes da 037 sem derrubar o build. A `capas_publicas` (041), a foto
+ * escolhida para cada nicho, segue a mesma regra: sem ela, o nicho escolhe
+ * a foto sozinho.
  *
  * `cache` do React: a home, o layout e o mapa do site pedem o catálogo no
  * mesmo render, e quatro leituras viram uma.
@@ -60,13 +63,17 @@ export const carregarCatalogo = cache(async (): Promise<Catalogo> => {
 		);
 	}
 
-	const [produtos, secoes, categorias, tags, fotos] = await Promise.all([
+	const [produtos, secoes, categorias, tags, fotos, capas] = await Promise.all([
 		lerView<LinhaProduto>(conexao, "catalogo_publico", "nome"),
 		lerView<LinhaSecao>(conexao, "secoes_publicas", "ordem"),
 		lerView<LinhaCategoria>(conexao, "categorias_publicas", "ordem,nome"),
 		lerView<LinhaTag>(conexao, "tags_publicas", "tipo,ordem,nome"),
 		lerView<LinhaFotos>(conexao, "fotos_publicas", "slug").catch((erro: unknown) => {
 			console.warn(`${erro instanceof Error ? erro.message : String(erro)} — cada produto fica só com a capa`);
+			return [];
+		}),
+		lerView<LinhaCapa>(conexao, "capas_publicas", "categoria").catch((erro: unknown) => {
+			console.warn(`${erro instanceof Error ? erro.message : String(erro)} — cada nicho escolhe a foto sozinho`);
 			return [];
 		}),
 	]);
@@ -82,7 +89,7 @@ export const carregarCatalogo = cache(async (): Promise<Catalogo> => {
 		);
 	}
 
-	return montarCatalogo({ produtos, secoes, categorias, tags, fotos });
+	return montarCatalogo({ produtos, secoes, categorias, tags, fotos, capas });
 });
 
 /** As fichas que o build gera. Com o banco, as novas saem na primeira visita. */

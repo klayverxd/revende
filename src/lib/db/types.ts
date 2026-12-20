@@ -5,7 +5,7 @@
  * Regenerar:  npm run db:types
  * Verificar:  npm run db:types:check   (usado no CI)
  *
- * 42 migrations · 59 tabelas · 7 enums
+ * 43 migrations · 59 tabelas · 7 enums
  */
 
 export type Json =
@@ -2828,6 +2828,7 @@ export type Database = {
 					deleted_at: string | null;
 					created_at: string;
 					updated_at: string;
+					capa_modelo_id: string | null;
 				};
 				Insert: {
 					categoria_id?: string;
@@ -2840,6 +2841,7 @@ export type Database = {
 					deleted_at?: string | null;
 					created_at?: string;
 					updated_at?: string;
+					capa_modelo_id?: string | null;
 				};
 				Update: {
 					categoria_id?: string;
@@ -2852,8 +2854,17 @@ export type Database = {
 					deleted_at?: string | null;
 					created_at?: string;
 					updated_at?: string;
+					capa_modelo_id?: string | null;
 				};
-				Relationships: [];
+				Relationships: [
+					{
+						foreignKeyName: "vitrine_categoria_capa_modelo_id_fkey";
+						columns: ["capa_modelo_id"];
+						isOneToOne: false;
+						referencedRelation: "modelo";
+						referencedColumns: ["modelo_id"];
+					},
+				];
 			};
 			vitrine_config: {
 				Row: {

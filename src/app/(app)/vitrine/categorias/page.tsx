@@ -1,6 +1,6 @@
 import { MigrationPendente, PageHeading } from "@/components/ui";
 import { carregarOuPedirMigration } from "@/lib/queries/erro";
-import { listarCategorias, listarTags } from "@/lib/queries/vitrine";
+import { carregarCapasDosNichos, listarCategorias, listarTags } from "@/lib/queries/vitrine";
 import { MIGRATION_VITRINE } from "../constantes";
 import CategoriasView from "./CategoriasView";
 
@@ -20,6 +20,8 @@ export default async function PaginaCategorias() {
 	}
 
 	const [categorias, tags] = carga.dados;
+	// À parte e sem derrubar a tela: sem a 041, só não aparece a escolha da foto.
+	const capas = await carregarCapasDosNichos();
 
 	return (
 		<>
@@ -27,7 +29,7 @@ export default async function PaginaCategorias() {
 				titulo="Categorias e tags"
 				descricao="Categoria é o que a peça é — uma por produto, e vira menu. Tag é para que serve e de que fala — várias por produto, e viram filtro."
 			/>
-			<CategoriasView categorias={categorias} tags={tags} />
+			<CategoriasView categorias={categorias} tags={tags} capas={capas} />
 		</>
 	);
 }

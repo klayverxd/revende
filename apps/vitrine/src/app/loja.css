@@ -1665,17 +1665,6 @@ body:has(.loja[data-tema="natal"]) {
 }
 
 /*
- * "Sob consulta" no lugar do valor. Menor que o preço e sem o peso dele:
- * lido com o corpo de um número, parecia um preço esquecido; menor, lê como
- * a informação que é — e cabe na linha do cartão de 170px do trilho.
- */
-.lj-preco-consulta {
-	font-size: 0.9375rem;
-	font-weight: 600;
-	letter-spacing: 0;
-}
-
-/*
  * O SELO DE DESCONTO ENCAIXA NO CANTO DA FOTO, não flutua sobre ela.
  *
  * Ele era uma etiqueta de 6px de raio solta a 8px de um canto de 28px — duas

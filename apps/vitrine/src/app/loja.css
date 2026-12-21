@@ -5634,10 +5634,13 @@ video.lj-foto {
 	margin-left: -26px;
 }
 
-/* Duas linhas reservadas: "Azul e verde, bicolor · Com brilho" quebra no
-   celular, "Preto" não, e a página não pode pular enquanto o leque gira. */
+/* Uma linha, sempre ocupada: o nome troca enquanto o leque gira, e a
+   altura não pode trocar junto. */
 .lj-leque-nome {
-	min-height: 48px;
+	min-height: 24px;
+	line-height: 24px;
+	font-weight: 600;
+	color: var(--lj-tinta);
 	text-align: center;
 	text-wrap: balance;
 }

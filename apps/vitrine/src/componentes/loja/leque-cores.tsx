@@ -231,10 +231,10 @@ export function LequeDeCores({
 				</div>
 
 				{compacto ? (
-					<p className="lj-leque-nome">
-						<span className="font-semibold text-[var(--lj-tinta)]">{atual.nome}</span>
-						{etiquetas.length > 0 && <span className="lj-mini"> · {etiquetas.join(" · ")}</span>}
-					</p>
+					// Só o nome: as etiquetas ("com brilho") empurravam a linha para
+					// duas e abriam um vão até a seção de baixo. O leitor de tela
+					// continua ouvindo as duas, pelo rótulo de cada cartela.
+					<p className="lj-leque-nome">{atual.nome}</p>
 				) : (
 					<div className="lj-cartela-grande">
 						{/*

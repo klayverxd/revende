@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
 	linkCarrinho,
 	preco,
@@ -25,6 +25,23 @@ import { Gaveta } from "./gaveta";
  * cliente é pior do que carrinho vazio.
  */
 
+/**
+ * Quanto o aviso de "entrou" fica na tela. Eram 2,2s, e com os nomes de
+ * verdade ("Cubo infinito — fidget articulado entrou no carrinho") não dava
+ * tempo de ler (usuário, 2026-12-21). 4s cobre uma frase de dez palavras com
+ * folga, e o aviso não pede toque nenhum, então ficar mais não atrapalha.
+ */
+const AVISO_MS = 4000;
+/** A saída suave do aviso; o mesmo tempo da folha (`lj-toast-sai`). */
+const AVISO_SAIDA_MS = 200;
+
+/** `vez` muda a cada toque: remonta o aviso e diz qual relógio vale. */
+interface Aviso {
+	nome: string;
+	vez: number;
+	saindo: boolean;
+}
+
 interface Ctx {
 	itens: ItemCarrinho[];
 	total: number;
@@ -35,7 +52,7 @@ interface Ctx {
 	abrir: () => void;
 	fechar: () => void;
 	aberto: boolean;
-	aviso: string | null;
+	aviso: Aviso | null;
 	/** Nome e observação ficam aqui, e não na gaveta, para sobreviverem a
 	 *  fechá-la e voltar a navegar — é comum escrever a observação, lembrar de
 	 *  outra peça e voltar. */
@@ -54,7 +71,10 @@ export function useCarrinho(): Ctx {
 export function CarrinhoProvider({ children }: { children: React.ReactNode }) {
 	const [itens, setItens] = useState<ItemCarrinho[]>([]);
 	const [aberto, setAberto] = useState(false);
-	const [aviso, setAviso] = useState<string | null>(null);
+	const [aviso, setAviso] = useState<Aviso | null>(null);
+	const relogiosAviso = useRef<number[]>([]);
+	const vezDoAviso = useRef(0);
+	useEffect(() => () => relogiosAviso.current.forEach(r => window.clearTimeout(r)), []);
 	const [dados, setDados] = useState<DadosDoPedido>({});
 
 	const adicionar = useCallback((produto: Produto, cor: Cor | null = null) => {
@@ -68,9 +88,16 @@ export function CarrinhoProvider({ children }: { children: React.ReactNode }) {
 			}
 			return [...atuais, { produto, qtd: 1, cor }];
 		});
-		setAviso(produto.nome);
 		// O aviso some sozinho; um toast que fica é um toast que atrapalha.
-		window.setTimeout(() => setAviso(a => (a === produto.nome ? null : a)), 2200);
+		// Cada toque recomeça o tempo inteiro: com o relógio do toque anterior
+		// valendo, o segundo aviso da mesma peça sumia antes da hora.
+		for (const r of relogiosAviso.current) window.clearTimeout(r);
+		const vez = ++vezDoAviso.current;
+		setAviso({ nome: produto.nome, vez, saindo: false });
+		relogiosAviso.current = [
+			window.setTimeout(() => setAviso(a => (a?.vez === vez ? { ...a, saindo: true } : a)), AVISO_MS),
+			window.setTimeout(() => setAviso(a => (a?.vez === vez ? null : a)), AVISO_MS + AVISO_SAIDA_MS),
+		];
 	}, []);
 
 	const mudarQtd = useCallback((id: string, delta: number) => {
@@ -289,9 +316,9 @@ export function AvisoCarrinho() {
 	const { aviso } = useCarrinho();
 	if (!aviso) return null;
 	return (
-		<output className="lj-toast" key={aviso}>
+		<output className="lj-toast" key={aviso.vez} data-saindo={aviso.saindo ? "" : undefined}>
 			<Certo tamanho={16} />
-			{aviso} entrou no carrinho
+			<span>{aviso.nome} entrou no carrinho</span>
 		</output>
 	);
 }

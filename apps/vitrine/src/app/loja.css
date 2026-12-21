@@ -2764,10 +2764,42 @@ body:has(.loja[data-tema="natal"]) {
 	color: #ffffff;
 	font-size: 0.875rem;
 	font-weight: 600;
-	white-space: nowrap;
+	line-height: 1.35;
+	/*
+	 * Quebra em duas linhas em vez de vazar. Era `nowrap`, e com nome
+	 * comprido a frase passava da largura do celular e era cortada nas duas
+	 * bordas. `max-content` explícito porque, preso em `left: 50%`, o
+	 * encolher-para-caber só enxergaria meia tela.
+	 */
+	width: max-content;
+	max-width: calc(100vw - 32px);
+	text-wrap: balance;
 	transform: translateX(-50%);
 	box-shadow: var(--lj-relevo-alto);
 	animation: lj-toast-entra 240ms var(--lj-mola) both;
+}
+
+.lj-toast svg {
+	flex: none;
+}
+
+/* Sai como entrou, descendo e apagando, em vez de sumir de uma vez. */
+.lj-toast[data-saindo] {
+	animation: lj-toast-sai 200ms ease-in both;
+}
+
+@keyframes lj-toast-sai {
+	to {
+		opacity: 0;
+		transform: translate(-50%, 8px);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.lj-toast,
+	.lj-toast[data-saindo] {
+		animation: none;
+	}
 }
 
 @media (min-width: 768px) {

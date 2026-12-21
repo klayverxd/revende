@@ -79,6 +79,20 @@ export function Sacola({ tamanho = 22 }: IconeProps) {
 	);
 }
 
+/** A sacola com um "+" dentro: o botão de pôr na sacola, no cartão. */
+export function SacolaMais({ tamanho = 20 }: IconeProps) {
+	return (
+		<Icone tamanho={tamanho}>
+			<path
+				d="M5.9 8h12.2a1 1 0 0 1 1 1.1l-.88 9.1A2.9 2.9 0 0 1 15.34 21H8.66a2.9 2.9 0 0 1-2.88-2.8L4.9 9.1A1 1 0 0 1 5.9 8z"
+				{...TRACO}
+			/>
+			<path d="M9.2 10.3V7.6a2.8 2.8 0 0 1 5.6 0v2.7" {...TRACO} />
+			<path d="M12 12.4v5.2M9.4 15h5.2" {...TRACO} />
+		</Icone>
+	);
+}
+
 export function Mais({ tamanho = 20 }: IconeProps) {
 	return (
 		<Icone tamanho={tamanho}>

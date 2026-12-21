@@ -102,6 +102,8 @@ export function Cabecalho() {
 						type="button"
 						className="lj-icone-botao"
 						onClick={abrir}
+						// O destino da bolinha que sai do cartão (`voarParaSacola`).
+						data-sacola=""
 						aria-label={
 							quantidade === 0 ? "Carrinho vazio" : `Carrinho com ${quantidade} itens`
 						}

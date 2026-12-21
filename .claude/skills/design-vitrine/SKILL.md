@@ -935,6 +935,13 @@ melhor assim" não é.
 6. **Controle estilizado no JSX sai da folha.** O `<select>` de ordenação
    nasceu com classes soltas e virou a única superfície branca sem o brilho de
    topo, parecendo colada de outro site. Controle novo ganha classe `.lj-*`.
+7. **O navegador também desenha por dentro do controle.** A lista aberta do
+   `<select>` era a do Windows (azul de seleção, cantos retos) até ganhar
+   `appearance: base-select` em `.lj-select` (Chrome/Edge 135+; Safari e
+   Firefox ficam na nativa). O `type="search"` trazia um "×" próprio, que
+   duplicava o "Limpar a busca" do catálogo; o preenchimento automático
+   pintava o campo de azul. Campo novo usa `.lj-campo`, `.lj-busca` ou
+   `.lj-select`, que já tratam os três.
 
 ## Busca do Google
 

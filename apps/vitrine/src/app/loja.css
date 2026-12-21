@@ -1074,6 +1074,17 @@ body:has(.loja[data-tema="natal"]) {
 	color: var(--lj-suave);
 }
 
+/*
+ * O "×" que o navegador põe em todo `type="search"` sai: no catálogo a busca
+ * já tem o botão "Limpar a busca" da folha, e os dois ficavam lado a lado —
+ * o do Chrome num cinza-azulado que não é de traço nenhum da marca.
+ */
+.lj-busca input::-webkit-search-cancel-button,
+.lj-busca input::-webkit-search-decoration {
+	-webkit-appearance: none;
+	appearance: none;
+}
+
 /**
  * O menu de ordenação do catálogo.
  *
@@ -1138,6 +1149,96 @@ body:has(.loja[data-tema="natal"]) {
 	color: var(--tema-capa-tinta);
 }
 
+/*
+ * A LISTA INTEIRA DA FOLHA, onde o navegador deixa (Chrome e Edge 135+,
+ * no computador e no Android): o select personalizável, `appearance:
+ * base-select`. Sem JavaScript e sem trocar o `<select>` por um componente
+ * — teclado, leitor de tela e formulário continuam os do navegador. Onde
+ * não há suporte (Safari, Firefox), fica a lista nativa com as cores acima.
+ *
+ * A lista vira uma superfície da página: papel, cantos da folha, a mesma
+ * luz de cima e da esquerda, linhas de 44px para o dedo. A escolhida leva
+ * a cor da época, como antes; a que está sob o cursor, um véu dela.
+ */
+@supports (appearance: base-select) {
+	.lj-select,
+	.lj-select::picker(select) {
+		appearance: base-select;
+	}
+
+	.lj-select {
+		display: inline-flex;
+		align-items: center;
+	}
+
+	/* A seta é a da folha (`background-image`); a do navegador sobraria. */
+	.lj-select::picker-icon {
+		display: none;
+	}
+
+	.lj-select::picker(select) {
+		margin-block: 6px;
+		padding: 4px;
+		border: 1px solid var(--lj-linha);
+		border-radius: var(--lj-r);
+		background-color: var(--lj-papel);
+		box-shadow: var(--lj-relevo), var(--lj-brilho);
+		opacity: 0;
+		transform: translateY(-4px);
+		transition:
+			opacity 140ms linear,
+			transform 200ms var(--lj-saida),
+			overlay 200ms allow-discrete,
+			display 200ms allow-discrete;
+	}
+
+	.lj-select:open::picker(select) {
+		opacity: 1;
+		transform: none;
+	}
+
+	@starting-style {
+		.lj-select:open::picker(select) {
+			opacity: 0;
+			transform: translateY(-4px);
+		}
+	}
+
+	.lj-select option {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
+		padding-inline: 12px 16px;
+		border-radius: var(--lj-r-micro);
+		cursor: pointer;
+	}
+
+	/* A linha preenchida já diz qual é a escolhida; o ✓ seria a segunda placa. */
+	.lj-select option::checkmark {
+		display: none;
+	}
+
+	.lj-select option:not(:checked):hover,
+	.lj-select option:not(:checked):focus-visible {
+		background-color: color-mix(in srgb, var(--tema-capa) 10%, var(--lj-papel));
+	}
+
+	.lj-select option:focus-visible {
+		outline: none;
+	}
+
+	.lj-select option:checked {
+		font-weight: 600;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.lj-select::picker(select) {
+		transform: none;
+		transition: none;
+	}
+}
+
 /* --------------------------------------------------------------- campos --- */
 
 /**
@@ -1158,6 +1259,8 @@ body:has(.loja[data-tema="natal"]) {
 	font: inherit;
 	font-size: 1rem;
 	outline: none;
+	/* O brilho de topo da busca e do "Ordenar": a mesma luz em todo campo. */
+	box-shadow: var(--lj-brilho);
 	transition: border-color 140ms linear, box-shadow 140ms linear;
 }
 
@@ -1167,7 +1270,21 @@ body:has(.loja[data-tema="natal"]) {
 
 .lj-campo:focus {
 	border-color: var(--lj-navy);
-	box-shadow: 0 0 0 3px var(--lj-foco-anel);
+	box-shadow: var(--lj-brilho), 0 0 0 3px var(--lj-foco-anel);
+}
+
+/*
+ * O nome que o navegador preenche sozinho vinha num fundo azul-claro de
+ * formulário de banco. O Chrome pinta esse fundo com prioridade máxima; o
+ * que passa por cima dele é uma sombra interna da cor do papel.
+ */
+.lj-campo:-webkit-autofill {
+	-webkit-text-fill-color: var(--lj-tinta);
+	box-shadow: var(--lj-brilho), inset 0 0 0 100px var(--lj-papel);
+}
+
+.lj-campo:-webkit-autofill:focus {
+	box-shadow: var(--lj-brilho), inset 0 0 0 100px var(--lj-papel), 0 0 0 3px var(--lj-foco-anel);
 }
 
 .lj-campo-area {

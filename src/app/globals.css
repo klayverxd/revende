@@ -356,6 +356,23 @@ output,
 	}
 }
 
+/*
+ * Campo de cor (filamentos): a moldura é pílula, mas a amostra de dentro
+ * vinha quadrada e com a borda cinza do navegador. Ela acompanha o canto da
+ * moldura, descontado o respiro de 4px (`p-1`).
+ */
+input[type="color"]::-webkit-color-swatch-wrapper {
+	padding: 0;
+}
+input[type="color"]::-webkit-color-swatch {
+	border: 0;
+	border-radius: calc(var(--radius-control) - 4px);
+}
+input[type="color"]::-moz-color-swatch {
+	border: 0;
+	border-radius: calc(var(--radius-control) - 4px);
+}
+
 /* Faixa de rolagem discreta nas colunas da esteira */
 /*
  * A barra de rolagem fina — e por que ela estava INVISÍVEL.

@@ -178,8 +178,11 @@ function StatusDropdown({
 	);
 }
 
+// `campo-select`: a lista aberta ganha o painel do Select de @/components/ui
+// (globals.css) — sem ele, os três selects da tabela abriam a lista crua do
+// sistema operacional, quadrada e no azul do Windows.
 const inlineSelect =
-	"cursor-pointer appearance-none border-0 bg-transparent p-0 text-sm text-ink outline-none transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+	"campo-select cursor-pointer appearance-none rounded-sm border-0 bg-transparent p-0 text-sm text-ink outline-none transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 const STATUS_PAG_COLOR: Record<StatusPagamento, string> = {
 	PENDENTE: "text-warning",

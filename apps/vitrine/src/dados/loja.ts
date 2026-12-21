@@ -422,46 +422,46 @@ export interface DadosDoPedido {
 }
 
 /**
- * A mensagem que abre no WhatsApp com o pedido montado.
+ * A mensagem que abre no WhatsApp quando o cliente vem do carrinho.
+ *
+ * É um COMEÇO DE CONVERSA, não um pedido fechado (usuário, 2026-12-21): sem
+ * preço por linha, sem total, sem "sob consulta" e sem pergunta pronta sobre
+ * valor. Cor, quantidade e detalhes se acertam conversando, e o valor sai no
+ * fim. A tela do carrinho continua mostrando preço e total para o cliente; é
+ * só a mensagem que não leva.
+ *
+ * Vai o que o próprio cliente escolheu: a peça, a cor quando ele marcou uma e
+ * a quantidade quando passa de uma — uma unidade é o padrão do botão, e "1x"
+ * na frente de cada linha só faz a mensagem parecer formulário.
  *
  * Nome e observação entram aqui, e não num formulário que a gente receberia
  * por e-mail, porque o atendimento já acontece no WhatsApp: o que o cliente
- * escreve precisa chegar na MESMA conversa em que ele vai tirar dúvida.
- *
- * A observação vai no fim, depois do total, por um motivo prático: ela é a
- * parte que pode ser longa, e no WhatsApp a prévia da mensagem corta. O que
- * precisa ser lido de relance — itens e total — fica em cima.
+ * escreve precisa chegar na MESMA conversa. A observação vai no fim: é a
+ * parte que pode ser longa, e a prévia do WhatsApp corta.
  */
 export function linkCarrinho(itens: ItemCarrinho[], dados: DadosDoPedido = {}): string {
 	const nome = dados.nome?.trim();
 	const observacao = dados.observacao?.trim();
 
 	const linhas = itens.map(i => {
+		const qtd = i.qtd > 1 ? `${i.qtd}x ` : "";
 		const cor = i.cor ? ` · cor ${i.cor.nome}` : "";
-		const valor = i.produto.preco === null ? "sob consulta" : preco(i.produto.preco * i.qtd);
-		return `• ${i.qtd}x ${i.produto.nome}${cor}: ${valor}`;
+		return `• ${qtd}${i.produto.nome}${cor}`;
 	});
-	const todosSemPreco = itens.length > 0 && itens.every(i => i.produto.preco === null);
+	const sobre = itens.length === 1 ? "esta peça" : "estas peças";
 
 	const texto = [
-		nome ? `Oi! Aqui é ${nome}. Quero pedir:` : "Oi! Quero pedir:",
+		`Olá!${nome ? ` Aqui é ${nome}.` : ""} Gostaria de saber sobre ${sobre}:`,
 		...linhas,
-		// Sem nenhum preço, "Total: Sob consulta" seria uma linha que não diz
-		// nada: cada item já diz "sob consulta", e a mensagem termina neles.
-		// Nada de pergunta pronta ("pode me passar o valor?", que o usuário
-		// tirou em 2026-12-21): o pedido já pede o valor por si.
-		...(todosSemPreco ? [] : ["", `Total: ${rotuloTotal(itens)}`]),
 		...(observacao ? ["", `Observação: ${observacao}`] : []),
 	].join("\n");
 
 	return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`;
 }
 
+/** O botão da ficha: o mesmo começo de conversa, para uma peça só. */
 export function linkProduto(p: Produto): string {
-	const texto =
-		p.preco === null
-			? `Oi! Tenho interesse no ${p.nome}.`
-			: `Oi! Tenho interesse no ${p.nome} (${preco(p.preco)}).`;
+	const texto = `Olá! Gostaria de saber sobre esta peça: ${p.nome}.`;
 	return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`;
 }
 

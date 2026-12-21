@@ -64,20 +64,17 @@ describe("produto sob consulta", () => {
 		assert.equal(rotuloTotal([sem]), "Sob consulta");
 	});
 
-	test("a mensagem do pedido diz o que é sob consulta", () => {
-		const misto = plano(textoDo(linkCarrinho([item(produto("Vaso", 10), 2), item(produto("Kit", null))])));
-		assert.match(misto, /• 2x Vaso: R\$ 20,00/);
-		assert.match(misto, /• 1x Kit: sob consulta/);
-		assert.match(misto, /Total: R\$ 20,00 \+ sob consulta/);
+	test("a mensagem do carrinho começa a conversa, sem valor nenhum", () => {
+		const misto = textoDo(linkCarrinho([item(produto("Vaso", 10), 2), item(produto("Kit", null))]));
+		assert.equal(misto, "Olá! Gostaria de saber sobre estas peças:\n• 2x Vaso\n• Kit");
+		assert.doesNotMatch(misto, /R\$|Total|consulta|valor/i);
 
-		const so = textoDo(linkCarrinho([item(produto("Kit", null))]));
-		assert.doesNotMatch(so, /Total/);
-		assert.doesNotMatch(so, /passar o valor/);
-		assert.equal(so, "Oi! Quero pedir:\n• 1x Kit: sob consulta");
+		const uma = textoDo(linkCarrinho([item(produto("Vaso", 10))], { nome: "Ana", observacao: "Para sábado" }));
+		assert.equal(uma, "Olá! Aqui é Ana. Gostaria de saber sobre esta peça:\n• Vaso\n\nObservação: Para sábado");
 	});
 
-	test("o link do produto sem preço não cita valor nem pergunta por ele", () => {
-		assert.equal(textoDo(linkProduto(produto("Kit", null))), "Oi! Tenho interesse no Kit.");
-		assert.match(plano(textoDo(linkProduto(produto("Kit", 9)))), /\(R\$ 9,00\)/);
+	test("o link do produto não cita valor, com preço ou sem", () => {
+		assert.equal(textoDo(linkProduto(produto("Kit", null))), "Olá! Gostaria de saber sobre esta peça: Kit.");
+		assert.equal(textoDo(linkProduto(produto("Kit", 9))), "Olá! Gostaria de saber sobre esta peça: Kit.");
 	});
 });

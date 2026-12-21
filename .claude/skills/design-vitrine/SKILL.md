@@ -421,8 +421,15 @@ do carrinho (não na gaveta) para sobreviverem a fechá-la e voltar a navegar �
 obrigatório antes de falar com a gente é exatamente o atrito que o WhatsApp
 evita, e por isso o rótulo diz "(opcional)".
 
-Na mensagem, a observação vai **depois** do total: ela é a parte que pode ser
-longa, e a prévia do WhatsApp corta. Itens e total ficam em cima.
+**A mensagem é começo de conversa, não pedido fechado** (usuário,
+2026-12-21): "Olá! Gostaria de saber sobre esta peça: …" na ficha, e a mesma
+frase com a lista das peças no carrinho. **Nenhum valor vai na mensagem** —
+nem preço por linha, nem total, nem "sob consulta", nem "pode me passar o
+valor?". Cor, quantidade e detalhes se acertam conversando, e o valor sai no
+fim. A tela do carrinho continua mostrando preço e total.
+
+A observação vai no fim: é a parte que pode ser longa, e a prévia do
+WhatsApp corta.
 
 O ícone do carrinho é a **sacola** (`Sacola`), não o carretel. O carretel é a
 assinatura da marca, mas a 22px, ao lado de uma lupa, ele vira dois círculos

@@ -24,7 +24,9 @@
  *  - `apps/vitrine/src/app/icon.svg` e `favicon.ico` — a aba da Vitrine: o
  *    disco branco com o logo navy inteiro; ali o anel do logo é o contorno.
  *    Nos dois, o lado de fora é transparente: redondo em qualquer barra. O
- *    ICO leva 16, 32 e 48 px, para o navegador que não lê SVG.
+ *    ICO leva 16, 32 e 48 px, para o navegador que não lê SVG;
+ *  - `apps/vitrine/src/app/icon1.png` — o mesmo disco em 192 px, para o
+ *    ícone ao lado do site na busca do Google.
  *
  * Trocou o logo? Rode de novo e suba a VERSAO do `public/sw.js`, senão o
  * service worker continua servindo os ícones guardados.
@@ -124,6 +126,14 @@ for (const [app, desenho] of [
 ]) {
 	saidas.push([`${app}/icon.svg`, Buffer.from(desenho)], [`${app}/favicon.ico`, await icoDe(desenho)]);
 }
+
+/*
+ * Para o Google, que mostra o ícone ao lado do site na busca e pede um lado
+ * múltiplo de 48 px. O ICO tem 48, mas o Next o anuncia como 16x16 (o
+ * primeiro quadro), e com o PNG não sobra dúvida. O "1" no nome não é
+ * enfeite: com o mesmo nome do `icon.svg`, o Next anuncia só um dos dois.
+ */
+saidas.push(["apps/vitrine/src/app/icon1.png", await pngDe(FAVICON, 192)]);
 
 for (const [arquivo, dados] of saidas) {
 	writeFileSync(path.join(RAIZ, arquivo), dados);

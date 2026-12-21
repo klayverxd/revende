@@ -12,6 +12,7 @@ export const metadata: Metadata = {
 	description: REVENDA_ABERTA
 		? "Fale com a gente no WhatsApp: pedido, orçamento de peça personalizada, revenda ou dúvida sobre um produto."
 		: "Fale com a gente no WhatsApp: pedido, orçamento de peça personalizada ou dúvida sobre um produto.",
+	alternates: { canonical: "/contato" },
 };
 
 /**

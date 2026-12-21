@@ -26,14 +26,18 @@ export const metadata: Metadata = {
 	metadataBase: SITE_URL,
 	title: TITULO,
 	description: DESCRICAO,
-	alternates: { canonical: "/" },
+	/*
+	 * Sem `alternates.canonical` aqui, de propósito: o layout vale para todas
+	 * as páginas, e um canônico "/" no layout fazia cada ficha de produto
+	 * dizer ao Google "eu sou cópia da página inicial". Cada página declara o
+	 * seu endereço. O `og:url` saiu pelo mesmo motivo.
+	 */
 	openGraph: {
 		type: "website",
 		locale: "pt_BR",
 		siteName: MARCA.nome,
 		title: TITULO,
 		description: DESCRICAO,
-		url: "/",
 	},
 };
 

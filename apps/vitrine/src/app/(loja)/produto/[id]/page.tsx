@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata, ResolvingMetadata } from "next";
+import { MARCA } from "@imprimimos/tokens";
 import {
 	nomeCategoria,
 	nomeOcasiao,
@@ -20,6 +21,9 @@ import { Trilho } from "@/componentes/loja/trilho";
 import { AcoesProduto } from "@/componentes/loja/detalhe";
 import { DetalhesProduto } from "@/componentes/loja/detalhes-produto";
 import { GaleriaProduto } from "@/componentes/loja/galeria";
+import { DadosEstruturados } from "@/componentes/loja/dados-estruturados";
+import { dadosDoProduto } from "@/dados/seo";
+import { SITE_URL } from "@/dados/site";
 
 /**
  * As fichas que existem no build saem estáticas, e a página abre instantânea.
@@ -53,10 +57,12 @@ export async function generateMetadata(
 	return {
 		title: `${titulo} | Imprimimos 3D`,
 		description: produto.descricao,
+		alternates: { canonical: `/produto/${produto.id}` },
 		openGraph: {
 			title: titulo,
 			description: produto.descricao,
 			type: "website",
+			url: `/produto/${produto.id}`,
 			images: openGraph?.images,
 		},
 		twitter: { card: "summary_large_image", images: twitter?.images },
@@ -74,9 +80,16 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
 	// Produto sem categoria (o cadastro deixa) não tem migalha nem "ver tudo".
 	const categoria = produto.categoria ? nomeCategoria(catalogo, produto.categoria) : null;
 	const { modelos, combinam } = parentes(catalogo.produtos, produto);
+	const dados = dadosDoProduto(
+		SITE_URL,
+		MARCA.nome,
+		produto,
+		produto.categoria && categoria ? { id: produto.categoria, nome: categoria } : null,
+	);
 
 	return (
 		<>
+			<DadosEstruturados dados={dados} />
 			{/*
 			  * Os links da migalha têm 44px de altura, como todo alvo de toque do
 			  * site: com a altura da letra (20px) eram os menores da página, e é

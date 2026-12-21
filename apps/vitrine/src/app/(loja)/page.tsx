@@ -22,6 +22,10 @@ import { carregarCores } from "@/dados/cores-servidor";
 import { Revelar } from "@/componentes/loja/movimento";
 import { Trilho } from "@/componentes/loja/trilho";
 import { SecaoProdutos } from "@/componentes/loja/secao";
+import { DadosEstruturados } from "@/componentes/loja/dados-estruturados";
+import { dadosDaLoja } from "@/dados/seo";
+import { SITE_URL } from "@/dados/site";
+import { INSTAGRAM } from "@/dados/instagram";
 
 /*
  * Na aba, só o nome (pedido do usuário em 2026-12-07): o lema já é a manchete
@@ -29,11 +33,27 @@ import { SecaoProdutos } from "@/componentes/loja/secao";
  * muitas abas abertas. O lema continua no cartão de compartilhamento, que
  * vem do layout.
  */
+const DESCRICAO =
+	"Chaveiros, lembrancinhas, letreiros, luminárias e brinquedos impressos em 3D. Pronta entrega ou feito do seu jeito, com o nome e a cor que você escolher.";
+
 export const metadata: Metadata = {
 	title: MARCA.nome,
-	description:
-		"Chaveiros, lembrancinhas, letreiros, luminárias e brinquedos impressos em 3D. Pronta entrega ou feito do seu jeito, com o nome e a cor que você escolher.",
+	description: DESCRICAO,
+	alternates: { canonical: "/" },
 };
+
+/**
+ * A loja para o Google: nome, logo e o Instagram como a mesma empresa. Fica
+ * só aqui, na página inicial, que é onde o Google procura esses dados.
+ */
+const LOJA = dadosDaLoja({
+	site: SITE_URL,
+	nome: MARCA.nome,
+	apelidos: ["Imprimimos", "Imprimimos3D"],
+	descricao: DESCRICAO,
+	logo: "/marca/logo.png",
+	perfis: [INSTAGRAM.url],
+});
 
 /**
  * A posição de um bloco na entrada do herói. A folha transforma em atraso:
@@ -53,6 +73,7 @@ export default async function Home() {
 
 	return (
 		<>
+			<DadosEstruturados dados={LOJA} />
 			{/* ---------------------------------------------------------- herói --- */}
 			<section className="lj-heroi pb-8 pt-5 sm:pb-14 sm:pt-14">
 				<Formas arranjo="heroi" />

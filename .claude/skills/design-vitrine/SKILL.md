@@ -917,6 +917,26 @@ melhor assim" não é.
    nasceu com classes soltas e virou a única superfície branca sem o brilho de
    topo, parecendo colada de outro site. Controle novo ganha classe `.lj-*`.
 
+## Busca do Google
+
+- **Canônico em cada página, nunca no layout.** O layout vale para todas as
+  rotas: um `alternates.canonical: "/"` ali fez cada ficha de produto dizer
+  ao Google "sou cópia da página inicial" (corrigido em 2026-12-21). Página
+  nova declara o próprio `alternates.canonical`; o catálogo é sempre
+  `/produtos`, com qualquer filtro na URL.
+- **Dados estruturados** (JSON-LD) saem de `src/dados/seo.ts`, puro e
+  testado, e entram pelo `DadosEstruturados`, que escapa o `</script>` de
+  uma descrição vinda do banco. A loja (`Organization` + `WebSite`, com o
+  Instagram em `sameAs`) fica só na página inicial. Na ficha, a migalha
+  sempre e o `Product` **só com preço**: sem oferta, o Search Console marca
+  a ficha como item inválido.
+- **Um endereço só.** Em produção, `*.vercel.app` redireciona para o
+  domínio (`next.config.ts`), menos o `/api`: redirecionado, o aviso do
+  sistema perderia o cabeçalho de autorização.
+- **Ícone para a busca:** o Google pede lado múltiplo de 48 px. O
+  `icon1.png` (192 px) sai do `scripts/gerar-icones-app.mjs` junto com o
+  SVG e o ICO.
+
 ## Qualidade mínima — e como conferir
 
 **As superfícies que o navegador desenha também são da marca:** seleção de
@@ -962,4 +982,5 @@ frase é a única exceção aceita na lista de alvos.
 - Fotos reais no lugar das temporárias. O caminho já existe: `fotos` e
   `video` no produto, `FotoPeca` nos cartões e a galeria na ficha; produto
   sem foto continua desenhado (`Peca`).
-- Visualizador 3D, sitemap e estatísticas de visita (requisitos 5.14).
+- Visualizador 3D e estatísticas de visita (requisitos 5.14). O sitemap, o
+  robots e os dados para o Google já existem (ver "Busca do Google").

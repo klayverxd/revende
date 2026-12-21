@@ -8,6 +8,9 @@ export const metadata: Metadata = {
 	title: "Produtos | Imprimimos 3D",
 	description:
 		"Todo o catálogo: chaveiros, lembrancinhas, letreiros, luminárias, brinquedos, miniaturas e utilidades. Filtre por categoria, ocasião e por quando você precisa.",
+	// Os filtros ficam na URL (?categoria=…), e todas as combinações são a
+	// mesma página para o Google: uma só no índice, sem dezenas de cópias.
+	alternates: { canonical: "/produtos" },
 };
 
 type Params = Record<string, string | string[] | undefined>;

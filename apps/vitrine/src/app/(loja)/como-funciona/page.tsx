@@ -9,6 +9,7 @@ export const metadata: Metadata = {
 	title: "Como funciona | Imprimimos 3D",
 	description:
 		"Do carrinho até a sua casa: como escolher, como o pedido fecha pelo WhatsApp, o que significa pronta entrega, em produção e sob encomenda.",
+	alternates: { canonical: "/como-funciona" },
 };
 
 export default function ComoFunciona() {

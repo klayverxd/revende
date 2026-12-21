@@ -18,6 +18,7 @@ export const metadata: Metadata = REVENDA_ABERTA
 			title: "Seja um revendedor | Imprimimos 3D",
 			description:
 				"Preço de atacado e consignação para lojas, bazares e quem vende em feira. Você expõe, a gente imprime e repõe.",
+			alternates: { canonical: "/revendedores" },
 		}
 	: {
 			title: "Revenda em breve | Imprimimos 3D",

@@ -48,6 +48,45 @@ function fotosDoBancoLocal(): Padrao[] {
 	}
 }
 
+/**
+ * O endereço da marca, pela mesma regra de `src/dados/site.ts` (o
+ * next.config não enxerga o alias `@/`, por isso a regra está repetida).
+ */
+function enderecoDaMarca(): URL | null {
+	const bruto =
+		process.env.NEXT_PUBLIC_SITE_URL ??
+		(process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "");
+	try {
+		return new URL(bruto);
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * O site publicado responde em dois endereços: o da marca e o
+ * `*.vercel.app` que a Vercel dá a todo projeto. Para o Google, são dois
+ * sites com o mesmo conteúdo, e os links de um não contam para o outro. Em
+ * produção, o `vercel.app` leva ao domínio com redirecionamento permanente.
+ *
+ * Fora disso: a pré-visualização de branch (`VERCEL_ENV` não é production)
+ * e o `/api`, onde o sistema avisa o site de que algo mudou. Redirecionado
+ * para outro domínio, o `fetch` largaria o cabeçalho de autorização no
+ * caminho, e o aviso chegaria sem senha.
+ */
+function redirecionaVercel() {
+	const marca = enderecoDaMarca();
+	if (process.env.VERCEL_ENV !== "production" || !marca || marca.hostname.endsWith(".vercel.app")) return [];
+	return [
+		{
+			source: "/:caminho((?!api/).*)",
+			has: [{ type: "host" as const, value: ".*\\.vercel\\.app" }],
+			destination: `${marca.origin}/:caminho`,
+			permanent: true,
+		},
+	];
+}
+
 const nextConfig: NextConfig = {
 	// A Vitrine lê do Supabase só views públicas, com a chave anônima
 	// (`src/dados/supabase-publico.ts`). As amostras usam dados locais.
@@ -69,6 +108,9 @@ const nextConfig: NextConfig = {
 			// apontado para ele — em produção a variável é https e isto some.
 			...fotosDoBancoLocal(),
 		],
+	},
+	async redirects() {
+		return redirecionaVercel();
 	},
 	async headers() {
 		return [

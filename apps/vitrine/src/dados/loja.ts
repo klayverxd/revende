@@ -446,10 +446,11 @@ export function linkCarrinho(itens: ItemCarrinho[], dados: DadosDoPedido = {}): 
 	const texto = [
 		nome ? `Oi! Aqui é ${nome}. Quero pedir:` : "Oi! Quero pedir:",
 		...linhas,
-		"",
 		// Sem nenhum preço, "Total: Sob consulta" seria uma linha que não diz
-		// nada; a pergunta é o que o cliente quer saber.
-		todosSemPreco ? "Pode me passar o valor?" : `Total: ${rotuloTotal(itens)}`,
+		// nada: cada item já diz "sob consulta", e a mensagem termina neles.
+		// Nada de pergunta pronta ("pode me passar o valor?", que o usuário
+		// tirou em 2026-12-21): o pedido já pede o valor por si.
+		...(todosSemPreco ? [] : ["", `Total: ${rotuloTotal(itens)}`]),
 		...(observacao ? ["", `Observação: ${observacao}`] : []),
 	].join("\n");
 
@@ -459,7 +460,7 @@ export function linkCarrinho(itens: ItemCarrinho[], dados: DadosDoPedido = {}): 
 export function linkProduto(p: Produto): string {
 	const texto =
 		p.preco === null
-			? `Oi! Tenho interesse no ${p.nome}. Pode me passar o valor?`
+			? `Oi! Tenho interesse no ${p.nome}.`
 			: `Oi! Tenho interesse no ${p.nome} (${preco(p.preco)}).`;
 	return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`;
 }

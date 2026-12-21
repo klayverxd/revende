@@ -72,11 +72,12 @@ describe("produto sob consulta", () => {
 
 		const so = textoDo(linkCarrinho([item(produto("Kit", null))]));
 		assert.doesNotMatch(so, /Total/);
-		assert.match(so, /Pode me passar o valor\?/);
+		assert.doesNotMatch(so, /passar o valor/);
+		assert.equal(so, "Oi! Quero pedir:\n• 1x Kit: sob consulta");
 	});
 
-	test("o link do produto pergunta o valor em vez de citar um", () => {
-		assert.equal(textoDo(linkProduto(produto("Kit", null))), "Oi! Tenho interesse no Kit. Pode me passar o valor?");
+	test("o link do produto sem preço não cita valor nem pergunta por ele", () => {
+		assert.equal(textoDo(linkProduto(produto("Kit", null))), "Oi! Tenho interesse no Kit.");
 		assert.match(plano(textoDo(linkProduto(produto("Kit", 9)))), /\(R\$ 9,00\)/);
 	});
 });

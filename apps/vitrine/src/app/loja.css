@@ -1664,7 +1664,7 @@ body:has(.loja[data-tema="natal"]) {
 
 /**
  * Link esticado: o nome do produto cobre o cartão inteiro, sem aninhar botão
- * dentro de link. A sacola do pé tem `z-index: 2` e continua acima dele.
+ * dentro de link. O `+` tem `z-index: 2` e continua acima deste pseudo.
  */
 .lj-estica::after {
 	content: "";
@@ -1778,133 +1778,75 @@ body:has(.loja[data-tema="natal"]) {
 }
 
 /**
- * O PÉ DO CARTÃO: preço e sacola na mesma linha (usuário, 2026-12-21).
- *
- * A sacola morava em cima da foto, no canto, e cobria a peça. Com o selo de
- * "sob encomenda" fora do cartão, sobrou lugar embaixo do nome. Com preço, a
- * gota redonda fica à direita dele; sem preço, o botão ocupa a linha toda e
- * diz "Adicionar". Os dois têm 44px de altura, então o pé mede o mesmo nos
- * dois casos e a grade continua reta.
- *
- * `margin-top: auto` leva o pé para o rodapé do cartão, como o preço ia.
+ * Adicionar: a GOTA marinha no canto da foto, com 8px de folga das bordas
+ * (encostada no aro o usuário achou apertada, nos botões do herói). 44px de
+ * alvo. Ao toque ela vira coral, a cor de compra.
  */
-.lj-cartao-pe {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 8px;
-	margin-top: auto;
-	padding-top: 4px;
-}
-
-/*
- * Com desconto, o preço antigo vai EM CIMA do atual, em coluna. Lado a lado
- * com a sacola não cabem os dois numa linha de 170px, e a quebra deixava o
- * cartão com desconto 11px mais alto que o vizinho. Em coluna e com
- * entrelinha curta, os dois somam 36px e cabem na altura da sacola. A ordem
- * de leitura continua a do HTML: primeiro o preço que vale.
- */
-.lj-cartao-pe .lj-precos {
-	flex-direction: column-reverse;
-	flex-wrap: nowrap;
-	align-items: flex-start;
-	gap: 0;
-	min-width: 0;
-	margin-top: 0;
-	padding-top: 0;
-	line-height: 1.2;
-}
-
-/**
- * A sacola: gota marinha de 44px, a cor do aro do cartão. Fica acima do link
- * esticado (`.lj-estica::after`) pelo `z-index`, e o `overflow` recorta a
- * faixa que corre por dentro dela.
- */
-.lj-sacola {
-	position: relative;
+.lj-mais {
+	position: absolute;
+	right: 8px;
+	bottom: 8px;
 	z-index: 2;
-	flex: none;
 	display: grid;
 	place-items: center;
 	width: 44px;
 	height: 44px;
-	margin-left: auto;
-	padding: 0;
-	overflow: hidden;
 	border: 0;
 	border-radius: 999px;
 	background-color: var(--lj-navy);
 	color: var(--lj-navy-tinta);
+	overflow: hidden;
 	cursor: pointer;
 	touch-action: manipulation;
 	transition: transform 150ms var(--lj-mola), background-color 140ms linear,
 		color 140ms linear;
 }
 
-/*
- * Sem preço, o botão é uma barra de contorno: a mesma linha de 2px do aro do
- * cartão, e não um bloco marinho cheio. Uma grade inteira de produtos sem
- * preço teria uma barra escura em cada cartão, pesando mais que as peças.
- */
-.lj-sacola-larga {
-	flex: 1 1 auto;
-	width: auto;
-	margin-left: 0;
-	background-color: transparent;
-	box-shadow: inset 0 0 0 2px var(--lj-navy);
-	color: var(--lj-tinta);
-	font-size: 0.9375rem;
-	font-weight: 600;
-}
-
-.lj-sacola:active {
-	transform: scale(0.9);
-}
-.lj-sacola-larga:active {
-	transform: scale(0.97);
+.lj-mais:active,
+.lj-cartao[data-press="1"] .lj-mais {
+	transform: scale(0.86);
+	background-color: var(--lj-acao);
+	color: var(--lj-acao-tinta);
 }
 
 @media (hover: hover) {
-	.lj-sacola:hover {
+	.lj-mais:hover {
 		background-color: var(--lj-acao);
 		color: var(--lj-acao-tinta);
 	}
-	.lj-sacola-larga:hover {
-		box-shadow: none;
-	}
 }
 
-.lj-sacola-conteudo {
+/* O conteúdo da gota fica acima da faixa. */
+.lj-mais-conteudo {
 	position: relative;
 	z-index: 1;
-	display: inline-flex;
-	align-items: center;
-	gap: 8px;
+	display: grid;
+	place-items: center;
 }
 
 /*
- * A FAIXA: ao toque, a cor de compra corre por dentro do botão da esquerda
- * para a direita e o ícone vira ✓. Pouco depois ela sai pela direita, no
- * mesmo sentido em que entrou, e o botão volta como estava. É `translateX`
+ * A FAIXA: ao toque, a cor de compra corre por dentro da gota da esquerda
+ * para a direita e o `+` vira ✓. Pouco depois ela sai pela direita, no
+ * mesmo sentido em que entrou, e a gota volta a ser marinha. É `translateX`
  * dentro de um botão com `overflow: hidden`: só `transform`, nada repinta.
  */
-.lj-sacola-faixa {
+.lj-mais-faixa {
 	position: absolute;
 	inset: 0;
 	background-color: var(--lj-acao);
 	animation: lj-faixa-entra 280ms var(--lj-mola) both;
 }
 
-.lj-sacola[data-fase="saindo"] .lj-sacola-faixa {
+.lj-mais[data-fase="saindo"] .lj-mais-faixa {
 	animation: lj-faixa-sai 240ms cubic-bezier(0.5, 0, 0.75, 0) both;
 }
 
-.lj-sacola[data-fase="feito"] {
+.lj-mais[data-fase="feito"] {
 	color: var(--lj-acao-tinta);
 }
 
-.lj-sacola[data-fase="feito"] .lj-sacola-conteudo {
-	animation: lj-sacola-ok 300ms var(--lj-mola) 60ms both;
+.lj-mais[data-fase="feito"] .lj-mais-conteudo {
+	animation: lj-mais-ok 300ms var(--lj-mola) 60ms both;
 }
 
 @keyframes lj-faixa-entra {
@@ -1925,7 +1867,7 @@ body:has(.loja[data-tema="natal"]) {
 	}
 }
 
-@keyframes lj-sacola-ok {
+@keyframes lj-mais-ok {
 	from {
 		opacity: 0;
 		transform: scale(0.6);
@@ -1965,9 +1907,9 @@ body:has(.loja[data-tema="natal"]) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.lj-sacola-faixa,
-	.lj-sacola[data-fase="saindo"] .lj-sacola-faixa,
-	.lj-sacola[data-fase="feito"] .lj-sacola-conteudo {
+	.lj-mais-faixa,
+	.lj-mais[data-fase="saindo"] .lj-mais-faixa,
+	.lj-mais[data-fase="feito"] .lj-mais-conteudo {
 		animation: none;
 	}
 }

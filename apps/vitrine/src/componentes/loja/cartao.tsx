@@ -8,7 +8,7 @@ import {
 	type Disponibilidade,
 	type Produto,
 } from "@/dados/loja";
-import { BotaoSacola } from "./botao-sacola";
+import { BotaoMais } from "./botao-mais";
 import { FotoPeca } from "./foto";
 
 /** O selo de "quando chega". Cor e texto juntos — a cor sozinha não informa. */
@@ -32,9 +32,9 @@ export function SeloEntrega({
  * Um cartão tem duas ações: abrir a ficha e jogar no carrinho. Botão dentro
  * de link é HTML inválido e no celular o toque vira loteria — então o link
  * é só o nome do produto, esticado por cima do cartão inteiro com
- * `.lj-estica`, e a sacolinha do pé fica acima dele pelo `z-index`. Quem usa
- * leitor de tela ouve "Chaveiro com nome, link" e "Adicionar à sacola,
- * botão", que é exatamente o que são.
+ * `.lj-estica`, e o `+` fica acima dele pelo `z-index`. Quem usa leitor de
+ * tela ouve "Chaveiro com nome, link" e "Adicionar ao carrinho, botão", que
+ * é exatamente o que são.
  *
  * O cartão mostra SÓ A EXCEÇÃO (usuário, 2026-12-20). Quase tudo é feito
  * sob encomenda e quase nada tem preço no site, e "Sob encomenda" + "Sob
@@ -61,6 +61,7 @@ export function Cartao({ produto }: { produto: Produto }) {
 						sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 300px"
 					/>
 				</div>
+				<BotaoMais produto={produto} />
 			</div>
 
 			<div className="lj-cartao-texto">
@@ -72,18 +73,14 @@ export function Cartao({ produto }: { produto: Produto }) {
 						{produto.nome}
 					</Link>
 				</h3>
-				{/* O pé do cartão tem a mesma altura com e sem preço: a grade fica reta. */}
-				<div className="lj-cartao-pe">
-					{produto.preco !== null && (
-						<div className="lj-precos">
-							<span className="lj-preco">{preco(produto.preco)}</span>
-							{produto.precoDe !== null && (
-								<span className="lj-preco-de">{preco(produto.precoDe)}</span>
-							)}
-						</div>
-					)}
-					<BotaoSacola produto={produto} largo={produto.preco === null} />
-				</div>
+				{produto.preco !== null && (
+					<div className="lj-precos">
+						<span className="lj-preco">{preco(produto.preco)}</span>
+						{produto.precoDe !== null && (
+							<span className="lj-preco-de">{preco(produto.precoDe)}</span>
+						)}
+					</div>
+				)}
 			</div>
 		</article>
 	);

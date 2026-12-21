@@ -26,6 +26,10 @@ const SEGURANCA = [
 		key: "Permissions-Policy",
 		value: "camera=(), microphone=(), geolocation=()",
 	},
+	// Uma aba aberta daqui (o WhatsApp, o Instagram) não ganha acesso a esta
+	// janela, nem esta àquela. Nada no site usa `window.open` nem
+	// `window.opener`, então não há o que quebrar.
+	{ key: "Cross-Origin-Opener-Policy", value: "same-origin" },
 ];
 
 type Padrao = NonNullable<NonNullable<NextConfig["images"]>["remotePatterns"]>[number];
@@ -91,6 +95,24 @@ const nextConfig: NextConfig = {
 	// A Vitrine lê do Supabase só views públicas, com a chave anônima
 	// (`src/dados/supabase-publico.ts`). As amostras usam dados locais.
 	transpilePackages: ["@imprimimos/tokens"],
+	experimental: {
+		/*
+		 * O CSS vai DENTRO do HTML, em vez de três arquivos à parte.
+		 *
+		 * O PageSpeed de 2026-12-21 mostrou o celular esperando os três
+		 * (Tailwind, a folha da loja e as fontes, 25 KiB comprimidos) antes de
+		 * pintar qualquer coisa: 150 ms de tela branca a mais no 4G, e o
+		 * cabeçalho, que é o maior elemento da primeira tela, demorando quase
+		 * 900 ms para aparecer. Quem chega do Instagram está vendo o site pela
+		 * primeira vez e não tem nenhum desses arquivos guardado, então a ida e
+		 * volta a mais acontecia justamente com a visita que mais importa.
+		 *
+		 * O custo é o CSS não ficar guardado entre uma página e outra. Ele é
+		 * pequeno, e a navegação depois da primeira página é feita pelo próprio
+		 * Next, sem baixar o HTML inteiro de novo.
+		 */
+		inlineCss: true,
+	},
 	images: {
 		/*
 		 * As fotos do catálogo do banco moram no bucket PÚBLICO `produto-fotos`

@@ -55,10 +55,15 @@ export function Cartao({ produto }: { produto: Produto }) {
 					{/*
 					 * Duas colunas no celular, até quatro no desktop, e 170px no
 					 * trilho — o maior desses é o que a foto precisa cobrir.
+					 *
+					 * No celular a coluna NÃO é meia tela: o recuo da página e o
+					 * vão entre as colunas comem 32px de cada cartão (170px numa
+					 * tela de 412). Com "50vw", um celular de densidade 2 pedia a
+					 * foto de 640px para mostrar 340 pixels de verdade.
 					 */}
 					<FotoPeca
 						produto={produto}
-						sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 300px"
+						sizes="(max-width: 639px) calc(50vw - 32px), (max-width: 1023px) 33vw, 300px"
 					/>
 				</div>
 				<BotaoMais produto={produto} />

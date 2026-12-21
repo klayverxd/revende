@@ -1,10 +1,10 @@
 # Migrations: como aplicar
 
-## A 043 (pendente) — antiestresse e sacramentos
+## A 043 (aplicada — 2026-12-21) — sensorial e sacramentos
 
 `043_temas_antiestresse_e_sacramentos.sql` libera mais dois temas para as
-seções: **Antiestresse** (laranja, um fidget spinner), para "Para mexer e
-relaxar", e **Batizado e comunhão** (`sacramentos`: azul-manto, um cálice
+seções: **Sensorial** (`antiestresse`: laranja, um fidget spinner), para
+"Para mexer e relaxar", e **Batizado e comunhão** (`sacramentos`: azul-manto, um cálice
 com a hóstia), para a seção de comunhão e batizado não ter mais a cor de
 "Fé dentro de casa". Troca o CHECK de `vitrine_secao.tema` pelo novo, com
 os nove temas. **Não depende de nada depois da 025**, e rodar de novo não

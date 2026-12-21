@@ -40,7 +40,7 @@ export const ROTULO_TEMA: Record<TemaId, string> = {
 	confeitaria: "Confeitaria",
 	negocios: "Brindes para empresas",
 	personalizado: "Personalizados",
-	antiestresse: "Antiestresse",
+	antiestresse: "Sensorial",
 };
 
 /** Uma janela do calendário, em `mmdd` — 1101 é 1º de novembro. */

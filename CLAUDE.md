@@ -324,12 +324,15 @@ para empresas) e `personalizado`. A lista é a mesma de
 com teste que confere as três. Num banco sem ela, escolher um tema novo
 dá o aviso "Falta rodar a migration 042".
 
-**A `043` está PENDENTE** (escrita em 2026-12-21): mais dois temas de
-seção, `antiestresse` (laranja, fidget spinner) e `sacramentos` ("Batizado
-e comunhão": azul-manto, cálice), porque as seções de comunhão e de fé
-ficavam vizinhas e iguais no violeta de `religioso`. Mesmo padrão da 042: o
-CHECK trocado, as três listas iguais e conferidas por teste. Sem ela,
-escolher um dos dois dá "Falta rodar a migration 043".
+**A `043` está aplicada** (o usuário rodou em 2026-12-21; não conferido
+pela consulta ainda): mais dois temas de seção, **Sensorial** (laranja,
+fidget spinner) e **Batizado e comunhão** (azul-manto, cálice), porque as
+seções de comunhão e de fé ficavam vizinhas e iguais no violeta de
+`religioso`. Mesmo padrão da 042: o CHECK trocado, as três listas iguais e
+conferidas por teste. **O id do Sensorial é `antiestresse`** (no CHECK, no
+`data-tema` e no CSS): o usuário trocou a palavra depois da 043 aplicada, e
+só o rótulo mudou — renomear o id custaria uma migration para nada que o
+cliente veja. O id do outro é `sacramentos`.
 
 **Palavra vetada (usuário, 2026-12-20):** o nome de estabelecimento que o
 site usava para o lugar onde eles imprimem saiu do projeto inteiro, e
@@ -970,7 +973,8 @@ duas colunas diferentes.
 
   **A taxonomia foi redefinida em 2026-12-02, a partir da lista de nichos do
   usuário:** categoria = NICHO (Decoração, Geek, Pet, Confeitaria, Festa e
-  lembrancinhas, Religioso, Brindes), não forma do objeto. Batizado, primeira
+  lembrancinhas, Religioso, Brindes e, desde 2026-12-21, **Sensoriais** — os
+  fidgets, que tinham caído no Geek por falta de nicho), não forma do objeto. Batizado, primeira
   comunhão e casamento são OCASIÃO. Não há nível de subcategoria: o tipo da
   peça vive no nome do produto. Ver `docs/importar-produtos.md` e
   `docs/design-decisoes.md`. **A produção ainda tinha as onze categorias de

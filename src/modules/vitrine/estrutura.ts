@@ -69,7 +69,7 @@ export const ROTULO_TEMA: Record<TemaSazonal, string> = {
 	confeitaria: "Confeitaria",
 	negocios: "Brindes para empresas",
 	personalizado: "Personalizados",
-	antiestresse: "Antiestresse",
+	antiestresse: "Sensorial",
 };
 
 export function ehTemaSazonal(v: unknown): v is TemaSazonal {

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ROTULO_DISPONIBILIDADE, type Produto } from "@/dados/loja";
 import type { CorFilamento } from "@/dados/cores";
 import { Mais } from "./arte";
-import { PaletaCores } from "./paleta-cores";
+import { LequeDeCores } from "./leque-cores";
 
 /**
  * As três dúvidas que aparecem embaixo da ficha.
@@ -19,9 +19,9 @@ import { PaletaCores } from "./paleta-cores";
  * Reusa `.lj-dobra`, a mesma sanfona das dúvidas da home: `<details>` nativo,
  * que abre sem JavaScript e já vem com o estado no teclado.
  *
- * Ao lado, no desktop (embaixo, no celular), a paleta das cores que temos
- * agora — a versão de bolso do leque da home. Fica na coluna da direita, a
- * mesma da ficha técnica lá em cima, onde antes sobrava um vão vazio.
+ * Ao lado, no desktop (embaixo, no celular), "Nossas cores": o leque da home
+ * em versão compacta, com as cores que temos agora. Fica na coluna da
+ * direita, a mesma da ficha técnica lá em cima, onde antes sobrava um vão.
  */
 
 interface Dobra {
@@ -110,7 +110,8 @@ export function DetalhesProduto({
 				</div>
 				{paleta.length > 0 && (
 					<div className="mt-10 lg:mt-0">
-						<PaletaCores cores={paleta} />
+						<h2 className="lj-h3">Nossas cores</h2>
+						<LequeDeCores cores={[...paleta]} compacto />
 					</div>
 				)}
 			</div>

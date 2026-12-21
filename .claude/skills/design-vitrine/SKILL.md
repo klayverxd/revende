@@ -312,8 +312,9 @@ para um ícone cheio não pesar o dobro dos de traço ao lado.
                      dúvidas, favoritos
 /produtos            catálogo com busca, filtros e ordem (estado espelhado na URL)
 /produto/[id]        ficha: peça, selo de entrega, cor, carrinho, ficha técnica;
-                     embaixo, os detalhes e, ao lado deles, a paleta das cores
-                     com rolo ativo (`PaletaCores`, a versão de bolso do leque)
+                     embaixo, os detalhes e, ao lado deles, "Nossas cores":
+                     o leque compacto (`LequeDeCores compacto`), só o leque e
+                     o nome da cor do meio, sem instrução nem setas
 /como-funciona       herói desenhado (`RotaAteCasa`: o fio do carrinho até a
                      casa), os 4 passos, os 3 estados de entrega, como a
                      peça é feita

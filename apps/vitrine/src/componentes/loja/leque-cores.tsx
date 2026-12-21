@@ -65,8 +65,20 @@ type Arrasto = {
  * diferença entre os dois, no CSS. Durante o arrasto o JavaScript escreve
  * SÓ `--pos`, direto no elemento — nenhuma renderização do React por quadro.
  * O React só renderiza quando a cartela do meio troca.
+ *
+ * COMPACTO, na ficha do produto (usuário, 2026-12-21): só o leque e o nome
+ * da cor do meio embaixo dele — sem a frase de instrução, sem a cartela
+ * grande e sem as setas. É uma área de olhar, ao lado dos detalhes, e o
+ * leque já se explica: quem vê uma cartela de tinta sabe que ela abre. O
+ * teclado continua inteiro, pela lista.
  */
-export function LequeDeCores({ cores }: { cores: CorFilamento[] }) {
+export function LequeDeCores({
+	cores,
+	compacto = false,
+}: {
+	cores: CorFilamento[];
+	compacto?: boolean;
+}) {
 	const [sel, setSel] = useState(() => indiceInicial(cores));
 	// A posição do primeiro desenho, no HTML do servidor. Depois dele quem
 	// escreve `--pos` é só o efeito e o arrasto — se ela mudasse a cada render,
@@ -179,9 +191,9 @@ export function LequeDeCores({ cores }: { cores: CorFilamento[] }) {
 
 	return (
 		<div>
-			<p className="lj-mini">Arrasta o leque ou toca numa cartela.</p>
+			{!compacto && <p className="lj-mini">Arrasta o leque ou toca numa cartela.</p>}
 
-			<div className="lj-cores">
+			<div className="lj-cores" data-compacto={compacto ? "" : undefined}>
 				<div
 					ref={leque}
 					className="lj-leque"
@@ -218,57 +230,64 @@ export function LequeDeCores({ cores }: { cores: CorFilamento[] }) {
 					<span className="lj-leque-rebite" aria-hidden="true" />
 				</div>
 
-				<div className="lj-cartela-grande">
-					{/*
-					 * A chave troca com a cor, e o elemento nasce de novo: é o que
-					 * reinicia a entrada, a tinta subindo camada por camada.
-					 */}
-					<span
-						key={atual.nome}
-						className="lj-tinta lj-tinta-grande"
-						style={{ "--tinta": tintaCss(atual) } as CSSProperties}
-						data-translucida={atual.translucida ? "" : undefined}
-						data-brilho={temBrilho(atual) ? "" : undefined}
-						aria-hidden="true"
-					/>
-					<div className="lj-cartela-corpo">
-						<div className="flex items-start justify-between gap-3">
-							<div className="min-w-0">
-								<p className="lj-cartela-nome">{atual.nome}</p>
-								{/* Altura fixa de uma linha, com ou sem etiqueta: a cartela
-								    não pode pular enquanto o leque gira. */}
-								<p className="lj-cores-etiquetas">
-									{etiquetas.map(t => (
-										<span key={t} className="lj-cores-etiqueta">
-											{t}
-										</span>
-									))}
-								</p>
-							</div>
-							<div className="flex flex-none gap-2">
-								<button
-									type="button"
-									className="lj-cores-seta"
-									data-lado="antes"
-									onClick={() => irPara(sel - 1)}
-									disabled={sel === 0}
-									aria-label="Cor anterior"
-								>
-									<Seta />
-								</button>
-								<button
-									type="button"
-									className="lj-cores-seta"
-									onClick={() => irPara(sel + 1)}
-									disabled={sel === ultimo}
-									aria-label="Próxima cor"
-								>
-									<Seta />
-								</button>
+				{compacto ? (
+					<p className="lj-leque-nome">
+						<span className="font-semibold text-[var(--lj-tinta)]">{atual.nome}</span>
+						{etiquetas.length > 0 && <span className="lj-mini"> · {etiquetas.join(" · ")}</span>}
+					</p>
+				) : (
+					<div className="lj-cartela-grande">
+						{/*
+						 * A chave troca com a cor, e o elemento nasce de novo: é o que
+						 * reinicia a entrada, a tinta subindo camada por camada.
+						 */}
+						<span
+							key={atual.nome}
+							className="lj-tinta lj-tinta-grande"
+							style={{ "--tinta": tintaCss(atual) } as CSSProperties}
+							data-translucida={atual.translucida ? "" : undefined}
+							data-brilho={temBrilho(atual) ? "" : undefined}
+							aria-hidden="true"
+						/>
+						<div className="lj-cartela-corpo">
+							<div className="flex items-start justify-between gap-3">
+								<div className="min-w-0">
+									<p className="lj-cartela-nome">{atual.nome}</p>
+									{/* Altura fixa de uma linha, com ou sem etiqueta: a cartela
+									    não pode pular enquanto o leque gira. */}
+									<p className="lj-cores-etiquetas">
+										{etiquetas.map(t => (
+											<span key={t} className="lj-cores-etiqueta">
+												{t}
+											</span>
+										))}
+									</p>
+								</div>
+								<div className="flex flex-none gap-2">
+									<button
+										type="button"
+										className="lj-cores-seta"
+										data-lado="antes"
+										onClick={() => irPara(sel - 1)}
+										disabled={sel === 0}
+										aria-label="Cor anterior"
+									>
+										<Seta />
+									</button>
+									<button
+										type="button"
+										className="lj-cores-seta"
+										onClick={() => irPara(sel + 1)}
+										disabled={sel === ultimo}
+										aria-label="Próxima cor"
+									>
+										<Seta />
+									</button>
+								</div>
 							</div>
 						</div>
 					</div>
-				</div>
+				)}
 			</div>
 		</div>
 	);

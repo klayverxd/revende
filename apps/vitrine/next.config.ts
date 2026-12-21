@@ -115,6 +115,16 @@ const nextConfig: NextConfig = {
 	},
 	images: {
 		/*
+		 * Os tamanhos do Next, com um degrau a mais: 512.
+		 *
+		 * Entre 384 e 640 não havia nada, e é justamente onde caem as fotos
+		 * que mais aparecem no celular. A do herói (250px na tela) pede 437
+		 * pixels num aparelho de densidade 1,75 e 500 num de densidade 2, e o
+		 * navegador, sem opção no meio, baixava a de 640. O PageSpeed de
+		 * 2026-12-21 contou 17 KiB a mais só nela.
+		 */
+		imageSizes: [16, 32, 48, 64, 96, 128, 256, 384, 512],
+		/*
 		 * As fotos do catálogo do banco moram no bucket PÚBLICO `produto-fotos`
 		 * (migration 009), e o `next/image` só otimiza endereço de fora que
 		 * estiver listado aqui. O caminho fecha no bucket: nenhum outro

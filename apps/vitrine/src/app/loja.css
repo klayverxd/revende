@@ -2120,6 +2120,93 @@ body:has(.loja[data-tema="natal"]) {
 	}
 }
 
+/*
+ * A FIGURA DA CAPA NÃO PARA DE SE DESENHAR (usuário, 2026-12-21). Desenhada
+ * uma vez só, em 900ms, ela terminava antes de alguém reparar que era um
+ * desenho. Agora é uma cobra: a cabeça vai traçando, o rabo vai apagando o
+ * começo, e quando a cabeça chega ao fim ela recomeça pelo começo enquanto o
+ * rabo ainda termina a volta anterior — o fio nunca para de ser impresso.
+ *
+ * Como: o tracejado tem o período do próprio caminho (`pathLength` 100), um
+ * traço de 72 e um vão de 28. Levar o `dashoffset` uma volta (−100) faz o
+ * vão dar a volta na figura, e como o período é o caminho, o que sai pelo fim
+ * entra pelo começo sem emenda. Três tempos, nesta ordem:
+ *
+ *   1. `lj-cobra-nasce`: a figura inteira se desenha em 1,2 s, em ease-out —
+ *      rápido, para quem passa ver o desenho pronto (usuário: na velocidade
+ *      da volta, a primeira levava 5 s para fechar). Não a `--lj-mola`: com
+ *      ela, 72% do traço saía nos primeiros 300 ms e a figura parecia
+ *      surgir, não ser desenhada.
+ *   2. `lj-cobra-abre`: a cabeça para no fim e o rabo come o começo, até
+ *      abrir o vão de 28. Dura 28% da volta: o rabo já anda na velocidade
+ *      dela, e a passagem para o loop não se vê.
+ *   3. `lj-cobra`: o loop, de −28 a −128.
+ *
+ * Só o tempo 1 preenche para trás (`both`): os outros dois mexem nas mesmas
+ * propriedades e, preenchendo durante o próprio atraso, apagariam o
+ * desenho do tempo 1 — o último da lista ganha.
+ *
+ * Linear no loop de propósito: é um bico andando, e bico não acelera no meio
+ * da linha. É a única animação em loop do site (a regra geral é não ter
+ * nenhuma), e paga por isso: pausa com a capa fora da tela (`data-pausado`,
+ * em `Capa`) e some com `prefers-reduced-motion`, onde a figura fica inteira
+ * e parada. O `dashoffset` repinta a cada quadro; numa figura deste tamanho
+ * é barato, e a pausa garante que só a capa à vista repinta.
+ */
+.lj-capa-figura .lj-desenho[data-visivel="1"] {
+	--nasce: 1.2s;
+	--volta: 7s;
+	stroke-dasharray: 72 28;
+	stroke-dashoffset: 0;
+	animation:
+		lj-cobra-nasce var(--nasce) ease-out both,
+		lj-cobra-abre calc(var(--volta) * 0.28) linear var(--nasce) forwards,
+		lj-cobra var(--volta) linear calc(var(--nasce) + var(--volta) * 0.28) infinite;
+}
+
+/* Depois da regra acima: o `animation` curto volta o play-state a running. */
+.lj-capa-figura .lj-desenho[data-pausado] {
+	animation-play-state: paused;
+}
+
+@keyframes lj-cobra-nasce {
+	from {
+		stroke-dasharray: 0 100;
+	}
+	to {
+		stroke-dasharray: 100 0;
+	}
+}
+
+@keyframes lj-cobra-abre {
+	from {
+		stroke-dasharray: 100 0;
+		stroke-dashoffset: 0;
+	}
+	to {
+		stroke-dasharray: 72 28;
+		stroke-dashoffset: -28;
+	}
+}
+
+@keyframes lj-cobra {
+	from {
+		stroke-dashoffset: -28;
+	}
+	to {
+		stroke-dashoffset: -128;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.lj-capa-figura .lj-desenho,
+	.lj-capa-figura .lj-desenho[data-visivel="1"] {
+		animation: none;
+		stroke-dasharray: none;
+		stroke-dashoffset: 0;
+	}
+}
+
 /* ----------------------------------------------------------------- nicho --- */
 
 /**

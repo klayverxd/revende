@@ -411,17 +411,21 @@ const FIGURAS: Record<TemaId, { d: string; rotulo: string }> = {
 };
 
 /**
- * A figura da capa. Nasce escondida e se desenha uma vez, quando a capa entra
- * na tela — sem o observador a página continua inteira, porque isto é
- * decoração e decoração nunca pode segurar conteúdo.
+ * A figura da capa. Nasce escondida e, quando a capa entra na tela, começa a
+ * se desenhar e não para mais (a cobra, no `loja.css`). `pausado` congela o
+ * traço onde estiver enquanto a capa está fora da tela — sem o observador a
+ * página continua inteira, porque isto é decoração e decoração nunca pode
+ * segurar conteúdo.
  */
 export function FioFigura({
 	tema,
 	visivel,
+	pausado = false,
 	className = "",
 }: {
 	tema: TemaId;
 	visivel: boolean;
+	pausado?: boolean;
 	className?: string;
 }) {
 	const figura = FIGURAS[tema];
@@ -446,6 +450,7 @@ export function FioFigura({
 				key={tema}
 				className="lj-desenho"
 				data-visivel={visivel ? "1" : undefined}
+				data-pausado={pausado ? "" : undefined}
 				style={{ "--traco": 100 } as React.CSSProperties}
 				pathLength={100}
 				d={figura.d}

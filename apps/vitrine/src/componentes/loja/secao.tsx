@@ -24,13 +24,16 @@ export function linkDaSecao(f: FiltroLink): string {
 /**
  * A capa divisória de uma seção.
  *
- * A figura se desenha **uma vez**, quando a capa entra na tela. O observador
- * só liga a animação: sem JavaScript, ou com `prefers-reduced-motion`, a
- * figura aparece pronta e a capa continua inteira. Decoração nunca pode
- * segurar conteúdo.
+ * A figura começa a se desenhar quando um quarto da capa entra na tela, e
+ * daí em diante se desenha sem parar (usuário, 2026-12-21). O observador
+ * fica ligado para pausar o traço com a capa fora da tela: é a única
+ * animação em loop do site, e cinco capas repintando sem ninguém olhar é
+ * bateria gasta à toa. Com `prefers-reduced-motion` a figura fica inteira e
+ * parada. Decoração nunca pode segurar conteúdo.
  */
 export function Capa({ secao }: { secao: Secao }) {
 	const [visivel, setVisivel] = useState(false);
+	const [naTela, setNaTela] = useState(false);
 	const alvo = useRef<HTMLElement>(null);
 
 	useEffect(() => {
@@ -38,12 +41,14 @@ export function Capa({ secao }: { secao: Secao }) {
 		if (!no) return;
 		const obs = new IntersectionObserver(
 			entradas => {
-				if (entradas.some(e => e.isIntersecting)) {
-					setVisivel(true);
-					obs.disconnect();
+				for (const e of entradas) {
+					setNaTela(e.isIntersecting);
+					if (e.intersectionRatio >= 0.25) setVisivel(true);
 				}
 			},
-			{ threshold: 0.25 },
+			// O 0 avisa quando a capa sai de vez; o 0,25, quando ela entrou
+			// o bastante para a figura nascer à vista.
+			{ threshold: [0, 0.25] },
 		);
 		obs.observe(no);
 		return () => obs.disconnect();
@@ -53,7 +58,12 @@ export function Capa({ secao }: { secao: Secao }) {
 		<article ref={alvo} className="lj-capa" data-tema={secao.tema}>
 			<div className="lj-capa-camadas camadas" aria-hidden="true" />
 			<CapaCurva />
-			<FioFigura tema={secao.tema} visivel={visivel} className="lj-capa-figura" />
+			<FioFigura
+				tema={secao.tema}
+				visivel={visivel}
+				pausado={visivel && !naTela}
+				className="lj-capa-figura"
+			/>
 
 			<div className="lj-capa-texto">
 				<h2 className="lj-h2">{secao.titulo}</h2>

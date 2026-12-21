@@ -788,8 +788,14 @@ resto do site.
   do cartão (2026-12-21) e voltou no mesmo dia: o usuário preferiu o `+`
   sobre a foto.
 - Cartão: eleva no hover, afunda no toque (`translateY`), nunca os dois.
-- Capa: a figura se desenha **uma vez** ao entrar na tela (IntersectionObserver
-  só liga a animação — sem JS a figura aparece pronta).
+- Capa: a figura **se desenha sem parar**, como uma cobra (usuário,
+  2026-12-21 — desenhada uma vez, em 900 ms, ninguém via que era desenho).
+  A primeira passada desenha a figura inteira em 1,2 s; aí o rabo come o
+  começo até abrir o vão, e o loop segue: tracejado de 72 traço + 28 vão
+  sobre `pathLength` 100, o vão dá a volta em 7 s, linear, e o que sai pelo
+  fim entra pelo começo. Nasce quando um
+  quarto da capa aparece e **pausa fora da tela** (`data-pausado`, o
+  observador da `Capa` fica ligado). Menos movimento: figura inteira, parada.
 - Herói: a troca é líquida — ver "O herói líquido".
 - Gaveta (filtros e carrinho): **um só componente**, `Gaveta`. Sobe da borda
   e assenta, segue o dedo quando puxada para baixo (pelo topo, ou pelo
@@ -809,10 +815,12 @@ quadro e travam o celular. A única exceção é o herói líquido: o filtro de
 gosma, ligado enquanto o herói está na tela (o aro nítido em cima é o que
 permite isso — ver "O herói líquido"), e o `clip-path` da foto que se
 espalha, por 0,8 s na troca. `backdrop-filter` no vidro do escuro é estático:
-quem se move é a forma atrás dele.
+quem se move é a forma atrás dele. A figura da capa anima `stroke-dashoffset`
+e `stroke-dasharray`, que repintam: cabe porque é um traço de 92–168 px e
+só roda com a capa à vista.
 
-**Loop, só as formas do fundo, a neve do Natal e a seta do aviso de
-rolagem** (que morre no primeiro gesto). A regra era "nenhuma animação em
+**Loop, só as formas do fundo, a neve do Natal, a figura das capas e a seta
+do aviso de rolagem** (que morre no primeiro gesto). A regra era "nenhuma animação em
 loop", e ela continua valendo em todo o resto. As exceções foram pedidas
 pelo usuário. A régua de promessas, que corria, saiu em 2026-12-07.
 

@@ -3,6 +3,7 @@
 import type { CSSProperties, ReactNode } from "react";
 
 import { Bico, Caixa, Lapis } from "./arte";
+import { Marca } from "./marca";
 import { useAoEntrar } from "./movimento";
 
 /**
@@ -19,7 +20,9 @@ import { useAoEntrar } from "./movimento";
  * dos botões e das categorias —, e cada gota é uma parada da peça:
  * você escolhe, imprimimos, chega até você. A do meio é o nome da marca, que
  * já é o verbo — e cabe numa linha, onde "A gente imprime" quebrava em duas
- * no celular e desalinhava a coluna. O fio se desenha uma vez
+ * no celular e desalinhava a coluna. Desde 2026-12-21 ela é o LOGOTIPO, na
+ * cor das gotas (usuário): escrito na fonte do texto, "Imprimimos" parecia
+ * só mais um passo, e não a marca no meio do caminho. O fio se desenha uma vez
  * quando entra na tela, da esquerda para a direita, e cada gota aparece
  * quando a linha chega nela. Depois fica parado: um loop a menos no site.
  *
@@ -44,11 +47,13 @@ interface Parada {
 	readonly icone: ReactNode;
 	readonly titulo: string;
 	readonly detalhe?: string;
+	/** O título sai como o logotipo, e `titulo` vira o texto para leitor de tela. */
+	readonly logotipo?: boolean;
 }
 
 const PARADAS: readonly Parada[] = [
 	{ icone: <Lapis tamanho={20} />, titulo: "Você escolhe", detalhe: "nome, cor e tamanho" },
-	{ icone: <Bico tamanho={20} />, titulo: "Imprimimos" },
+	{ icone: <Bico tamanho={20} />, titulo: "Imprimimos", logotipo: true },
 	{ icone: <Caixa tamanho={20} />, titulo: "Chega até você", detalhe: "em todo o Brasil" },
 ];
 
@@ -104,7 +109,13 @@ export function CaminhoDaPeca() {
 								<span className="lj-caminho-gota" aria-hidden="true">
 									{p.icone}
 								</span>
-								<span className="lj-caminho-titulo">{p.titulo}</span>
+								{p.logotipo ? (
+									<span className="lj-caminho-titulo lj-caminho-logo">
+										<Marca nome={p.titulo} />
+									</span>
+								) : (
+									<span className="lj-caminho-titulo">{p.titulo}</span>
+								)}
 								{p.detalhe && <span className="lj-caminho-detalhe">{p.detalhe}</span>}
 							</li>
 						))}

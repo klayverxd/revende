@@ -19,12 +19,14 @@ import { LOGOTIPO, PALAVRAS } from "./logotipo-dados";
  * herda a cor de IMPRI e o logotipo volta a ser de uma cor só.
  *
  * Para leitor de tela e para a busca da página, o nome inteiro entra uma vez
- * em texto escondido, e o desenho é decoração.
+ * em texto escondido, e o desenho é decoração. `nome` troca esse texto onde
+ * o logotipo está no lugar de outra palavra (no caminho da peça, ele é o
+ * verbo "Imprimimos").
  */
-export function Marca() {
+export function Marca({ nome = MARCA.nome }: { nome?: string }) {
 	return (
 		<>
-			<span className="sr-only">{MARCA.nome}</span>
+			<span className="sr-only">{nome}</span>
 			<svg
 				className="lj-logotipo"
 				viewBox={`0 0 ${LOGOTIPO.largura} ${LOGOTIPO.altura}`}

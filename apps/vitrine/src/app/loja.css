@@ -3341,6 +3341,22 @@ body:has(.loja[data-tema="natal"]) {
 }
 
 /*
+ * A PARADA DO MEIO É O LOGOTIPO (usuário, 2026-12-21), na cor das gotas e do
+ * fio: marinho no ano todo, verde no Natal — a mesma `--lj-navy` que a época
+ * repinta. Medido em `em` do título, para crescer junto com ele no 640: com
+ * 1,4em as letras ficam 1,2× a caixa alta dos vizinhos — é a marca, um
+ * degrau acima dos passos. A linha de base fica ~5px abaixo da deles, de
+ * propósito: subir para alinhar encostaria os pingos no anel da gota.
+ */
+.loja .lj-caminho-logo {
+	color: var(--lj-navy);
+}
+
+.lj-caminho-logo .lj-logotipo {
+	height: 1.4em;
+}
+
+/*
  * A ENTRADA: o fio se desenha da esquerda para a direita e cada gota aparece
  * quando a linha chega nela. Uma vez só, e depois tudo fica parado.
  *

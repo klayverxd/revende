@@ -154,8 +154,8 @@ a ser navy, pelo argumento de que o cartão teria duas coisas quentes brigando
 (o "−20%" num canto e o "+" no outro). Visto na tela, não se sustentou: num
 cartão que escreve tudo em navy, o selo navy vira mais um retângulo escuro e
 some. Desconto é a informação que mais muda uma decisão na grade. A briga com
-o `+` se resolve por posição e tamanho — selo pequeno em cima à esquerda,
-disco de 44px embaixo à direita —, não por cor. A tinta por cima é
+a sacola se resolve por posição — selo pequeno em cima da foto, sacola no
+pé do cartão, fora dela —, não por cor. A tinta por cima é
 `--lj-promo-tinta` (= `--lj-acao-tinta`): creme sobre coral dá 2,9:1.
 
 **Cartão de produto NUNCA ganha fundo colorido.** A peça é o assunto, e cor
@@ -704,7 +704,13 @@ relevo, com a foto 6px para dentro. Por um dia ele foi só a foto com nome e
 preço soltos embaixo, e o usuário pediu a caixa de volta: o texto solto
 "flutuava", e as formas do fundo passavam atrás do preço. **Texto que se lê
 precisa de chão próprio** — nenhum halo resolve isso tão bem quanto um fundo.
-O `+` é uma gota navy no canto de baixo, dentro da caixa.
+**A sacola mora no pé da caixa, nunca sobre a foto** (usuário, 2026-12-21):
+a gota navy de 44px à direita do preço, ou, sem preço, uma barra de
+contorno "Adicionar" na linha toda. Com desconto, o preço antigo vai em
+cima do atual, em coluna, para os dois caberem na altura da gota — lado a
+lado eles quebravam e o cartão ficava 11px mais alto que o vizinho.
+`BotaoSacola` (`botao-sacola.tsx`) é o único botão de pôr na sacola num
+cartão.
 
 **"O que você procura?" são os 7 NICHOS, com foto** (`.lj-nicho`,
 2026-12-07): o cartão de produto sem preço nem botão — papel, aro de 2px,
@@ -781,7 +787,10 @@ resto do site.
 
 ## Microinterações
 
-- Adicionar: a gota do `+` comprime e vira coral; o contador pula.
+- Adicionar: a cor de compra corre por dentro da sacola da esquerda para a
+  direita, o ícone vira ✓ e uma bolinha voa em arco até a sacola do topo
+  (`voo.ts`, alvo `[data-sacola]`), que pula ao chegar. Depois a faixa sai
+  pela direita e o botão volta. Menos movimento: só o ✓.
 - Cartão: eleva no hover, afunda no toque (`translateY`), nunca os dois.
 - Capa: a figura se desenha **uma vez** ao entrar na tela (IntersectionObserver
   só liga a animação — sem JS a figura aparece pronta).
@@ -900,8 +909,8 @@ melhor assim" não é.
 3. **`.lj-rodape a` vencia o `min-height` do botão** e deixava alvos de 40px.
    Regra de elemento com escopo largo derruba componente; escopo-a (`nav a`).
 4. **Botão dentro de link é HTML inválido** e no celular o toque vira loteria.
-   O cartão usa link esticado (`.lj-estica::after`) com o `+` acima por
-   `z-index`.
+   O cartão usa link esticado (`.lj-estica::after`) com a sacola do pé
+   acima por `z-index`.
 5. **`next/font` busca a fonte no Google durante o build.** Uma falha de rede
    derruba `npm run build` com "An error occurred in `next/font`" — rode de
    novo antes de procurar culpa no código. (E `axes` não convive com `weight`

@@ -387,6 +387,27 @@ const FIGURAS: Record<TemaId, { d: string; rotulo: string }> = {
 			"C 51 28 54 24 58 22 C 70 16 84 24 86 38 C 88 54 76 70 50 88 Z",
 		rotulo: "Coração desenhado em uma linha",
 	},
+	sacramentos: {
+		d:
+			"M 28 34 L 72 34 C 72 52 62 62 50 62 C 38 62 28 52 28 34 Z M 50 62 L 50 80 " +
+			"M 34 90 C 36 82 44 80 50 80 C 56 80 64 82 66 90 Z " +
+			"M 39 20 A 11 11 0 1 0 61 20 A 11 11 0 1 0 39 20 M 50 14 L 50 26 M 44 20 L 56 20",
+		rotulo: "Cálice com a hóstia desenhado em uma linha",
+	},
+	/*
+	 * O fidget spinner: três lóbulos de raio 17 a 27 do centro, ligados por
+	 * curvas de raio 10 que entram para dentro (raio do lóbulo + raio da curva
+	 * = distância ao centro, e por isso as curvas encostam sem quina), e um
+	 * rolamento em cada lóbulo e no meio.
+	 */
+	antiestresse: {
+		d:
+			"M 35.3 37.5 A 17 17 0 1 1 64.7 37.5 A 10 10 0 0 0 73.4 52.5 A 17 17 0 1 1 58.7 78 " +
+			"A 10 10 0 0 0 41.3 78 A 17 17 0 1 1 26.6 52.5 A 10 10 0 0 0 35.3 37.5 Z " +
+			"M 42 56 A 8 8 0 1 0 58 56 A 8 8 0 1 0 42 56 M 42 29 A 8 8 0 1 0 58 29 A 8 8 0 1 0 42 29 " +
+			"M 65.4 69.5 A 8 8 0 1 0 81.4 69.5 A 8 8 0 1 0 65.4 69.5 M 18.6 69.5 A 8 8 0 1 0 34.6 69.5 A 8 8 0 1 0 18.6 69.5",
+		rotulo: "Fidget spinner desenhado em uma linha",
+	},
 };
 
 /**

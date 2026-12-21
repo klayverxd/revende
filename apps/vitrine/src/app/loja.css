@@ -469,6 +469,14 @@ html:has(.loja) {
  *   confeitaria   framboesa, com traço rosa-glacê     branco 8,8:1 · traço 5,2:1
  *   negocios      grafite, com traço dourado          branco 13:1  · traço 7,9:1
  *   personalizado petróleo, com traço água            branco 9,9:1 · traço 5,8:1
+ *   antiestresse  laranja, com traço amarelo-manteiga   branco 7,1:1 · traço 5,3:1
+ *   sacramentos   azul-manto, com traço creme-dourado   branco 6,6:1 · traço 5,3:1
+ *
+ * Os dois últimos são de 2026-12-21 (migration 043). 'sacramentos' existe
+ * porque "Primeira comunhão e batizado" e "Fé dentro de casa" ficavam
+ * vizinhas e iguais, no violeta de 'religioso'. O azul dele é mais claro e
+ * mais verde que o navy da marca, e o laranja de 'antiestresse' é mais vivo
+ * que o âmbar escuro de professores.
  *
  * `--tema-destaque` é a mesma cor, mais clara, para o elo e o sublinhado
  * sobre o papel — todos acima de 4,5:1 contra o branco.
@@ -495,6 +503,22 @@ html:has(.loja) {
 	--tema-capa: #0e4a55;
 	--tema-capa-tinta: #ffffff;
 	--tema-capa-traco: #8fd3d6;
+}
+
+.loja.loja[data-tema="antiestresse"],
+.loja.loja [data-tema="antiestresse"] {
+	--tema-destaque: #b44b10;
+	--tema-capa: #963c0b;
+	--tema-capa-tinta: #ffffff;
+	--tema-capa-traco: #ffd98a;
+}
+
+.loja.loja[data-tema="sacramentos"],
+.loja.loja [data-tema="sacramentos"] {
+	--tema-destaque: #2a6e9c;
+	--tema-capa: #25628c;
+	--tema-capa-tinta: #ffffff;
+	--tema-capa-traco: #f7e7b4;
 }
 
 /*

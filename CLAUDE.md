@@ -324,6 +324,13 @@ para empresas) e `personalizado`. A lista é a mesma de
 com teste que confere as três. Num banco sem ela, escolher um tema novo
 dá o aviso "Falta rodar a migration 042".
 
+**A `043` está PENDENTE** (escrita em 2026-12-21): mais dois temas de
+seção, `antiestresse` (laranja, fidget spinner) e `sacramentos` ("Batizado
+e comunhão": azul-manto, cálice), porque as seções de comunhão e de fé
+ficavam vizinhas e iguais no violeta de `religioso`. Mesmo padrão da 042: o
+CHECK trocado, as três listas iguais e conferidas por teste. Sem ela,
+escolher um dos dois dá "Falta rodar a migration 043".
+
 **Palavra vetada (usuário, 2026-12-20):** o nome de estabelecimento que o
 site usava para o lugar onde eles imprimem saiu do projeto inteiro, e
 `tests/unit/sem-palavra-vetada.test.ts` quebra se ela voltar.

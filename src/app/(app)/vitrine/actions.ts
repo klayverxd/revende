@@ -502,10 +502,10 @@ const schemaSecao = z.object({
 
 export type EntradaSecao = z.input<typeof schemaSecao>;
 
-/** O banco recusa tema que a 042 ainda não liberou: diz o que falta. */
+/** O banco recusa tema que a 043 ainda não liberou: diz o que falta. */
 function erroDaSecao(mensagem: string): Error {
 	if (mensagem.includes("vitrine_secao_tema_check")) {
-		return new Error("Falta rodar a migration 042 no Supabase para usar este tema.");
+		return new Error("Falta rodar a migration 043 no Supabase para usar este tema.");
 	}
 	return new Error(mensagem);
 }

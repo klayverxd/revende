@@ -1,5 +1,26 @@
 # Migrations: como aplicar
 
+## A 043 (pendente) — antiestresse e sacramentos
+
+`043_temas_antiestresse_e_sacramentos.sql` libera mais dois temas para as
+seções: **Antiestresse** (laranja, um fidget spinner), para "Para mexer e
+relaxar", e **Batizado e comunhão** (`sacramentos`: azul-manto, um cálice
+com a hóstia), para a seção de comunhão e batizado não ter mais a cor de
+"Fé dentro de casa". Troca o CHECK de `vitrine_secao.tema` pelo novo, com
+os nove temas. **Não depende de nada depois da 025**, e rodar de novo não
+muda nada.
+
+**Ordem: migration primeiro.** Sem ela, escolher um dos dois temas novos dá
+o aviso "Falta rodar a migration 043"; nada do que existe quebra.
+
+Depois de rodar a 043:
+
+```sql
+-- A linha da 043 na consulta de conferência dá true, ou:
+SELECT pg_get_constraintdef(oid) FROM pg_constraint
+WHERE conrelid = 'vitrine_secao'::regclass AND contype = 'c';
+```
+
 ## A 042 (aplicada — 2026-12-20) — um tema para cada seção
 
 `042_temas_das_secoes.sql` libera três temas novos para as seções da

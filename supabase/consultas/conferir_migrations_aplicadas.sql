@@ -152,7 +152,10 @@ FROM (VALUES
   ('041', 'view capas_publicas', to_regclass('public.capas_publicas') IS NOT NULL),
 
   ('042', 'seção aceita os temas de nicho',
-    EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'vitrine_secao'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) LIKE '%personalizado%'))
+    EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'vitrine_secao'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) LIKE '%personalizado%')),
+
+  ('043', 'seção aceita antiestresse e sacramentos',
+    EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'vitrine_secao'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) LIKE '%antiestresse%' AND pg_get_constraintdef(oid) LIKE '%sacramentos%'))
 ) AS m(migration, verificacao, ok)
 ORDER BY 1, 2;
 

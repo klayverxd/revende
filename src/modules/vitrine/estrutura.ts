@@ -51,9 +51,11 @@ export const TEMAS_SAZONAIS = [
 	"natal",
 	"professores",
 	"religioso",
+	"sacramentos",
 	"confeitaria",
 	"negocios",
 	"personalizado",
+	"antiestresse",
 ] as const;
 
 export type TemaSazonal = (typeof TEMAS_SAZONAIS)[number];
@@ -63,9 +65,11 @@ export const ROTULO_TEMA: Record<TemaSazonal, string> = {
 	natal: "Natal",
 	professores: "Dia dos Professores",
 	religioso: "Religioso",
+	sacramentos: "Batizado e comunhão",
 	confeitaria: "Confeitaria",
 	negocios: "Brindes para empresas",
 	personalizado: "Personalizados",
+	antiestresse: "Antiestresse",
 };
 
 export function ehTemaSazonal(v: unknown): v is TemaSazonal {

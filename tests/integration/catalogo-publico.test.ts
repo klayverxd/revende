@@ -138,7 +138,7 @@ describe("as views que a Vitrine lê", () => {
 		assert.deepEqual(s?.produtos, ["terco"]);
 	});
 
-	test("a seção aceita os temas de nicho e recusa o que não existe (042)", async () => {
+	test("a seção aceita os temas de nicho e recusa o que não existe (042, 043)", async () => {
 		const SECAO = "40000000-0000-4000-8000-000000000001";
 		const secoes = () => ler<LinhaSecao>("secoes_publicas");
 		const montar = async () =>
@@ -149,7 +149,7 @@ describe("as views que a Vitrine lê", () => {
 				tags: await ler<LinhaTag>("tags_publicas"),
 			});
 
-		for (const tema of ["confeitaria", "negocios", "personalizado"]) {
+		for (const tema of ["confeitaria", "negocios", "personalizado", "antiestresse", "sacramentos"]) {
 			await db.exec(`UPDATE vitrine_secao SET tema = '${tema}' WHERE secao_id = '${SECAO}';`);
 			assert.equal((await montar()).secoes[0]?.tema, tema);
 		}

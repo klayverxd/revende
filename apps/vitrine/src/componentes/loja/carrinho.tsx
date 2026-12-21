@@ -296,7 +296,8 @@ export function GavetaCarrinho() {
 					</a>
 					<p className="lj-mini mt-3 text-center">
 						A mensagem abre pronta no WhatsApp e só é enviada depois que você
-						confirmar. A gente responde com cor, prazo e frete.
+						confirmar. Lá a gente combina cor, prazo e frete, e a produção começa
+						depois do pagamento.
 					</p>
 					<button
 						type="button"

@@ -56,9 +56,9 @@ function dobras(produto: Produto): Dobra[] {
 			corpo: (
 				<>
 					Junte as peças no carrinho e toque em pedir: a mensagem chega pronta no
-					nosso WhatsApp, com os itens, as cores e o total. Ali a gente confirma o
-					prazo, o frete e a forma de pagamento. Não há cadastro nem cartão no site,
-					e nada entra na impressora antes de você aprovar.
+					nosso WhatsApp, com as peças e as cores que você escolheu. Ali a gente
+					combina os detalhes, o valor, o prazo e o frete. Não há cadastro nem
+					cartão no site, e a produção só começa depois do pagamento.
 				</>
 			),
 		},
@@ -67,7 +67,9 @@ function dobras(produto: Produto): Dobra[] {
 			corpo: (
 				<>
 					{entrega.explica && `${entrega.explica} `}
-					{produto.prazo && `A produção leva ${produto.prazo.toLowerCase()}. `}O frete
+					{produto.prazo &&
+						`A produção leva ${produto.prazo.toLowerCase()} a partir do pagamento. `}
+					O frete
 					depende do seu endereço e a gente combina no WhatsApp antes de postar.
 					Nada é enviado sem você saber quando chega. Enviamos para todo o Brasil.
 				</>

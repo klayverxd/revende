@@ -158,8 +158,17 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
 						{entrega.explica && <p className="lj-mini mt-3">{entrega.explica}</p>}
 
 						<AcoesProduto produto={produto} />
-						{produto.preco === null && (
-							<p className="lj-mini mt-3">O valor a gente combina no WhatsApp, junto com o pedido.</p>
+						{/*
+						 * Produção depois do pagamento (usuário, 2026-12-21): uma linha
+						 * discreta, só na peça sob encomenda — a de pronta entrega já
+						 * está feita, e ali a frase seria mentira.
+						 */}
+						{(produto.preco === null || produto.disponibilidade === "SOB_ENCOMENDA") && (
+							<p className="lj-mini mt-3">
+								{produto.preco === null && "O valor a gente combina no WhatsApp. "}
+								{produto.disponibilidade === "SOB_ENCOMENDA" &&
+									"A produção começa depois do pagamento."}
+							</p>
 						)}
 
 						{REVENDA_ABERTA && produto.atacado && (

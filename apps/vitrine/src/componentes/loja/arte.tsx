@@ -410,6 +410,14 @@ const FIGURAS: Record<TemaId, { d: string; rotulo: string }> = {
 	},
 };
 
+/** Os traços de um desenho: cada `M` começa um. */
+function tracos(d: string): string[] {
+	return d
+		.split(/(?=M)/)
+		.map(s => s.trim())
+		.filter(Boolean);
+}
+
 /**
  * A figura da capa. Nasce escondida e, quando a capa entra na tela, começa a
  * se desenhar e não para mais (a cobra, no `loja.css`). `pausado` congela o
@@ -445,20 +453,30 @@ export function FioFigura({
 			    figura a 168px, o "100" do `pathLength` cobria só 60% dela — o
 			    pinheiro, a cruz e a espiral paravam no meio (usuário,
 			    2026-12-20). O mesmo defeito do fio de `caminho-da-peca`. A
-			    espessura de 2,5px na tela vem do CSS, por tamanho da figura. */}
-			<path
-				key={tema}
-				className="lj-desenho"
-				data-visivel={visivel ? "1" : undefined}
-				data-pausado={pausado ? "" : undefined}
-				style={{ "--traco": 100 } as React.CSSProperties}
-				pathLength={100}
-				d={figura.d}
-				fill="none"
-				stroke="currentColor"
-				strokeLinecap="round"
-				strokeLinejoin="round"
-			/>
+			    espessura de 2,5px na tela vem do CSS, por tamanho da figura.
+
+			    UM `<path>` POR TRAÇO (cada `M` do desenho). O Chrome recomeça o
+			    tracejado em cada subcaminho, medido no comprimento do caminho
+			    inteiro: no spinner e no cálice, rolamento e hóstia são curtos e
+			    cabiam inteiros num traço ou num vão da cobra — piscavam,
+			    inteiros, em vez de serem desenhados (usuário, 2026-12-21).
+			    Separados, cada traço tem o seu `pathLength` e dá a sua volta,
+			    todos no mesmo compasso. */}
+			{tracos(figura.d).map((d, i) => (
+				<path
+					key={`${tema}-${i}`}
+					className="lj-desenho"
+					data-visivel={visivel ? "1" : undefined}
+					data-pausado={pausado ? "" : undefined}
+					style={{ "--traco": 100 } as React.CSSProperties}
+					pathLength={100}
+					d={d}
+					fill="none"
+					stroke="currentColor"
+					strokeLinecap="round"
+					strokeLinejoin="round"
+				/>
+			))}
 		</svg>
 	);
 }

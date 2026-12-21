@@ -790,10 +790,14 @@ resto do site.
 - Cartão: eleva no hover, afunda no toque (`translateY`), nunca os dois.
 - Capa: a figura **se desenha sem parar**, como uma cobra (usuário,
   2026-12-21 — desenhada uma vez, em 900 ms, ninguém via que era desenho).
-  A primeira passada desenha a figura inteira em 1,2 s; aí o rabo come o
-  começo até abrir o vão, e o loop segue: tracejado de 72 traço + 28 vão
-  sobre `pathLength` 100, o vão dá a volta em 7 s, linear, e o que sai pelo
-  fim entra pelo começo. Nasce quando um
+  A primeira passada desenha a figura inteira em 2 s, saindo do repouso e
+  chegando ao fim já na velocidade do loop; aí o rabo segue nessa
+  velocidade e a cabeça nova acelera do zero até ela, abrindo o vão — nada
+  troca de velocidade de uma vez (o usuário achou "bruto"). O loop:
+  tracejado de 72 traço + 28 vão sobre `pathLength` 100, o vão dá a volta
+  em 7 s, linear, e o que sai pelo fim entra pelo começo. **Um `<path>` por
+  traço:** o Chrome recomeça o tracejado em cada `M`, e traço curto
+  (rolamento do spinner, hóstia) piscava inteiro em vez de ser desenhado. Nasce quando um
   quarto da capa aparece e **pausa fora da tela** (`data-pausado`, o
   observador da `Capa` fica ligado). Menos movimento: figura inteira, parada.
 - Herói: a troca é líquida — ver "O herói líquido".

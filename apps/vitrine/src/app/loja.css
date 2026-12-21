@@ -2127,41 +2127,46 @@ body:has(.loja[data-tema="natal"]) {
  * começo, e quando a cabeça chega ao fim ela recomeça pelo começo enquanto o
  * rabo ainda termina a volta anterior — o fio nunca para de ser impresso.
  *
- * Como: o tracejado tem o período do próprio caminho (`pathLength` 100), um
+ * Como: o tracejado tem o período do próprio traço (`pathLength` 100), um
  * traço de 72 e um vão de 28. Levar o `dashoffset` uma volta (−100) faz o
- * vão dar a volta na figura, e como o período é o caminho, o que sai pelo fim
- * entra pelo começo sem emenda. Três tempos, nesta ordem:
+ * vão dar a volta, e como o período é o traço, o que sai pelo fim entra pelo
+ * começo sem emenda. v = 100 ÷ `--volta` é a velocidade do loop.
  *
- *   1. `lj-cobra-nasce`: a figura inteira se desenha em 1,2 s, em ease-out —
- *      rápido, para quem passa ver o desenho pronto (usuário: na velocidade
- *      da volta, a primeira levava 5 s para fechar). Não a `--lj-mola`: com
- *      ela, 72% do traço saía nos primeiros 300 ms e a figura parecia
- *      surgir, não ser desenhada.
- *   2. `lj-cobra-abre`: a cabeça para no fim e o rabo come o começo, até
- *      abrir o vão de 28. Dura 28% da volta: o rabo já anda na velocidade
- *      dela, e a passagem para o loop não se vê.
- *   3. `lj-cobra`: o loop, de −28 a −128.
+ * NENHUMA TROCA SECA DE VELOCIDADE (usuário: "muito bruto"). Três tempos:
  *
- * Só o tempo 1 preenche para trás (`both`): os outros dois mexem nas mesmas
- * propriedades e, preenchendo durante o próprio atraso, apagariam o
- * desenho do tempo 1 — o último da lista ganha.
+ *   1. `lj-cobra-nasce`, 2 s: a cabeça sai do repouso, corre e desacelera
+ *      até CHEGAR AO FIM JÁ NA VELOCIDADE v. É o que a curva garante: a
+ *      inclinação final de cubic-bezier(.45, 0, .5, .857) é (1−.857)/(1−.5)
+ *      = 0,286 = 2 s ÷ 7 s. Mudou `--nasce` ou `--volta`, refaça o y2.
+ *   2. `lj-cobra-rabo` + `lj-cobra-vao`, 56% da volta: o rabo segue em v,
+ *      comendo o começo, e a cabeça nova sai do repouso e acelera até v. O
+ *      vão entre os dois é v·t − cabeça, uma curva quadrática de saída —
+ *      exatamente cubic-bezier(1/3, 2/3, 2/3, 1) — que para de crescer em
+ *      28 no instante em que a cabeça alcança v. Por isso 56%: com a cabeça
+ *      a meia velocidade média, o rabo abre 28 em 56 de caminho.
+ *   3. `lj-cobra`: o loop, linear, de −56 a −156.
  *
- * Linear no loop de propósito: é um bico andando, e bico não acelera no meio
- * da linha. É a única animação em loop do site (a regra geral é não ter
- * nenhuma), e paga por isso: pausa com a capa fora da tela (`data-pausado`,
- * em `Capa`) e some com `prefers-reduced-motion`, onde a figura fica inteira
- * e parada. O `dashoffset` repinta a cada quadro; numa figura deste tamanho
- * é barato, e a pausa garante que só a capa à vista repinta.
+ * Só o tempo 1 preenche para trás (`both`): os outros mexem nas mesmas
+ * propriedades e, preenchendo durante o próprio atraso, apagariam o tempo 1
+ * — o último da lista ganha.
+ *
+ * É a única animação em loop do site (a regra geral é não ter nenhuma), e
+ * paga por isso: pausa com a capa fora da tela (`data-pausado`, em `Capa`)
+ * e some com `prefers-reduced-motion`, onde a figura fica inteira e parada.
+ * O `dashoffset` repinta a cada quadro; numa figura deste tamanho é
+ * barato, e a pausa garante que só a capa à vista repinta.
  */
 .lj-capa-figura .lj-desenho[data-visivel="1"] {
-	--nasce: 1.2s;
+	--nasce: 2s;
 	--volta: 7s;
 	stroke-dasharray: 72 28;
 	stroke-dashoffset: 0;
 	animation:
-		lj-cobra-nasce var(--nasce) ease-out both,
-		lj-cobra-abre calc(var(--volta) * 0.28) linear var(--nasce) forwards,
-		lj-cobra var(--volta) linear calc(var(--nasce) + var(--volta) * 0.28) infinite;
+		lj-cobra-nasce var(--nasce) cubic-bezier(0.45, 0, 0.5, 0.857) both,
+		lj-cobra-vao calc(var(--volta) * 0.56) cubic-bezier(0.3333, 0.6667, 0.6667, 1) var(--nasce)
+			forwards,
+		lj-cobra-rabo calc(var(--volta) * 0.56) linear var(--nasce) forwards,
+		lj-cobra var(--volta) linear calc(var(--nasce) + var(--volta) * 0.56) infinite;
 }
 
 /* Depois da regra acima: o `animation` curto volta o play-state a running. */
@@ -2178,23 +2183,30 @@ body:has(.loja[data-tema="natal"]) {
 	}
 }
 
-@keyframes lj-cobra-abre {
+@keyframes lj-cobra-vao {
 	from {
 		stroke-dasharray: 100 0;
-		stroke-dashoffset: 0;
 	}
 	to {
 		stroke-dasharray: 72 28;
-		stroke-dashoffset: -28;
+	}
+}
+
+@keyframes lj-cobra-rabo {
+	from {
+		stroke-dashoffset: 0;
+	}
+	to {
+		stroke-dashoffset: -56;
 	}
 }
 
 @keyframes lj-cobra {
 	from {
-		stroke-dashoffset: -28;
+		stroke-dashoffset: -56;
 	}
 	to {
-		stroke-dashoffset: -128;
+		stroke-dashoffset: -156;
 	}
 }
 

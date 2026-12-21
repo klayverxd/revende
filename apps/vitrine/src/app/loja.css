@@ -2499,6 +2499,44 @@ body:has(.loja[data-tema="natal"]) {
 	border-color: var(--lj-tinta);
 }
 
+/*
+ * A mesma amostra pintada com a tinta do leque (`tintaCss`), que é IMAGEM:
+ * duas cores descem na diagonal, o translúcido mostra o xadrez por baixo e
+ * o Silk leva a faixa de luz por cima — tudo no mesmo disco, sem pseudo a
+ * mais, porque o `::after` já é o furo do carretel.
+ */
+.lj-cor[data-tinta]::before {
+	background-image: var(--tinta);
+}
+
+.lj-cor[data-tinta][data-translucida]::before {
+	background-image: var(--tinta), repeating-conic-gradient(#e2dbce 0 25%, #fbf9f5 0 50%);
+	background-size: auto, 8px 8px;
+}
+
+.lj-cor[data-tinta][data-brilho]::before {
+	background-image:
+		linear-gradient(
+			115deg,
+			transparent 26%,
+			rgb(255 255 255 / 0.55) 45%,
+			rgb(255 255 255 / 0.12) 55%,
+			transparent 72%
+		),
+		var(--tinta);
+}
+
+/** A paleta da ficha (`paleta-cores.tsx`): os carretéis colados, 44px cada. */
+.lj-paleta {
+	display: flex;
+	flex-wrap: wrap;
+	margin-inline-start: -8px;
+}
+
+.lj-paleta-nome {
+	min-height: 24px;
+}
+
 /* ----------------------------------------------------------- barra e gaveta --- */
 
 .lj-barra {

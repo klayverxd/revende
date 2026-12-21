@@ -14,6 +14,7 @@ import {
 } from "@/dados/loja";
 import { parentes } from "@/dados/parentes";
 import { carregarCatalogo, idsDosProdutos } from "@/dados/catalogo-servidor";
+import { carregarCores } from "@/dados/cores-servidor";
 import { REVENDA_ABERTA } from "@/dados/revenda";
 import { Seta } from "@/componentes/loja/arte";
 import { Cartao, SeloEntrega } from "@/componentes/loja/cartao";
@@ -71,7 +72,9 @@ export async function generateMetadata(
 
 export default async function PaginaProduto({ params }: { params: Promise<{ id: string }> }) {
 	const { id } = await params;
-	const catalogo = await carregarCatalogo();
+	// As cores falham em silêncio (lista vazia, e a paleta some): nunca
+	// derrubam a ficha.
+	const [catalogo, cores] = await Promise.all([carregarCatalogo(), carregarCores()]);
 	const produto = produtoPorId(catalogo, id);
 	if (!produto) notFound();
 
@@ -227,7 +230,7 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
 				</div>
 			</article>
 
-			<DetalhesProduto produto={produto} />
+			<DetalhesProduto produto={produto} cores={cores} />
 
 			<Parentes titulo="Outros modelos" lista={modelos} />
 

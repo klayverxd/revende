@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ROTULO_DISPONIBILIDADE, type Produto } from "@/dados/loja";
+import type { CorFilamento } from "@/dados/cores";
 import { Mais } from "./arte";
+import { PaletaCores } from "./paleta-cores";
 
 /**
  * As três dúvidas que aparecem embaixo da ficha.
@@ -16,6 +18,10 @@ import { Mais } from "./arte";
  *
  * Reusa `.lj-dobra`, a mesma sanfona das dúvidas da home: `<details>` nativo,
  * que abre sem JavaScript e já vem com o estado no teclado.
+ *
+ * Ao lado, no desktop (embaixo, no celular), a paleta das cores que temos
+ * agora — a versão de bolso do leque da home. Fica na coluna da direita, a
+ * mesma da ficha técnica lá em cima, onde antes sobrava um vão vazio.
  */
 
 interface Dobra {
@@ -70,27 +76,43 @@ function dobras(produto: Produto): Dobra[] {
 	];
 }
 
-export function DetalhesProduto({ produto }: { readonly produto: Produto }) {
+export function DetalhesProduto({
+	produto,
+	cores = [],
+}: {
+	readonly produto: Produto;
+	readonly cores?: readonly CorFilamento[];
+}) {
+	// A peça com cores próprias já tem a escolha lá em cima, que vai para o
+	// carrinho: uma segunda lista de cores na mesma página brigaria com ela.
+	const paleta = produto.cores.length > 1 ? [] : cores;
 	return (
 		<section className="lj-secao pt-0">
-			<div className="lj-faixa">
-				<h2 className="lj-h3">Detalhes</h2>
-				<div className="mt-4 max-w-[70ch]">
-					{dobras(produto).map(d => (
-						<details key={d.titulo} className="lj-dobra">
-							<summary>
-								{d.titulo}
-								<Mais tamanho={20} />
-							</summary>
-							<p className="lj-dobra-corpo">{d.corpo}</p>
-						</details>
-					))}
+			<div className={`lj-faixa${paleta.length > 0 ? " lg:grid lg:grid-cols-2 lg:items-start lg:gap-12" : ""}`}>
+				<div>
+					<h2 className="lj-h3">Detalhes</h2>
+					<div className="mt-4 max-w-[70ch]">
+						{dobras(produto).map(d => (
+							<details key={d.titulo} className="lj-dobra">
+								<summary>
+									{d.titulo}
+									<Mais tamanho={20} />
+								</summary>
+								<p className="lj-dobra-corpo">{d.corpo}</p>
+							</details>
+						))}
+					</div>
+					<p className="lj-mini mt-1">
+						<Link href="/como-funciona" className="inline-flex min-h-11 items-center font-semibold underline">
+							Ver todas as dúvidas frequentes
+						</Link>
+					</p>
 				</div>
-				<p className="lj-mini mt-1">
-					<Link href="/como-funciona" className="inline-flex min-h-11 items-center font-semibold underline">
-						Ver todas as dúvidas frequentes
-					</Link>
-				</p>
+				{paleta.length > 0 && (
+					<div className="mt-10 lg:mt-0">
+						<PaletaCores cores={paleta} />
+					</div>
+				)}
 			</div>
 		</section>
 	);

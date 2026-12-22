@@ -68,10 +68,13 @@ const ASSUNTOS = TODOS_OS_ASSUNTOS.filter(a => REVENDA_ABERTA || !("revenda" in 
  *
  * A formação (os dois em engenharia de computação) vai no texto, não no
  * cartão: a mesma linha repetida embaixo de cada nome era ruído.
+ *
+ * Cada cartão leva ao Instagram da pessoa, no mesmo desenho dos cartões de
+ * assunto logo acima: o cartão inteiro é o link e o ícone fica à direita.
  */
 const PESSOAS = [
-	{ nome: "Jannielly Garcia", foto: "/equipe/jannielly.jpg" },
-	{ nome: "Klayver Ximenes", foto: "/equipe/klayver.jpg" },
+	{ nome: "Jannielly Garcia", foto: "/equipe/jannielly.jpg", instagram: "janniellygarcia" },
+	{ nome: "Klayver Ximenes", foto: "/equipe/klayver.jpg", instagram: "klayverxd" },
 ];
 
 export default function Contato() {
@@ -124,16 +127,30 @@ export default function Contato() {
 					</p>
 					<ul className="mt-6 grid gap-3 sm:grid-cols-2">
 						{PESSOAS.map(p => (
-							<li key={p.nome} className="lj-bloco flex items-center gap-4">
-								<Image
-									className="lj-rosto"
-									src={p.foto}
-									alt={`Foto de ${p.nome}`}
-									width={64}
-									height={64}
-									sizes="64px"
-								/>
-								<span className="lj-h3">{p.nome}</span>
+							<li key={p.nome}>
+								<a
+									className="lj-bloco flex items-center gap-4"
+									href={`https://www.instagram.com/${p.instagram}/`}
+									target="_blank"
+									rel="noopener noreferrer"
+								>
+									{/* alt vazio: o nome está do lado, e o leitor de tela leria duas vezes */}
+									<Image
+										className="lj-rosto"
+										src={p.foto}
+										alt=""
+										width={64}
+										height={64}
+										sizes="64px"
+									/>
+									<span className="min-w-0 flex-1">
+										<span className="lj-h3 block">{p.nome}</span>
+										<span className="lj-corpo mt-1 block text-[0.9375rem]">@{p.instagram}</span>
+									</span>
+									<span className="flex-none text-[var(--lj-navy)]">
+										<Insta tamanho={22} />
+									</span>
+								</a>
 							</li>
 						))}
 					</ul>

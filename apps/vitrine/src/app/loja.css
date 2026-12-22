@@ -2484,6 +2484,20 @@ body:has(.loja[data-tema="natal"]) {
 	}
 }
 
+/**
+ * Rosto de quem faz as peças, no "Quem somos". Disco — a única forma, com a
+ * barra, que leva cápsula. O contorno é o mesmo do bloco, mas por `outline`:
+ * sombra interna num `<img>` fica por baixo da foto e não aparece, e uma
+ * foto de parede clara sumiria no papel do cartão.
+ */
+.lj-rosto {
+	flex: none;
+	border-radius: 9999px;
+	object-fit: cover;
+	outline: 1px solid rgb(21 23 28 / 0.09);
+	outline-offset: -1px;
+}
+
 /** Passo numerado do "Como funciona". O número é o fio virando algarismo. */
 .lj-passo {
 	position: relative;

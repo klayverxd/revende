@@ -97,6 +97,9 @@ export async function Rodape() {
 								)}
 							</li>
 							<li>
+								<Link href="/contato#quem-somos">Quem somos</Link>
+							</li>
+							<li>
 								<Link href="/contato">Contato</Link>
 							</li>
 						</ul>

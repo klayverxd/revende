@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { linkAssunto } from "@/dados/loja";
@@ -56,6 +57,23 @@ const TODOS_OS_ASSUNTOS = [
  */
 const ASSUNTOS = TODOS_OS_ASSUNTOS.filter(a => REVENDA_ABERTA || !("revenda" in a));
 
+/*
+ * Quem somos. Fica no contato, logo depois dos assuntos, porque é a
+ * resposta para "com quem eu vou falar?": quem abre o WhatsApp conversa com
+ * estas duas pessoas, não com uma central.
+ *
+ * As fotos são as do perfil do Instagram de cada um (150px, o que o perfil
+ * público mostra), por isso aparecem pequenas: em 64px a foto continua
+ * nítida numa tela de densidade 2.
+ *
+ * A formação (os dois em engenharia de computação) vai no texto, não no
+ * cartão: a mesma linha repetida embaixo de cada nome era ruído.
+ */
+const PESSOAS = [
+	{ nome: "Jannielly Garcia", foto: "/equipe/jannielly.jpg" },
+	{ nome: "Klayver Ximenes", foto: "/equipe/klayver.jpg" },
+];
+
 export default function Contato() {
 	return (
 		<>
@@ -93,6 +111,32 @@ export default function Contato() {
 							</a>
 						))}
 					</div>
+				</div>
+			</section>
+
+			<section id="quem-somos" className="lj-secao scroll-mt-6">
+				<div className="lj-faixa">
+					<h2 className="lj-h2">Quem somos</h2>
+					<p className="lj-corpo mt-4">
+						Somos Jannielly e Klayver, um casal formado em engenharia de computação. Cada
+						peça da Imprimimos 3D é impressa por nós, em casa, e quem responde o seu
+						WhatsApp também somos nós.
+					</p>
+					<ul className="mt-6 grid gap-3 sm:grid-cols-2">
+						{PESSOAS.map(p => (
+							<li key={p.nome} className="lj-bloco flex items-center gap-4">
+								<Image
+									className="lj-rosto"
+									src={p.foto}
+									alt={`Foto de ${p.nome}`}
+									width={64}
+									height={64}
+									sizes="64px"
+								/>
+								<span className="lj-h3">{p.nome}</span>
+							</li>
+						))}
+					</ul>
 				</div>
 			</section>
 

@@ -72,6 +72,7 @@ describe("a pré-visualização", () => {
 		assert.equal(temaValido("personalizado"), "personalizado");
 		assert.equal(temaValido("antiestresse"), "antiestresse");
 		assert.equal(temaValido("sacramentos"), "sacramentos");
+		assert.equal(temaValido("utilidades"), "utilidades");
 		assert.equal(temaValido("NATAL"), null);
 		assert.equal(temaValido(""), null);
 		assert.equal(temaValido(undefined), null);

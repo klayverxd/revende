@@ -334,6 +334,13 @@ conferidas por teste. **O id do Sensorial é `antiestresse`** (no CHECK, no
 só o rótulo mudou — renomear o id custaria uma migration para nada que o
 cliente veja. O id do outro é `sacramentos`.
 
+**A `044` está PENDENTE** (escrita em 2026-12-24): o tema de seção
+**Utilidades** (verde-oliva, um celular no suporte), para a seção do nicho
+de mesmo nome. Mesmo padrão da 042 e da 043: o CHECK trocado, as três
+listas iguais e conferidas por teste. Sem ela, escolher o tema dá "Falta
+rodar a migration 044". O nicho e a seção nascem pelo
+`scripts/criar-utilidades.ts` (fora do git), depois da migration.
+
 **Palavra vetada (usuário, 2026-12-20):** o nome de estabelecimento que o
 site usava para o lugar onde eles imprimem saiu do projeto inteiro, e
 `tests/unit/sem-palavra-vetada.test.ts` quebra se ela voltar.
@@ -974,7 +981,13 @@ duas colunas diferentes.
   **A taxonomia foi redefinida em 2026-12-02, a partir da lista de nichos do
   usuário:** categoria = NICHO (Decoração, Geek, Pet, Confeitaria, Festa e
   lembrancinhas, Religioso, Brindes e, desde 2026-12-21, **Sensoriais** — os
-  fidgets, que tinham caído no Geek por falta de nicho), não forma do objeto. Batizado, primeira
+  fidgets, que tinham caído no Geek por falta de nicho —, e desde 2026-12-24,
+  **Utilidades**: suportes de celular, de fone e de carregador, organizador
+  de mesa, porta-canetas, porta-chaves, aparador de livros, marca-página,
+  capa de campainha, peças para o carro), não forma do objeto. Suporte com
+  personagem continua Utilidades, com o tema (tag) Geek; com a logo de uma
+  empresa, para dar de brinde, é Brindes; marca-página ou porta-chaves com
+  nome e data para os convidados é Festa e lembrancinhas. Batizado, primeira
   comunhão e casamento são OCASIÃO. Não há nível de subcategoria: o tipo da
   peça vive no nome do produto. Ver `docs/importar-produtos.md` e
   `docs/design-decisoes.md`. **A produção ainda tinha as onze categorias de

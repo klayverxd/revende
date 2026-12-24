@@ -5,7 +5,7 @@
  * Regenerar:  npm run db:types
  * Verificar:  npm run db:types:check   (usado no CI)
  *
- * 45 migrations · 59 tabelas · 7 enums
+ * 46 migrations · 59 tabelas · 7 enums
  */
 
 export type Json =

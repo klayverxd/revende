@@ -56,6 +56,7 @@ export const TEMAS_SAZONAIS = [
 	"negocios",
 	"personalizado",
 	"antiestresse",
+	"utilidades",
 ] as const;
 
 export type TemaSazonal = (typeof TEMAS_SAZONAIS)[number];
@@ -70,6 +71,7 @@ export const ROTULO_TEMA: Record<TemaSazonal, string> = {
 	negocios: "Brindes para empresas",
 	personalizado: "Personalizados",
 	antiestresse: "Sensorial",
+	utilidades: "Utilidades",
 };
 
 export function ehTemaSazonal(v: unknown): v is TemaSazonal {

@@ -471,8 +471,14 @@ html:has(.loja) {
  *   personalizado petróleo, com traço água            branco 9,9:1 · traço 5,8:1
  *   antiestresse  laranja, com traço amarelo-manteiga   branco 7,1:1 · traço 5,3:1
  *   sacramentos   azul-manto, com traço creme-dourado   branco 6,6:1 · traço 5,3:1
+ *   utilidades    verde-oliva, com traço lima-claro      branco 8,3:1 · traço 6,4:1
  *
- * Os dois últimos são de 2026-12-21 (migration 043). 'sacramentos' existe
+ * 'utilidades' é de 2026-12-24 (migration 044): o verde era a única família
+ * que nenhuma capa usava. É oliva, puxado para o amarelo, de propósito: o
+ * verde da pele de Natal é floresta, puxado para o azul, e os dois não se
+ * confundem quando a seção cai no meio de dezembro.
+ *
+ * Os dois anteriores são de 2026-12-21 (migration 043). 'sacramentos' existe
  * porque "Primeira comunhão e batizado" e "Fé dentro de casa" ficavam
  * vizinhas e iguais, no violeta de 'religioso'. O azul dele é mais claro e
  * mais verde que o navy da marca, e o laranja de 'antiestresse' é mais vivo
@@ -519,6 +525,14 @@ html:has(.loja) {
 	--tema-capa: #25628c;
 	--tema-capa-tinta: #ffffff;
 	--tema-capa-traco: #f7e7b4;
+}
+
+.loja.loja[data-tema="utilidades"],
+.loja.loja [data-tema="utilidades"] {
+	--tema-destaque: #55691c;
+	--tema-capa: #435417;
+	--tema-capa-tinta: #ffffff;
+	--tema-capa-traco: #dbe8a4;
 }
 
 /*

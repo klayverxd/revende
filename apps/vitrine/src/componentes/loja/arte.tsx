@@ -408,6 +408,19 @@ const FIGURAS: Record<TemaId, { d: string; rotulo: string }> = {
 			"M 65.4 69.5 A 8 8 0 1 0 81.4 69.5 A 8 8 0 1 0 65.4 69.5 M 18.6 69.5 A 8 8 0 1 0 34.6 69.5 A 8 8 0 1 0 18.6 69.5",
 		rotulo: "Fidget spinner desenhado em uma linha",
 	},
+	/*
+	 * O celular de frente, com a fenda do alto-falante, entrando no suporte
+	 * de mesa: o aparelho some atrás da base, que abre para baixo. A primeira
+	 * versão tinha um berço com haste e se lia como microfone de podcast; o
+	 * suporte baixo, que é como a peça sai da impressora, não deixa dúvida.
+	 */
+	utilidades: {
+		d:
+			"M 33 63 L 33 15 A 5 5 0 0 1 38 10 L 62 10 A 5 5 0 0 1 67 15 L 67 63 " +
+			"M 46 17 L 54 17 " +
+			"M 25 63 L 75 63 L 81 86 A 4 4 0 0 1 77 91 L 23 91 A 4 4 0 0 1 19 86 Z",
+		rotulo: "Celular no suporte desenhado em uma linha",
+	},
 };
 
 /** Os traços de um desenho: cada `M` começa um. */

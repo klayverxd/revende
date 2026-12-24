@@ -1,5 +1,31 @@
 # Migrations: como aplicar
 
+## A 044 (pendente) — o tema das utilidades
+
+`044_tema_utilidades.sql` libera o tema **Utilidades** (verde-oliva, um
+celular no suporte) para as seções da página inicial. É o tema da seção do
+nicho novo de mesmo nome: suporte de celular, de fone e de carregador,
+organizador de mesa, porta-canetas, porta-chaves, aparador de livros,
+marca-página, capa de campainha e peças para o carro. Troca o CHECK de
+`vitrine_secao.tema` pelo novo, com os dez temas. **Não depende de nada
+depois da 025**, e rodar de novo não muda nada.
+
+O nicho não precisa de migration: é uma linha de `vitrine_categoria`. Quem
+cria o nicho e a seção é `scripts/criar-utilidades.ts` (fora do git, como os
+outros de cadastro em lote), com o login de quem roda.
+
+**Ordem: migration primeiro.** Sem ela, escolher o tema dá o aviso "Falta
+rodar a migration 044", e o script cria o nicho mas deixa a seção para
+quando rodar de novo; nada do que existe quebra.
+
+Depois de rodar a 044:
+
+```sql
+-- A linha da 044 na consulta de conferência dá true, ou:
+SELECT pg_get_constraintdef(oid) FROM pg_constraint
+WHERE conrelid = 'vitrine_secao'::regclass AND contype = 'c';
+```
+
 ## A 043 (aplicada — 2026-12-21) — sensorial e sacramentos
 
 `043_temas_antiestresse_e_sacramentos.sql` libera mais dois temas para as

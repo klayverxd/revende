@@ -155,7 +155,10 @@ FROM (VALUES
     EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'vitrine_secao'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) LIKE '%personalizado%')),
 
   ('043', 'seção aceita antiestresse e sacramentos',
-    EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'vitrine_secao'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) LIKE '%antiestresse%' AND pg_get_constraintdef(oid) LIKE '%sacramentos%'))
+    EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'vitrine_secao'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) LIKE '%antiestresse%' AND pg_get_constraintdef(oid) LIKE '%sacramentos%')),
+
+  ('044', 'seção aceita utilidades',
+    EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'vitrine_secao'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) LIKE '%utilidades%'))
 ) AS m(migration, verificacao, ok)
 ORDER BY 1, 2;
 

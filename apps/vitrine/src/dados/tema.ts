@@ -28,6 +28,7 @@ export const TEMAS = [
 	"negocios",
 	"personalizado",
 	"antiestresse",
+	"utilidades",
 ] as const;
 export type TemaId = (typeof TEMAS)[number];
 
@@ -41,6 +42,7 @@ export const ROTULO_TEMA: Record<TemaId, string> = {
 	negocios: "Brindes para empresas",
 	personalizado: "Personalizados",
 	antiestresse: "Sensorial",
+	utilidades: "Utilidades",
 };
 
 /** Uma janela do calendário, em `mmdd` — 1101 é 1º de novembro. */

@@ -23,6 +23,7 @@ import {
 	ativarRevendedores,
 	desativarRevendedores,
 } from "./actions";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 export interface RevendedorRow {
 	revendedor_id: string;
@@ -124,7 +125,7 @@ export default function RevendedoresTable({ revendedores }: Props) {
 			setConfirmDeleteOpen(false);
 		} catch (err) {
 			showToast(
-				err instanceof Error ? err.message : "Erro ao deletar",
+				mensagemDeErro(err, "Erro ao deletar"),
 				"error"
 			);
 		} finally {

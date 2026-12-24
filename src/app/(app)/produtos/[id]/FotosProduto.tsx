@@ -16,6 +16,7 @@ import {
 } from "@/modules/produto/fotos";
 import { adicionarFotos, ordenarFotos, removerFoto } from "../fotos-actions";
 import { reduzirFoto } from "./reduzir-foto";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 export interface FotoDoProduto {
 	readonly foto_id: string;
@@ -93,7 +94,7 @@ export default function FotosProduto({
 				await ordenarFotos({ modeloId, ids: nova });
 				router.refresh();
 			} catch (e) {
-				showToast(e instanceof Error ? e.message : "Não foi possível mudar a ordem", "error");
+				showToast(mensagemDeErro(e, "Não foi possível mudar a ordem"), "error");
 			}
 		});
 	}
@@ -109,7 +110,7 @@ export default function FotosProduto({
 				router.refresh();
 				showToast("Foto removida", "success");
 			} catch (e) {
-				showToast(e instanceof Error ? e.message : "Não foi possível remover a foto", "error");
+				showToast(mensagemDeErro(e, "Não foi possível remover a foto"), "error");
 			}
 		});
 	}
@@ -159,7 +160,7 @@ export default function FotosProduto({
 			} catch (e) {
 				// O registro falhou: o arquivo que subiu não serve para nada.
 				await supabase.storage.from(BUCKET_FOTOS).remove(enviadas.map(f => f.caminho));
-				erros.push(e instanceof Error ? e.message : "Não foi possível salvar as fotos");
+				erros.push(mensagemDeErro(e, "Não foi possível salvar as fotos"));
 			}
 		}
 		if (erros.length > 0) showToast(erros[0]!, "error");

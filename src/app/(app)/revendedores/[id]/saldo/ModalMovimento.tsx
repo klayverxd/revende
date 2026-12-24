@@ -13,6 +13,7 @@ import {
 import { fmtQtd, parseNum } from "@/lib/format";
 import { ROTULO_MOVIMENTO, exigeMotivo, type TipoMovimento } from "@/modules/consignado";
 import { lancarLote, lancarMovimento } from "./actions";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 /**
  * Lançar um movimento na loja.
@@ -134,7 +135,7 @@ export default function ModalMovimento({
 			fechar();
 		} catch (err) {
 			showToast(
-				err instanceof Error ? err.message : "Não foi possível lançar o movimento",
+				mensagemDeErro(err, "Não foi possível lançar o movimento"),
 				"error",
 			);
 		} finally {

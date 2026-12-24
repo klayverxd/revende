@@ -9,6 +9,7 @@ import { Button, Combobox, Input, Modal, useToast } from "@/components/ui";
 import { LABEL } from "@/components/ui/field-classes";
 import { hojeISO, parseNum } from "@/lib/format";
 import { registrarProducao, criarProdutoERegistrarProducao } from "./actions";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 /** O `Input` do sistema em forma de textarea — sem a altura fixa do campo. */
 const TEXTAREA = [
@@ -153,7 +154,7 @@ export default function ProducaoModal({ open, onClose, modelos }: Props) {
 			router.refresh();
 		} catch (err) {
 			showToast(
-				err instanceof Error ? err.message : "Erro ao registrar produção",
+				mensagemDeErro(err, "Erro ao registrar produção"),
 				"error"
 			);
 		} finally {

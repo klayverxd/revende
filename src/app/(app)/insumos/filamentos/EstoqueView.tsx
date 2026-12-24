@@ -37,6 +37,7 @@ import {
 import { seloDaNatureza } from "@/modules/filamento/natureza";
 import CartaoRolo from "./CartaoRolo";
 import FiltroCores from "./FiltroCores";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 /**
  * A prateleira.
@@ -142,7 +143,7 @@ export default function EstoqueView({ dados }: { dados: DadosFilamentos }) {
 				await acao();
 				showToast(ok, "success");
 			} catch (e) {
-				showToast(e instanceof Error ? e.message : "Deu erro", "error");
+				showToast(mensagemDeErro(e, "Deu erro"), "error");
 			}
 		});
 	}

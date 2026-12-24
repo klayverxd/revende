@@ -14,6 +14,7 @@ import {
 	type RegraSemContagem,
 } from "@/modules/consignado";
 import { salvarRegrasDaLoja } from "../../actions";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 /**
  * As regras que o modelo novo trouxe, num card só.
@@ -85,7 +86,7 @@ export default function RegrasDaLoja({ atuais }: { readonly atuais: RegrasAtuais
 			});
 			showToast("Regras da loja salvas", "success");
 		} catch (err) {
-			showToast(err instanceof Error ? err.message : "Não foi possível salvar", "error");
+			showToast(mensagemDeErro(err, "Não foi possível salvar"), "error");
 		} finally {
 			setSalvando(false);
 		}

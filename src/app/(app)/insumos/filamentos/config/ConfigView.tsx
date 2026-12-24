@@ -26,6 +26,7 @@ import {
 	type EntradaGrupo,
 	type EntradaTom,
 } from "../actions";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 /**
  * Os limites e o cadastro de cores.
@@ -94,7 +95,7 @@ export default function ConfigView({ dados }: { dados: DadosFilamentos }) {
 				await acao();
 				showToast(ok, "success");
 			} catch (e) {
-				showToast(e instanceof Error ? e.message : "Deu erro", "error");
+				showToast(mensagemDeErro(e, "Deu erro"), "error");
 			}
 		});
 	}

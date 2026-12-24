@@ -24,6 +24,7 @@ import {
 } from "@/modules/filamento/estoque";
 import { salvarCompra, type EntradaCompra } from "../actions";
 import ModalCompra from "../ModalCompra";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 /**
  * O que comprar, por cor.
@@ -133,7 +134,7 @@ export default function ComprarView({ dados }: { dados: DadosFilamentos }) {
 				await acao();
 				showToast(sucesso, "success");
 			} catch (e) {
-				showToast(e instanceof Error ? e.message : "Não foi possível salvar", "error");
+				showToast(mensagemDeErro(e, "Não foi possível salvar"), "error");
 			}
 		});
 	}

@@ -21,6 +21,7 @@ import { moverCard, ordenarColunaPorPrazo } from "./actions";
 import CardEsteira from "./CardEsteira";
 import CapturaRapida from "./CapturaRapida";
 import { useRolagemLateral } from "./useRolagemLateral";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 /**
  * O kanban da esteira de produção.
@@ -88,7 +89,7 @@ export default function Esteira({
 				showToast(`${coluna.titulo} na ordem da entrega`, "success");
 			} catch (e) {
 				showToast(
-					e instanceof Error ? e.message : "Não foi possível ordenar",
+					mensagemDeErro(e, "Não foi possível ordenar"),
 					"error"
 				);
 			}
@@ -184,7 +185,7 @@ export default function Esteira({
 				await moverCard(pedidoId, coluna.id, ordem);
 			} catch (e) {
 				showToast(
-					e instanceof Error ? e.message : "Não foi possível mover o card",
+					mensagemDeErro(e, "Não foi possível mover o card"),
 					"error"
 				);
 			}

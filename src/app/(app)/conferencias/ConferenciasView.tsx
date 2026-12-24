@@ -18,6 +18,7 @@ import {
 import { fmtBRL, fmtData } from "@/lib/format";
 import { registrarRecebimento } from "../financeiro/actions";
 import { buscarDetalheConferencia } from "./actions";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 export interface AcertoPendenteCard {
 	revendedor_id: string;
@@ -291,7 +292,7 @@ export default function ConferenciasView({ pendentes, historico }: Props) {
 			setReceberOpen(false);
 		} catch (err) {
 			showToast(
-				err instanceof Error ? err.message : "Erro ao registrar recebimento",
+				mensagemDeErro(err, "Erro ao registrar recebimento"),
 				"error"
 			);
 		} finally {

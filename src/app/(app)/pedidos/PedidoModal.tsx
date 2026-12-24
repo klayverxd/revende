@@ -18,6 +18,7 @@ import {
 	PEDIDO_STATUS,
 	type PedidoStatus,
 } from "@/modules/pedido/status";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 type ModeloOption = {
 	modelo_id: string;
@@ -395,9 +396,8 @@ export default function PedidoModal({ open, onClose, pedido }: Props) {
 			}
 			onClose();
 		} catch (err) {
-			const msg = err instanceof Error ? err.message : "Erro desconhecido";
-			console.error("[PedidoModal]", msg);
-			showToast(`Erro: ${msg}`, "error");
+			console.error("[PedidoModal]", err);
+			showToast(mensagemDeErro(err, "Não foi possível salvar o pedido"), "error");
 		}
 	});
 

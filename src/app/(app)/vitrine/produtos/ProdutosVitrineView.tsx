@@ -53,6 +53,7 @@ import {
 	CelulaPreco,
 	precoDoSite,
 } from "./CelulasEditaveis";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 /**
  * A lista que decide o que o cliente vê.
@@ -159,7 +160,7 @@ export default function ProdutosVitrineView({ produtos, categorias, tags }: Prop
 				await acao();
 				showToast(ok, "success");
 			} catch (e) {
-				showToast(e instanceof Error ? e.message : "Deu erro ao salvar", "error");
+				showToast(mensagemDeErro(e, "Deu erro ao salvar"), "error");
 			}
 		});
 	}

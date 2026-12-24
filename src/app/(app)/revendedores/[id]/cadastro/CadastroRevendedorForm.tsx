@@ -7,6 +7,7 @@ import { z } from "zod";
 import { Button, Card, Input, SegmentedControl, useToast } from "@/components/ui";
 import { fmtBRL } from "@/lib/format";
 import { atualizarRevendedor, aplicarValorMinimoPadrao } from "../../actions";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 const schema = z.object({
 	nome: z.string().min(1, "Nome obrigatório"),
@@ -118,7 +119,7 @@ export default function CadastroRevendedorForm({ revendedor }: { revendedor: Rev
 
 			showToast("Cadastro atualizado", "success");
 		} catch (err) {
-			showToast(err instanceof Error ? err.message : "Erro ao salvar", "error");
+			showToast(mensagemDeErro(err, "Erro ao salvar"), "error");
 		}
 	});
 

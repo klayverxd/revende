@@ -39,6 +39,7 @@ import { alternarEtiqueta, criarEtiqueta } from "../cardActions";
 import Checklists from "./Checklists";
 import MensagemDoPedido from "./MensagemDoPedido";
 import Atividade from "./Atividade";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 const PRAZO_TEXTO: Record<SituacaoPrazo, string> = {
 	ATRASADO: "Atrasado",
@@ -115,7 +116,7 @@ export default function CardDetalhe({
 				await fn();
 				router.refresh();
 			} catch (e) {
-				showToast(e instanceof Error ? e.message : erro, "error");
+				showToast(mensagemDeErro(e, erro), "error");
 			}
 		});
 	}
@@ -609,7 +610,7 @@ export default function CardDetalhe({
 											router.push(`/producao/${r.pedidoId}`);
 										} catch (e) {
 											showToast(
-												e instanceof Error ? e.message : "Não foi possível",
+												mensagemDeErro(e, "Não foi possível repetir o pedido"),
 												"error"
 											);
 										}
@@ -634,7 +635,7 @@ export default function CardDetalhe({
 												router.push(voltarPara);
 											} catch (e) {
 												showToast(
-													e instanceof Error ? e.message : "Não foi possível",
+													mensagemDeErro(e, "Não foi possível arquivar o card"),
 													"error"
 												);
 											}

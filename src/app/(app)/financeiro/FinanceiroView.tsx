@@ -18,6 +18,7 @@ import { LABEL } from "@/components/ui/field-classes";
 import { fmtBRL, fmtData, fmtDataHora } from "@/lib/format";
 import { registrarRecebimento } from "./actions";
 import type { AcertoPendenteCard, AcertoHistoricoRow } from "./actions";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 export type { AcertoPendenteCard, AcertoHistoricoRow };
 
@@ -144,7 +145,7 @@ export default function FinanceiroView({ pendentes, historico }: Props) {
 			setReceberOpen(false);
 		} catch (err) {
 			showToast(
-				err instanceof Error ? err.message : "Erro ao registrar recebimento",
+				mensagemDeErro(err, "Erro ao registrar recebimento"),
 				"error"
 			);
 		} finally {

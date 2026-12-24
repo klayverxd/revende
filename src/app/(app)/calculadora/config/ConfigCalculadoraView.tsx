@@ -26,6 +26,7 @@ import {
 	toggleCustoExtra,
 } from "../actions";
 import { definirEquipamentoPadrao, definirMateriaPadrao } from "./preco-actions";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 export interface EquipamentoRow {
 	equipamento_id: string;
@@ -178,7 +179,7 @@ export default function ConfigCalculadoraView({
 				await acao();
 				showToast("Status atualizado", "success");
 			} catch (err) {
-				showToast(err instanceof Error ? err.message : "Erro ao atualizar", "error");
+				showToast(mensagemDeErro(err, "Erro ao atualizar"), "error");
 			}
 		},
 		[showToast]
@@ -532,7 +533,7 @@ export default function ConfigCalculadoraView({
 									setEquipOpen(false);
 								} catch (err) {
 									showToast(
-										err instanceof Error ? err.message : "Erro ao salvar",
+										mensagemDeErro(err, "Erro ao salvar"),
 										"error"
 									);
 								}
@@ -649,7 +650,7 @@ export default function ConfigCalculadoraView({
 									setMatOpen(false);
 								} catch (err) {
 									showToast(
-										err instanceof Error ? err.message : "Erro ao salvar",
+										mensagemDeErro(err, "Erro ao salvar"),
 										"error"
 									);
 								}
@@ -710,7 +711,7 @@ export default function ConfigCalculadoraView({
 									setExtraOpen(false);
 								} catch (err) {
 									showToast(
-										err instanceof Error ? err.message : "Erro ao salvar",
+										mensagemDeErro(err, "Erro ao salvar"),
 										"error"
 									);
 								}

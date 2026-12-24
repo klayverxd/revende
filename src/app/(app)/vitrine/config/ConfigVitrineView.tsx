@@ -6,6 +6,7 @@ import { Button, Card, Input, useToast } from "@/components/ui";
 import { paraSlug } from "@/modules/vitrine/estrutura";
 import type { ConfigVitrine, ResumoVitrine } from "@/lib/queries/vitrine";
 import { salvarConfig, type EntradaConfig } from "../actions";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 /**
  * A configuração da loja.
@@ -39,7 +40,7 @@ export default function ConfigVitrineView({
 				setV(proximo);
 				showToast("Configuração salva", "success");
 			} catch (e) {
-				showToast(e instanceof Error ? e.message : "Deu erro ao salvar", "error");
+				showToast(mensagemDeErro(e, "Deu erro ao salvar"), "error");
 			}
 		});
 	}

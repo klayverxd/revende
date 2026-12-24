@@ -37,6 +37,7 @@ import {
 	salvarSecao,
 	type EntradaSecao,
 } from "./actions";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 /**
  * As seções da home.
@@ -81,7 +82,7 @@ export default function SecoesView({ secoes, categorias, tags, produtos }: Props
 				await acao();
 				showToast(ok, "success");
 			} catch (e) {
-				showToast(e instanceof Error ? e.message : "Deu erro ao salvar", "error");
+				showToast(mensagemDeErro(e, "Deu erro ao salvar"), "error");
 			}
 		});
 	}

@@ -12,6 +12,7 @@ import {
 } from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
 import { definirCapa, removerAnexo, salvarAnexo } from "../anexoActions";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 /**
  * As referências do card: a foto que o cliente mandou dizendo "quero assim".
@@ -149,7 +150,7 @@ export default function Anexos({ pedidoId, anexos, pendente }: Props) {
 			);
 		} catch (err) {
 			showToast(
-				err instanceof Error ? err.message : "Não foi possível enviar",
+				mensagemDeErro(err, "Não foi possível enviar"),
 				"error",
 			);
 		} finally {
@@ -209,7 +210,7 @@ export default function Anexos({ pedidoId, anexos, pendente }: Props) {
 			await fn();
 			showToast(ok, "success");
 		} catch (err) {
-			showToast(err instanceof Error ? err.message : "Não foi possível", "error");
+			showToast(mensagemDeErro(err, "Não foi possível"), "error");
 		}
 	}
 

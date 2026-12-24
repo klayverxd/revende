@@ -21,6 +21,7 @@ import {
 	type GrupoLimpeza,
 	type MembroEquipe,
 } from "./actions";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 export interface ConferenciaRecente {
 	envio_id: string;
@@ -166,7 +167,7 @@ export default function ConfiguracoesView({ conferencias, acertos, equipe }: Pro
 			setConfirmConferencia(null);
 		} catch (err) {
 			showToast(
-				err instanceof Error ? err.message : "Erro ao desfazer conferência",
+				mensagemDeErro(err, "Erro ao desfazer conferência"),
 				"error"
 			);
 		} finally {
@@ -185,7 +186,7 @@ export default function ConfiguracoesView({ conferencias, acertos, equipe }: Pro
 			setConfirmAcerto(null);
 		} catch (err) {
 			showToast(
-				err instanceof Error ? err.message : "Erro ao desfazer recebimento",
+				mensagemDeErro(err, "Erro ao desfazer recebimento"),
 				"error"
 			);
 		} finally {
@@ -204,7 +205,7 @@ export default function ConfiguracoesView({ conferencias, acertos, equipe }: Pro
 				showToast(label, "success");
 			} catch (err) {
 				showToast(
-					err instanceof Error ? err.message : "Erro ao limpar dados",
+					mensagemDeErro(err, "Erro ao limpar dados"),
 					"error"
 				);
 			} finally {
@@ -224,7 +225,7 @@ export default function ConfiguracoesView({ conferencias, acertos, equipe }: Pro
 			showToast("Convite registrado", "success");
 		} catch (err) {
 			showToast(
-				err instanceof Error ? err.message : "Erro ao convidar",
+				mensagemDeErro(err, "Erro ao convidar"),
 				"error"
 			);
 		} finally {
@@ -240,7 +241,7 @@ export default function ConfiguracoesView({ conferencias, acertos, equipe }: Pro
 			showToast("Membro removido", "success");
 		} catch (err) {
 			showToast(
-				err instanceof Error ? err.message : "Erro ao remover",
+				mensagemDeErro(err, "Erro ao remover"),
 				"error"
 			);
 		} finally {

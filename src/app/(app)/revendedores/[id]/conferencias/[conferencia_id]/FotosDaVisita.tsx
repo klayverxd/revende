@@ -7,6 +7,7 @@ import { Button, Card, useToast } from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
 import { removerFotoDaVisita, salvarFotoDaVisita } from "./actions";
 import type { FotoDaVisita } from "@/lib/queries/conferencia-relatorio";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 /**
  * Uma ou duas fotos da vitrine, como registro da visita.
@@ -71,7 +72,7 @@ export default function FotosDaVisita({ conferenciaId, revendedorId, fotos }: Pr
 			showToast("Foto guardada", "success");
 		} catch (err) {
 			showToast(
-				err instanceof Error ? err.message : "Não foi possível enviar a foto",
+				mensagemDeErro(err, "Não foi possível enviar a foto"),
 				"error",
 			);
 		} finally {
@@ -85,7 +86,7 @@ export default function FotosDaVisita({ conferenciaId, revendedorId, fotos }: Pr
 			await removerFotoDaVisita(fotoId, revendedorId);
 			showToast("Foto removida", "success");
 		} catch (err) {
-			showToast(err instanceof Error ? err.message : "Não foi possível remover", "error");
+			showToast(mensagemDeErro(err, "Não foi possível remover"), "error");
 		}
 	}
 

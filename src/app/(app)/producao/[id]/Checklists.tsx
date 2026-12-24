@@ -12,6 +12,7 @@ import {
 	removerChecklist,
 	removerItemChecklist,
 } from "../cardActions";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 /**
  * Checklists do card, no padrão Trello: várias por card, cada uma com sua
@@ -39,7 +40,7 @@ export default function Checklists({
 				await fn();
 				router.refresh();
 			} catch (e) {
-				showToast(e instanceof Error ? e.message : erro, "error");
+				showToast(mensagemDeErro(e, erro), "error");
 			}
 		});
 	}

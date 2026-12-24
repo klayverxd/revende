@@ -31,6 +31,7 @@ import {
 	salvarInsumo,
 	salvarMaoDeObra,
 } from "../preco-actions";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 export interface CanalRow {
 	canal_id: string;
@@ -117,7 +118,7 @@ export default function PrecoConfigView({
 			showToast(ok, "success");
 			return true;
 		} catch (err) {
-			showToast(err instanceof Error ? err.message : "Não foi possível salvar", "error");
+			showToast(mensagemDeErro(err, "Não foi possível salvar"), "error");
 			return false;
 		}
 	}

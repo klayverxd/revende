@@ -34,6 +34,7 @@ import {
 	type EntradaCategoria,
 	type EntradaTag,
 } from "../actions";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 /**
  * Categorias e tags, nas duas listas que o cliente enxerga como "menu" e
@@ -60,7 +61,7 @@ export default function CategoriasView({ categorias, tags, capas }: Props) {
 				await acao();
 				showToast(ok, "success");
 			} catch (e) {
-				showToast(e instanceof Error ? e.message : "Deu erro ao salvar", "error");
+				showToast(mensagemDeErro(e, "Deu erro ao salvar"), "error");
 			}
 		});
 	}

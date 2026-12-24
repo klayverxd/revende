@@ -16,6 +16,7 @@ import { fmtData } from "@/lib/format";
 import type { DadosFilamentos, Rolo } from "@/lib/queries/filamentos";
 import { consumoPorMes, rotuloMes } from "@/modules/filamento/estoque";
 import { reabrirRolo } from "../actions";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 /**
  * O histórico: o que já acabou, e em que ritmo.
@@ -95,7 +96,7 @@ export default function HistoricoView({ dados }: { dados: DadosFilamentos }) {
 				await acao();
 				showToast(ok, "success");
 			} catch (e) {
-				showToast(e instanceof Error ? e.message : "Deu erro", "error");
+				showToast(mensagemDeErro(e, "Deu erro"), "error");
 			}
 		});
 	}

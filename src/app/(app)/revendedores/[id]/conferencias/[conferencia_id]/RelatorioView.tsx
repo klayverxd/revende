@@ -9,6 +9,7 @@ import { fmtBRL, fmtData, fmtQtd } from "@/lib/format";
 import { marcarAcertoQuitado } from "./actions";
 import FotosDaVisita from "./FotosDaVisita";
 import type { RelatorioDeConferencia } from "@/lib/queries/conferencia-relatorio";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 /**
  * O relatório da conferência, que é também o acerto.
@@ -78,7 +79,7 @@ export default function RelatorioView({
 			await marcarAcertoQuitado(r.acertoId, r.revendedorId);
 			showToast("Acerto quitado", "success");
 		} catch (err) {
-			showToast(err instanceof Error ? err.message : "Não foi possível quitar", "error");
+			showToast(mensagemDeErro(err, "Não foi possível quitar"), "error");
 		} finally {
 			setQuitando(false);
 		}

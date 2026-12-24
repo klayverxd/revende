@@ -11,6 +11,7 @@ import { Button, Card, Input, useToast } from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
 import type { LogoDaMarca, TextosDaMarca } from "@/lib/queries/marca";
 import { removerLogo, salvarLogo, salvarTextosMarca } from "./actions";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 /**
  * As artes e os textos da marca, num lugar só — e é esse o ponto: o sistema e
@@ -51,7 +52,7 @@ export default function MarcaView({
 				await acao();
 				showToast(ok, "success");
 			} catch (e) {
-				showToast(e instanceof Error ? e.message : "Deu erro", "error");
+				showToast(mensagemDeErro(e, "Deu erro"), "error");
 			}
 		});
 	}
@@ -192,7 +193,7 @@ function CaixaDeLogo({
 				altura: medidas?.altura ?? null,
 			});
 		} catch (e) {
-			aoFalhar(e instanceof Error ? e.message : "Não consegui enviar a imagem.");
+			aoFalhar(mensagemDeErro(e, "Não consegui enviar a imagem."));
 		} finally {
 			setEnviando(false);
 			if (entrada.current) entrada.current.value = "";

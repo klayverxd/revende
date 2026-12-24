@@ -18,6 +18,7 @@ import {
 } from "@/modules/pedido/atividade";
 import type { Comentario } from "@/lib/queries/card";
 import { comentar, removerComentario } from "../cardActions";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 /**
  * O que aconteceu com este card — comentários e histórico na mesma lista.
@@ -73,7 +74,7 @@ export default function Atividade({
 				router.refresh();
 			} catch (e) {
 				showToast(
-					e instanceof Error ? e.message : "Não foi possível comentar",
+					mensagemDeErro(e, "Não foi possível comentar"),
 					"error"
 				);
 			}
@@ -88,7 +89,7 @@ export default function Atividade({
 				router.refresh();
 			} catch (e) {
 				showToast(
-					e instanceof Error ? e.message : "Não foi possível remover",
+					mensagemDeErro(e, "Não foi possível remover"),
 					"error"
 				);
 			}

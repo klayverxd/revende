@@ -6,6 +6,7 @@ import { useToast } from "@/components/ui";
 import { fmtData, hojeISO, somarDias } from "@/lib/format";
 import { PRIORIDADE, PRIORIDADE_LABEL } from "@/modules/pedido/status";
 import { arquivarCard, atualizarCard } from "./actions";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 /**
  * O menu de três pontinhos do card, no canto de cima.
@@ -71,7 +72,7 @@ export default function MenuRapidoCard({
 				await atualizarCard(pedidoId, campos);
 				showToast(aviso, "success");
 			} catch (e) {
-				showToast(e instanceof Error ? e.message : "Não foi possível salvar", "error");
+				showToast(mensagemDeErro(e, "Não foi possível salvar"), "error");
 			}
 		});
 	}
@@ -279,7 +280,7 @@ export default function MenuRapidoCard({
 											showToast("Card arquivado", "success");
 										} catch (e) {
 											showToast(
-												e instanceof Error ? e.message : "Não foi possível arquivar",
+												mensagemDeErro(e, "Não foi possível arquivar"),
 												"error"
 											);
 										}

@@ -16,6 +16,7 @@ import {
 } from "@/modules/pedido/status";
 
 import type { PedidoStatus, CanalPedido, Prioridade, StatusPagamento, FormaPagamento } from "./actions";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 export interface PedidoRow {
 	pedido_id: string;
@@ -365,9 +366,8 @@ export default function PedidosList({ pedidos }: Props) {
 				showToast(`Status: "${STATUS_LABEL[novoStatus]}"`, "success");
 				router.refresh();
 			} catch (err) {
-				const msg = err instanceof Error ? err.message : String(err);
-				console.error("[handleStatusSelect]", msg);
-				showToast(`Erro: ${msg}`, "error");
+				console.error("[handleStatusSelect]", err);
+				showToast(mensagemDeErro(err, "Não foi possível mudar o status"), "error");
 				router.refresh();
 			} finally {
 				setAdvancing(null);

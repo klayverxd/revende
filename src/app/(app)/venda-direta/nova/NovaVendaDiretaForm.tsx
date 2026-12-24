@@ -17,6 +17,7 @@ import { LABEL } from "@/components/ui/field-classes";
 import { fmtBRL, fmtQtd, hojeISO, parseNum } from "@/lib/format";
 import { criarVendaDireta, resolverPrecoVendaDireta } from "../actions";
 import CustoCalculadoraInline, { type ConfigCalculadora } from "./CustoCalculadoraInline";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 /** Botão de ação destrutiva discreto: sem fundo em repouso, vermelho só no texto. */
 const BOTAO_PERIGO = [
@@ -267,7 +268,7 @@ export default function NovaVendaDiretaForm({ produtos, configCalculadora }: Pro
 			setVendaConcluida(true);
 		} catch (err) {
 			showToast(
-				err instanceof Error ? err.message : "Erro ao registrar venda",
+				mensagemDeErro(err, "Erro ao registrar venda"),
 				"error"
 			);
 		} finally {

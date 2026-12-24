@@ -12,6 +12,7 @@ import {
 	atualizarRevendedor,
 	aplicarValorMinimoPadrao,
 } from "./actions";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 const schema = z.object({
 	nome: z.string().min(1, "Nome obrigatório"),
@@ -181,7 +182,7 @@ export default function RevendedorModal({ open, onClose, revendedor }: Props) {
 			}
 		} catch (err) {
 			showToast(
-				err instanceof Error ? err.message : "Erro ao salvar revendedor",
+				mensagemDeErro(err, "Erro ao salvar revendedor"),
 				"error"
 			);
 		}

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button, Card, Input, useToast } from "@/components/ui";
 import { gerarPixCopiaECola } from "@/modules/pix/brcode";
 import { salvarConfigPix } from "./actions";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 export interface PixConfig {
 	chave: string;
@@ -40,7 +41,7 @@ export default function PixConfigView({ inicial }: { readonly inicial: PixConfig
 			});
 			showToast("Dados do Pix salvos", "success");
 		} catch (err) {
-			showToast(err instanceof Error ? err.message : "Não foi possível salvar", "error");
+			showToast(mensagemDeErro(err, "Não foi possível salvar"), "error");
 		} finally {
 			setSalvando(false);
 		}

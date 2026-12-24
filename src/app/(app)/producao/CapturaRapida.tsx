@@ -8,6 +8,7 @@ import { FIELD, LABEL } from "@/components/ui/field-classes";
 import { fmtData, hojeISO, somarDias } from "@/lib/format";
 import type { ColunaEsteira } from "@/modules/pedido/status";
 import { criarCardRapido } from "./actions";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 /**
  * A janela de anotar uma tarefa nova.
@@ -78,7 +79,7 @@ export default function CapturaRapida({ coluna, onFechar }: Props) {
 				onFechar();
 			} catch (e) {
 				showToast(
-					e instanceof Error ? e.message : "Não foi possível criar o card",
+					mensagemDeErro(e, "Não foi possível criar o card"),
 					"error"
 				);
 			}

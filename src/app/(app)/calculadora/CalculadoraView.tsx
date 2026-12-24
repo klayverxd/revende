@@ -63,6 +63,7 @@ import TabelaPrecos from "./TabelaPrecos";
 import type { CalculoSnapshot } from "@/lib/queries/calculo";
 import { atualizarCustoProduto } from "./actions";
 import ProdutoModal, { type ProdutoInitialValues } from "@/app/(app)/produtos/ProdutoModal";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 export interface EquipamentoAtivo {
 	equipamento_id: string;
@@ -684,7 +685,7 @@ export default function CalculadoraView({
 			showToast("Custo do produto atualizado", "success");
 		} catch (err) {
 			showToast(
-				err instanceof Error ? err.message : "Não foi possível atualizar o custo. Tente de novo.",
+				mensagemDeErro(err, "Não foi possível atualizar o custo. Tente de novo."),
 				"error"
 			);
 		} finally {

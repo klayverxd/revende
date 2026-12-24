@@ -14,6 +14,7 @@ import {
 } from "@/modules/consignado";
 import { fecharConferencia } from "../saldo/actions";
 import type { LinhaParaContar } from "@/lib/queries/consignado";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 /**
  * Contar a prateleira.
@@ -222,7 +223,7 @@ export default function TelaDeContagem({
 			router.push(`/revendedores/${revendedorId}/saldo`);
 		} catch (err) {
 			showToast(
-				err instanceof Error ? err.message : "Não foi possível fechar a conferência",
+				mensagemDeErro(err, "Não foi possível fechar a conferência"),
 				"error",
 			);
 		} finally {

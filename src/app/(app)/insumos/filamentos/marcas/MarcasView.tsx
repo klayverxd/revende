@@ -21,6 +21,7 @@ import {
 	type Indicadores,
 } from "@/modules/filamento/estoque";
 import { excluirMarca, salvarMarca, type EntradaMarca } from "../actions";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 /**
  * Indicadores por marca, e o alerta de cada uma.
@@ -90,7 +91,7 @@ export default function MarcasView({ dados }: { dados: DadosFilamentos }) {
 				await acao();
 				showToast(ok, "success");
 			} catch (e) {
-				showToast(e instanceof Error ? e.message : "Deu erro", "error");
+				showToast(mensagemDeErro(e, "Deu erro"), "error");
 			}
 		});
 	}

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
 import { salvarFotoUrl } from "@/app/(app)/produtos/actions";
 import { useToast } from "@/components/ui";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 const BUCKET = "produto-fotos";
 const MAX_SIZE = 5 * 1024 * 1024; // 5 MB
@@ -54,7 +55,7 @@ export default function FotoUpload({ modeloId, fotoUrl }: Props) {
 			showToast("Foto salva com sucesso", "success");
 		} catch (err) {
 			showToast(
-				err instanceof Error ? err.message : "Erro ao fazer upload",
+				mensagemDeErro(err, "Erro ao fazer upload"),
 				"error"
 			);
 		} finally {
@@ -79,7 +80,7 @@ export default function FotoUpload({ modeloId, fotoUrl }: Props) {
 			showToast("Foto removida", "success");
 		} catch (err) {
 			showToast(
-				err instanceof Error ? err.message : "Erro ao remover foto",
+				mensagemDeErro(err, "Erro ao remover foto"),
 				"error"
 			);
 		} finally {

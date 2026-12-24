@@ -11,6 +11,7 @@ import {
 	usarCustoEmItem,
 	usarCustoEmPedido,
 } from "./destinoActions";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 
 /**
  * O custo indo para um PEDIDO — o irmão de "Salvar no catálogo".
@@ -107,7 +108,7 @@ export default function DestinoPedido({
 		try {
 			await acao();
 		} catch (e) {
-			showToast(e instanceof Error ? e.message : erro, "error");
+			showToast(mensagemDeErro(e, erro), "error");
 		} finally {
 			setSalvando(false);
 		}

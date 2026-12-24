@@ -55,6 +55,18 @@ export default function ConfigView({ dados }: { dados: DadosFilamentos }) {
 	const ativos = dados.rolos.filter(r => r.status === "ATIVO");
 	const novos = { acabando, medio, compra: limiteCompra };
 
+	/*
+	 * Tom sem cor própria usa a do grupo, e é dela que o seletor parte: mudar
+	 * o tom é quase sempre puxar a cor do grupo um pouco para o lado (o
+	 * "Azul royal" a partir do Azul), e partir de um cinza fixo obrigava a
+	 * achar o azul de novo. O campo continua vazio até alguém mexer — vazio é
+	 * o que faz o tom acompanhar o grupo quando a cor do grupo muda.
+	 */
+	const grupoDoTom = tom ? dados.grupos.find(g => g.grupo_id === tom.grupo_id) : undefined;
+	const corDoGrupo = hexValido(grupoDoTom?.cor_hex) ? (grupoDoTom?.cor_hex as string) : "#9AA0A6";
+	const temCorPropria = hexValido(tom?.cor_hex);
+	const corDoTom = temCorPropria ? (tom?.cor_hex as string) : corDoGrupo;
+
 	/** Bicolor ou degradê sem a segunda cor: o salvar espera ela ser anotada. */
 	const problemaDoTom =
 		tom?.natureza != null
@@ -456,21 +468,53 @@ export default function ConfigView({ dados }: { dados: DadosFilamentos }) {
 									label="Cor do tom"
 									value={tom.cor_hex ?? ""}
 									onChange={e => setTom({ ...tom, cor_hex: e.target.value })}
-									placeholder="deixe vazio para usar a do grupo"
+									placeholder={`${corDoGrupo.toUpperCase()}, a do grupo`}
 									className="flex-1"
 								/>
 								<input
 									type="color"
 									aria-label="Escolher a cor do tom"
-									value={hexValido(tom.cor_hex) ? (tom.cor_hex as string) : "#9AA0A6"}
+									value={corDoTom}
 									onChange={e => setTom({ ...tom, cor_hex: e.target.value })}
 									className="h-10 w-14 cursor-pointer rounded-control border border-hairline bg-paper p-1"
 								/>
 							</div>
+							<p className="mt-1.5 text-xs text-mid-gray">
+								{temCorPropria ? (
+									<>
+										Cor própria.{" "}
+										<button
+											type="button"
+											onClick={() => setTom({ ...tom, cor_hex: "" })}
+											className="cursor-pointer font-medium text-accent underline-offset-2 hover:underline"
+										>
+											Voltar à do grupo
+										</button>
+									</>
+								) : (
+									<>
+										Usando a cor do grupo{grupoDoTom ? ` ${grupoDoTom.nome}` : ""}. O seletor
+										parte dela: é só ajustar.
+									</>
+								)}
+							</p>
 							<CoresExtras
 								valor={tom}
-								aoMudar={v => setTom({ ...tom, ...v })}
-								base={tom.cor_hex ?? ""}
+								/*
+								 * Com uma segunda cor, a primeira precisa ficar gravada no tom:
+								 * a amostra do rolo só cai na cor do grupo quando o tom não tem
+								 * cor NENHUMA, e sem isto a prévia daqui (grupo + segunda) e a
+								 * bolinha da prateleira (só a segunda) mostrariam coisas
+								 * diferentes.
+								 */
+								aoMudar={v =>
+									setTom({
+										...tom,
+										...v,
+										...(v.cor_hex2 && !temCorPropria ? { cor_hex: corDoGrupo } : {}),
+									})
+								}
+								base={corDoTom}
 								natureza={tom.natureza}
 							/>
 							{problemaDoTom && (

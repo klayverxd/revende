@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Calculator, Pencil, Plus, Trash2 } from "lucide-react";
 import {
 	BotaoCancelar,
@@ -17,6 +17,7 @@ import {
 	useToast,
 } from "@/components/ui";
 import { fmtBRL, fmtBRLZero, fmtData, fmtPct, fmtQtd, parseNum } from "@/lib/format";
+import { mensagemDeErro } from "@/lib/mensagem-erro";
 import type { FinanceiroPedido } from "@/modules/pedido/financeiro";
 import type { ItemCard } from "@/lib/queries/card";
 import { adicionarItem, atualizarItem, removerItem } from "../itemActions";
@@ -82,11 +83,15 @@ export default function ItensDoCard({ pedidoId, itens, modelos, financeiro }: Pr
 	/* Qual dos dois botões está girando — os dois salvam, e um spinner em
 	   ambos não diz para onde a pessoa vai quando acabar. */
 	const [salvando, setSalvando] = useState<null | "salvar" | "calculadora">(null);
+	/* O que falta para o item existir, dito embaixo do campo que falta. */
+	const [falta, setFalta] = useState<string | null>(null);
+	const campoDescricao = useRef<HTMLInputElement>(null);
 	const router = useRouter();
 
 	function abrirNovo() {
 		setEditando(null);
 		setR(VAZIO);
+		setFalta(null);
 		setAberto(true);
 	}
 
@@ -101,6 +106,7 @@ export default function ItensDoCard({ pedidoId, itens, modelos, financeiro }: Pr
 			custo: i.custo_unit == null ? "" : String(i.custo_unit),
 			observacao: i.observacao ?? "",
 		});
+		setFalta(null);
 		setAberto(true);
 	}
 
@@ -112,6 +118,7 @@ export default function ItensDoCard({ pedidoId, itens, modelos, financeiro }: Pr
 	 */
 	function escolherModelo(modeloId: string) {
 		const m = modelos.find(x => x.modelo_id === modeloId);
+		setFalta(null);
 		setR(prev => ({
 			...prev,
 			modeloId,
@@ -129,6 +136,21 @@ export default function ItensDoCard({ pedidoId, itens, modelos, financeiro }: Pr
 	 * que ela já combinou — iria embora num link que abre outra página.
 	 */
 	async function salvar(destino?: "calculadora") {
+		/*
+		 * O servidor também recusa item sem descrição, mas a recusa dele não
+		 * chega legível: em produção o Next troca a mensagem de qualquer erro
+		 * de action por um texto genérico em inglês. Conferir aqui é o que faz
+		 * a pessoa saber o que falta, e ainda poupa a ida ao servidor.
+		 */
+		if (r.tipo === "CORINGA" && !r.descricao.trim()) {
+			setFalta("Escreva o que é o item, para saber o que imprimir.");
+			campoDescricao.current?.focus();
+			return;
+		}
+		if (r.tipo === "PRODUTO" && !r.modeloId) {
+			setFalta("Escolha o produto.");
+			return;
+		}
 		setSalvando(destino === "calculadora" ? "calculadora" : "salvar");
 		try {
 			const payload = {
@@ -148,7 +170,7 @@ export default function ItensDoCard({ pedidoId, itens, modelos, financeiro }: Pr
 			setAberto(false);
 			if (destino === "calculadora" && id) router.push(`/calculadora?item=${id}`);
 		} catch (err) {
-			showToast(err instanceof Error ? err.message : "Não foi possível salvar", "error");
+			showToast(mensagemDeErro(err, "Não foi possível salvar o item"), "error");
 		} finally {
 			setSalvando(null);
 		}
@@ -159,7 +181,7 @@ export default function ItensDoCard({ pedidoId, itens, modelos, financeiro }: Pr
 			await removerItem(itemId, pedidoId);
 			showToast("Item removido", "success");
 		} catch (err) {
-			showToast(err instanceof Error ? err.message : "Não foi possível remover", "error");
+			showToast(mensagemDeErro(err, "Não foi possível remover o item"), "error");
 		}
 	}
 
@@ -321,7 +343,10 @@ export default function ItensDoCard({ pedidoId, itens, modelos, financeiro }: Pr
 					<SegmentedControl
 						label="O que é"
 						value={r.tipo}
-						onChange={tipo => setR(prev => ({ ...prev, tipo }))}
+						onChange={tipo => {
+								setFalta(null);
+								setR(prev => ({ ...prev, tipo }));
+							}}
 						options={TIPOS}
 					/>
 
@@ -332,6 +357,7 @@ export default function ItensDoCard({ pedidoId, itens, modelos, financeiro }: Pr
 							searchPlaceholder="Buscar por nome ou código"
 							emptyText="Nenhum produto encontrado"
 							value={r.modeloId}
+							error={falta ?? undefined}
 							onChange={escolherModelo}
 							options={modelos.map(m => ({
 								value: m.modelo_id,
@@ -343,8 +369,13 @@ export default function ItensDoCard({ pedidoId, itens, modelos, financeiro }: Pr
 						<Input
 							label="O que é"
 							placeholder="Ex.: suporte sob medida, 12 cm"
+							ref={campoDescricao}
+							error={falta ?? undefined}
 							value={r.descricao}
-							onChange={e => setR(prev => ({ ...prev, descricao: e.target.value }))}
+							onChange={e => {
+								setFalta(null);
+								setR(prev => ({ ...prev, descricao: e.target.value }));
+							}}
 						/>
 					)}
 

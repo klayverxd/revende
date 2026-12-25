@@ -1,6 +1,6 @@
 # Migrations: como aplicar
 
-## A 044 (pendente) — o tema das utilidades
+## A 044 (aplicada — 2026-12-24) — o tema das utilidades
 
 `044_tema_utilidades.sql` libera o tema **Utilidades** (verde-oliva, um
 celular no suporte) para as seções da página inicial. É o tema da seção do

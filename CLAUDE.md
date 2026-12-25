@@ -334,12 +334,13 @@ conferidas por teste. **O id do Sensorial é `antiestresse`** (no CHECK, no
 só o rótulo mudou — renomear o id custaria uma migration para nada que o
 cliente veja. O id do outro é `sacramentos`.
 
-**A `044` está PENDENTE** (escrita em 2026-12-24): o tema de seção
-**Utilidades** (verde-oliva, um celular no suporte), para a seção do nicho
-de mesmo nome. Mesmo padrão da 042 e da 043: o CHECK trocado, as três
-listas iguais e conferidas por teste. Sem ela, escolher o tema dá "Falta
-rodar a migration 044". O nicho e a seção nascem pelo
-`scripts/criar-utilidades.ts` (fora do git), depois da migration.
+**A `044` está aplicada** (o usuário rodou em 2026-12-24; não conferido
+pela consulta ainda): o tema de seção **Utilidades** (verde-oliva, um
+celular no suporte), para a seção do nicho de mesmo nome. Mesmo padrão da
+042 e da 043: o CHECK trocado, as três listas iguais e conferidas por
+teste. O nicho e a seção nascem pelo `scripts/criar-utilidades.ts` (fora
+do git). **Um nicho só por enquanto** (usuário, 2026-12-24: "depois
+separamos") — separar é criar nichos e mover produtos, sem migration.
 
 **Palavra vetada (usuário, 2026-12-20):** o nome de estabelecimento que o
 site usava para o lugar onde eles imprimem saiu do projeto inteiro, e

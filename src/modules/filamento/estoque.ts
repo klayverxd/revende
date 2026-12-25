@@ -499,6 +499,37 @@ export function resumoOutlet<R extends RoloOutlet>(
 	};
 }
 
+/* ------------------------------------------------------------ histórico --- */
+
+/** O que a ordem do histórico precisa saber de um rolo acabado. */
+export interface AcabadoOrdenavel {
+	/** O dia da baixa, `YYYY-MM-DD`. Só o dia: não tem hora. */
+	readonly data_fim: string | null;
+	/** A última gravação do rolo. Num rolo acabado, é a própria baixa. */
+	readonly updated_at: string | null;
+}
+
+/**
+ * O histórico, do último rolo que acabou para o primeiro.
+ *
+ * O dia da baixa sozinho não basta: é uma data sem hora, e cinco rolos que
+ * acabam no mesmo dia empatam. Sem desempate eles ficavam na ordem em que o
+ * banco devolvia as linhas, que é a ordem física da tabela e muda a cada
+ * gravação — o último rolo baixado aparecia no meio do dia. A hora vem do
+ * `updated_at`, porque depois da baixa ninguém mais grava num rolo acabado
+ * (reabrir o devolve ao estoque). Sem data vai para o fim.
+ */
+export function ordenarAcabados<T extends AcabadoOrdenavel>(rolos: readonly T[]): T[] {
+	const instante = (r: AcabadoOrdenavel) => {
+		const ms = r.updated_at ? Date.parse(r.updated_at) : Number.NaN;
+		return Number.isFinite(ms) ? ms : 0;
+	};
+	return [...rolos].sort(
+		(a, b) =>
+			(b.data_fim ?? "").localeCompare(a.data_fim ?? "") || instante(b) - instante(a),
+	);
+}
+
 /* ------------------------------------------------------------- consumo --- */
 
 export interface Acabado {

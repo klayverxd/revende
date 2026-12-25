@@ -14,7 +14,7 @@ import {
 import { Button, Card, DataTable, EmptyState, Stat, useToast, type ColunaTabela } from "@/components/ui";
 import { fmtData } from "@/lib/format";
 import type { DadosFilamentos, Rolo } from "@/lib/queries/filamentos";
-import { consumoPorMes, rotuloMes } from "@/modules/filamento/estoque";
+import { consumoPorMes, ordenarAcabados, rotuloMes } from "@/modules/filamento/estoque";
 import { reabrirRolo } from "../actions";
 import { mensagemDeErro } from "@/lib/mensagem-erro";
 
@@ -45,11 +45,17 @@ export default function HistoricoView({ dados }: { dados: DadosFilamentos }) {
 	const [ocupado, iniciar] = useTransition();
 
 	const acabados = useMemo(
-		() =>
-			dados.rolos
-				.filter(r => r.status === "ACABADO")
-				.sort((a, b) => (b.data_fim ?? "").localeCompare(a.data_fim ?? "")),
+		() => ordenarAcabados(dados.rolos.filter(r => r.status === "ACABADO")),
 		[dados.rolos],
+	);
+
+	/**
+	 * A posição de cada rolo nessa ordem, para a coluna "Acabou em": ordenar
+	 * pelo texto da data voltaria a empatar os rolos do mesmo dia.
+	 */
+	const posicao = useMemo(
+		() => new Map(acabados.map((r, i) => [r.rolo_id, acabados.length - i])),
+		[acabados],
 	);
 
 	const tipos = dados.tipos.map(t => t.nome);
@@ -142,7 +148,7 @@ export default function HistoricoView({ dados }: { dados: DadosFilamentos }) {
 		{
 			id: "fim",
 			cabecalho: "Acabou em",
-			ordenarPor: r => r.data_fim ?? "",
+			ordenarPor: r => posicao.get(r.rolo_id) ?? 0,
 			celula: r => (r.data_fim ? fmtData(r.data_fim) : "—"),
 		},
 		{

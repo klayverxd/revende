@@ -69,6 +69,8 @@ export interface Rolo {
 	status: "ATIVO" | "ACABADO";
 	data_entrada: string;
 	data_fim: string | null;
+	/** A última gravação. Num rolo acabado, é a hora da baixa, que `data_fim` não tem. */
+	updated_at: string | null;
 	observacao: string | null;
 	tipo_id: string;
 	tom_id: string;
@@ -176,7 +178,7 @@ export async function carregarFilamentos(): Promise<DadosFilamentos> {
 		supabase
 			.from("filamento_rolo")
 			.select(
-				"rolo_id, numero, gramas, status, data_entrada, data_fim, observacao, tipo_id, tom_id, marca_id",
+				"rolo_id, numero, gramas, status, data_entrada, data_fim, updated_at, observacao, tipo_id, tom_id, marca_id",
 			)
 			.is("deleted_at", null),
 		supabase
@@ -311,6 +313,7 @@ export async function carregarFilamentos(): Promise<DadosFilamentos> {
 			status: r.status as "ATIVO" | "ACABADO",
 			data_entrada: r.data_entrada as string,
 			data_fim: (r.data_fim as string | null) ?? null,
+			updated_at: (r.updated_at as string | null) ?? null,
 			observacao: (r.observacao as string | null) ?? null,
 			tipo_id: r.tipo_id as string,
 			tom_id: r.tom_id as string,

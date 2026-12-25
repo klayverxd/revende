@@ -10,6 +10,7 @@ import {
 	gramasPelaBalanca,
 	indicadores,
 	LIMITES_PADRAO,
+	ordenarAcabados,
 	ordenarRolos,
 	proximoNumero,
 	resumoPorCor,
@@ -207,6 +208,51 @@ describe("alerta da marca", () => {
 	test("todos acabando é o caso vermelho", () => {
 		assert.equal(alertaMarca(ind(3, 3)), "TODOS");
 		assert.equal(textoAlertaMarca(ind(3, 3)), "Todos acabando");
+	});
+});
+
+describe("ordem do histórico", () => {
+	const r = (numero: number, data_fim: string | null, updated_at: string | null) => ({
+		numero,
+		data_fim,
+		updated_at,
+	});
+
+	/** O caso de 25/12: cinco rolos no mesmo dia, o Dourado baixado por último. */
+	test("no mesmo dia, o último baixado vem primeiro", () => {
+		const rolos = [
+			r(65, "2026-12-25", "2026-12-25T13:02:10.5+00:00"),
+			r(73, "2026-12-25", "2026-12-25T18:40:00.123456+00:00"),
+			r(99, "2026-12-25", "2026-12-25T14:15:00+00:00"),
+		];
+		assert.deepEqual(
+			ordenarAcabados(rolos).map(x => x.numero),
+			[73, 99, 65],
+		);
+	});
+
+	/** A data escolhida na baixa manda: dar baixa hoje num rolo que acabou ontem. */
+	test("o dia da baixa vale mais que a hora da gravação", () => {
+		const rolos = [
+			r(1, "2026-12-24", "2026-12-25T20:00:00+00:00"),
+			r(2, "2026-12-25", "2026-12-25T08:00:00+00:00"),
+		];
+		assert.deepEqual(
+			ordenarAcabados(rolos).map(x => x.numero),
+			[2, 1],
+		);
+	});
+
+	test("sem data vai para o fim, e a lista de entrada não muda", () => {
+		const rolos = [r(1, null, null), r(2, "2026-11-02", null)];
+		assert.deepEqual(
+			ordenarAcabados(rolos).map(x => x.numero),
+			[2, 1],
+		);
+		assert.deepEqual(
+			rolos.map(x => x.numero),
+			[1, 2],
+		);
 	});
 });
 

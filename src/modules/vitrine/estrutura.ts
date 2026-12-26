@@ -64,7 +64,7 @@ export type TemaSazonal = (typeof TEMAS_SAZONAIS)[number];
 export const ROTULO_TEMA: Record<TemaSazonal, string> = {
 	neutro: "Azul da marca",
 	natal: "Natal",
-	professores: "Dia dos Professores",
+	professores: "Escola e professores",
 	religioso: "Religioso",
 	sacramentos: "Batizado e comunhão",
 	confeitaria: "Confeitaria",

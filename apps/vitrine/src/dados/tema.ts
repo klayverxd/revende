@@ -35,7 +35,7 @@ export type TemaId = (typeof TEMAS)[number];
 export const ROTULO_TEMA: Record<TemaId, string> = {
 	neutro: "Azul da marca",
 	natal: "Natal",
-	professores: "Dia dos Professores",
+	professores: "Escola e professores",
 	religioso: "Datas religiosas",
 	sacramentos: "Batizado e comunhão",
 	confeitaria: "Confeitaria",
@@ -57,10 +57,11 @@ export interface Janela {
  *
  * O Natal começa em NOVEMBRO porque é quando a lembrancinha de fim de ano
  * começa a ser encomendada — quem procura em dezembro já está atrasado para
- * o prazo de produção.
+ * o prazo de produção. E termina NO DIA 25: no dia seguinte o Natal passou,
+ * e o site verde vira site atrasado (usuário, 2026-12-26).
  */
 export const JANELAS: readonly Janela[] = [
-	{ tema: "natal", de: 1101, ate: 1226 },
+	{ tema: "natal", de: 1101, ate: 1225 },
 	{ tema: "professores", de: 925, ate: 1020 },
 ];
 

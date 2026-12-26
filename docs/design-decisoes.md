@@ -472,7 +472,7 @@ vermelho, dourado nos detalhes), pendura uma guirlanda sob o cabeçalho, põe
 azevinho no "Carinho" e transforma as formas do fundo: cruz em floco, disco
 em estrela, anel em guirlanda, cápsula em bengala. Cai uma neve leve — 30
 flocos pequenos e lentos, 16 no celular. Entra sozinha de 1º de novembro a
-26 de dezembro (`JANELAS`, em `src/dados/tema.ts`) e se vê fora de época com
+25 de dezembro (`JANELAS`, em `src/dados/tema.ts`) e se vê fora de época com
 `?tema=natal`. **Não há componente novo de tema:** cada pele é token, enfeite
 e troca de figura, em CSS; ver "Como uma pele é feita" na skill.
 

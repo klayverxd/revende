@@ -24,12 +24,11 @@ describe("o tema da data", () => {
 	 * ano procura antes, e quem procura em dezembro já está atrasado para o
 	 * prazo de produção.
 	 */
-	test("o Natal abre em novembro e fecha no dia 26", () => {
+	test("o Natal abre em novembro e fecha no dia de Natal", () => {
 		assert.equal(temaDaData(em(10, 31)), "neutro");
 		assert.equal(temaDaData(em(11, 1)), "natal");
 		assert.equal(temaDaData(em(12, 25)), "natal");
-		assert.equal(temaDaData(em(12, 26)), "natal");
-		assert.equal(temaDaData(em(12, 27)), "neutro");
+		assert.equal(temaDaData(em(12, 26)), "neutro");
 	});
 
 	test("a semana dos professores tem a sua pele", () => {
